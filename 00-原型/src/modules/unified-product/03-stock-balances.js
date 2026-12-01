@@ -8,11 +8,15 @@ function upStockBalanceFacts(record,stock){
  const factoryAvailable=read('factoryAvailable',available),rest=Math.max(0,stock.factory-factoryAvailable);
  const transit=read('transit',Math.round(stock.undelivered*.4));
  const unproducedOrders=read('unproducedOrders',read('purchaseOpen',Math.max(0,stock.undelivered-transit)));
- const unrefurbishedUnits=read('unrefurbishedUnits',read('factoryUnrefurbished',splitTarget(rest,[80,20])[1]));
+ const {refurbPurchaseUnits,refurbDeliveredUnits,factoryRefurbGoodUnits}=source;
+ const hasRefurbFacts=[refurbPurchaseUnits,refurbDeliveredUnits,factoryRefurbGoodUnits].every(Number.isFinite);
+ const unrefurbishedUnits=hasRefurbFacts?refurbPurchaseUnits-refurbDeliveredUnits-factoryRefurbGoodUnits
+  :read('unrefurbishedUnits',read('factoryUnrefurbished',splitTarget(rest,[80,20])[1]));
  const amount=units=>units*stock.financePriceCents;
  const sellableUnits=stock.warehouse+factoryAvailable+transit;
  const warehouseValueCents=read('warehouseValueCents',amount(stock.warehouse)),factoryAvailableValueCents=read('factoryAvailableValueCents',amount(factoryAvailable)),transitValueCents=read('transitValueCents',amount(transit));
- const unproducedValueCents=read('unproducedValueCents',amount(unproducedOrders)),unrefurbishedValueCents=read('unrefurbishedValueCents',amount(unrefurbishedUnits));
+ const unproducedValueCents=read('unproducedValueCents',amount(unproducedOrders));
+ const unrefurbishedValueCents=hasRefurbFacts?amount(unrefurbishedUnits):read('unrefurbishedValueCents',amount(unrefurbishedUnits));
  return {warehouseValueCents,factoryAvailable,factoryAvailableValueCents,factoryValueCents:read('factoryValueCents',amount(stock.factory)),
   transit,transitValueCents,unproducedOrders,unproducedValueCents,unrefurbishedUnits,unrefurbishedValueCents,sellableUnits,
   totalUnits:sellableUnits+unproducedOrders+unrefurbishedUnits,

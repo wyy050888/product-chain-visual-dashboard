@@ -69,7 +69,7 @@ export async function verifyInventoryRefurb(page){
  assert.equal(await card.locator('.stock-card-share').count(),0);
  const pendingHelp=card.locator('[data-stock-rule="unrefurbishedUnits"]');
  await pendingHelp.focus();await page.keyboard.press('Enter');await tip.waitFor({state:'visible'});
- assert.equal(await tip.innerText(),'未翻新＝翻新请购总量－翻新请购交付量－工厂翻新良品库存');await page.keyboard.press('Escape');
+ assert.equal(await tip.innerText(),'未翻新＝翻新采购总量－翻新采购交付量－工厂翻新良品库存');await page.keyboard.press('Escape');
  assert(selectedOrders.every(row=>row.spuId),'每张请购单明确归属SPU');
 
  for(const [dimension,groups] of [['category',all.category],['brand',all.brand]]){
@@ -101,7 +101,7 @@ export async function verifyRefurbDistribution(page,trigger,model){
 }
 
 export async function refurbDelayRemoval(page){
- const context=businessRuleContext({window:{},periodFor:()=>({mode:'quarter'}),fmt:String,numberSignal:value=>value,esc:String,bindRender:(_key,render)=>render});
+ const context=businessRuleContext({window:{},periodFor:()=>({mode:'quarter'}),fmt:String,formatStockValue:String,numberSignal:value=>value,esc:String,bindRender:(_key,render)=>render});
  for(const file of ['02-rules.js','03-view.js'])vm.runInContext(readFileSync(new URL('../../src/modules/inventory-period/'+file,import.meta.url),'utf8'),context);
  assert.equal(vm.runInContext("brcDefinitions.some(rule=>rule.key.startsWith('lights.refurb.'))||brcBands.some(band=>band.id==='refurb')",context),false,'删除延期条件和阈值');
  assert.equal(vm.runInContext("'refurb' in ipMetricRules||'refurb' in ipThresholds",context),false,'删除旧提示和阈值投影');

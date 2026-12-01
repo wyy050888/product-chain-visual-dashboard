@@ -12,6 +12,17 @@ export async function verifyInventoryCards(page){
  assert.equal(fact.totalUnits,24);assert.equal(fact.goodsValueCents,3700);
  assert.equal(fact.sellableUnits,15);assert.equal(fact.sellableValueCents,2800);assert.equal(fact.warehouseValueCents,1100);
  assert.equal(ctx.upStockBalanceFacts({inventoryBalance:{...source,sellableValueCents:0}},{warehouse:10,factory:10,undelivered:7,financePriceCents:100}).sellableValueCents,0,'真实零货值不被默认值覆盖');
+ const stockInput={warehouse:10,factory:10,undelivered:7,financePriceCents:100};
+ const refurbSource={...source,refurbPurchaseUnits:6,refurbDeliveredUnits:5,factoryRefurbGoodUnits:3,unrefurbishedUnits:4,unrefurbishedValueCents:400};
+ const deficit=ctx.upStockBalanceFacts({inventoryBalance:refurbSource},stockInput);
+ assert.equal(deficit.unrefurbishedUnits,-2,'翻新采购减交付和工厂良品，负数按原值参与库存统计');
+ assert.equal(deficit.totalUnits,18);
+ assert.equal(deficit.unrefurbishedValueCents,-200);
+ assert.equal(deficit.goodsValueCents,3100);
+ const zero=ctx.upStockBalanceFacts({inventoryBalance:{...refurbSource,refurbDeliveredUnits:3}},stockInput);
+ assert.equal(zero.unrefurbishedUnits,0,'计得零件时优先采用计算结果');
+ const historical=ctx.upStockBalanceFacts({inventoryBalance:{...refurbSource,refurbDeliveredUnits:undefined}},stockInput);
+ assert.equal(historical.unrefurbishedUnits,4,'字段缺失时继续使用历史余额');
  const allocation=readFileSync(new URL('../../src/modules/sales-target/01.js',import.meta.url),'utf8').split('\n').find(line=>line.startsWith('function splitTarget('));
  ctx.targetSum=values=>values.reduce((a,b)=>a+b,0);vm.runInContext(allocation,ctx);
  vm.runInContext(readFileSync(new URL('../../src/modules/ui-controls/00-stock-quantity.js',import.meta.url),'utf8'),ctx);
@@ -27,6 +38,10 @@ export async function verifyInventoryCards(page){
  assert.equal(sku.rows.reduce((n,r)=>n+r.sellableValueCents,0),2800,'SKU可售货值保留底层值');
  assert.equal(sku.transit,2,'SKU在途汇总保留推导值');
  assert(sku.rows.every(r=>r.sellableUnits===r.warehouse+r.factoryAvailable+r.transit),'SKU可售组成不含工厂非良品及未交订单');
+ const deficitSku=ctx.upStockModel({product:{spuCode:'demo'},stockEnd:'2026-10-10',stock:{...stockInput,...deficit}},{end:'2026-10-10'});
+ assert.equal(deficitSku.rows.reduce((n,r)=>n+r.unrefurbishedUnits,0),-2);
+ assert.equal(deficitSku.totalUnits,18);
+ assert.equal(deficitSku.goodsValueCents,3100);
 
 
  const root=page.locator('#inventory'),cards=root.locator('.stock-overview-cards'),data=await page.evaluate(()=>inventoryControlAudit()),b=data.balance;

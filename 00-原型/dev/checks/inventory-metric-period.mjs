@@ -40,7 +40,7 @@ export async function verifyInventoryMetricPeriod(page){
   assert(await turnCard.evaluate((el,expected)=>el.classList.contains(expected),tone),'周转率卡片按当前期间阈值判色 '+mode);
   if(tone!=='muted')assert(await turnCard.evaluate((el,tone)=>{const probe=document.createElement('span');probe.style.color='var(--'+(tone==='yellow'?'orange':tone)+')';el.append(probe);const expected=getComputedStyle(probe).color;probe.remove();return getComputedStyle(el).color===expected},tone),'周转率卡片使用当前主题灯色 '+mode);
 
-  assert.equal(Number(await page.locator('#inventorymetrics [data-stock-refurb-rate]').getAttribute('data-stock-refurb-rate')),data.stockTotal.refurbRate);
+  assert.equal(await page.locator('#inventorymetrics [data-stock-refurb-rate]').getAttribute('data-stock-refurb-rate'),String(data.stockTotal.refurbRate??''));
   assert.deepEqual(JSON.parse(await page.locator('#inventorymetrics [data-ip-refurb-summary]').getAttribute('data-ip-refurb-summary')),data.overview.refurb,'点击分布与切换后期间模型一致');
   for(const groups of [data.category,data.brand]){
    assert(Math.abs(groups.reduce((n,row)=>n+row.cost,0)-data.stockTotal.cost)<1e-5);
