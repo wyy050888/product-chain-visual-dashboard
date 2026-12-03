@@ -4,7 +4,7 @@ const rmRoleDataScopes=[['all','全部数据权限'],['custom','自定数据权�
 function rmSystemAccounts(){
  const latestWeek=Object.keys(pcPeopleWeeklyReports).sort().at(-1);
  const product=(pcPeopleWeeklyReports[latestWeek]||[]).map(({name,chains})=>({id:`product-center:${name}`,name,chains}));
- return [...product,...qcRoster.map(({name})=>({id:`quality-center:${name}`,name,chains:qcMetricChainAssignments.flatMap(([chain,names])=>names.includes(name)?chain.split(' / '):[])}))];
+ return [...product,...qcRoster.map(({name})=>({id:`quality-center:${name}`,name,chains:qcMetricChainAssignments.flatMap(([labels,names])=>names.includes(name)?labels:[])}))];
 }
 function rmRoleHasAccount(role,account){
  return (role.users||[]).some(value=>value===account.id||value===account.name);

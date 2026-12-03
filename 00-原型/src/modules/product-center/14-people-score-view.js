@@ -1,10 +1,14 @@
+function pcRatingPartHTML(part,i){
+ const value=part.points===null?'—':part.points+'/'+[20,40,40][i];
+ return value+(part.note?'<br><small class="qc-score-deduction">'+esc(part.note)+'</small>':'');
+}
 const pcScoreTones={绿灯:'green',黄灯:'orange',红灯:'red'};
-let pcRatingPreviewObserver=null;
+let pcRatingPreviewObserver=null,pcRatingPreviewHost=null;
 
-function pcScoreValue(score){
+function pcScoreValue(score,display=fmt(score,1)){
  const light=pcPeopleScoreLight(score);
  if(!light)return '—';
- return `<b class="${pcScoreTones[light]}" data-pc-score-value aria-label="${fmt(score,1)} 分，${light}">${fmt(score,1)}</b>`;
+ return `<b class="${pcScoreTones[light]}" data-pc-score-value aria-label="${display} 分，${light}">${display}</b>`;
 }
 function pcWeeklyLines(entries=[]){
  return entries.length?`<ol class="pc-weekly-lines">${entries.map(item=>`<li>${esc(item.text)}</li>`).join('')}</ol>`:'—';
@@ -18,8 +22,8 @@ function pcWeeklyDeviations(entries=[]){
  }).join('');
  return groups+(unclassified.length?pcWeeklyLines(unclassified):'')||'—';
 }
-function pcRatingSummaryCards(people,daily){
- const {average,rated,reported,lights,deviations,deviationStats}=pcPeopleRatingSummary(people);
+function pcRatingSummaryCards(people,daily,monthly,deviationPeople){
+ const {average,rated,reported,lights,deviations,deviationStats}=pcPeopleRatingSummary(people,deviationPeople);
  const card=(title,value,unit='',stats='')=>`<article class="gd-card">
   <div class="gd-card-head"><h3>${title}</h3></div>
   <div class="gd-card-number">${value}${unit?`<span>${unit}</span>`:''}</div>
@@ -30,90 +34,177 @@ function pcRatingSummaryCards(people,daily){
  const counts=daily?.counts??daily?.demoCounts;
  const dailyCount=key=>counts?fmt(counts[key]):'—';
  return `<div class="gd-workspace pc-rating-summary" role="group" aria-label="人员评分概览">
-  ${card('本周评分',average===null?'—':fmt(average,1),average===null?'':'分',reported?`<span>已评分<b>${rated} / ${reported} 人</b></span>${distribution}`:'')}
+  ${card(monthly?'本月评分':'本周评分',average===null?'—':fmt(average,1),average===null?'':'分',reported?`<span>已评分<b>${rated} / ${reported} 人</b></span>${distribution}`:'')}
   <article class="gd-card pc-daily-report-card"${demo?' title="用于演示，数值为虚构"':''}>
    <div class="gd-card-head"><h3>日报提交</h3></div>
    <div class="gd-card-number"><div class="pc-daily-report-pair"><span class="pc-daily-report-label">已交</span> ${dailyCount('submitted')}</div> <div class="pc-daily-report-pair"><span class="pc-daily-report-label">应交</span> ${dailyCount('expected')}</div></div>
    <div class="gd-card-stats"><span>未交<b>${dailyCount('missing')}</b></span><span>未按时交<b>${dailyCount('late')}</b></span></div>
   </article>
-  ${card('周工作偏差',reported?deviations:'—','',reported?deviationBreakdown:'')}
+  ${card(monthly?'月工作偏差':'周工作偏差',reported?deviations:'—','',reported?deviationBreakdown:'')}
  </div>`;
 }
 const pcPeopleRatingContext={
- state:pcPeopleRatingState,data:pcPeopleRatingData,pager:'pc-people-ratings-pager',
+ department:'product',
+ ledger:week=>pcDailyReportWeeks[week]?.ledger,
+ state:pcPeopleRatingState,pager:'pc-people-ratings-pager',
+ weeks:()=>gdWeeklyReportRows(),defaultWeek:pcProductRatingDefaultWeek,peopleForWeek:pcProductRatingPeople,
  daily:week=>pcDailyReportSummary(week,pcChain()),afterPaint:pcQueueNavigation
 };
 
+function pcRatingPeriodHTML(prefix){
+ const monthId=prefix+'-rating-month-popover';
+ return `<div class="module-header-time pc-rating-period" data-pc-rating-period="week">
+  <span class="pc-kpi-entry"><button type="button" class="btn small" data-quarter-kpi>导入绩效</button>${ppHelp('导入绩效','用户评定工作内容和绩效指标的匹配程度')}</span>
+  <div class="period-segment" role="group" aria-label="人员评分时间粒度">
+   <button type="button" data-pc-rating-mode="week" aria-pressed="true">周</button>
+   <button type="button" data-pc-rating-mode="month" aria-pressed="false">月</button>
+  </div>
+  ${dateRangeWeekTrigger(prefix+'-rating-week-popover','选择人员评分所在周','data-pc-rating-week')}
+  ${dateRangeWeekTrigger(monthId,'选择人员评分所在月','data-pc-rating-month')}
+  <div id="${monthId}" class="nsp-period-panel ui-natural-period" popover="auto" role="dialog" aria-label="选择人员评分所在月"></div>
+ </div>`;
+}
+
+function pcMeasureRatingViewport(section,workspace,top){
+ const controls=section?.querySelector('.pc-rating-period');
+ const bounds=controls&&!controls.hidden?controls.getBoundingClientRect():null;
+ const active=Boolean(bounds?.height&&bounds.bottom>top&&bounds.top<innerHeight);
+ if(workspace.classList.contains('pc-rating-in-view')===active)return;
+ if(!active)return ()=>workspace.classList.remove('pc-rating-in-view');
+ const sizes=dashboardOffscreenSizes([...workspace.children].filter(node=>node!==section&&node.matches('.section')));
+ return ()=>{
+  // 保留屏外模块高度供导航定位，模块接近视口时由浏览器恢复渲染。
+  for(const {node,contentHeight} of sizes){
+   node.style.setProperty('--pc-rating-intrinsic-height',contentHeight+'px');
+   node.classList.add('pc-rating-deferred');
+  }
+  workspace.classList.add('pc-rating-in-view');
+ };
+}
+
+function pcMountRatingPeriod(section,context){
+ const {state,afterPaint}=context,controls=section.querySelector('.pc-rating-period');
+ const refresh=()=>{
+  state.page=1;
+  pcPaintPeopleRatings(section,context);
+  afterPaint?.();
+ };
+ controls.querySelector('[data-quarter-kpi]').onclick=()=>pcOpenKpiUpload(context,refresh);
+ pcKpiRestore(context.department).then(count=>{
+  if(count&&section.isConnected&&!controls.hidden)pcPaintPeopleRatings(section,context);
+ });
+ for(const button of controls.querySelectorAll('[data-pc-rating-mode]'))button.onclick=()=>{
+  const mode=button.dataset.pcRatingMode;
+  if(state.mode===mode)return;
+  state.mode=mode;
+  refresh();
+ };
+ const weekTrigger=controls.querySelector('[data-pc-rating-week]');
+ weekTrigger.onclick=()=>openDateWeekPicker(weekTrigger,dateRangeWeek(state.week),start=>{
+  if(state.week===start)return;
+  state.week=start;
+  refresh();
+ },{min:aiCoverageStart,max:dashboardSyncDate});
+ const monthTrigger=controls.querySelector('[data-pc-rating-month]');
+ uiBindNaturalPeriod({trigger:monthTrigger,panel:controls.querySelector('.ui-natural-period'),modes:['month'],
+  getSelection:()=>pcRatingMonth(state),getMaxDate:dashboardSyncDate,
+  onApply(selection){
+   if(state.month?.year===selection.year&&state.month.value===selection.value)return;
+   state.month=selection;refresh();
+  }
+ });
+}
+
+function pcRatingNarrativeFields(monthly){
+ return [
+  ['整改建议','advice',pcWeeklyLines],
+  [monthly?'月度重点工作':'周重点工作','work',pcWeeklyLines],
+  [monthly?'周报计划':'下周计划','plans',pcWeeklyLines],
+  [monthly?'月工作偏差':'周工作偏差','deviations',pcWeeklyDeviations]
+ ];
+}
 function pcPaintPeopleRatings(section,context=pcPeopleRatingContext){
- const {state,data,daily,pager,afterPaint}=context,{week,people}=data();
+ const {state,daily,pager}=context,{mode,week,month,people,deviationPeople}=pcPeopleRatingData(context);
+ const monthly=mode==='month';
+ state.week=week;
+ if(monthly)state.month=month;
  const host=section.querySelector('.pc-people-ratings');
- const heading=['姓名/岗位','人员评分','周重点工作','下周计划','周工作偏差','操作'];
+ const narrative=pcRatingNarrativeFields(monthly);
+ const columns=[...pcRatingDimensions,...narrative.map(([title])=>title)];
+ const configId=pager+'-columns';
+ const heading=['姓名/岗位','人员评分',...columns,pcRatingConfigButton(configId)];
  const unscored=Number.MAX_SAFE_INTEGER;
  people.sort((first,second)=>(first.score??unscored)-(second.score??unscored));
  const page=pcPersonnelPage(people,state.page,pager);
  state.page=page.current;
  const rows=page.rows.map(person=>[
-  `${esc(person.name)}<small>${esc(person.role)}</small>`,pcScoreValue(person.score),
-  gdCellPreview(pcWeeklyLines(person.work),heading[2]),
-  gdCellPreview(pcWeeklyLines(person.plans),heading[3]),
-  gdCellPreview(pcWeeklyDeviations(person.deviations),heading[4]),
-  `<button type="button" class="link" data-pc-rating-person="${esc(person.name)}">查看得分明细</button>`
+  `${esc(person.name)}<small>${esc(person.role)}</small>`,pcScoreValue(person.score,person.score),
+  ...[...person.parts.map((part,i)=>pcRatingPartHTML(part,i)),...narrative.map(([,key,render])=>render(person[key]))]
+   .map((cell,index)=>gdCellPreview(cell,columns[index])),
+  `<button type="button" class="link" data-pc-rating-person="${esc(person.name)}">查看明细</button>`
  ]);
- pcRatingPreviewObserver?.disconnect();
- host.innerHTML=`${pcRatingSummaryCards(people,daily(week))}<div class="pc-data-scroll" tabindex="0" role="region" aria-label="人员评分">${table(heading,rows,'pc-data-table pc-rating-table')}</div>${page.pager}`;
- pcBindPersonnelPager(host,pager,next=>{
-  state.page=next;
-  pcPaintPeopleRatings(section,context);
- });
- pcRatingPreviewObserver=gdObserveTaskPreviews(host,[...host.querySelectorAll('.gd-task-preview')]);
- host.querySelector('thead th:nth-child(2)').setAttribute('aria-sort','ascending');
- const [start,end]=[week,shiftDate(week,6)];
- const trigger=section.querySelector('[data-pc-rating-week]');
- trigger.querySelector('span').textContent=pcRiskDate(start)+' — '+pcRiskDate(end);
- trigger.onclick=()=>{
-  openDateWeekPicker(trigger,{start,end},start=>{
-   state.week=start;state.page=1;
-   pcPaintPeopleRatings(section,context);afterPaint?.();
-  },{min:aiCoverageStart,max:dashboardSyncDate});
- };
+ const markup=`${pcRatingSummaryCards(people,monthly?null:daily?.(week),monthly,deviationPeople)}<div class="pc-data-scroll" tabindex="0" role="region" aria-label="人员评分">${table(heading,rows,'pc-data-table pc-rating-table')}</div>${pcRatingConfigPanel(configId,columns)}${page.pager}`;
+ const changed=dashboardRenderMarkup(host,markup);
+ if(changed){
+  pcBindRatingColumns(host,context);
+  pcBindPersonnelPager(host,pager,next=>{
+   state.page=next;
+   pcPaintPeopleRatings(section,context);
+  });
+  host.querySelector('thead th:nth-child(2)').setAttribute('aria-sort','ascending');
+ }
+ if(changed||pcRatingPreviewHost!==host){
+  pcRatingPreviewObserver?.disconnect();
+  pcRatingPreviewHost=host;
+  pcRatingPreviewObserver=gdObserveTaskPreviews(host,[...host.querySelectorAll('.gd-task-preview')]);
+ }
+ const controls=section.querySelector('.pc-rating-period');
+ if(controls.dataset.pcRatingPeriod!==mode){
+  controls.dataset.pcRatingPeriod=mode;
+  for(const button of controls.querySelectorAll('[data-pc-rating-mode]'))button.setAttribute('aria-pressed',String(button.dataset.pcRatingMode===mode));
+ }
+ const weekLabel=controls.querySelector('[data-pc-rating-week] span'),monthLabel=controls.querySelector('[data-pc-rating-month] span');
+ const weekText=pcRiskDate(week)+' — '+pcRiskDate(shiftDate(week,6)),monthText=uiNaturalPeriodLabel(month);
+ if(weekLabel.textContent!==weekText)weekLabel.textContent=weekText;
+ if(monthLabel.textContent!==monthText)monthLabel.textContent=monthText;
 }
-function pcScoreDetailTable(details){
- const headers=['评分维度','计分口径','达标 / 样本','得分','依据'];
- const rows=details.map((item,index)=>{
-  const recordId='pc-score-records-'+index;
-  const count=item.entries.length;
-  const cells=[
-   esc(item.label)+'<small>'+item.weight+' 分</small>',
-   esc(item.rule),
-   count?item.numerator+' / '+item.denominator:'—',
-   item.points===null?'—':fmt(item.points,1),
-   count?`<button type="button" class="link pc-score-record-toggle" aria-expanded="false" aria-controls="${recordId}">查看记录</button>`:'—'
-  ];
-  const scoreRow=`<tr>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`;
-  if(!count)return scoreRow;
-  const entries=item.entries.map(entry=>({text:(entry.pass?'达标 · ':'未达标 · ')+entry.text}));
-  return scoreRow+`<tr class="pc-score-record-row" id="${recordId}" hidden>
-   <td colspan="${headers.length}"><p class="pc-score-record-count">共 ${count} 条记录</p>${pcWeeklyLines(entries)}</td>
-  </tr>`;
+function pcScoreDetailTable(parts){
+ const rows=parts.map((part,i)=>{
+  const rule=pcRatingRules[i];
+  return `<tr><td>${pcRatingDimensions[i]}</td><td><dl class="pc-score-criteria">
+   <dt>评定范围</dt><dd>${esc(rule.scope)}</dd>
+   <dt>扣分规则</dt><dd>${esc(rule.deduction)}</dd>
+   <dt>计分方式</dt><dd>${esc(rule.calculation)}</dd>
+  </dl></td><td>${pcRatingPartHTML(part,i)}</td></tr>`;
  }).join('');
- return `<table><thead><tr>${headers.map(header=>`<th scope="col">${header}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+ return '<table class="pc-score-rubric"><thead><tr><th>评分维度</th><th>评分标准</th><th>得分与扣分说明</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
+const pcScoreFieldIconPaths={
+ work:'M3 7h18v13H3z M8 7V4h8v3 M3 11q9 5 18 0 M10 13h4',
+ plans:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 15l2 2 5-5',
+ deviations:'M11 4a1.2 1.2 0 0 1 2 0l8 14a1.2 1.2 0 0 1-1 2H4a1.2 1.2 0 0 1-1-2z M12 9v4 M12 16v.3',
+ advice:'M9 16c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7z M9 19h6 M11 22h2'
+};
 function pcOpenPeopleScore(name,context=pcPeopleRatingContext){
- const {report,people}=context.data();
+ const {mode,label,people}=pcPeopleRatingData(context);
  const person=people.find(row=>row.name===name);
  if(!person)return;
  const light=pcPeopleScoreLight(person.score);
  const tone=pcScoreTones[light]||'pending';
- const score=light?fmt(person.score,1):'—';
- openModal(name+' · 得分明细',`<div class="pc-score-detail">
+ const score=light?person.score:'—';
+ const fields=pcRatingNarrativeFields(mode==='month');
+ const [advice,...activity]=fields.map(([title,key,render])=>`<section class="pc-score-field" data-field="${key}">
+  <h3><svg class="pc-score-field-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${pcScoreFieldIconPaths[key]}"/></svg>${title}</h3>
+  ${render(person[key])}</section>`);
+ openModal(name+' · 人员明细',`<div class="pc-score-detail">
   <section class="pc-score-summary" aria-label="得分概览" data-tone="${tone}">
    <div class="pc-score-ring" role="img" aria-label="${light?`总分 ${score} 分，满分 100 分，${light}`:'暂无评分'}" style="--pc-score-progress:${person.score??0}%">
     <strong>${score}</strong>
     ${light?'<span>/ 100 分</span>':''}
    </div>
    <div class="pc-score-rules">
-    <h3>计分规则</h3>
-    <p>单项得分＝达标数 ÷ 样本数 × 权重。至少有三项可评分且有交付结果时，按有样本的权重折算为百分制。</p>
+    <h3>人员评分</h3>
+    ${mode==='month'?'<p>月度总分取当月已完整评分周的平均分。</p>':''}
     <ul class="pc-score-bands" aria-label="灯色对应分数">
      <li data-tone="red"><b>红灯</b><span>低于 60 分</span></li>
      <li data-tone="orange"><b>黄灯</b><span>60 分至不足 80 分</span></li>
@@ -121,17 +212,10 @@ function pcOpenPeopleScore(name,context=pcPeopleRatingContext){
     </ul>
    </div>
   </section>
-  <div class="tablewrap">${pcScoreDetailTable(person.details)}</div>
- </div>`,true,report.label+' · '+person.role);
- $('#dialogbody .pc-score-detail .tablewrap').addEventListener('click',event=>{
-  const button=event.target.closest('.pc-score-record-toggle');
-  if(!button)return;
-  const records=document.getElementById(button.getAttribute('aria-controls'));
-  const expanded=records.hidden;
-  records.hidden=!expanded;
-  button.setAttribute('aria-expanded',String(expanded));
-  button.textContent=expanded?'收起记录':'查看记录';
- });
+  <h3 class="pc-score-section-title">评分明细</h3>
+  ${pcScoreDetailTable(person.parts)}
+  <div class="pc-score-fields">${activity.join('')}${advice}</div>
+ </div>`,true,label+' · '+person.role);
 }
 const pcPreviousScoreDrawerProfile=drawerProfile;
 drawerProfile=function(body,title){

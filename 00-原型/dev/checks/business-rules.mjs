@@ -59,7 +59,7 @@ export async function businessRules(page){
   if(group!=='new')await page.screenshot({path:fileURLToPath(new URL('../../outputs/business-rule-table-'+group+'-1920.png',import.meta.url))});
  }
 
- assert.equal(baseline.attainment100,'green');assert.equal(baseline.grade650,'S');assert.equal(baseline.aiGrade650,'S');assert.equal(baseline.qualityGrowth4,true);assert.equal(baseline.delivery10,1);assert.equal(baseline.refurb40,1);
+ assert.equal(baseline.attainment100,'green');assert.equal(baseline.grade650,'S');assert.equal(baseline.aiGrade650,'S');assert.equal(baseline.qualityGrowth4,true);assert.equal(baseline.delivery10,1);assert.equal(baseline.refurb40,0);
  const tab=async key=>page.locator('[data-brc-tab="'+key+'"]').click();
  const fill=async(key,value)=>{await revealBusinessRule(page,key);const item=initial.items.find(i=>i.key===key),upper=item.anchor==='b'&&Array.isArray(initial.conditions[key]?.conditions);await page.locator('['+(upper?'data-brc-upper':'data-brc-field')+'="'+key+'"]').first().fill(String(value))};
  const save=async()=>{await page.locator('[data-brc-save]').click();await page.waitForFunction(()=>!document.querySelector('[data-brc-save]')||document.querySelector('[data-brc-save]').disabled)};
@@ -68,7 +68,7 @@ export async function businessRules(page){
  assert.equal(await page.locator('[data-brc-field^="grades."]').count(),0,'本地不配置SABC或经营标签');
  await tab('products');await fill('quality.returnDelta',5);await fill('quality.contactDelta',25);await save();let actual=await runtime();assert.equal(actual.qualityGrowth4,false);assert.equal(actual.contactGrowth21,false);assert.deepEqual(actual.worsening11,['总退环比恶化']);assert.match(actual.riskRule,/进线率环比增长率＞25%/);
  await tab('shops');await fill('shops.抖音.red',4.75);await fill('shops.pddValue',35);await save();actual=await runtime();assert.equal(actual.shop47,'rp-quality-red');assert.equal(actual.pdd31,0);assert.match(actual.shopHint,/4.75/);
- await tab('stock');await fill('stock.slowDays',70);await fill('stock.refurbDays',30);await save();actual=await runtime();assert.deepEqual(actual.stock65,[]);assert.equal(actual.refurb40,0);
+ await tab('stock');await fill('stock.slowDays',70);await save();actual=await runtime();assert.deepEqual(actual.stock65,[]);assert.equal(actual.refurb40,0);
  await tab('new');await fill('new.quarterGsv',600);await fill('new.deliveryDays',5);await save();actual=await runtime();assert.equal(actual.new550,false);assert.equal(actual.delivery10,0);assert.match(actual.newRule,/＋5天/);
  await tab('products');assert.equal(await page.locator('[data-brc-field="finance.deduction"]').count(),0);assert(!/净利润率预估|利润率扣减/.test(await page.locator('#brc-cards').innerText()));assert.equal((await runtime()).net20,baseline.net20,'移除配置不改变现有测算');
  assert.equal((await runtime()).supplierRule,baseline.supplierRule,'供应商认定仅作说明，不受配置保存覆盖');

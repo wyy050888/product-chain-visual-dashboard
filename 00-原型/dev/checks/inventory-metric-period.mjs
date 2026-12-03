@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assertRefurbDueRange} from './inventory-refurb.mjs';
 export async function verifyInventoryMetricPeriod(page){
  const category=page.locator('#inventory .ip-group-panel[data-ip-dimension="category"]'),brand=page.locator('#inventory .ip-group-panel[data-ip-dimension="brand"]');
  const time=page.locator('#inventory>.sectionhead [data-ip-period-host]');
@@ -50,7 +51,10 @@ export async function verifyInventoryMetricPeriod(page){
   assert.equal(await page.locator('#inventorymetrics [data-stock-card="turn"] .stock-card-foot').count(),0,'周转率卡不重复展示期间日期');
   assert.equal(await time.locator('[data-ip-time-year]').inputValue(),String(data.metricPeriod.year),'统一时间控件显示所选年份');
   if(mode!=='year')assert.equal(await time.locator('[data-ip-time-value]').inputValue(),String(data.metricPeriod.value));
-  for(const row of data.stockRecords){assert(row.deliveryOn<=row.deliveryDue);assert.equal(row.delivery,row.deliveryDue?(row.deliveryOn+row.importedStock)/row.deliveryDue*100:null);for(const order of row.refurbOrders){assert(order.completedAt>=data.overview.range.start&&order.completedAt<=data.overview.range.cutoff,'按交付完成日期归期');assert.equal(order.spuId,String(row.spuId))}}
+  for(const row of data.stockRecords){
+   assert(row.deliveryOn<=row.deliveryDue);assert.equal(row.delivery,row.deliveryDue?(row.deliveryOn+row.importedStock)/row.deliveryDue*100:null);
+   for(const order of row.refurbOrders){assertRefurbDueRange(order,data.overview.range);assert.equal(order.spuId,String(row.spuId))}
+  }
  }
  await time.locator('[data-ip-time-year]').selectOption('2025');const past=await get();assert.deepEqual(stockView(past),stockView(initial),'日期筛选不改最新库存');assert.equal(past.snapshot,initial.snapshot);assert.notDeepEqual(rates(past),rates(initial));
  for(const width of [1440,1024,390]){await page.setViewportSize({width,height:1080});for(const panel of [category,brand])assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'控件不撑宽表格 '+width);assert(await time.evaluate(e=>{const r=e.getBoundingClientRect();return e.scrollWidth<=e.clientWidth+1&&r.left>=0&&r.right<=innerWidth}),'统一控件适配窄屏 '+width)}

@@ -14,11 +14,9 @@ function dashboardQueueLayout(target,measure){
 }
 function dashboardMeasureResetScroll(host){if(host.scrollTop)return ()=>{host.scrollTop=0}}
 
-// 遮罩打开时，保留屏外模块的原高度，跳过其内部布局和绘制。
-function dashboardMeasureOffscreen(nodes,paused){
+function dashboardOffscreenSizes(nodes){
  const offscreen=[];
  for(const node of nodes){
-  if(paused.has(node))continue;
   const rect=node.getBoundingClientRect();
   if(!rect.height||(rect.bottom>0&&rect.top<window.innerHeight))continue;
   const css=getComputedStyle(node);
@@ -26,6 +24,12 @@ function dashboardMeasureOffscreen(nodes,paused){
    .reduce((sum,key)=>sum+(parseFloat(css[key])||0),0);
   offscreen.push({node,contentHeight:Math.max(0,rect.height-insets)});
  }
+ return offscreen;
+}
+
+// 遮罩打开时，保留屏外模块的原高度，跳过其内部布局和绘制。
+function dashboardMeasureOffscreen(nodes,paused){
+ const offscreen=dashboardOffscreenSizes(nodes.filter(node=>!paused.has(node)));
  return ()=>{
   for(const {node,contentHeight} of offscreen){
    const style=node.style;

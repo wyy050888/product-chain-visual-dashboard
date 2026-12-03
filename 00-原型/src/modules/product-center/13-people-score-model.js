@@ -1,36 +1,14 @@
-const pcPeopleRatingState={week:'',page:1};
-
-// 以周报可复核的记录评分。条目计入一次，缺少可评估样本的维度按其余权重折算。
-const pcPeopleScoreRules=[
- {label:'重点工作交付',weight:35,rule:'已完成或已交付 ÷ 有明确结果的重点工作',records:person=>person.work.filter(item=>item.done!==undefined),passes:item=>item.done},
- {label:'关键产品成果',weight:25,rule:'有可追溯资料、系统记录或量化结果 ÷ 周重点工作',records:person=>person.work,passes:item=>item.proof},
- {label:'下周计划质量',weight:15,rule:'有明确截止日和交付结果 ÷ 下周计划',records:person=>person.plans,passes:item=>item.due&&item.deliverable},
- {label:'跨部门协同',weight:15,rule:'已确认完成 ÷ 有明确结果的跨部门交接',records:person=>[...person.work,...(person.deviations||[])].filter(item=>item.handoff!==undefined),passes:item=>item.handoff},
- {label:'偏差管理',weight:10,rule:'有跟进动作和明确节点 ÷ 已记录偏差',records:person=>person.deviations||[],passes:item=>item.followed}
-];
-
-function pcPeopleScore(person){
- const details=pcPeopleScoreRules.map(({label,weight,rule,records,passes})=>{
-  const entries=records(person).map(item=>({text:item.text,pass:!!passes(item)}));
-  const numerator=entries.filter(item=>item.pass).length,denominator=entries.length;
-  return {label,weight,rule,entries,numerator,denominator,points:denominator?weight*numerator/denominator:null};
- });
- const applicable=details.filter(item=>item.points!==null);
- const weight=applicable.reduce((sum,item)=>sum+item.weight,0);
- const points=applicable.reduce((sum,item)=>sum+item.points,0);
- const score=details[0].denominator&&applicable.length>=3?Math.round(1000*points/weight)/10:null;
- return {details,score};
-}
+const pcPeopleRatingState={mode:'week',week:'',month:null,page:1};
 
 function pcPeopleScoreLight(score){
  return score===null?null:score>=80?'绿灯':score>=60?'黄灯':'红灯';
 }
 
-function pcPeopleRatingSummary(people){
+function pcPeopleRatingSummary(people,deviationPeople=people){
  const lights={红灯:0,黄灯:0,绿灯:0};
  const rated=people.filter(person=>person.score!==null);
  for(const {score} of rated)lights[pcPeopleScoreLight(score)]++;
- const deviations=people.flatMap(person=>person.deviations||[]);
+ const deviations=deviationPeople.flatMap(person=>person.deviations||[]);
  const deviationStats=gdTabs.resource.map(([kind,label])=>[label,deviations.filter(item=>item.kind===kind).length]);
  return {
   average:rated.length?rated.reduce((sum,person)=>sum+person.score,0)/rated.length:null,
@@ -71,11 +49,30 @@ function pcDailyReportSummary(week,chain,snapshot=pcDailyReportWeeks[week]){
  return {captured,counts};
 }
 
-function pcPeopleRatingData(){
- const reports=gdWeeklyReportRows();
- const week=pcPeopleRatingState.week||reports.find(row=>row.reports.product&&pcPeopleWeeklyReports[row.monday])?.monday||dateRangePreset('week',DATA_CUTOFF)[0];
- const report=reports.find(row=>row.monday===week);
+function pcProductRatingDefaultWeek(reports){
+ return reports.find(row=>row.reports.product&&pcPeopleWeeklyReports[row.monday])?.monday||dateRangePreset('week',DATA_CUTOFF)[0];
+}
+
+function pcProductRatingPeople(report){
  const chain=pcChain();
- const people=(report?.reports.product?pcPeopleWeeklyReports[week]||[]:[]).filter(person=>chain===null||person.chains?.includes(chains[chain]));
- return {week,report,people:people.map(person=>({...person,...pcPeopleScore(person)}))};
+ return (report?.reports.product?pcPeopleWeeklyReports[report.monday]||[]:[]).filter(person=>chain===null||person.chains?.includes(chains[chain]));
+}
+
+// 跨月周归入周四所在月份。
+function pcRatingMonth(state,week=state.week){
+ if(state.month)return state.month;
+ const thursday=shiftDate(week,3),date=thursday>DATA_CUTOFF?DATA_CUTOFF:thursday;
+ return {mode:'month',year:Number(date.slice(0,4)),value:Number(date.slice(5,7))};
+}
+function pcPeopleRatingData(context){
+ const {state,weeks,defaultWeek,peopleForWeek}=context,reports=weeks(),week=state.week||defaultWeek(reports);
+ const mode=state.mode,month=pcRatingMonth(state,week),range=uiNaturalPeriodRange(month);
+ const byWeek=new Map(reports.map(r=>[r.monday,r]));
+ const selected=mode==='week'?reports.filter(r=>r.monday===week):reports.filter(r=>{
+  const day=shiftDate(r.monday,3);return day>=range.start&&day<=range.end;
+ });
+ const scored=selected.map(report=>({report,rows:pcRatedWeek(context,report,byWeek.get(shiftDate(report.monday,-7)))}));
+ const people=mode==='month'?pcRatedMonth(scored):scored[0]?.rows||[];
+ return {mode,week,month,people,label:mode==='month'?uiNaturalPeriodLabel(month):selected[0]?.label||week,
+  deviationPeople:selected.flatMap(peopleForWeek)};
 }

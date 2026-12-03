@@ -7,6 +7,7 @@ const rmModule=(id,name,type='chain',extra={})=>({id,name,type,...extra});
 const rmGroup=(id,name,children)=>({id,name,children});
 const qcDepartment='品质中心';
 const qcRoles=[['pqm','PQM 品质链主'],['pqe','PQE 质改工程师'],['lab','实验室工程师'],['sqe','SQE 供应商质量工程师'],['system','体系工程师']];
+const qcBoardRoles=qcRoles.filter(([key])=>key!=='sqe');
 const rmQualityRankings=[
  rmModule('violation','产品违规榜'),rmModule('returns-worse','退货恶化榜'),rmModule('returns-gap','退货偏差榜'),
  rmModule('store-risk','店铺风险榜','shared')
@@ -49,7 +50,7 @@ const rmQualityModules=[
   rmCommonModules.find(item=>item.id==='key-products'),
   {...rmCostModule,defaultDepartments:['quality']}
  ]),
- rmGroup('role-boards','岗位看板',qcRoles.map(([id,label])=>rmModule('board-'+id,label,'shared')))
+ rmGroup('role-boards','岗位看板',qcBoardRoles.map(([id,label])=>rmModule('board-'+id,label,'shared')))
 ];
 const rmBoards=[
  {id:'total',name:'总看板',modules:[rmGroup('risk','风险预警',[

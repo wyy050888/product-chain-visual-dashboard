@@ -60,7 +60,7 @@ window.businessRuleRuntimeSnapshot=()=>({
  inventoryTurn05:ipSignal('turn',.5,'month'),net20:upNetEstimate({gsvCents:100000,profitCents:20000,profitRate:20}).profitRate,
  new550:nspSuccessPass({gsvCents:550000000,profitRate:20,returnRate:5},'四季品',false),
  delivery10:nspDeliveryAssessment([{id:0,name:'audit',chain:0}], [{projectId:0,taskId:'audit-delivery',kind:'bulk-delivery',planned:'2026-01-01',actual:'2026-01-11'}],{start:'2026-01-01',end:'2026-01-31',cutoff:'2026-01-31'}).ontime,
- refurb40:ipRefurbSummary([{refurbOrders:[{spuId:'audit',requisitionId:'audit-refurb',orderedAt:'2026-01-01',arrivedAt:'2026-01-11',completedAt:'2026-02-10'}]}],'2026-02-28').onTime,
+ refurb40:ipRefurbSummary([{refurbOrders:[{spuId:'audit',skuId:'audit-sku',purchaseOrderId:'audit-refurb',orderedAt:'2026-01-01',arrivedAt:'2026-01-11',completedAt:'2026-02-10'}]}],'2026-02-28').onTime,
  refurbCycle:[40,41,44,45,49,50,59,60,70].map(days=>({days,bucket:ipRefurbBuckets.find(bucket=>bucket.hit(days))?.key})),
  riskRule:rpCardRuleSummary(0),stockRule:rpCardRuleSummary(3),newRule:metricDefinitions['新品上线及时率'],gradeHelp:kpmGradeHelpText(),supplierRule:scpStrategicRuleText()
 });

@@ -1,5 +1,6 @@
 // 两榜复用品质卡片的身份、序号和两行指标，卡片辅助值与抽屉独立控制。
 function rpStagnantMetricHelp(key,rule){
+ if(key==='warehouse')return upBalanceHelp(key,'我司可售库存');
  const metric=rpStagnantMetricLabels[key];
  return metric?`<span class="metric-help rp-stagnant-metric-help" role="button" tabindex="0" aria-label="查看${esc(metric[0])}说明" data-metric-rule="${esc(rule??metric[1])}" data-preserve-terms></span>`:'';
 }

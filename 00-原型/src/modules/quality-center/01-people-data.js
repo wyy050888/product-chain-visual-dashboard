@@ -8,17 +8,21 @@ const qcRosterGroups=[
  ['品质管培生','',['王子文','邵超才','牛婉莹','徐家宝']],['岗位待核','',['刘鹏','孙浩祥','狄朋阳']]
 ];
 const qcRoster=qcRosterGroups.flatMap(([role,group,names])=>names.map(name=>({name,role,group})));
-// 钉钉品质品类部的人员分组。职能组记录缺少明确链群时，保留待核状态。
+// PQM 沿用品质品类部的现有分组，其余岗位在原型中使用示例链群。
 const qcMetricChainAssignments=[
- [chains[0],['魏涛','窦辉身']],
- [`${chains[1]} / ${chains[3]}`,['王明洋']],
- [chains[2],['程相杰','张茗淳']]
+ [[chains[0]],['魏涛','窦辉身','杨绪平','韩强强']],
+ [[chains[1],chains[3]],['王明洋']],
+ [[chains[2]],['程相杰','张茗淳','宋文毫','裴龙飞']],
+ [[chains[1]],['王志振','刘炜','冯一丹']],
+ [[chains[3]],['屈晨晨']]
 ];
 function qcMetricRoster(role){
  const members=qcRoster.filter(person=>person.group===role);
  const assigned=new Set(qcMetricChainAssignments.flatMap(([,names])=>names));
  return [...qcMetricChainAssignments.map(([chain,names])=>[chain,members.filter(person=>names.includes(person.name))]),
-  ['待核',members.filter(person=>!assigned.has(person.name))]].filter(([chain,people])=>people.length&&chain.split(' / ').some(value=>qcIncludesChain('people-metrics',value)));
+  [['待核'],members.filter(person=>!assigned.has(person.name))]]
+  .map(([labels,people])=>[labels.filter(label=>qcIncludesChain('people-metrics',label)),people])
+  .filter(([labels,people])=>labels.length&&people.length);
 }
 const qcRatingWeek='2026-10-19';
 
@@ -45,9 +49,24 @@ const qcRatingFacts={
 };
 
 function qcRatingPerson(person,week){
+ const report=Object.hasOwn(qcWeeklyLayouts,person.group)&&qcReadWeeklyReport({person:person.name,role:person.group,week});
+ if(report?.filename){
+  const layout=qcWeeklyLayouts[person.group];
+  const entries=(header,field)=>{
+   const [address]=Object.entries(layout.cells).find(([addr,value])=>value===header&&layout.headers.includes(Number(addr.match(/\d+$/)[0])))||[];
+   if(!address)return [];
+   const [,col,row]=/([A-Z]+)(\d+)/.exec(address),end=layout.sections.find(n=>n>+row)||layout.endRow+1;
+   const result=[];
+   for(let n=+row+1;n<end;n++){
+    const text=report.values[col+n];
+    if(text)result.push({text:String(text),source:report.filename,field});
+   }
+   return result;
+  };
+  return {...person,work:entries(person.group==='pqe'?'完成目标':'工作内容','work'),plans:entries('计划事项','plans'),deviations:[],uploaded:true};
+ }
  const [work=[],plan,deviation]=week===qcRatingWeek?qcRatingFacts[person.name]||[]:[];
- const evidence={...person,work:work.map(([text,done,proof,handoff])=>({text,done,proof,handoff})),
+ return {...person,work:work.map(([text,done,proof,handoff])=>({text,done,proof,handoff})),
   plans:plan?[{text:plan[0],due:plan[1],deliverable:plan[2]}]:[],
   deviations:deviation?[{text:deviation[1],kind:deviation[0]==='missing'?'omission':'blocker'}]:[]};
- return {...evidence,...pcPeopleScore(evidence)};
 }

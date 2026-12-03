@@ -2,7 +2,7 @@ import {businessRuleContext} from './business-rules-context.mjs';
 import {verifyInventorySeasonFilter} from './inventory-season-filter.mjs';
 import {verifyInventoryRefurb} from './inventory-refurb.mjs';
 import {verifyInventoryGroupSort} from './inventory-group-sort.mjs';
-import {verifyInventorySummaryHelp} from './inventory-summary-help.mjs';
+import {verifyInventoryOverviewHelp,verifyInventoryTurnPeriodHelp} from './inventory-summary-help.mjs';
 import {verifyInventoryMetricPeriod} from './inventory-metric-period.mjs';
 import {verifyInventoryGroups} from './inventory-groups.mjs';
 import {verifyInventoryCards} from './inventory-stock-cards.mjs';
@@ -23,6 +23,7 @@ export async function inventoryControl(page){
  }
  for(const [kind,value,tone] of [['delivery',98,'green'],['delivery',97.999,'yellow'],['delivery',97.5,'yellow'],['delivery',97.499,'red'],['turn',null,'none'],['delivery',NaN,'none']])assert.equal(context.ipSignal(kind,value),tone);
  const audit=()=>page.evaluate(()=>window.inventoryControlAudit());
+ await verifyInventoryOverviewHelp(page);
  await page.locator('a[href="#inventory"]').click();
  assert.equal(await page.locator('#inventory h2').innerText(),'全品类库存管控');
  assert.equal(await page.locator('#inventory [data-time-scope] button').count(),0);
@@ -33,7 +34,7 @@ export async function inventoryControl(page){
  const initial=await audit();await verifyInventoryCards(page);await verifyInventoryRefurb(page);
  const refurbOrders=initial.records.flatMap(row=>row.refurbOrders);
  assert(refurbOrders.some(row=>row.completedAt&&(Date.parse(row.completedAt)-Date.parse(row.arrivedAt))/86400000===30),'样例覆盖到厂后第30天完成');
- assert(refurbOrders.some(row=>row.requisitionId&&!row.completedAt),'样例覆盖未完成请购单');
+ assert(refurbOrders.some(row=>row.purchaseOrderId&&!row.completedAt),'样例覆盖未交齐的采购单');
  // 全局回看不得改写实时库存，本月统计也保持一致。
  await page.locator('#globaltime [data-time-mode="year"]').dispatchEvent('click');
  await page.locator('#globaltime [data-time-year]').selectOption('2025',{force:true});
@@ -41,7 +42,7 @@ export async function inventoryControl(page){
  assert.equal(await page.locator('#inventory [data-time-scope] button').count(),0);
  await verifyInventoryGroups(page,initial);
  await verifyInventoryMetricPeriod(page);
- await verifyInventorySummaryHelp(page);
+ await verifyInventoryTurnPeriodHelp(page);
  await verifyInventoryGroupSort(page);
  await verifyInventorySeasonFilter(page);
  for(const width of [1366,1024,390]){

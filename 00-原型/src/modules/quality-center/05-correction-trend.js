@@ -1,0 +1,41 @@
+// 项目数只取整数刻度，优先将纵轴控制在四段以内。
+function qcCostTrendScale(peak){
+ const rough=Math.max(1,peak/4);
+ const magnitude=10**Math.floor(Math.log10(rough));
+ const step=[1,2,5,10].find(value=>value*magnitude>=rough)*magnitude;
+ const top=Math.max(step,Math.ceil(peak/step)*step);
+ return Array.from({length:top/step+1},(_,index)=>index*step);
+}
+
+function qcCostTrendChart(title,series,months,selected){
+ if(!months.length)return '';
+ const ticks=qcCostTrendScale(Math.max(...months.flatMap(({values})=>series.map(({key})=>values[key]))));
+ const maximum=ticks.at(-1);
+ const grid=ticks.map(tick=>`<div class="qc-trend-gridline" style="bottom:${tick/maximum*100}%"><span>${tick}</span></div>`).join('');
+ // 计划与实际重合时，虚线画在上层，间隙内仍能看到实际值。
+ const paintOrder=[...series].sort((a,b)=>Number(a.key==='planned')-Number(b.key==='planned'));
+ const lines=paintOrder.map(({key})=>{
+  const points=months.map(({values},i)=>`${(i+.5)*100/months.length},${100-values[key]*100/maximum}`).join(' ');
+  return `<polyline data-qc-trend-series="${esc(key)}" points="${points}" vector-effect="non-scaling-stroke"/>`;
+ }).join('');
+ const legend=series.map(({key,label})=>
+  `<button type="button" data-qc-cost-metric="${esc(key)}" aria-pressed="${selected===key}" aria-label="查看${esc(label)}明细"><i data-qc-trend-series="${esc(key)}" aria-hidden="true"></i>${esc(label)}</button>`
+ ).join('');
+ const monthColumns=months.map(({month,values},index)=>{
+  const accessible=[month,...series.map(({key,label})=>label+' '+values[key]+' 项')].join('，');
+  const tooltipRows=series.map(({key,label})=>
+   `<span><i data-qc-trend-series="${esc(key)}"></i>${esc(label)}<b>${values[key]} 项</b></span>`
+  ).join('');
+  const markers=series.map(({key})=>`<i class="qc-trend-marker" data-qc-trend-series="${esc(key)}" style="bottom:${values[key]*100/maximum}%"></i>`).join('');
+  return `<div class="qc-trend-month" data-qc-trend-month="${esc(month)}" tabindex="0" role="group" aria-label="${esc(accessible)}">
+   ${markers}<span class="qc-trend-x" aria-hidden="true">${month.slice(5)}月</span>
+   <div class="qc-trend-tip${index>=months.length/2?' qc-trend-tip-end':''}" aria-hidden="true"><strong>${esc(month)}</strong>${tooltipRows}</div>
+  </div>`;
+ }).join('');
+ const range=months[0].month.replace('-','.')+' — '+months.at(-1).month.replace('-','.');
+ return `<article class="qc-cost-chart"><div class="qc-trend-heading"><h3>${esc(title)}</h3><small>${esc(range)}</small></div>
+  <div class="qc-trend-legend" role="group" aria-label="${esc(title)}指标">${legend}</div>
+  <div class="qc-trend-unit">项目数（项）</div>
+  <div class="qc-trend-plot">${grid}<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${esc(title)}近12个月趋势">${lines}</svg>
+   <div class="qc-trend-months">${monthColumns}</div></div></article>`;
+}

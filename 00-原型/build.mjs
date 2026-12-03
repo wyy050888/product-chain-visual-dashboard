@@ -33,12 +33,17 @@ export function buildPrototype({quiet=false}={}){
  const started=performance.now(),manifest=JSON.parse(read('manifest.json'));
  const previewStyles=manifest.styles.map(item=>read(item.file)).join('\n');
  const weeklyReports=readWeeklyReports();
+ // 本地文件模式同样可以从岗位原模板导出，模板只维护一份。
+ const qualityWeeklyTemplates=Object.fromEntries(['pqm','pqe','lab','system'].map(role=>[
+  role,fs.readFileSync(path.join(root,'assets/templates/quality-weekly',role+'.xlsx'),'base64')
+ ]));
  const weeklyReportBundle='window.dashboardWeeklyReportFiles = '+JSON.stringify(weeklyReports)+';\n';
  const weeklyReportIndex=Object.fromEntries(Object.entries(weeklyReports).map(([week,files])=>[week,Object.keys(files)]));
  const app=read('src/runtime/open.js')+'const drawerPreviewCss = '+JSON.stringify(previewStyles)+';\n'
   +'const dashboardPages = '+JSON.stringify(manifest.pages)+';\n'
   +'const dashboardAiPrompts = '+JSON.stringify(readPrototypeAiPrompts())+';\n'
   +'const dashboardWeeklyReports = '+JSON.stringify(weeklyReportIndex)+';\n'
+  +'const qcWeeklyTemplateBytes = '+JSON.stringify(qualityWeeklyTemplates)+';\n'
   +'const dashboardWeeklyReportBundle = "assets/weekly-reports.js?v='+version(weeklyReportBundle)+'";\n'
   +manifest.scripts.map(item=>read(item.file)).join('')+read('src/runtime/close.js');
  new vm.Script(app,{filename:'assets/app.js'});

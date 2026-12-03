@@ -6,29 +6,47 @@ const ipRefurbBuckets=[
  {key:'from60',label:'≥60天',hit:days=>days>=60}
 ];
 function ipRefurbDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
-function ipRefurbPeriodOrders(records,start,end){
+const ipRefurbExcludedStatuses=new Set(['草稿中','草稿','审核驳回','已取消','已撤回','审核中']);
+function ipRefurbCompletion(row){
+ if(!Array.isArray(row.deliveries))return ipRefurbDate(row.completedAt)?row.completedAt:null;
+ if(!(Number.isFinite(row.orderedQuantity)&&row.orderedQuantity>0))return null;
+ const receipts=row.deliveries.filter(part=>ipRefurbDate(part.date)&&part.date>=row.orderedAt&&Number.isFinite(part.quantity)&&part.quantity>0);
+ let received=0;
+ for(const part of receipts.sort((a,b)=>a.date.localeCompare(b.date))){
+  received+=part.quantity;
+  if(received>=row.orderedQuantity)return part.date;
+ }
+ return null;
+}
+function ipRefurbPeriodOrders(records,start,end,dateField='dueAt'){
  const selected=new Map();
  for(const row of records){
-  if(!row.requisitionId||!row.skuId||!ipRefurbDate(row.completedAt)||row.completedAt<start||row.completedAt>end)continue;
-  const key=JSON.stringify([row.requisitionId,row.skuId]);
-  if(!selected.has(key))selected.set(key,row);
+  const purchaseId=row.purchaseOrderId||row.requisitionId;
+  if(!purchaseId||!row.skuId||[row.requisitionStatus,row.purchaseStatus,row.status].some(s=>ipRefurbExcludedStatuses.has(s)))continue;
+  const dueAt=ipRefurbDate(row.orderedAt)?shiftDate(row.orderedAt,IP_REFURB_STANDARD_DAYS):null;
+  const completedAt=ipRefurbCompletion(row);
+  const key=JSON.stringify([purchaseId,row.skuId]),previous=selected.get(key);
+  // 重复返回的订单快照只计一次；保留最早可确认的交齐日。
+  if(!previous||(completedAt&&(!previous.completedAt||completedAt<previous.completedAt)))selected.set(key,{...row,dueAt,completedAt});
  }
- return [...selected.values()];
+ return [...selected.values()].filter(row=>row[dateField]&&row[dateField]>=start&&row[dateField]<=end);
 }
 function ipRefurbCycleDays(row){
- if(!ipRefurbDate(row.orderedAt)||row.completedAt<row.orderedAt)return null;
+ if(!ipRefurbDate(row.orderedAt)||!row.completedAt||row.completedAt<row.orderedAt)return null;
  return aiFlowDayDiff(row.orderedAt,row.completedAt);
 }
-function ipRefurbSummary(records,end){
- const orders=ipRefurbPeriodOrders(records.flatMap(record=>record.refurbOrders||[]),'',end);
+function ipRefurbSummary(records,end,start=records[0]?.refurbStart||''){
+ const due=ipRefurbPeriodOrders(records.flatMap(row=>row.refurbOrders||[]),start,end);
+ // 天数分布沿用实际交齐日归期，闭环率按采购后第 33 个自然日归期。
+ const delivered=ipRefurbPeriodOrders(records.flatMap(row=>row.refurbCycleOrders||row.refurbOrders||[]),start,end,'completedAt');
  const buckets=ipRefurbBuckets.map(({key,label})=>({key,label,count:0}));let unknown=0;
- for(const row of orders){
+ for(const row of delivered){
   const days=ipRefurbCycleDays(row);
   if(!Number.isFinite(days)){unknown++;continue}
   buckets[ipRefurbBuckets.findIndex(bucket=>bucket.hit(days))].count++;
  }
- const total=orders.length,onTime=buckets[0].count;
- return {total,onTime,completed:total,unknown,buckets,rate:total&&!unknown?onTime/total*100:null,end};
+ const total=due.length,onTime=due.filter(row=>row.completedAt&&row.completedAt>=row.orderedAt&&row.completedAt<=row.dueAt).length;
+ return {total,onTime,completed:delivered.length-unknown,unknown,buckets,rate:total?onTime/total*100:null,end};
 }
 // 数值悬停/聚焦查看同范围请购单天数分布；问号继续提供指标口径。
 function ipRefurbRateCell(row){

@@ -1,7 +1,9 @@
 // 呆滞预警看去化压力，不以库龄判断；不沿用缺货榜状态排除。
 const rpStagnantLimits={coverageDays:60};
 const rpStagnantMetricLabels={
- staleUnits:['库存','呆滞库存'],staleValue:['货值','呆滞货值'],age:['最高库龄','呆滞最高库龄'],
+ staleUnits:['库存','该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。'],
+ staleValue:['货值','该 SKU 符合呆滞预警条件的库存对应的总货值。'],
+ age:['最高库龄','预警库存中的最长库龄，下方为该库龄的件数。'],
  responsibleChannel:['责任渠道','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓']
 };
 // 总仓是汇总项。库存权重仅供原型分配，不作为正式分仓规则。

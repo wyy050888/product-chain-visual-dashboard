@@ -14,6 +14,15 @@
 .ip-tip-note{margin:0 16px 14px;font-size:12px;line-height:1.8;color:#7b8aa2}.ip-tip-rules{padding:0 16px 14px}.ip-tip-group+section{margin-top:10px;border-top:1px solid #e9eef6;padding-top:8px}
 .ip-tip-group h5{margin:0 0 7px;font-size:12px;color:#425674}.ip-tip-row{display:flex;align-items:center;gap:12px;padding:4px 0;font-size:12px}.ip-tip-light{width:48px;flex-shrink:0;border-radius:4px;text-align:center;padding:2px 0}
 .ip-tip-light.green{background:var(--green-soft);color:var(--green)}.ip-tip-light.yellow{background:var(--orange-soft);color:var(--orange)}.ip-tip-light.red{background:#fff0f1;color:var(--red)}
+#metric-tooltip.metric-rule-card:has(.ip-overview-rule-steps){width:460px;padding:16px 18px;color:#52657e}
+.ip-overview-rule-summary{padding:7px 10px;border-radius:6px;background:#f5f8fc;font-size:12px;line-height:21px}
+.ip-overview-rule-summary strong{color:#1677ff}
+.ip-overview-rule-steps{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.ip-overview-rule-steps>li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px;padding:8px 10px;border:1px solid #e5edf8;border-radius:7px}
+.ip-overview-rule-index{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#edf5ff;color:#1677ff;font-size:11px;font-weight:600}
+#metric-tooltip.metric-rule-card .ip-overview-rule-steps h5{margin:0;color:#203650;font-size:13px;font-weight:600;line-height:21px}
+.ip-overview-rule-steps p{margin:3px 0 0;color:#52657e;font-size:12px;line-height:20px}
+.ip-overview-rule-steps+.metric-rule-section{margin-top:12px}
 @media(max-width:1400px){#inventory .ip-overview,.ipd-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1100px){#inventory .ip-tables{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){#inventory .ip-overview,.ipd-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#inventory .ip-tables{gap:14px}.ip-group-scroll table{min-width:770px}}

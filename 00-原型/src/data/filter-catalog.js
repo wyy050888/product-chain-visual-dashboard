@@ -14,6 +14,7 @@ const filterCatalog=(()=>{
   },
   // 展示枚举按业务顺序；数字索引保留历史身份，避免重排后串到其他链群。
   chains:Object.freeze(['环境','清洁','厨电','个护&健康']),
+  productCategories:Object.freeze(['个护类','环境类','清洁类','厨电类','健康类']),
   chainByIndex:Object.freeze(['清洁','厨电','环境','个护&健康']),
   normalizeChain(value){
    const text=String(value??'').trim();

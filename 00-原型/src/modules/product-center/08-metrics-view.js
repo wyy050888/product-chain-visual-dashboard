@@ -16,19 +16,23 @@ const pcProjectSlash='<span class="ms-value-divider">/</span>';
 function pcProjectMetricValue(value){
  return Array.isArray(value)?value.map(number=>esc(fmt(number))).join(` ${pcProjectSlash} `):esc(Number.isFinite(value)?fmt(value):null);
 }
-function pcProjectManagementTable({rows,summary,salesPeriod,quarter,gradeRange,riskPeriod}){
- const labelMarkup=label=>esc(label).replaceAll('/',pcProjectSlash);
- const date=value=>value.slice(2).replaceAll('-','/'),riskDates=`${date(riskPeriod.start)}-${date(riskPeriod.end)}`;
- const riskHelp={
-  lights:`统计截至 ${date(riskPeriod.end).slice(3)} 23:59:59 仍在进行的红灯项目数。黄灯、绿灯项目同理。`,
+const pcMetricShortDate=value=>value.slice(2).replaceAll('-','/');
+function pcProjectRiskHelp(start,end){
+ const riskDates=`${pcMetricShortDate(start)}-${pcMetricShortDate(end)}`;
+ return {
+  lights:`统计截至 ${pcMetricShortDate(end).slice(3)} 23:59:59 仍在进行的红灯项目数。黄灯、绿灯项目同理。`,
   newLights:`统计 ${riskDates} 新增的红灯/黄灯风险数`,
   closedLights:`统计 ${riskDates} 闭环的红灯/黄灯风险数`
  };
+}
+function pcProjectManagementTable({rows,summary,salesPeriod,quarter,gradeRange,riskPeriod}){
+ const labelMarkup=label=>esc(label).replaceAll('/',pcProjectSlash);
+ const riskHelp=pcProjectRiskHelp(riskPeriod.start,riskPeriod.end);
  const columns=pcMetricHeading(['人员'])+pcMetricHeading(['链群'])+pcProjectMetrics.map(([key,label,description])=>{
   return riskHelp[key]?`<th scope="col" class="pc-project-risk-head"><span class="pc-project-head-label"><span>${labelMarkup(label)}</span>${ppHelp(label,riskHelp[key])}</span></th>`:pcMetricHeading([label,description]);
  }).join('');
  const salesColumns=msSalesMetricHeaders(salesPeriod).map((label,index)=>`<th scope="col" class="pc-project-sales-head${index===2?' pc-project-scale-head':''}">${labelMarkup(label)}</th>`).join('');
- const help=ppHelp('SABC数量',`统计日期：${date(gradeRange.start)}-${date(gradeRange.end)}`);
+ const help=ppHelp('SABC数量',`统计日期：${pcMetricShortDate(gradeRange.start)}-${pcMetricShortDate(gradeRange.end)}`);
  const renderSharedCells=({sales,success,deliveryRate,grades},span)=>`<td class="pc-project-success" rowspan="${span}"${success.example?' title="含示例考核数据"':''}><strong>${msPercent(success.rate)}</strong></td>
   <td class="pc-project-delivery" rowspan="${span}">${deliveryRate===null?'<span class="pc-data-pending">—</span>':`<strong title="大货交付样例数据">${msPercent(deliveryRate)}</strong>`}</td>
   <td rowspan="${span}"><span class="pc-project-grades">${kpmGradeOrder.map((level,index)=>`<span class="kpm-grade ${level}">${level} <b${grades[index]===0?' class="pc-project-grade-zero"':''}>${esc(fmt(grades[index]))}</b></span>`).join(' ')}</span></td>
@@ -143,7 +147,10 @@ function pcPaintSampleMetrics(group,[key,label,metrics],{rows,summary}){
  const heading=([field,text,description])=>{
   const direction=sort.key!==field?'none':sort.direction==='desc'?'descending':'ascending';
   const button=rpSortHeader(field,text,sort,undefined,defaultSort).replaceAll('恢复榜单排序','恢复默认排序');
-  return `<th scope="col" aria-sort="${direction}">${button}${description?ppHelp(text,description):''}</th>`;
+  const help=key==='system'&&pcArchiveMetricRules[field]
+   ?`<button type="button" class="metric-help" aria-label="${esc(text)}说明" data-pc-archive-rule="${field}" data-metric-rule="${esc(description)}"></button>`
+   :description?ppHelp(text,description):'';
+  return `<th scope="col" aria-sort="${direction}">${button}${help}</th>`;
  };
  const scrollLeft=group.querySelector('.pc-data-scroll')?.scrollLeft??0;
  pcPaintMetricGroup(group,key,pcOrderPersonnelMetricRows(rows,sort),pageRows=>
@@ -212,7 +219,7 @@ function pcPersonnelSection(){
     <button type="button" role="tab" id="pc-people-tab-metrics" data-pc-people-view="metrics" aria-controls="pc-people-metrics">关键指标大盘</button>
    </div>
   </div></div>
-  <div class="module-header-time pc-rating-period"><span class="period-segment"><span class="period-mode-current">周</span></span>${dateRangeWeekTrigger('pc-rating-week-popover','选择人员评分所在周','data-pc-rating-week')}</div>
+  ${pcRatingPeriodHTML('pc')}
   <div class="module-header-time pc-people-period"></div></div>
   <div id="pc-people-ratings" class="pc-people-ratings" role="tabpanel" aria-labelledby="pc-people-tab-ratings"></div>
   <div id="pc-people-metrics" role="tabpanel" aria-labelledby="pc-people-tab-metrics">
@@ -224,6 +231,7 @@ function pcPersonnelSection(){
     <div class="pc-people-content"></div>
    </section>`).join('')}
   </div>`;
+ pcMountRatingPeriod(section,pcPeopleRatingContext);
  pcMountPeoplePeriod(section.querySelector('.pc-people-period'));return section;
 }
 function pcSetPersonnelTab(button,active){

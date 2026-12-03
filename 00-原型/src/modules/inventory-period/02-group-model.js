@@ -1,6 +1,6 @@
 // 类目、品牌和SPU列表共用库存快照；数量、金额先汇总，再计算比率。
 // 库存独立保留五类；沿用原五类样例映射，正式分类以产品主数据为准。
-const ipStockCategories=Object.freeze(['个护类','环境类','清洁类','厨电类','健康类']);
+const ipStockCategories=filterCatalog.productCategories;
 function ipStockCategory(record){
  if(ipStockCategories.includes(record.category))return record.category;
  if(record.chain===3)return /润眼|眼镜|按摩/.test(record.name||'')?'健康类':'个护类';

@@ -471,65 +471,55 @@ export async function productCenter(page){
  assert.deepEqual(await ratingSummary.getByRole('heading').allTextContents(),['本周评分','日报提交','周工作偏差']);
  const cards=ratingSummary.locator('.gd-card'),dailyCard=cards.nth(1);
  const cardNumbers=ratingSummary.locator('.gd-card-number');
- assert.deepEqual(await cardNumbers.allTextContents(),['81.2分','已交 60 应交 63','8']);
+ assert.deepEqual(await cardNumbers.allTextContents(),['—','已交 60 应交 63','8']);
  assert.deepEqual(await dailyCard.locator('.pc-daily-report-label').allTextContents(),['已交','应交']);
  const numberPositions=await cardNumbers.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
  assert(Math.max(...numberPositions)-Math.min(...numberPositions)<=1,'评分卡片主数值垂直对齐');
  assert.deepEqual(await dailyCard.locator('.gd-card-stats span').allTextContents(),['未交3','未按时交3']);
  assert.equal(await dailyCard.getAttribute('title'),'用于演示，数值为虚构');
- assert.deepEqual(await cards.first().locator('.gd-card-stats b').allTextContents(),['9 / 9 人','1 人','1 人','7 人']);
+ assert.deepEqual(await cards.first().locator('.gd-card-stats b').allTextContents(),['0 / 9 人','0 人','0 人','0 人']);
  assert.deepEqual(await cards.last().locator('.gd-card-stats span').allTextContents(),['工作遗漏1','协同卡点7','缺少方案0','资源错配0']);
  assert.equal(await ratingsPager.getAttribute('data-list-total'),'9');
  assert.equal(await ratingsPager.getByRole('combobox',{name:'每页条数'}).inputValue(),'10');
  assert(await ratings.locator('.pc-data-scroll').evaluate(node=>node.scrollHeight===node.clientHeight&&node.clientHeight>460));
  assert.equal(await people.getByRole('tab',{name:'人员评分'}).getAttribute('aria-selected'),'true');
  assert.equal(await people.getByRole('tab',{name:'人员评分'}).locator('.ai-logo--icon').count(),1);
- assert.deepEqual(await ratings.getByRole('columnheader').allTextContents(),['姓名/岗位','人员评分','周重点工作','下周计划','周工作偏差','操作']);
+ const scoreHeaders=['姓名/岗位','人员评分','提交（20分）','匹配（40分）','闭环（40分）','整改建议'];
+ const workHeaders=['周重点工作','下周计划','周工作偏差'];
+ assert.deepEqual(await ratings.getByRole('columnheader').allTextContents(),[...scoreHeaders,'操作']);
+ await ratings.getByRole('button',{name:'指标配置'}).click();
+ for(const name of workHeaders)await ratings.getByRole('checkbox',{name,exact:true}).check();
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await ratings.getByRole('columnheader').allTextContents(),[...scoreHeaders,...workHeaders,'操作']);
  const ratingValues=(await ratings.locator('[data-pc-score-value]').allTextContents()).map(Number);
  assert.deepEqual(ratingValues,[...ratingValues].sort((first,second)=>first-second));
- assert.equal(ratingValues[0],55.6);
+ assert.equal(ratingValues.length,0);
  const ratingPreview=ratings.locator('[data-gd-preview-label="周重点工作"]:visible').first();
  await ratingPreview.waitFor({state:'visible'});
  const previewBody=ratings.locator('#'+await ratingPreview.getAttribute('aria-controls'));
  assert(await previewBody.evaluate(node=>node.scrollHeight>node.clientHeight&&
-   node.clientHeight===5*parseFloat(getComputedStyle(node).lineHeight)),'人员评分长文默认只展示五行');
+   node.clientHeight===3*parseFloat(getComputedStyle(node).lineHeight)),'人员评分长文默认只展示三行');
  await ratingPreview.click();
  assert.equal(await ratingPreview.innerText(),'收起');
  assert(await previewBody.evaluate(node=>node.scrollHeight<=node.clientHeight),'展开后展示完整工作记录');
  await ratingPreview.click();
  assert.equal(await ratingPreview.innerText(),'展开');
- assert(await previewBody.evaluate(node=>node.scrollHeight>node.clientHeight),'收起后恢复五行预览');
- for(const [name,value,tone] of [['梁勋进','87.9','green'],['潘东跃','61.7','orange'],['李亦姮','55.6','red']]){
-  const score=ratings.getByRole('row').filter({has:page.getByRole('cell',{name:new RegExp(name)})}).locator('[data-pc-score-value]');
-  assert.equal(await score.textContent(),value);
-  assert.equal(await score.getAttribute('class'),tone);
- }
+ assert(await previewBody.evaluate(node=>node.scrollHeight>node.clientHeight),'收起后恢复三行预览');
  const lead=ratings.getByRole('row').filter({hasText:'梁勋进'}).first();
  assert(await lead.locator('[data-gd-preview-label="周工作偏差"]').isHidden(),'短内容不显示展开按钮');
  assert.equal(await lead.locator('td:first-child small').textContent(),'产品总监');
- assert.match(await lead.locator('td:nth-child(5)').textContent(),/10\/24/);
+ assert.match(await lead.locator('td:nth-last-child(2)').textContent(),/10\/24/);
  assert.deepEqual(await lead.locator('.pc-weekly-deviation>strong').allTextContents(),['【工作遗漏】']);
- const blocking=ratings.getByRole('row').filter({hasText:'潘东跃'}).locator('td:nth-child(5)');
+ const blocking=ratings.getByRole('row').filter({hasText:'潘东跃'}).locator('td:nth-last-child(2)');
  assert.deepEqual(await blocking.locator('.pc-weekly-deviation>strong').allTextContents(),['【协同卡点】']);
  assert.equal(await blocking.locator('li').count(),2);
- await lead.getByRole('button',{name:'查看得分明细'}).click();
- assert.equal(await page.locator('#dialogtitle').textContent(),'梁勋进 · 得分明细');
+ await lead.getByRole('button',{name:'查看明细'}).click();
+ assert.equal(await page.locator('#dialogtitle').textContent(),'梁勋进 · 人员明细');
  const scoreDetail=page.locator('#dialogbody .pc-score-detail');
  const scoreTable=scoreDetail.locator('table');
- assert.equal(await scoreTable.locator('tbody tr:visible').count(),5);
- const recordButton=scoreDetail.getByRole('button',{name:'查看记录'}).nth(1);
- const recordRow=scoreTable.locator('#'+await recordButton.getAttribute('aria-controls'));
- const columnWidths=()=>scoreTable.getByRole('columnheader').evaluateAll(cells=>cells.map(cell=>cell.offsetWidth));
- const originalWidths=await columnWidths();
- await recordButton.click();
- assert.equal(await recordRow.isVisible(),true);
- assert.equal(await recordRow.locator('li').count(),3);
- assert.equal(await recordRow.evaluate(row=>row.offsetWidth),await scoreTable.evaluate(table=>table.offsetWidth));
- assert.deepEqual(await columnWidths(),originalWidths);
- const collapse=scoreDetail.getByRole('button',{name:'收起记录'});
- assert.equal(await collapse.getAttribute('aria-expanded'),'true');
- await collapse.press('Enter');
- assert.equal(await recordRow.isVisible(),false);
+ assert.equal(await scoreTable.locator('tbody tr:visible').count(),3);
+ assert.match(await scoreTable.innerText(),/待导入本季度绩效表/);
+ assert.match(await scoreTable.innerText(),/缺少当周完整的个人日报提交记录/);
  assert.equal(await scoreDetail.getByRole('button',{name:'下载周报'}).count(),0);
  await page.locator('#close').click();
  const ratingsWeek=people.getByRole('button',{name:'选择人员评分所在周'});
@@ -542,8 +532,8 @@ export async function productCenter(page){
  assert.deepEqual(await dailyCard.locator('.gd-card-stats span').allTextContents(),['未交—','未按时交—']);
  await ratingsWeek.click();
  await ratingsCalendar.locator('[data-week-day="2026-10-21"]').click();
- assert.equal(await ratings.locator('[data-pc-score-value]').count(),9);
- assert.deepEqual(await cardNumbers.allTextContents(),['81.2分','已交 60 应交 63','8']);
+ assert.equal(await ratings.locator('[data-pc-score-value]').count(),0);
+ assert.deepEqual(await cardNumbers.allTextContents(),['—','已交 60 应交 63','8']);
  const metricsTab=people.getByRole('tab',{name:'关键指标大盘'});
  const edit=people.getByRole('button',{name:'配置人员',exact:true});
  assert.equal(await edit.count(),0);
@@ -621,13 +611,15 @@ export async function productCenter(page){
  const archiveGroup=metrics.getByRole('tabpanel',{name:'产品档案管理',exact:true});
  const sampleHelp=archiveGroup.getByRole('button',{name:'直播间样机提供及时率说明',exact:true});
  await sampleHelp.hover();
- assert.deepEqual((await tooltip.innerText()).split('\n'),[
-  '直播间样机提供及时率 = 及时到样单数 ÷ 考核单数 × 100%',
-  '• 考核范围　按实际到样日期筛选，统计已到样或已验收的特殊展示样机。已取消的单，以及因运营改期或直播延期变更且已留痕的单，予以剔除。',
-  '• 及时判定　实际到样日期 − OA 中最后一次有效承诺的提供日期 ≤ 2 个自然日，计为及时。提前到样也计为及时。'
- ]);
+ assert.equal(await tooltip.locator('h4').innerText(),'计算规则');
+ assert.equal(await tooltip.locator('.ip-overview-rule-summary').innerText(),'直播间样机提供及时率 = 及时到样单数 ÷ 考核单数 × 100%');
+ assert.deepEqual(await tooltip.locator('li h5').allTextContents(),['考核单数','及时到样单数','日期取值','统计期间','人员与链群']);
+ assert.match(await tooltip.locator('li').first().innerText(),/大货前样机申请.*特制样机.*审核通过.*已到样.*已验收.*只计一次/);
+ assert.match(await tooltip.locator('li').nth(1).innerText(),/实际到样日期 − 计划到样日期 ≤ 2 天.*提前到样/);
  await archiveGroup.getByRole('button',{name:'产品档案更新完成率说明',exact:true}).focus();
- assert.equal(await tooltip.innerText(),'产品档案更新完成率 = 已完成封样评审且已关联产品档案的项目数 ÷ 已完成封样评审的项目数 × 100%');
+ assert.equal(await tooltip.locator('h4').innerText(),'计算规则');
+ assert.equal(await tooltip.locator('.ip-overview-rule-summary').innerText(),'产品档案更新完成率 = 已关联档案项目数 ÷ 已完成封样评审项目数 × 100%');
+ assert.deepEqual(await tooltip.locator('li h5').allTextContents(),['已完成封样评审项目数','已关联档案项目数']);
  await page.keyboard.press('Escape');
  const archiveSort=archiveGroup.locator('[data-rp-sort="archive"]');
  const archiveRates=()=>archiveGroup.locator('[data-pc-metric-chain="环境"] tr>td:first-of-type').allTextContents();
@@ -878,4 +870,3 @@ export async function productCenter(page){
  assert((await preview.locator('.rp-entry').last().boundingBox()).y>768,'Top 6 随页面自然展开');
  console.log('产品中心：风险榜定位、Top 6 与全量、周报、人员指标、品牌计划、降本与窄屏通过');
 }
-

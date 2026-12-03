@@ -2320,6 +2320,26 @@
       "module": "产品中心人员周评分口径"
     },
     {
+      "file": "src/modules/product-center/13-quarter-kpi-store.js",
+      "module": "季度绩效评分依据存储"
+    },
+    {
+      "file": "src/modules/product-center/13-quarter-kpi.js",
+      "module": "季度绩效表解析与归属"
+    },
+    {
+      "file": "src/modules/product-center/13-rating-basis.js",
+      "module": "人员评分三项依据"
+    },
+    {
+      "file": "src/modules/product-center/14-quarter-kpi-upload.js",
+      "module": "人员绩效表上传"
+    },
+    {
+      "file": "src/modules/product-center/14-rating-columns.js",
+      "module": "人员评分表指标配置"
+    },
+    {
       "file": "src/modules/product-center/14-people-score-view.js",
       "module": "产品中心人员周评分与依据"
     },
@@ -2360,8 +2380,100 @@
       "module": "品质中心人员名单及评分依据"
     },
     {
+      "file": "src/modules/quality-center/01-weekly-scores.js",
+      "module": "品质中心周评分与扣分明细"
+    },
+    {
       "file": "src/modules/quality-center/02-metric-definitions.js",
       "module": "品质中心岗位指标定义及演示值"
+    },
+    {
+      "file": "src/modules/quality-center/02-pqm-data.js",
+      "module": "PQM 项目与新品台账样例"
+    },
+    {
+      "file": "src/modules/quality-center/02-pqm-metrics.js",
+      "module": "PQM 任务、退货与项目统计"
+    },
+    {
+      "file": "src/modules/quality-center/02-pqe-data.js",
+      "module": "PQE 老品业绩、整改与会议纪要样例"
+    },
+    {
+      "file": "src/modules/quality-center/02-pqe-metrics.js",
+      "module": "PQE 老品整改指标"
+    },
+    {
+      "file": "src/modules/quality-center/03-pqe-meetings.js",
+      "module": "PQE 供应商复盘会议明细"
+    },
+    {
+      "file": "src/modules/quality-center/02-lab-demo.js",
+      "module": "实验室测试与缺陷台账样例"
+    },
+    {
+      "file": "src/modules/quality-center/02-lab-metrics.js",
+      "module": "实验室人员指标"
+    },
+    {
+      "file": "src/modules/quality-center/02-sqe-records.js",
+      "module": "SQE 审核与月度考核台账样例"
+    },
+    {
+      "file": "src/modules/quality-center/02-sqe-assessment.js",
+      "module": "核心整机供应商月度考核"
+    },
+    {
+      "file": "src/modules/quality-center/02-sqe-metrics.js",
+      "module": "SQE 人员指标与工厂评分图"
+    },
+    {
+      "file": "src/modules/quality-center/02-system-records.js",
+      "module": "体系工程师台账样例"
+    },
+    {
+      "file": "src/modules/quality-center/02-system-values.js",
+      "module": "体系工程师指标计算"
+    },
+    {
+      "file": "src/modules/quality-center/02-system-metrics.js",
+      "module": "体系工程师指标定义"
+    },
+    {
+      "file": "src/modules/quality-center/03-metric-table.js",
+      "module": "品质中心人员指标表格"
+    },
+    {
+      "file": "src/modules/quality-center/03-pqm-ledger.js",
+      "module": "新品立项台账跳转提示"
+    },
+    {
+      "file": "src/modules/quality-center/02-weekly-layouts.js",
+      "module": "品质人员周报岗位模板"
+    },
+    {
+      "file": "src/modules/quality-center/02-weekly-parser.js",
+      "module": "品质人员周报文件校验"
+    },
+    {
+      "file": "src/modules/quality-center/02-weekly-formulas.js",
+      "module": "品质人员周报计算"
+    },
+    {
+      "file": "src/modules/quality-center/02-weekly-examples.js",
+      "module": "品质中心人员周报示例"
+    },
+    {
+      "file": "src/modules/quality-center/03-weekly-import.js",
+      "module": "品质人员周报导入与归档"
+    },
+    {
+      "file": "src/modules/quality-center/03-weekly-download.js",
+      "module": "品质人员周报下载"
+    },
+    {
+      "file": "src/modules/quality-center/03-weekly-view.js",
+      "module": "品质人员周报展示"
     },
     {
       "file": "src/modules/quality-center/03-people-view.js",
@@ -2370,6 +2482,14 @@
     {
       "file": "src/modules/quality-center/04-correction-model.js",
       "module": "品质整改项目成本收益演示台账"
+    },
+    {
+      "file": "src/modules/quality-center/05-correction-trend.js",
+      "module": "品质整改项目近十二个月趋势图"
+    },
+    {
+      "file": "src/modules/quality-center/05-return-trend.js",
+      "module": "整改项目近60天退货率"
     },
     {
       "file": "src/modules/quality-center/05-correction-view.js",
@@ -2828,8 +2948,20 @@
       "module": "产品中心共用布局与专属卡片"
     },
     {
+      "file": "styles/quality-correction-trends.css",
+      "module": "品质整改趋势折线图"
+    },
+    {
       "file": "styles/quality-center.css",
       "module": "品质中心看板、岗位指标及整改台账"
+    },
+    {
+      "file": "styles/quality-weekly.css",
+      "module": "品质人员周报"
+    },
+    {
+      "file": "styles/02-sqe-grades.css",
+      "module": "SQE 工厂评分与等级"
     },
     {
       "file": "styles/81-diagnosis-analysis.css",

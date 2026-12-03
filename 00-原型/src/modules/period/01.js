@@ -55,7 +55,7 @@ function periodControls(id,options={}){
  if(id==='inventory'&&!options.period)return '';
  const p=options.period||(id==='global'?globalPeriod:periodFor(id)),follow=!localPeriods[id],label=options.label||(id==='global'?'全局':moduleNames[id]);
  const recent=p.mode==='recent30',limit=dashboardPeriodLimit(p);
- const modes=[...(['matrix','new'].includes(id)?[['day','日']]:[]),['month','月'],['quarter','季'],['year','年']];
+ const modes=[...(['matrix','new'].includes(id)?[['day','日']]:[]),['month','月'],['quarter','季'],['year','年']].filter(([key])=>!options.modes||options.modes.includes(key));
  const segment=`<div class="period-segment" role="group" aria-label="${label}时间粒度">${modes.map(([mode,name])=>`<button type="button" data-time-mode="${mode}" aria-pressed="${p.mode===mode}">${name}</button>`).join('')}</div>`;
  const year=recent?'':`<select data-time-year aria-label="${label}年份">${dashboardYears(0,p.year).reverse().map(year=>`<option value="${year}" ${p.year===year?'selected':''}>${year} 年</option>`).join('')}</select>`;
  const value=recent||p.mode==='year'?'':`<select data-time-value aria-label="${label}${p.mode==='month'?'月份':'季度'}">${Array.from({length:limit},(_,i)=>`<option value="${i+1}" ${p.value===i+1?'selected':''}>${p.mode==='month'?(i+1)+' 月':'Q'+(i+1)}</option>`).join('')}</select>`;

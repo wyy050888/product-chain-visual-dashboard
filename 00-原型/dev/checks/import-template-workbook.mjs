@@ -42,7 +42,14 @@ with zipfile.ZipFile(io.BytesIO(base64.b64decode(p['workbook']))) as z:
   sys.stdout.buffer.write(out.getvalue())
  if p.get('edits') is not None:
   cells={c.get('r'):c for c in sheet.iter(q('c'))}
-  for address,value in p['edits'].items():cells[address].find(q('is')+'/'+q('t')).text=str(value)
+  for address,value in p['edits'].items():
+   c=cells[address]
+   for child in list(c):
+    if child.tag in (q('f'),q('v'),q('is')):c.remove(child)
+   if isinstance(value,(int,float)):
+    c.set('t','n');E.SubElement(c,q('v')).text=str(value)
+   else:
+    c.set('t','inlineStr');E.SubElement(E.SubElement(c,q('is')),q('t')).text=str(value)
   write_sheet()
  elif p.get('fill') is None:
   print(json.dumps({'rows':rows,'marks':marks,'sheetNames':[n.get('name') for n in E.fromstring(z.read('xl/workbook.xml')).iter(q('sheet'))],**styles},ensure_ascii=False))

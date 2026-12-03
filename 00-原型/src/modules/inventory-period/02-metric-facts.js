@@ -17,8 +17,9 @@ function ipMetricMonth(month){
 }
 function ipMetricRecords(records,period){
  const range=bounds(period),months=ipMetricMonths(range.start,range.cutoff).map(ipMetricMonth);
- // 样例按采购月归档，用样例最长交付周期找齐来源月份，再按实际完成日筛选。
- const earliestOrder=shiftDate(range.start,-(Math.max(...ipSampleTransitDays)+Math.max(...ipSampleRefurbDays)));
+ // 按采购月读取。到期单需回溯 33 天，周期分布另需覆盖样例最长实际交付周期。
+ const lookback=Math.max(IP_REFURB_STANDARD_DAYS,Math.max(...ipSampleTransitDays)+Math.max(...ipSampleRefurbDays));
+ const earliestOrder=shiftDate(range.start,-lookback);
  const priorMonths=months.length?ipMetricMonths(earliestOrder,shiftDate(range.start.slice(0,7)+'-01',-1)).map(ipMetricMonth):[];
  const refurbMonths=priorMonths.concat(months);
  const key=range.start+'|'+range.cutoff;let costs=ipMetricCostCache.get(key);
@@ -31,9 +32,11 @@ function ipMetricRecords(records,period){
    const first=aiFlowDayDiff(month.start,start),last=aiFlowDayDiff(month.start,end);
    deliveryDue+=targetSum(row.planned.slice(first,last+1));deliveryOn+=targetSum(row.delivered.slice(first,last+1));
   }
-  const refurbOrders=ipRefurbPeriodOrders(refurbMonths.flatMap(month=>month.rows.get(record.spuId)?.refurbOrders||[]),range.start,range.cutoff);
+  const sourceOrders=refurbMonths.flatMap(month=>month.rows.get(record.spuId)?.refurbOrders||[]);
+  const refurbOrders=ipRefurbPeriodOrders(sourceOrders,range.start,range.cutoff);
+  const refurbCycleOrders=ipRefurbPeriodOrders(sourceOrders,range.start,range.cutoff,'completedAt');
   const {cost=0,avg=0}=costs.get(record.spuId)||{};
-  const row={...record,cost,avg,deliveryOn,deliveryDue,refurbOrders,refurbEnd:range.cutoff};
+  const row={...record,cost,avg,deliveryOn,deliveryDue,refurbOrders,refurbCycleOrders,refurbStart:range.start,refurbEnd:range.cutoff};
   return {...row,...ipStockSum([row])};
  });
 }

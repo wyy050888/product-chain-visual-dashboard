@@ -11,12 +11,13 @@ const pcNavigationResize=new ResizeObserver(pcQueueNavigation);
 function pcRestoreModules(){
  pcNavigationResize.disconnect();
  for(const {node,home} of pcSharedNodes.values())home.after(node);
- pcMounted=false;dpView.classList.remove('product-center-view','page');
+ pcMounted=false;dpView.classList.remove('product-center-view','page','pc-rating-in-view');
  $('#risk .sectionhead h2').firstChild.textContent='全局高危预警';$('#ai .sectionhead h2').textContent='全局 AI 总诊断';
  document.body.classList.remove('product-center-active','product-center-manager');
 }
 function pcRenderWorkspace(){
  const refresh=!pcMounted||pcRenderedRole!==dpState.role;
+ dpView.classList.remove('pc-rating-in-view');
  pcMounted=true;dpView.classList.add('page','product-center-view');document.body.classList.add('product-center-active');
  pcApplyFixedSelections(refresh);pcRenderedRole=dpState.role;
  const management=pcPersonnelSection();
@@ -91,10 +92,12 @@ function pcMeasureNavigation(){
   if(!pcIsActive())return;
   const toolbar=dpView.querySelector('.pc-navigation-toolbar'),top=toolbar.getBoundingClientRect().bottom+20;
   const stickyTop=sectionStickyOffset(toolbar),offset=(stickyTop+18)+'px';
+  const updateRatingViewport=pcMeasureRatingViewport($('#dp-management'),dpView,stickyTop);
   let current='risk';for(const id of pcModuleOrder){const node=pcSharedNodes.get(id)?.node||$('#dp-'+id);if(node.getBoundingClientRect().top<=top+1)current=id;else break}
   const nav=toolbar.querySelector('.jumpnav'),selected=nav.querySelector('a[href="#dp-'+current+'"]'),item=selected.getBoundingClientRect(),viewport=nav.getBoundingClientRect();
   const scroll=item.left<viewport.left?nav.scrollLeft+item.left-viewport.left-8:item.right>viewport.right?nav.scrollLeft+item.right-viewport.right+8:null;
   return ()=>{
+  updateRatingViewport?.();
   if(dpView.style.getPropertyValue('--module-sticky-top')!==stickyTop+'px')dpView.style.setProperty('--module-sticky-top',stickyTop+'px');
   if(dpView.style.getPropertyValue('--dashboard-anchor-offset')!==offset)dpView.style.setProperty('--dashboard-anchor-offset',offset);
   for(const link of toolbar.querySelectorAll('.jumpnav a')){

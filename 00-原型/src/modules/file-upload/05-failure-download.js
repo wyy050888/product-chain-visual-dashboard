@@ -44,7 +44,8 @@ function uiMarkFailureSheet(sheet,styles,source){
   const node=sheet.createElementNS(ns,name);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);return node;
  };
  const data=sheet.getElementsByTagNameNS('*','sheetData')[0],rows=new Map([...data.children].map(row=>[Number(row.getAttribute('r')),row]));
- const header=rows.get(source.headerRow||1);if(!header)throw Error('未定位到原工作表表头');
+ const header=rows.get(source.headerRow||1);if(!header&&!source.rows.length)return;
+ if(!header)throw Error('未定位到原工作表表头');
  const columnNumber=address=>[...(address?.match(/^[A-Z]+/)?.[0]||'')].reduce((n,value)=>n*26+value.charCodeAt(0)-64,0);
  const start=Math.max(source.headers.length,...source.rows.map(row=>row.values.length));
  const headerStyle=header.firstElementChild?.getAttribute('s')||'0';
@@ -62,7 +63,8 @@ function uiMarkFailureSheet(sheet,styles,source){
  setAuxiliary(header,uiFailureColumns,headerStyle);
  for(const result of source.rows){
   const row=rows.get(Number(result.row));if(!row)continue;
-  setAuxiliary(row,uiFailureValues(result),'0');
+  if(row!==header)setAuxiliary(row,uiFailureValues(result),'0');
+  else if(result.issues?.length)setAuxiliary(row,uiFailureColumns.map((label,i)=>label+'\n'+uiFailureValues(result)[i]),headerStyle);
   for(const issue of result.issues||[]){
    const column=source.headers.findIndex(name=>name===issue.field||uiImportHeaderName(name)===issue.field||(typeof ssiHeader==='function'&&ssiHeader(name)===issue.field));
    if(column<0)continue;
@@ -156,7 +158,7 @@ async function uiHistoryDownload(entry){
   let blob,extension;
   if(!uiHasFailureData(entry)){
    const issues=entry.fileIssues||entry.errors||[];
-   blob=csv([['文件名','导入时间','错误位置','错误字段','失败原因'],...issues.map(issue=>[entry.file,stamp,issue.row==='—'?'':issue.row,issue.field,issue.message])]);
+   blob=csv([['文件名','导入时间','错误位置',entry.countUnit==='工作表'?'工作表':'错误字段','失败原因'],...issues.map(issue=>[entry.file,stamp,issue.row==='—'?'':issue.row,issue.field,issue.message])]);
    extension='csv';
   }else if(/\.xlsx$/i.test(entry.file)){
    const original=await uiGetFailedWorkbook(entry.id).catch(()=>null);

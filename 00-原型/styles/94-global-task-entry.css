@@ -1,6 +1,6 @@
 /* 任务新增/导入独立样式，不改变已有待办详情与其他业务弹窗。 */
 .gd-task-management{display:flex;gap:8px;flex:none}.gd-task-management .btn{min-height:34px;white-space:nowrap}
-.gd-workspace:has([data-gd-part="tasks"][aria-pressed="true"]) .gd-filter-toolbar{flex-wrap:wrap;gap:12px}
+.gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-toolbar{flex-wrap:wrap;gap:12px}
 .gd-task-entry-dialog{width:min(820px,calc(100vw - 28px));max-height:calc(100dvh - 40px);padding:0;border:1px solid #e1e7f0;border-radius:10px;color:#344b69;box-shadow:0 16px 60px #102b5126;overflow:auto}
 .gd-task-entry-dialog::backdrop{background:#18335666}.gd-task-entry-dialog form{margin:0}.gd-task-entry-dialog header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid #e7edf5}.gd-task-entry-dialog h3{margin:0;font-size:19px}
 .gd-task-entry-close{border:0;background:none;color:#8190a5;font-size:24px;cursor:pointer}.gd-task-entry-body{padding:18px 22px}.gd-task-entry-dialog footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid #e7edf5;background:#fff}
@@ -25,7 +25,7 @@
 .gd-task-import-intro{display:flex;align-items:center;gap:16px}.gd-task-import-intro p{flex:1;font-size:13px;line-height:1.8;margin:0}.gd-task-import-intro button{flex:none}.gd-task-upload{display:flex;flex-direction:column;gap:12px;padding:18px;margin:18px 0;background:#f6f9ff;border:1px dashed #c9d9f0;border-radius:6px;font-size:13px}.gd-task-import-table{max-width:100%;max-height:360px;overflow:auto;margin-top:12px}.gd-task-import-table table{width:100%;min-width:540px;border-collapse:collapse;font-size:12px}.gd-task-import-table :is(th,td){padding:10px;border:1px solid #e8edf5;white-space:normal;overflow-wrap:anywhere;line-height:1.6;text-align:left}.gd-task-import-table th{background:#f4f7fc}
 @media(max-width:700px){.gd-task-entry-grid{grid-template-columns:minmax(0,1fr)}.gd-task-entry-dialog :is(header,footer){padding:14px}.gd-task-entry-body{padding:14px}.gd-task-import-intro{align-items:flex-start;flex-direction:column}.gd-task-management{width:100%}.gd-task-management .btn{flex:1}}
 
-.gd-task-status-tabs{max-width:100%;min-width:0;overflow-x:auto;white-space:nowrap}.gd-workspace:has([data-gd-part="tasks"][aria-pressed="true"]) .gd-filter-search{min-width:0;flex:1 1 300px;max-width:400px}
+.gd-task-status-tabs{max-width:100%;min-width:0;overflow-x:auto;white-space:nowrap}.gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-search{min-width:0;flex:1 1 300px;max-width:400px}
 /* 业务对象搜索单选：使用顶层下拉，避免被任务弹窗滚动区域裁切。 */
 .gd-task-entry-grid [data-gd-task-chain][hidden]{display:none}
 .gd-task-object-picker{position:relative;min-width:0}.gd-task-object-picker input{padding-right:30px!important}.gd-task-object-picker::after{content:"";position:absolute;right:13px;top:15px;width:6px;height:6px;border-right:1.5px solid #71819a;border-bottom:1.5px solid #71819a;transform:rotate(45deg);pointer-events:none}
@@ -125,7 +125,7 @@
 .gd-ledger-other-menu .gd-filter-option{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:4px;background:none;color:#718198;font:inherit;font-size:12px;text-align:left;cursor:pointer}
 .gd-ledger-other-menu .gd-filter-option:hover,.gd-ledger-other-menu .gd-filter-option.active{background:#edf4ff;color:#1677ff}
 .gd-ledger-other-menu .gd-filter-count{padding:1px 5px;border-radius:10px;background:#eff3f8;color:#8594a9}
-.gd-workspace:has([data-gd-part="tasks"][aria-pressed="true"]) .gd-filter-groups.gd-panel-navigation{height:auto;max-height:none;overflow:visible;flex-wrap:wrap}
+.gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-groups.gd-panel-navigation{height:auto;max-height:none;overflow:visible;flex-wrap:wrap}
 .gd-ledger-form label>input,.gd-ledger-form label>select,.gd-ledger-form label>textarea{width:100%}.gd-ledger-form label{display:flex;flex-direction:column;gap:8px}.gd-ledger-form .gd-task-entry-wide{grid-column:1/-1}.gd-ledger-form textarea{min-height:72px}.gd-ledger-coverage{width:100%;border-collapse:collapse}.gd-ledger-coverage td,.gd-ledger-coverage th{padding:12px;border-bottom:1px solid #e5ebf4}
 
 /* 台账基础信息三列同排；内容字段和执行事项保持通栏。 */
@@ -150,9 +150,9 @@
 .gd-ledger-other-menu .gd-filter-count{flex:none}
 .gd-ledger-departments{max-width:100%;flex-wrap:wrap}
 .gd-redesigned-filters .gd-filter-groups>.gd-ledger-departments,.gd-redesigned-filters .gd-ledger-departments+.gd-priority-filter{border-left:1px solid #dfe6f1}
-.gd-workspace:has([data-gd-part="tasks"][aria-pressed="true"]) .gd-filter-groups.gd-panel-navigation{display:flex}
-.gd-workspace:has([data-gd-part="tasks"][aria-pressed="true"]) .gd-filter-groups .gd-tag-filter{max-width:100%;flex:0 1 auto;flex-wrap:wrap}
-.gd-workspace:has([data-gd-part="tasks"][aria-pressed="true"]) .gd-filter-groups .gd-filter-options{flex-wrap:wrap}
+.gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-groups.gd-panel-navigation{display:flex}
+.gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-groups .gd-tag-filter{max-width:100%;flex:0 1 auto;flex-wrap:wrap}
+.gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-groups .gd-filter-options{flex-wrap:wrap}
 
 .gd-ledger-field .up-todo-priority-trigger{min-height:38px}
 

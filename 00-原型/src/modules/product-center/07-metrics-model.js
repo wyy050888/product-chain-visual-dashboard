@@ -1,9 +1,9 @@
 // 截图指标字典。缺少明确台账时保留空值；不同维度的比率由分子、分母重算。
 const pcProjectTypes=[['自研开发','自研'],['自选开发','自选'],['产品迭代','迭代']];
+const pcProjectRiskMetrics=[['lights','项目红/黄灯数'],['newLights','新增红/黄灯风险数'],['closedLights','闭环红/黄灯风险数']];
 const pcProjectMetrics=[
  ...[['started','立项数'],['planned','上品计划数'],['launched','上市数']].map(([key,label])=>[key,label,'自研 / 自选 / 迭代']),
- ['delisted','产品下市数'],['lights','项目红/黄灯数'],
- ['newLights','新增红/黄灯风险数'],['closedLights','闭环红/黄灯风险数']
+ ['delisted','产品下市数'],...pcProjectRiskMetrics
 ];
 const pcChainProjectMetrics=new Set(['planned','delisted']);
 const pcKnowledgeSource='从产品中心知识库识别提取';
@@ -20,18 +20,31 @@ const pcOperationsMetrics=[
  ['keyProductMeeting','产品链关键单品前后拉通会议次数',pcKnowledgeSource],
  ['brandMeeting','品牌方前后协同周例会次数',pcKnowledgeSource]
 ];
-const pcSampleTimelinessHelp=[
- '直播间样机提供及时率 = 及时到样单数 ÷ 考核单数 × 100%',
- '• 考核范围　按实际到样日期筛选，统计已到样或已验收的特殊展示样机。已取消的单，以及因运营改期或直播延期变更且已留痕的单，予以剔除。',
- '• 及时判定　实际到样日期 − OA 中最后一次有效承诺的提供日期 ≤ 2 个自然日，计为及时。提前到样也计为及时。'
-].join('\n');
+const pcArchiveMetricRules={
+ archive:{
+  emphasis:'产品档案更新完成率',
+  summary:'产品档案更新完成率 = 已关联档案项目数 ÷ 已完成封样评审项目数 × 100%',
+  items:[
+   ['已完成封样评审项目数','按封样评审完成日期归期，统计所选期间内完成评审的项目，包含已关联和待关联档案的项目。'],
+   ['已关联档案项目数','上述项目中，已关联产品档案的项目数。']
+  ]
+ },
+ samples:{
+  emphasis:'直播间样机提供及时率',
+  summary:'直播间样机提供及时率 = 及时到样单数 ÷ 考核单数 × 100%',
+  items:[
+   ['考核单数','取 OA「大货前样机申请」。样机类型为「特制样机（产品展示有特殊要求）」，审批状态为「审核通过」，且审批评论区含「已到样」或「已验收」。每张符合条件的审批单只计一次。'],
+   ['及时到样单数','考核单中，实际到样日期 − 计划到样日期 ≤ 2 天的单数。提前到样也计为及时。'],
+   ['日期取值','从审批评论区分别提取「实际到样日期」「计划到样日期」字样后的日期，统一日期格式后计算。'],
+   ['统计期间','按实际到样日期筛选。例如计划 11 月 30 日到样，实际 12 月 2 日到样算及时，12 月 3 日到样算逾期，两种情况均计入 12 月。'],
+   ['人员与链群','人员取审批流程中岗位为「产品经理」的审批人，链群取审批信息中的「类目」。']
+  ]
+ }
+};
 const pcMetricGroups=[
  ['projects','项目管理',pcProjectMetrics],
  ['planning','竞品分析及产品企划',pcPlanningMetrics],
- ['system','产品档案管理',[
-  ['archive','产品档案更新完成率','产品档案更新完成率 = 已完成封样评审且已关联产品档案的项目数 ÷ 已完成封样评审的项目数 × 100%','percent'],
-  ['samples','直播间样机提供及时率',pcSampleTimelinessHelp,'percent']
- ]],
+ ['system','产品档案管理',Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent'])],
  ['operations','产品运营',pcOperationsMetrics]
 ];
 const pcPeopleState={view:'ratings',group:'projects',mode:'month',date:DATA_CUTOFF,pages:{},sorts:{}};

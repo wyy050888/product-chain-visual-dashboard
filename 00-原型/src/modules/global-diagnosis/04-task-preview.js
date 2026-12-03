@@ -2,8 +2,8 @@
 function gdTaskPreviewRow(button){
  const row=button.closest('tr[data-gd-task]');return row?.closest('table')?.dataset.columnKey==='gd-ledger-columns-v3'?row:null;
 }
-function gdCellPreview(markup,label=''){
- return `<div class="gd-task-cell" data-ui-cell-inline><div class="gd-task-preview" data-ui-cell-content>${markup}</div><button type="button" class="gd-task-more" data-gd-cell-more${label?` data-gd-preview-label="${esc(label)}"`:''} aria-expanded="false" hidden>展开</button></div>`;
+function gdCellPreview(markup,label='',moreLabel='展开'){
+ return `<div class="gd-task-cell" data-ui-cell-inline><div class="gd-task-preview" data-ui-cell-content>${markup}</div><button type="button" class="gd-task-more" data-gd-cell-more="${esc(moreLabel)}"${label?` data-gd-preview-label="${esc(label)}"`:''} aria-expanded="false" hidden>${esc(moreLabel)}</button></div>`;
 }
 function gdTaskPreviewLabel(button){
  return gdTaskPreviewRow(button)?'本行':button.dataset.gdPreviewLabel||button.closest('td').dataset.label;
@@ -79,7 +79,7 @@ function gdSetTaskPreview(button,expanded){
  const from=cell.getBoundingClientRect().height,previous=gdTaskPreviewAnimations.get(cell);
  if(previous){gdTaskPreviewAnimations.delete(cell);previous.cancel()}
  cell.classList.remove('is-transitioning');cell.classList.toggle('is-expanded',expanded);
- button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'收起':'展开';
+ button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'收起':button.dataset.gdCellMore;
  button.setAttribute('aria-label',(expanded?'收起':'展开')+gdTaskPreviewLabel(button)+'完整内容');
  uiHideCellTooltip();
  gdApplyCellTail(gdReadCellTail(cell.querySelector('.gd-task-preview'),expanded));

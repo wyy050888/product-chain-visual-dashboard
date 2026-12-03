@@ -116,7 +116,15 @@ export async function qualityPermissions(page){
  const home=page.locator('#quality-department');
  await home.getByRole('tab',{name:'人员指标大盘',selected:true}).waitFor();
  assert.equal(await home.getByRole('tab',{name:'人员评分',exact:true}).count(),0);
- assert.deepEqual(await home.locator('#qc-metric-pqm tbody .qc-fixed-person').allTextContents(),['魏涛','窦辉身']);
+ assert.deepEqual(await home.locator('#qc-metric-pqm tbody .qc-fixed-person').allTextContents(),['汇总','魏涛','窦辉身']);
+ await home.locator('[data-qc-metric="sqe"]').click();
+ assert.equal(await home.locator('#qc-metric-sqe tbody .qc-fixed-person, #qc-metric-sqe .qc-sqe-grades').count(),0);
+ await home.locator('[data-qc-metric="pqm"]').click();
+ await home.getByRole('tab',{name:'人员周报',exact:true}).click();
+ assert.deepEqual(await home.locator('[data-qc-weekly-person]').allTextContents(),['魏涛','窦辉身']);
+ await home.locator('[data-qc-weekly-role="system"]').click();
+ assert.equal(await home.locator('[data-qc-weekly-upload]').count(),0);
+ await home.getByRole('tab',{name:'人员指标大盘',exact:true}).click();
  assert.deepEqual(await home.locator('#riskrail [data-rp-board]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rpBoard)),['0']);
  assert.deepEqual(await home.locator('#aigrid [data-gd-part] h3').allTextContents(),['重点工作清单','部门诊断']);
  const work=await page.evaluate(()=>globalDiagnosisAudit().work.map(row=>row.departments));
@@ -124,7 +132,7 @@ export async function qualityPermissions(page){
  assert.deepEqual(await home.locator('#pp-ai [role="tab"]').allTextContents(),['产品中心']);
  const risks=await page.evaluate(()=>projectAnalysisAudit().records.map(({risk})=>risk.department));
  assert(risks.length&&risks.every(names=>names.length===1&&names[0]==='产品中心'));
- assert.deepEqual(await home.locator('[data-qc-cost-category]').allTextContents(),['全部类目','清洁']);
+ assert.deepEqual(await home.locator('[data-qc-cost-category]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcCostCategory)),['all','清洁']);
  assert.equal(await home.locator('[data-pc-life-brands]').count(),0);
  const chainData=await page.evaluate(()=>{
   const chainBySpu=new Map(referenceSampleAudit().spus.map(spu=>[spu.spuId,spu.chain]));

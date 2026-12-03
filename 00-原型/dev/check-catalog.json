@@ -191,6 +191,14 @@
       "file": "./checks/quality-permissions.mjs",
       "export": "qualityPermissions"
     },
+    "qualityPeopleWeekly": {
+      "file": "./checks/quality-people-weekly.mjs",
+      "export": "qualityPeopleWeekly"
+    },
+    "qualityPeopleMetrics": {
+      "file": "./checks/quality-people-metrics.mjs",
+      "export": "qualityPeopleMetrics"
+    },
   "taskDateFilters": {
     "file": "./checks/task-date-filters.mjs",
     "export": "taskDateFilters"
@@ -652,6 +660,10 @@
   "productCenter": {
     "file": "./checks/product-center.mjs",
     "export": "productCenter"
+  },
+  "peopleRatingPeriods": {
+    "file": "./checks/people-rating-periods.mjs",
+    "export": "peopleRatingPeriods"
   },
   "pageEntries": {
     "file": "./checks/page-entries.mjs",

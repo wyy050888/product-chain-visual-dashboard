@@ -1,4 +1,10 @@
 const ipStagnantSort={key:'staleValue',direction:'desc'};
+const ipStagnantMetricRules={
+ staleUnits:`该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 ${ipStagnantMinAgeDays} 天的件数。`,
+ staleValue:`该 SKU 库龄满 ${ipStagnantMinAgeDays} 天的库存对应的总货值。`,
+ age:`库龄满 ${ipStagnantMinAgeDays} 天的库存中的最长库龄，下方为该库龄的件数。`,
+ responsibleChannel:'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓'
+};
 function ipStagnantRule(){
  return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','','排序规则','1. 呆滞货值降序','2. 呆滞最高库龄降序','3. 呆滞库存占比降序'].join('\n');
 }
@@ -21,8 +27,7 @@ function ipStagnantTable(model){
   const name=rpStagnantMetricLabels[key]?.[0]??fields.get(model.rows[0]).find(field=>field.key===key).name;
   const label=key==='responsibleChannel'?'<span data-preserve-terms>'+esc(name)+'</span>':
    rpSortHeader(key,name,ipStagnantSort,4,{key:'staleValue',direction:'desc'});
-  const rule=key==='responsibleChannel'?'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓':undefined;
-  return label+rpStagnantMetricHelp(key,rule);
+  return label+rpStagnantMetricHelp(key,ipStagnantMetricRules[key]);
  };
  const headers=['序号','SKU信息',...keys.map(metricHeader),'操作'];
  return table(headers,rows.map(row=>[ranked.get(row.skuId),rpIdentityMarkup(4,row,true),...keys.map(key=>rpListCell(fields.get(row).find(field=>field.key===key),false)),`<button type="button" class="link" data-ip-stagnant-detail="${esc(row.skuId)}" aria-label="查看${esc(row.name)}详情">查看</button>`]),'ip-stagnant-table');

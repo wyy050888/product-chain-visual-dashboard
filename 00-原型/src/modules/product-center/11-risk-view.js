@@ -118,19 +118,24 @@ function pcRiskIdentity(key,row,preview=false){
 }
 const pcRiskDelayThreshold='≥ 90 天';
 function pcRiskCardNotice(key){
- const projectTypes=[...pcProjectRiskTypes.keys()].join('、');
+ const types=[...pcProjectRiskTypes.keys()];
+ const projectTypes=`项目类型为${types.slice(0,-1).join('、')}或${types.at(-1)}。`;
+ const inProgress='项目状态为「进行中」。';
  const rules={
   delayed:{
-   pool:[`项目类型为${projectTypes}，截至统计日尚未完成。`,`延期量产日期 - 原计划量产日期 ${pcRiskDelayThreshold}`],
-   sort:['延期天数从多到少。','延期天数相同时，延期上市日期从早到晚。']
+   pool:[projectTypes,inProgress,`延期量产日期 − 原计划量产日期 ${pcRiskDelayThreshold}。`],
+   exit:'项目状态变为「已完成」「已取消」或「已暂停」，或调整日期后延期不足 90 天。',
+   sort:['延期天数从多到少。','延期天数相同时，按延期上市日期从早到晚。']
   },
   unsold:{
-   pool:['已下首批请购单，且截至统计日已完成部分或全部交付。','我司可售库存大于 0，且尚未检测到首个销售订单。'],
-   sort:['我司可售库存从高到低。','库存相同时，项目上市日期从早到晚，无日期的排在最后。']
+   pool:['截至统计日，首批请购单已交付部分或全部商品。','我司可售库存大于 0。','截至统计日，尚未产生首笔销售订单。'],
+   exit:'产生首笔销售订单。',
+   sort:['我司可售库存从高到低。','库存相同时，按项目上市日期从早到晚，未填写日期的排在最后。']
   },
   materials:{
-   pool:[`项目类型为${projectTypes}，截至统计日尚未完成。`,'预计在 60 天内上市（含统计日当天），提醒产品经理向设计中心提交上市资料。','已有延期上市日期时按延期日期计算，其余按原计划日期计算。'],
-   sort:['按距预计上市的天数从少到多。','距上市天数相同时，延期天数从多到少。']
+   pool:[projectTypes,inProgress,'距离预计上市还有 0～60 天，统计日当天上市算 0 天。有延期上市日期时按延期日期计算，否则按计划上市日期计算。'],
+   exit:'「首批订单」或「改善品首批生产」任一任务已完成，项目即出榜。',
+   sort:['距离预计上市的天数从少到多。','天数相同时，按延期天数从多到少。']
   },
   initiation:{
    pool:[`运营提需池：最终审批通过后满 ${pcRiskInitiationDays} 天，且截至统计日仍为「待立项」。`,`立项云文档：距立项目标完成时间 ${pcRiskInitiationDays} 天起，立项 OA 单号为空即预警，填单号后解除。`],
@@ -138,7 +143,8 @@ function pcRiskCardNotice(key){
   }
  };
  const rule=rules[key];
- return ['入榜条件',...rule.pool.map(line=>'• '+line),'','排序规则',...rule.sort.map((line,index)=>`${index+1}. ${line}`)].join('\n');
+ const exit=rule.exit?['','出榜条件',rule.exit]:[];
+ return ['入榜条件',...rule.pool.map(line=>'• '+line),...exit,'','排序规则',...rule.sort.map((line,index)=>`${index+1}. ${line}`)].join('\n');
 }
 function pcRiskMetricNote(field,keepSpace=false){
  if(!field.note&&!keepSpace)return '';

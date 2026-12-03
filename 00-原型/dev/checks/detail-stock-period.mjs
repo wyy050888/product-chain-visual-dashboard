@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {verifyProductStockCards} from './detail-stock-cards.mjs';
-import {verifyRefurbDistribution} from './inventory-refurb.mjs';
+import {assertRefurbDueRange,verifyRefurbDistribution} from './inventory-refurb.mjs';
 
 export async function detailStockPeriod(page){
  await page.clock.setFixedTime(new Date('2026-10-31T04:00:00Z'));await page.reload();
@@ -43,8 +43,8 @@ export async function detailStockPeriod(page){
   assert.equal(numeric(now.turn),facts.turn);assert.equal(numeric(now.delivery),facts.delivery);assert.equal(numeric(now.refurbRate),facts.refurbRate);
   assert.equal(facts.turn,facts.avg>0?facts.cost/facts.avg:null);
   assert.equal(facts.delivery,facts.due>0?(facts.on+facts.importedStock)/facts.due*100:null);
-  assert.equal(facts.refurbRate,facts.refurb.total&&!facts.refurb.unknown?facts.refurb.onTime/facts.refurb.total*100:null);
-  for(const order of facts.orders)assert(order.completedAt>=facts.range.start&&order.completedAt<=facts.range.cutoff,'翻新按交付完成日归期');
+  assert.equal(facts.refurbRate,facts.refurb.total?facts.refurb.onTime/facts.refurb.total*100:null);
+  for(const order of facts.orders)assertRefurbDueRange(order,facts.range);
   const skuCells=stock.locator('[data-stock-metric="turn"]');
   const skuRates=await skuCells.evaluateAll(nodes=>nodes.map(n=>n.dataset.stockRaw));
   assert.deepEqual(await skuCells.allTextContents(),skuRates.map(raw=>raw==='null'||raw===''?'—':Number(raw).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'次'));

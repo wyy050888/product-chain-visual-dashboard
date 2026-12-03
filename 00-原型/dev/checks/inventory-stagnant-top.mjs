@@ -56,8 +56,8 @@ export async function inventoryStagnantTop(page){
   assert.equal(await host.locator('[data-ip-stagnant-detail]').count(),records.size);
   assert((await host.locator('[data-ip-stagnant-detail]').allTextContents()).every(text=>text==='查看'));
   const helpRules=await host.locator('th .metric-help').evaluateAll(nodes=>nodes.map(node=>node.dataset.metricRule));
-  assert.deepEqual(helpRules.slice(0,3),['呆滞库存','呆滞货值','呆滞最高库龄']);
-  assert.equal(helpRules.length,4);
+  assert.deepEqual(helpRules.slice(0,3),['该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 60 天的件数。','该 SKU 库龄满 60 天的库存对应的总货值。','库龄满 60 天的库存中的最长库龄，下方为该库龄的件数。']);
+  assert.equal(helpRules.length,5);
   assert.equal(helpRules[3],'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓');
   assert.equal(await host.locator('.rp-product-tag').count(),0,'Top10移除属性列及新老品标签');
  }
@@ -105,6 +105,22 @@ export async function inventoryStagnantTop(page){
  assert.equal(await tagCount('环境'),String(winter.count));
  assert(winter.rows.every(row=>chainNames[chainBySpu.get(row.spuId)]==='环境'));
  await choice('all').click();await select.selectOption('all',{force:true});
+ const warehouseSort=host.locator('[data-rp-sort="warehouse"]');
+ const warehouseHeader=host.getByRole('columnheader').filter({has:page.locator('[data-rp-sort="warehouse"]')});
+ const warehouseHelp=warehouseHeader.locator('.metric-help');
+ const originalHelp=page.locator('#inventorymetrics [data-stock-card="warehouse"] h4 .metric-help');
+ async function readHelp(trigger){
+  await trigger.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await trigger.hover();await tooltip.waitFor({state:'visible'});
+  return tooltip.innerText();
+ }
+ const referenceRule=await readHelp(originalHelp);assert.equal(referenceRule,'聚水潭实体仓＋京东现货库存');
+ await page.keyboard.press('Escape');
+ assert.equal(await readHelp(warehouseHelp),referenceRule,'Top10表头复用库存卡片的可售库存口径');
+ await warehouseHelp.click();assert.equal(await warehouseHeader.getAttribute('aria-sort'),'none','点击问号不改变列排序');
+ await page.keyboard.press('Escape');
+ await warehouseSort.click();assert.equal(await warehouseHeader.getAttribute('aria-sort'),'descending','排序按钮仍按我司可售库存降序排列');
  await host.locator('[data-rp-sort="coverage15"]').click();
  const text=await host.locator('tbody tr td:nth-child(8) strong').allTextContents();
  const values=text.map(value=>{const number=parseFloat(value.replaceAll(',',''));return Number.isFinite(number)?number:-Infinity});

@@ -10,7 +10,6 @@ export async function metricRuleCards(page){
  const cases=[
   ['matrix','#matrix.kpm-main>.sectionhead h2>.metric-help','规模等级与经营标签'],
   ['new','[data-nsp-assessment-help]','新品纳入与成功考核'],
-  ['inventory','[data-ip-summary-help]','库存指标说明'],
   ['suppliers','[data-scp-resource-help]','核心战略合作供应商认定规则'],
   ['suppliers','[data-scp-category-help]','类目准入储备'],
   ['suppliers','[data-scp-material-help]','核心物料准入覆盖'],
@@ -85,7 +84,6 @@ export async function metricRuleCards(page){
    await quarter.click();
    assert.equal(await quarter.getAttribute('aria-pressed'),'true');
   }
-  if(section==='inventory')assert.deepEqual(await tip.locator('.metric-rule-section>h5').allTextContents(),['库存周转率','交付及时率','翻新闭环率']);
   if(selector.includes('resource')){
    assert.equal(await tip.locator('.metric-rule-list>li').count(),6);
    assert.equal(await tip.locator('.metric-rule-note').count(),0,'认定规则只展示六项条件及阈值');

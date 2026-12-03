@@ -30,7 +30,7 @@ function qcMountWorkspace(){
   const visible=qcModules.filter(([key])=>qcModulePermissions[key].some(id=>access.modules.includes(id)));
   const root=document.createElement('div');root.id='quality-department';root.className='qc-workspace';
   root.setAttribute('aria-label','品质中心看板');
-  const roles=qcRoles.filter(([key])=>access.modules.includes('board-'+key));
+  const roles=qcBoardRoles.filter(([key])=>access.modules.includes('board-'+key));
   const primary=visible.length?['director','总监']:roles[0];
   const directorSelected=primary?.[0]==='director';
   const roleButton=([key,label])=>`<button type="button" role="tab" id="qc-board-tab-${key}" data-qc-board="${key}" aria-controls="qc-board-${key}" aria-selected="${key===primary?.[0]}" tabindex="${key===primary?.[0]?0:-1}">${esc(label)}</button>`;
@@ -61,10 +61,14 @@ function qcMountWorkspace(){
   $('#ai .sectionhead h2').textContent='品质中心 AI 总诊断';
   $('#risk .sectionhead h2').firstChild.textContent='品质部高危预警榜单';
   const roleTrigger=root.querySelector('[data-qc-board-switch]'),roleMenu=root.querySelector('#qc-board-picker'),navigation=root.querySelector('.jumpnav');
-  roleMenu.addEventListener('toggle',()=>{
-   const open=roleMenu.matches(':popover-open');roleTrigger.setAttribute('aria-expanded',String(open));
-   if(open){pcWeeklyPlaceMenu(roleMenu,roleTrigger,'start');roleMenu.querySelector('[aria-selected="true"]').focus({preventScroll:true})}
+  roleTrigger.addEventListener('click',event=>{
+   event.preventDefault();
+   if(roleMenu.matches(':popover-open')){roleMenu.hidePopover();return}
+   roleMenu.showPopover();
+   pcWeeklyPlaceMenu(roleMenu,roleTrigger,'start');
+   roleMenu.querySelector('[aria-selected="true"]').focus({preventScroll:true});
   });
+  roleMenu.addEventListener('toggle',()=>roleTrigger.setAttribute('aria-expanded',String(roleMenu.matches(':popover-open'))));
   root.addEventListener('click',event=>{
    const tab=event.target.closest('[data-qc-board]');
    if(tab){
@@ -130,6 +134,7 @@ function qcQueueNavigation(){
   const offset=sectionStickyOffset(toolbar),stickyTop=offset+'px';
   const people=root.qcSections.get('management');
   const updateMetricHeader=people&&qcMeasureMetricHeader(people,offset);
+  const updateRatingViewport=pcMeasureRatingViewport(people,root.querySelector('#qc-board-director'),offset);
   const bottom=toolbar.getBoundingClientRect().bottom+36;
   let current=root.qcSections.keys().next().value;for(const [key,section] of root.qcSections){
    if(section.getBoundingClientRect().top<=bottom)current=key;
@@ -137,6 +142,7 @@ function qcQueueNavigation(){
   return ()=>{
    if(root.style.getPropertyValue('--module-sticky-top')!==stickyTop)root.style.setProperty('--module-sticky-top',stickyTop);
    updateMetricHeader?.();
+   updateRatingViewport?.();
    if(!toolbar.querySelector('.jumpnav').hidden)qcMarkModule(root,'#qc-'+current);
    const menu=root.querySelector('#qc-board-picker:popover-open');
    if(menu)pcWeeklyPlaceMenu(menu,root.querySelector('[data-qc-board-switch]'),'start');

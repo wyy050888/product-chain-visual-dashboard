@@ -15,7 +15,7 @@ export async function stagnantPreview(page){
 assert.deepEqual(await card.locator('.rp-identity b').allTextContents(),snapshot.rows.slice(0,6).map(r=>r.name));assert.equal(await card.locator('.rp-identity small').count(),0,'SKU卡片不展示编码及季品行');
  const metrics=card.locator('.rp-stock-entry').first().locator('.rp-quality-mobile-label');
  assert.deepEqual(await metrics.allTextContents(),['库存','货值','最高库龄','责任渠道','我司可售库存','我司可售天数','近15日均净销量']);
- const helpRules=['呆滞库存','呆滞货值','呆滞最高库龄','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓'];
+ const helpRules=['该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。','该 SKU 符合呆滞预警条件的库存对应的总货值。','预警库存中的最长库龄，下方为该库龄的件数。','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓'];
  const tooltip=page.locator('#metric-tooltip');
  for(const [index,rule] of helpRules.entries()){
   const help=metrics.nth(index).locator('.metric-help');
@@ -26,6 +26,14 @@ assert.deepEqual(await card.locator('.rp-identity b').allTextContents(),snapshot
   await tooltip.waitFor({state:'visible'});assert.equal(await tooltip.innerText(),rule);
   await page.keyboard.press('Escape');
  }
+ const warehouseHelp=card.locator('[data-rp-field="warehouse"] .metric-help');
+ assert.equal(await warehouseHelp.count(),await card.locator('.rp-stock-entry').count(),'每条预警记录均提供我司可售库存说明');
+ await warehouseHelp.first().scrollIntoViewIfNeeded();
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ await warehouseHelp.first().hover();await tooltip.waitFor({state:'visible'});
+ assert.equal(await tooltip.innerText(),'聚水潭实体仓＋京东现货库存');
+ await warehouseHelp.first().click();assert(await page.locator('#overlay').isHidden(),'点击库存口径不进入详情');
+ await page.keyboard.press('Escape');
  await metrics.nth(3).locator('.metric-help').click();assert(await tooltip.isVisible());assert(await page.locator('#overlay').isHidden(),'点击问号不会打开详情');
  await page.keyboard.press('Escape');
  const expectedChannels=snapshot.rows.slice(0,6).map(row=>row.responsibleChannel??'—');

@@ -8,7 +8,7 @@ function ipRefurbSampleOrders(record,index,month){
   const arrivedAt=(index+i)%11===0?null:shiftDate(orderedAt,ipSampleTransitDays[(index+i)%ipSampleTransitDays.length]);
   const days=ipSampleRefurbDays[(index+i)%ipSampleRefurbDays.length];
   const completedAt=arrivedAt&&(index+i)%7!==0?shiftDate(arrivedAt,days):null;
-  return {requisitionId:'REF-'+spuId+'-'+month+'-'+(1+Math.floor(i/2)),skuId:skus[i].skuId,spuId,orderedAt,arrivedAt,completedAt};
+  return {purchaseOrderId:'REF-'+spuId+'-'+month+'-'+(1+Math.floor(i/2)),skuId:skus[i].skuId,spuId,orderedAt,arrivedAt,completedAt};
  });
 }
 

@@ -120,9 +120,6 @@ async function verifyStockout(page){
  const cards=page.locator('#inventorymetrics'),time=page.locator('#inventory [data-ip-period-host="overview"]');
  const audit=()=>page.evaluate(()=>inventoryControlAudit().overview);
  const initial=await audit(),tip=page.locator('#metric-tooltip');
- await cards.locator('[data-ip-overview-help="delivery"]').hover();
- assert.equal(await tip.locator('strong').count(),0,'人工导入沿用公式的常规字重');
- assert.match(await tip.innerText(),/考核期内的已交付量.*（人工导入）.*排产表考核期的计划产量/s);
  assert.equal(initial.delivery,(initial.deliveryOn+initial.importedStock)/initial.deliveryDue*100);
  await cards.locator('[data-ip-overview-help="stockout"]').hover();
  assert.equal(await tip.innerText(),'非C级品、非清仓品、非下市品，近15天日均净销＞0 且 我司可售库存为0的次数');

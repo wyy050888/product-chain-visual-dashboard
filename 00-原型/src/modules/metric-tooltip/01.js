@@ -73,6 +73,15 @@ function renderMetricTooltipContent(help){
   metricRuleNode(body,'div',help.textContent,'metric-tooltip-text-body');
   return;
  }
+ if(help.dataset.qcQualityRule){
+  const label=help.dataset.qcQualityRule;
+  metricRenderStepsCard(metricTooltip,{...qcPqmQualityRules[label],heading:'计算规则',emphasis:label});
+  return;
+ }
+ if(help.dataset.pcArchiveRule){
+  metricRenderStepsCard(metricTooltip,{...pcArchiveMetricRules[help.dataset.pcArchiveRule],heading:'计算规则'});
+  return;
+ }
  if(help.dataset.metricRuleTitle){
   const body=metricRuleCard(metricTooltip,help.dataset.metricRuleTitle);
   const lines=text.split('\n'),orderMarker=/^\d+\. /;
@@ -91,7 +100,10 @@ function renderMetricTooltipContent(help){
  if(kpmIsGradeHelp(help)){kpmRenderGradeHelp(metricTooltip);return}
  if(help.dataset.rpCoreHelp){rpRenderShopCoreHelp(metricTooltip);return}
  if(help.dataset.qualityRates){renderQualityRatesTooltip(metricTooltip);return}
- if(help.dataset.ipSummaryHelp){ipRenderSummaryHelp(metricTooltip,help);return}
+ if(help.dataset.ipOverviewHelp){
+  const rule=ipOverviewRules[help.dataset.ipOverviewHelp];
+  if(rule?.items){ipRenderOverviewRule(metricTooltip,rule);return}
+ }
  if(help.dataset.scpResourceHelp){scpRenderResourceHelp(metricTooltip,Number(help.dataset.scpRuleYear)||+DATA_CUTOFF.slice(0,4));return}
  if(help.dataset.scpMaterialHelp){scpRenderMaterialHelp(metricTooltip,Number(help.dataset.scpRuleYear)||+DATA_CUTOFF.slice(0,4));return}
  if(help.dataset.scpSourcingHelp||help.dataset.scpCategoryHelp){scpRenderSourcingHelp(metricTooltip,Boolean(help.dataset.scpCategoryHelp),Number(help.dataset.scpRuleYear)||+DATA_CUTOFF.slice(0,4));return}
@@ -171,7 +183,6 @@ function showMetricTooltip(help) {
   metricTooltip.classList.toggle('metric-tooltip-project-analysis', help.classList.contains('pp-analysis-help'));
   metricTooltip.classList.toggle('metric-tooltip-inventory',Boolean(help.dataset.ipRule));
   metricTooltip.classList.toggle('metric-tooltip-stock-total',help.dataset.stockRule==='total');
-  metricTooltip.classList.toggle('metric-tooltip-inventory-summary',Boolean(help.dataset.ipSummaryHelp));
   metricTooltip.classList.toggle('metric-tooltip-quality-rates',Boolean(help.dataset.qualityRates));
   metricTooltip.classList.toggle('metric-tooltip-scp-sourcing',Boolean(help.dataset.scpSourcingHelp||help.dataset.scpCategoryHelp||help.dataset.scpMaterialHelp||help.dataset.scpResourceHelp));
   metricTooltip.classList.toggle('metric-tooltip-scp-material',Boolean(help.dataset.scpMaterialHelp));

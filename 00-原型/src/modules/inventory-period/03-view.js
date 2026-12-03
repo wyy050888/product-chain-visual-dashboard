@@ -35,8 +35,6 @@ function ipInventoryView(){
 renderInventory=bindRender('inventory',function(){
  ipHideRefurbDistribution();
  const {stockRecords:records,balance,overview}=ipInventoryView();
- const title=$('#inventory>.sectionhead>.titlegroup');
- if(!title.querySelector('[data-ip-summary-help]'))title.querySelector('h2').insertAdjacentHTML('afterend',ipSummaryHelp());
  ipMountSeasonFilter();
  const cards=$('#inventorymetrics');
  cards.innerHTML=ipOverviewCards(overview,balance);

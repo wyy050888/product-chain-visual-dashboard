@@ -5,6 +5,7 @@ export async function businessRuleRefurbCycle(page){
  await page.evaluate(()=>location.hash='#system-business-rules');
  await page.locator('[data-brc-tab="stock"]').click();
  const snapshot=await page.evaluate(()=>businessRuleConfigSnapshot());
+ assert.equal(await page.evaluate(()=>businessRuleRuntimeSnapshot().refurb40),0,'采购后第 40 天交齐的单不计入 33 天按期交付单数');
  assert(!snapshot.sections.stock.some(section=>section.title==='翻新周期'));
  assert(!snapshot.items.some(item=>item.section==='翻新周期'));
  assert.equal(await page.locator('.brc-refurb-cycle-table').count(),0);

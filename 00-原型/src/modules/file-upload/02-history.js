@@ -8,9 +8,11 @@ function uiRecordImport(inputId,result={}){
  if(!module||!file)return;
  const source=uiImportSource(Array.isArray(result.table)?result.table:[]),errors=(result.errors||[]).map(row=>({row:row.row??'—',field:row.field||'',message:row.message||String(row)}));
  const failed=errors.length>0,total=Array.isArray(result.table)?source.rows.length:result.rows??(failed?null:0);
+ const successCount=result.successCount??(failed?0:total);
+ const failureCount=failed&&Number.isFinite(total)?total-successCount:failed?null:0;
  const failure=failed?uiImportFailures(source,result.failureSheets,errors,result.saveFailed):{};
- const entry={id:crypto.randomUUID(),module,file:file.name,at:new Date().toISOString(),actor:'管理员',status:failed?'导入失败':'导入成功',rows:total,
-  totalRows:total,successCount:failed?0:total,failureCount:failed?total:0,skippedCount:source.skipped,
+ const entry={id:crypto.randomUUID(),module,file:file.name,at:new Date().toISOString(),actor:'管理员',status:failed?(successCount?'部分失败':'导入失败'):'导入成功',rows:total,
+  totalRows:total,successCount,failureCount,skippedCount:source.skipped,...(result.countUnit==='工作表'?{countUnit:'工作表'}:{}),
   errors,headers:source.headers,headerRow:source.headerRow,sheetName:result.sheetName||result.table?.sheetName,...failure,changes:[],...(Array.isArray(result.coverageMonths)?{coverageMonths:result.coverageMonths}:{}),...(Array.isArray(result.coverageYears)?{coverageYears:result.coverageYears.filter(year=>/^\d{4}$/.test(year))}:{})};
  if(failed&&/\.xlsx$/i.test(file.name)&&uiHasFailureData(entry))uiKeepFailedWorkbook(entry.id,file);
  const previous=new Map([...uiImportSaved(),...uiImportMemory].map(row=>[row.id,row]));
