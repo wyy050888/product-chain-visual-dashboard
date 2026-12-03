@@ -1,6 +1,6 @@
 const qcModules=[
  ['risk','风险预警'],['ai','AI 总诊断'],['management','人员管理'],['new','新品专项'],['projects','项目进度'],
- ['cost-benefit','成本收益'],['lifecycle','产品生命周期'],['matrix','关键产品'],['cost','降本增效']
+ ['cost-benefit','整改收益'],['lifecycle','产品生命周期'],['matrix','关键产品'],['cost','降本增效']
 ];
 const qcSharedIds=qcModules.map(([key])=>key).filter(key=>pcSharedNodes.has(key));
 let qcMounted=false,qcDiagnosisState;
@@ -16,11 +16,21 @@ function qcTabKeys(event,activate=true){
  const id=tabs[next].id;if(activate)tabs[next].click();document.getElementById(id)?.focus({preventScroll:true});
 }
 
-function qcMountWorkspace(){
- const access=qcResolveAccess();
- if(qcMounted&&JSON.stringify(access)!==JSON.stringify(qcAccess)){
+function qcMountWorkspace(preferred){
+ const grants=qcResolveAccess();
+ const roles=qcBoardRoles.filter(([key])=>grants.modules.includes('board-'+key));
+ const hasDirector=qcModules.some(([key])=>qcModulePermissions[key].some(id=>grants.modules.includes(id)));
+ const departmentBoard=['director','部门'];
+ const boards=[...(hasDirector?[departmentBoard]:[]),...roles];
+ const requested=preferred||qualityEntryView?.dataset.board||qcEntryBoard();
+ const primary=boards.find(([key])=>key===requested)||boards[0];
+ const selected=primary?.[0],pqm=selected==='pqm',pqe=selected==='pqe',lab=selected==='lab',system=selected==='system',special=lab||system,personal=pqm||pqe,directorSelected=primary?.[0]==='director';
+ const access=system?{...grants,modules:['rating','people-metrics'],scopes:{},peopleRole:'system',systemBoard:true}:lab?{...grants,modules:['rating','people-metrics'],scopes:{},peopleRole:'lab',labBoard:true}:pqe?qcPqeAccess(qcResolveAccess(null)):pqm?qcPqmAccess(qcResolveAccess(null)):grants;
+ const signature=JSON.stringify([grants,access,primary?.[0]]);
+ if(qcMounted&&qualityEntryView.dataset.signature!==signature){
   while(!$('#overlay').hidden)closeModal();
   document.querySelector('.pc-weekly-dialog[open]')?.close();
+  document.querySelector('#qc-weekly-import-dialog[open]')?.close();
   qcRestoreWorkspace();
  }
  if(!qcMounted){
@@ -30,19 +40,23 @@ function qcMountWorkspace(){
   const visible=qcModules.filter(([key])=>qcModulePermissions[key].some(id=>access.modules.includes(id)));
   const root=document.createElement('div');root.id='quality-department';root.className='qc-workspace';
   root.setAttribute('aria-label','品质中心看板');
-  const roles=qcBoardRoles.filter(([key])=>access.modules.includes('board-'+key));
-  const primary=visible.length?['director','总监']:roles[0];
-  const directorSelected=primary?.[0]==='director';
+  root.dataset.signature=signature;root.dataset.board=primary?.[0]||'';
   const roleButton=([key,label])=>`<button type="button" role="tab" id="qc-board-tab-${key}" data-qc-board="${key}" aria-controls="qc-board-${key}" aria-selected="${key===primary?.[0]}" tabindex="${key===primary?.[0]?0:-1}">${esc(label)}</button>`;
   root.innerHTML=`<div class="navigation-toolbar qc-navigation-toolbar">
    <div class="navigation-actions qc-board-selector" ${primary?'':'hidden'}><button type="button" class="btn navigation-action ui-icon-label" data-qc-board-switch aria-label="切换品质中心看板，当前${esc(primary?.[1]||'')}" aria-haspopup="dialog" aria-expanded="false" aria-controls="qc-board-picker" popovertarget="qc-board-picker"><span>${esc(primary?.[1]||'')}</span><i class="ui-dropdown-icon" aria-hidden="true"></i></button>
-   <div id="qc-board-picker" class="pc-weekly-menu qc-board-menu" role="dialog" aria-label="切换品质中心看板" popover="auto"><div role="tablist" aria-label="品质中心看板">${directorSelected?roleButton(primary):''}${roles.length?`<div class="qc-role-group" role="group" aria-label="岗位看板"><span>岗位看板</span>${roles.map(roleButton).join('')}</div>`:''}</div></div></div>
-   <nav class="jumpnav" aria-label="品质中心模块导航" ${directorSelected?'':'hidden'}>${visible.map(([key,label])=>`<a href="#qc-${key}">${label}</a>`).join('')}</nav></div>
+   <div id="qc-board-picker" class="pc-weekly-menu qc-board-menu" role="dialog" aria-label="切换品质中心看板" popover="auto"><div role="tablist" aria-label="品质中心看板">${hasDirector?roleButton(departmentBoard):''}${roles.length?`<div class="qc-role-group" role="group" aria-label="岗位看板"><span>岗位看板</span>${roles.map(roleButton).join('')}</div>`:''}</div></div></div>
+   <nav class="jumpnav" aria-label="品质中心模块导航" ${directorSelected||personal||special?'':'hidden'}>${(system?qcSysSections:lab?qcLbSections:visible).map(([key,label])=>`<a href="#qc-${key}">${label}</a>`).join('')}</nav></div>
    <div id="qc-board-director" class="page qc-director-panel" role="tabpanel" aria-labelledby="qc-board-tab-director" ${directorSelected?'':'hidden'}></div>
-   ${roles.map(([key])=>`<div class="qc-empty-board" id="qc-board-${key}" role="tabpanel" aria-labelledby="qc-board-tab-${key}" ${key===primary?.[0]?'':'hidden'}></div>`).join('')}
+   ${roles.map(([key])=>`<div class="${['pqe','pqm','lab','system'].includes(key)?'page qc-director-panel':'qc-empty-board'}" id="qc-board-${key}" role="tabpanel" aria-labelledby="qc-board-tab-${key}" ${key===primary?.[0]?'':'hidden'}></div>`).join('')}
    ${primary?'':'<div class="empty">暂无品质中心看板权限</div>'}`;
   qualityEntryView=root;qcMounted=true;dpState.view='quality';
-  const director=root.querySelector('#qc-board-director');
+  if(personal)root.qcRestoreFilters=pqe?qcEnterPqeFilters():qcEnterPqmFilters();
+  if(special){
+   const prev={...qcPeopleState};Object.assign(qcPeopleState,{view:'ratings',group:selected,mode:'month',date:lab?prev.date:'2026-11-30'});
+   root.qcRestoreFilters=()=>Object.assign(qcPeopleState,prev);
+  }
+  const director=root.querySelector(personal||special?'#qc-board-'+selected:'#qc-board-director');
+  qcBindSingleChainFilters(root);
   const enabled=new Set(visible.map(([key])=>key));
   const people=enabled.has('management')?qcCreatePeopleSection():null,cost=enabled.has('cost-benefit')?qcCreateCostSection():null;
   const sections=new Map();
@@ -54,6 +68,8 @@ function qcMountWorkspace(){
    if(section.id!=='qc-'+key){const anchor=document.createElement('span');anchor.id='qc-'+key;anchor.setAttribute('aria-hidden','true');director.append(anchor)}
    sections.set(key,section);director.append(section);
   }
+  if(lab)qcLbMount(sections,director);
+  if(system)qcSysMount(sections,director,root);
   dpMain.append(root);
   const toolbar=root.querySelector('.qc-navigation-toolbar');
   toolbar.append(brcEntry,navigationActions);
@@ -72,6 +88,18 @@ function qcMountWorkspace(){
   root.addEventListener('click',event=>{
    const tab=event.target.closest('[data-qc-board]');
    if(tab){
+    const key=tab.dataset.qcBoard;
+    if(key==='pqe'||key==='pqm'||key==='lab'||key==='system'||special||personal){
+     roleMenu.hidePopover();
+     const changed=key!==root.dataset.board;
+     if(changed)qcMountWorkspace(key);
+     if(key==='pqe')toast('以环境类-王志振模拟PQE看板。');
+     if(key==='pqm')toast('以环境类-程相杰模拟链主看板。');
+     qualityEntryView.querySelector('[data-qc-board-switch]').focus({preventScroll:true});
+     if(changed)qcGoToFirstModule();
+     return;
+    }
+    root.dataset.board=key;
     for(const button of roleMenu.querySelectorAll('[data-qc-board]')){
      pcSetPersonnelTab(button,button===tab);
      document.getElementById(button.getAttribute('aria-controls')).hidden=button!==tab;
@@ -85,13 +113,11 @@ function qcMountWorkspace(){
    const link=event.target.closest('.qc-navigation-toolbar a');
    if(link){
     event.preventDefault();
-    const section=sections.get(link.hash.slice(4)),toolbar=link.closest('.qc-navigation-toolbar');
-    window.scrollTo({top:Math.max(0,scrollY+section.getBoundingClientRect().top-sectionStickyOffset(toolbar)-16),behavior:'instant'});
-    qcMarkModule(root,link.hash);
+    qcGoToModule(root,link.hash.slice(4));
    }
   });
   roleMenu.addEventListener('keydown',event=>{if(event.target.closest('[data-qc-board]'))qcTabKeys(event,false)});
-  qcNavigationObserver.disconnect();qcNavigationObserver.observe(toolbar);if(people)qcNavigationObserver.observe(people.section);
+  qcNavigationObserver.disconnect();qcNavigationObserver.observe(toolbar);if(people){qcNavigationObserver.observe(people.section);root.qcPaintPeople=people.paint}
   root.qcSections=sections;
   qcMarkModule(root,'#qc-'+visible[0]?.[0]);
   people?.paint();
@@ -114,9 +140,23 @@ function qcRestoreWorkspace(){
  }
  $('#ai .sectionhead h2').textContent='全局 AI 总诊断';
  $('#risk .sectionhead h2').firstChild.textContent='全局高危预警';
+ qualityEntryView.qcRestoreFilters?.();
  Object.assign(gdState,qcDiagnosisState);
  qualityEntryView.remove();qualityEntryView=null;qcMounted=false;
  return true;
+}
+
+function qcGoToModule(root,key){
+ const section=root.qcSections.get(key),toolbar=root.querySelector('.qc-navigation-toolbar');
+ if(!section)return;
+ window.scrollTo({top:Math.max(0,scrollY+section.getBoundingClientRect().top-sectionStickyOffset(toolbar)-16),behavior:'instant'});
+ qcMarkModule(root,'#qc-'+key);
+}
+
+function qcGoToFirstModule(){
+ if(!qcIsActive())return;
+ const first=qualityEntryView.querySelector('.jumpnav:not([hidden]) a');
+ if(first)qcGoToModule(qualityEntryView,first.hash.slice(4));
 }
 
 function qcMarkModule(root,hash){
@@ -134,7 +174,7 @@ function qcQueueNavigation(){
   const offset=sectionStickyOffset(toolbar),stickyTop=offset+'px';
   const people=root.qcSections.get('management');
   const updateMetricHeader=people&&qcMeasureMetricHeader(people,offset);
-  const updateRatingViewport=pcMeasureRatingViewport(people,root.querySelector('#qc-board-director'),offset);
+  const updateRatingViewport=people&&pcMeasureRatingViewport(people,people.parentElement,offset);
   const bottom=toolbar.getBoundingClientRect().bottom+36;
   let current=root.qcSections.keys().next().value;for(const [key,section] of root.qcSections){
    if(section.getBoundingClientRect().top<=bottom)current=key;
@@ -154,5 +194,8 @@ window.addEventListener('scroll',qcQueueNavigation,{passive:true});
 window.addEventListener('resize',qcQueueNavigation);
 document.addEventListener('fullscreenchange',qcQueueNavigation);
 window.addEventListener('storage',event=>{
+ if(qcIsActive()&&!smActiveRoute&&event.key?.startsWith('qc-person-weekly-v1/')){
+  qualityEntryView.qcPaintPeople?.();qualityEntryView.qcPaintSpecials?.();
+ }
  if(qcIsActive()&&!smActiveRoute&&[rmStorageKey,smChainMembershipKey].includes(event.key))qcMountWorkspace();
 });

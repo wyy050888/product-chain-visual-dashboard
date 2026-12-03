@@ -132,7 +132,7 @@ export async function qualityPermissions(page){
  assert.deepEqual(await home.locator('#pp-ai [role="tab"]').allTextContents(),['产品中心']);
  const risks=await page.evaluate(()=>projectAnalysisAudit().records.map(({risk})=>risk.department));
  assert(risks.length&&risks.every(names=>names.length===1&&names[0]==='产品中心'));
- assert.deepEqual(await home.locator('[data-qc-cost-category]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcCostCategory)),['all','清洁']);
+ assert.deepEqual(await home.locator('[data-qc-cost-category]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcCostCategory)),['清洁']);
  assert.equal(await home.locator('[data-pc-life-brands]').count(),0);
  const chainData=await page.evaluate(()=>{
   const chainBySpu=new Map(referenceSampleAudit().spus.map(spu=>[spu.spuId,spu.chain]));

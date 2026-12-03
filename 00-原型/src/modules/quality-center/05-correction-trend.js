@@ -7,6 +7,13 @@ function qcCostTrendScale(peak){
  return Array.from({length:top/step+1},(_,index)=>index*step);
 }
 
+const qcCostTrendSources={
+ '立项与执行':{summary:'计划数和执行进度分别取自以下两个模块。',items:[
+  ['计划立项','项目数取自「产品全生命周期管控」导入的产品整改规划。'],
+  ['实际立项、进行中','两项数量均取自运营罗盘的「项目管理」模块。']
+ ]},
+ '整改闭环与成功':{summary:`整改闭环数和整改成功数均取自${qcAccountSource.emphasis}。`,...qcAccountSource}
+};
 function qcCostTrendChart(title,series,months,selected){
  if(!months.length)return '';
  const ticks=qcCostTrendScale(Math.max(...months.flatMap(({values})=>series.map(({key})=>values[key]))));
@@ -33,7 +40,8 @@ function qcCostTrendChart(title,series,months,selected){
   </div>`;
  }).join('');
  const range=months[0].month.replace('-','.')+' — '+months.at(-1).month.replace('-','.');
- return `<article class="qc-cost-chart"><div class="qc-trend-heading"><h3>${esc(title)}</h3><small>${esc(range)}</small></div>
+ const help=qcRuleHelpButton('查看'+title+'数据来源',qcCostTrendSources[title],'','数据来源');
+ return `<article class="qc-cost-chart"><div class="qc-trend-heading"><div class="qc-trend-title"><h3>${esc(title)}</h3>${help}</div><small>${esc(range)}</small></div>
   <div class="qc-trend-legend" role="group" aria-label="${esc(title)}指标">${legend}</div>
   <div class="qc-trend-unit">项目数（项）</div>
   <div class="qc-trend-plot">${grid}<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${esc(title)}近12个月趋势">${lines}</svg>

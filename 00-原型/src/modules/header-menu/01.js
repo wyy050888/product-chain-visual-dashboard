@@ -3,7 +3,7 @@ const chainTrigger = $('#chain-menu-trigger');
 const chainMenu = $('#chain-menu');
 const chainSwitch = chainTrigger.parentElement;
 let chainCloseTimer = 0;
-const chainMenuItems = () => [...chainMenu.querySelectorAll('button:not(:disabled)')];
+const chainMenuItems = () => [...chainMenu.querySelectorAll('button:not(:disabled):not([hidden])')];
 function closeChainMenu(returnFocus = false) {
   clearTimeout(chainCloseTimer);
   chainMenu.hidden = true;
@@ -14,7 +14,10 @@ function openChainMenu(focusItem = false) {
   clearTimeout(chainCloseTimer);
   chainMenu.hidden = false;
   chainTrigger.setAttribute('aria-expanded', 'true');
-  if (focusItem) (chainMenu.querySelector('button.active:not(:disabled)') || chainMenuItems()[0])?.focus();
+  if (focusItem) {
+    const items = chainMenuItems();
+    (items.find(item => item.classList.contains('active')) || items[0])?.focus();
+  }
 }
 chainTrigger.addEventListener('click', () => {
   if (chainMenu.hidden) openChainMenu();

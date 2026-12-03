@@ -11,7 +11,7 @@ function nspAssessmentSearchData(data,query=''){
  const rows=data.rows.filter(product=>nspMatchesProduct(product,text));
  return {...data,rows,summary:nspSuccessSummary(rows,data.assessment)};
 }
-function nspAssessmentMatrix(year,annual,cutoff,filters){
+function nspAssessmentMatrix(year,annual,cutoff,filters,{chains:visibleChains=filterCatalog.chains,totalLabel='公司汇总'}={}){
  const limit=cutoff&&cutoff<DATA_CUTOFF?cutoff:DATA_CUTOFF;
  const periods=(annual?[null]:[1,2,3,4]).map(quarter=>{
   const period={mode:annual?'year':'quarter',year,value:quarter||1};
@@ -20,9 +20,9 @@ function nspAssessmentMatrix(year,annual,cutoff,filters){
   const end=annual?year+'-12-31':iso(new Date(Date.UTC(year,quarter*3,0)));
   return {quarter,available,ongoing:available&&end>limit,data};
  });
- const labels=[...filterCatalog.chains];
+ const labels=[...visibleChains];
  if(periods.some(p=>p.data?.rows.some(row=>nspAssessmentChain(row)==='未归类')))labels.push('未归类');
- const groups=[{key:'all',label:'公司汇总'},...labels.map(label=>({key:label,label}))].map(group=>({...group,
+ const groups=[{key:'all',label:totalLabel},...labels.map(label=>({key:label,label}))].map(group=>({...group,
   summaries:periods.map(period=>period.data?nspSuccessSummary(nspAssessmentChainRows(period.data,group.key),period.data.assessment):null)}));
  return {year,annual,periods,groups};
 }

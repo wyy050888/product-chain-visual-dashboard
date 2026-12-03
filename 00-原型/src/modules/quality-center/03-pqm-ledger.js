@@ -1,4 +1,5 @@
 function qcPqmLedgerToast([start,end],person,chain){
+ if(qcOnPqmBoard()){person=qcPqmProfile.name;chain=qcPqmProfile.chain}
  toast([
   '跳转至项目列表-表格式',
   '筛选项：',

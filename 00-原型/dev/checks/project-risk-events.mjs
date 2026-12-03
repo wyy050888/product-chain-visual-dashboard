@@ -5,9 +5,9 @@ import vm from 'node:vm';
 export async function projectRiskEvents(page){
  // 日期边界样例固定在10月10日。
  await page.clock.setFixedTime(new Date('2026-10-10T04:00:00Z'));await page.reload({waitUntil:'domcontentloaded',timeout:30000});
- const ctx=vm.createContext({...modelClock(),window:{}});
+ const ctx=vm.createContext({...modelClock(),window:{},qcOnPqeBoard:()=>false});
  vm.runInContext(fs.readFileSync(new URL('../../src/data/filter-catalog.js',import.meta.url),'utf8'),ctx);
- for(const file of ['01-model','10-risk-events-model'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/'+file+'.js',import.meta.url),'utf8'),ctx);
+ for(const file of ['01-model','02-overview','10-risk-events-model'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/'+file+'.js',import.meta.url),'utf8'),ctx);
  const rows=[{id:1,ledger:[{id:'a',light:'红灯',recordedAt:'2026-10-01',closedAt:'2026-10-10'},{id:'a',light:'红灯',recordedAt:'2026-10-01'},{id:'b',light:'黄灯',recordedAt:'2026-09-30',closedAt:'2026-10-01'},{id:'c',light:'红灯',deadline:'2026-10-05'},{id:'d',light:'绿灯',recordedAt:'2026-10-01'}]}];
  const facts=ctx.ppRiskEvents(rows,{start:'2026-10-01',end:'2026-10-10'});
  assert.equal(facts.filter(e=>e.kind==='new').length,1);assert.equal(facts.filter(e=>e.kind==='closed').length,2);
@@ -31,7 +31,7 @@ export async function projectRiskEvents(page){
  const eventChart=page.locator('#pp-overview .pp-events'),dateButton=eventChart.locator('[data-pp-event-period]'),picker=page.locator('#pp-event-date-popover');
  const snap=()=>page.evaluate(()=>projectRiskEventsAudit());
  assert.deepEqual(await page.locator('#pp-overview>.pp-card h3').allTextContents(),['进行中项目分布','未关闭风险数','新增与闭环风险']);
- assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['项目类型','新增','闭环']);
+ assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['项目类型','新增红灯 / 黄灯','闭环红灯 / 黄灯']);
  assert.equal(await eventChart.locator('.pp-track').count(),0);
  const verifyCounts=async(start,end,department,dimension)=>{
   const result=await snap();assert.deepEqual(result.range,{start,end});assert.equal(result.state.department,department);
@@ -75,7 +75,7 @@ export async function projectRiskEvents(page){
  await eventChart.locator('[data-pp-event-dimension=category]').click();
  assert.equal(await page.locator('#pp-overview .pp-tabs [aria-pressed="true"]').count(),3);
  for(const attribute of ['data-pp-distribution','data-pp-dept-dimension','data-pp-event-dimension'])assert.equal(await page.locator('['+attribute+'=category]').getAttribute('aria-pressed'),'true');
- assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['链群','新增','闭环']);
+ assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['链群','新增红灯 / 黄灯','闭环红灯 / 黄灯']);
  await verifyCounts('2026-10-01','2026-10-05','品质中心','category');
  await page.locator('[data-pp-category-tab="清洁"]').click();
  assert((await snap()).rows.every(project=>project.category==='清洁'));

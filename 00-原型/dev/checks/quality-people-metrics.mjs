@@ -46,7 +46,8 @@ async function verifyRiskTips(panel,month,end){
   await icon.hover();
   const tip=panel.page().locator('#metric-tooltip');
   await tip.waitFor({state:'visible'});
-  assert.equal((await tip.innerText()).trim(),text);
+  assert.equal(await tip.innerText(),text);
+  assert.equal(await tip.evaluate(node=>node.classList.contains('metric-rule-card')),false);
   await icon.press('Escape');
  }
 }
@@ -243,12 +244,19 @@ export async function qualityPeopleMetrics(page){
    const chains=await panel.locator('tbody:not(.pc-data-total) .qc-fixed-chain').allInnerTexts();
    assert(chains.length&&chains.every(chain=>chain.split('\n').every(name=>['清洁','厨电','环境','个护&健康'].includes(name))));
   }
-  const lists=await panel.locator('.metric-help[data-metric-rule-title]').evaluateAll(buttons=>buttons.map(button=>{
+  assert.equal(await panel.locator('.qc-metrics-table thead .metric-help:not([data-qc-rule])').count(),key==='pqm'?3:0);
+  const cards=await panel.locator('.qc-metrics-table thead [data-qc-rule]').evaluateAll(buttons=>buttons.map(button=>{
    button.click();
    const tooltip=document.querySelector('#metric-tooltip');
-   return !tooltip.hidden&&tooltip.querySelectorAll('ol.metric-rule-list > li').length>=2;
+   const items=button.dataset.qcRule;
+   const count=items?JSON.parse(items).length:0;
+   return !tooltip.hidden&&tooltip.querySelector('h4')?.textContent==='计算规则'
+    &&tooltip.querySelector('.ip-overview-rule-summary')?.textContent===button.dataset.metricRule
+    &&tooltip.querySelectorAll('.ip-overview-rule-index').length===count
+    &&Boolean(tooltip.querySelector('ol'))===Boolean(count);
   }));
-  assert(lists.every(Boolean),key+' 的指标提示应逐条换行');
+  assert(cards.length&&cards.every(Boolean),key+' 的每个指标问号应显示计算规则，简单指标只显示一句说明');
+  await page.keyboard.press('Escape');
   return panel;
  };
  const pqm=await role('pqm');
@@ -308,21 +316,39 @@ export async function qualityPeopleMetrics(page){
 
  const lab=await role('lab');
  await verifyLabHeadingInset(lab);
- await verifyTaskGroups(lab,[...labStages,'拍单测试完成'],20);
+ await verifyTaskGroups(lab,[...labStages,'拍单测试'],20);
  const analysisHeader=lab.locator('thead th[rowspan="3"]').filter({hasText:'市场不良品故障分析完成件数'});
  assert.equal(await analysisHeader.getByRole('button',{name:'查看市场不良品故障分析完成件数指标口径'}).count(),1);
  const sampleHeaders=lab.locator('.qc-metrics-table thead tr:nth-child(2) th[data-metric-help-disabled]');
- assert.deepEqual(await sampleHeaders.allTextContents(),labStages);
+ const shopMetrics=['拍单测试','拍单测试达标率','缺陷闭环率','重复缺陷闭环率（链群）'];
+ assert.deepEqual(await sampleHeaders.allTextContents(),[...labStages,...shopMetrics]);
  const sampleHelp=lab.locator('.qc-metric-section-label').getByRole('button',{name:'查看样机测试指标口径',exact:true});
  await sampleHelp.hover();
  await tooltip.waitFor({state:'visible'});
- assert.match(await tooltip.innerText(),/总任务数包含未完成任务/);
+ assert.match(await tooltip.innerText(),/测试日期在所选期间内的台账行数/);
+ assert.match(await tooltip.innerText(),/测试日期 ≤ 计划完成日期/);
+ const sampleLedger=tooltip.getByRole('link',{name:'《实验室综合管理台账》',exact:true});
+ assert.equal(await sampleLedger.getAttribute('href'),'https://alidocs.dingtalk.com/i/nodes/9bN7RYPWdMPDxkleckYMpZ4MVZd1wyK0?iframeQuery=entrance%3Ddata%26sheetId%3DIXi6p1P%26viewId%3DLLkDnqA');
+ assert.equal(await sampleLedger.getAttribute('target'),'_blank');
  await sampleHelp.press('Escape');
  assert.equal(await sampleHeaders.locator('.metric-help,[data-metric-rule]').count(),0);
+ const shopHelp=lab.locator('.qc-metric-section-label').getByRole('button',{name:'查看店铺拍单测试指标口径',exact:true});
+ await shopHelp.evaluate(async button=>{
+  button.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+  await new Promise(requestAnimationFrame);
+ });
+ await shopHelp.hover();
+ await tooltip.waitFor({state:'visible'});
+ assert.deepEqual(await tooltip.locator('li h5').allTextContents(),shopMetrics);
+ const shopLedger=tooltip.getByRole('link',{name:'《实验室每日工作明细》',exact:true});
+ assert.equal(await shopLedger.getAttribute('href'),'https://www.kdocs.cn/l/crBOKGzVmq1w');
+ await shopHelp.press('Escape');
  const november=await metricValues(lab,'屈晨晨');
  assert.deepEqual(taskResult(november,0),['1','1','100%']);
  assert.deepEqual(taskResult(november,7),['2','2','100%']);
  assert.deepEqual(november.slice(16),['66.7%','66.7%','50%','2']);
+ assert.equal(await lab.locator('table').count(),1);
+ assert.equal((await metricValues(lab,'汇总'))[18],'80%');
  const sqe=await role('sqe');
  assert.equal(await sqe.locator('.qc-metrics-table thead tr').count(),2);
  assert.deepEqual(await sqe.locator('.qc-metrics-table thead tr:first-child th').allTextContents().then(labels=>labels.map(label=>label.trim())),['人员','链群','采购提需初审','新供应商验厂（整机工厂）','新供应商验厂（零部件工厂）']);
@@ -331,7 +357,7 @@ export async function qualityPeopleMetrics(page){
  assert.deepEqual(await metricValues(sqe,'汇总'),await metricValues(sqe,'裴龙飞'));
  const chart=sqe.locator('.qc-sqe-grades');
  const sqeSuppliers=await chart.getByRole('rowheader').allTextContents();
- assert.equal(await chart.getByRole('heading').innerText(),'核心整机供应商月度考核');
+ assert.equal((await chart.getByRole('heading').innerText()).trim(),'核心整机供应商月度考核');
  assert.equal(await chart.locator('thead th').count(),13);
  assert.equal(await chart.locator('thead [aria-current]').innerText(),'11月');
  assert.deepEqual(await chart.locator('.qc-sqe-stat').allTextContents(),['A级1 家','B级3 家','C级1 家','D级1 家']);
@@ -374,6 +400,7 @@ export async function qualityPeopleMetrics(page){
  assert.deepEqual(taskResult(october,0),['2','1','50%']);
  assert.deepEqual(taskResult(october,7),['2','1','50%']);
  assert.deepEqual(october.slice(16),['100%','100%','100%','1']);
+ assert.equal((await metricValues(lab,'汇总'))[18],'100%');
  await role('pqm');
  const pqmOctober=await metricValues(pqm,'王明洋','厨电');
  await verifyRiskTips(pqm,'10','31');
@@ -411,12 +438,15 @@ export async function qualityPeopleMetrics(page){
  const pqe=await role('pqe');
  assert.equal(await value.count(),0,'切换岗位后沿用年度范围');
  const yearTotals=await metricValues(pqe,'汇总');
+ assert.equal(yearTotals[1],'51','全年累计 9、10、11 月立项，12 月无立项');
  assert(Number(yearTotals[7])>15);
  await range.getByRole('button',{name:'季',exact:true}).click();
  await value.selectOption('3');
  const q3Pqe=await metricValues(pqe,'汇总');
- assert.equal(q3Pqe[1],'9','第三季度立项数按 9 月统计');
+ assert.equal(q3Pqe[1],'9','第三季度只有 9 月有立项');
  assert.equal(q3Pqe[7],'6');
+ await value.selectOption('4');
+ assert.equal((await metricValues(pqe,'汇总'))[1],'42','第四季度累计 10、11 月立项，12 月无立项');
  await range.getByRole('button',{name:'月',exact:true}).click();
  await value.selectOption('11');
  const pqeTable=pqe.locator('.qc-metrics-table');

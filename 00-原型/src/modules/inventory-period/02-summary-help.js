@@ -28,7 +28,17 @@ const ipOverviewRules={
    ['统计过滤说明','草稿中、审核驳回、已取消、已撤回、审核中状态的请购单或采购单不计入统计。']
   ]
  },
- stockout:{title:'爆款断货次数',summary:'非C级品、非清仓品、非下市品，近15天日均净销＞0 且 我司可售库存为0的次数'}
+ stockout:{
+  title:'爆款断货天数',heading:'计算规则',highlightFormulas:true,
+  summary:'爆款断货天数 = 所选期间各 SKU 断货天数之和',
+  items:[
+   ['判断日期','今日（T）判断昨日（T−1）是否断货，结果计入 T−1。'],
+   ['SPU 分级','取截至 T−1（含）的近 30 天数据，判定 S/A/B/C 等级。'],
+   ['SKU 筛选','SKU 继承所属 SPU 的等级，排除 C 级品、清仓品和下市品。'],
+   ['SKU 断货判定','同时满足以下两项，计为断货。\n• 截至 T−1（含）的近 15 天日均净销 > 0\n• T−1 日终我司可售天数 < 1 天',{highlightTitle:true}],
+   ['天数累计','同一 SKU 同一天只计 1 天，连续断货逐日累计。不同 SKU 同一天断货，各计 1 天。']
+  ]
+ }
 };
 function ipOverviewHelp(key){
  const rule=ipOverviewRules[key];

@@ -11,7 +11,7 @@ function drOpenList(context=null){context=context||{period:{...periodFor('risk')
  
  function fill(){const pages=Math.max(1,Math.ceil(rows.length/listPageSize('dr-pagination',20)));page=Math.max(1,Math.min(page,pages));$('#dr-list-table').innerHTML=rows.length?table(heads,rows.slice((page-1)*listPageSize('dr-pagination',20),page*listPageSize('dr-pagination',20)).map((r,i)=>[(page-1)*listPageSize('dr-pagination',20)+i+1,`<b>${esc(r.name)}</b><small class="qr-sub">${r.model}</small>`,riskThumbnail(r.name),chains[r.chain],r.dept,r.chainOwner,`<strong class="red">${r.delay} 天</strong>`,`<b>${r.blockStage}</b><small class="qr-sub">${r.blockTask}</small>`,brLevel(r.level),`<span class="tag ${r.attribute==='四季品'?'':'orange'}">${r.attribute}</span>`,`<button class="link" data-riskitem="5,${r.id}">查看详情</button>`])):'<div class="empty">当前产品属性暂无高危延期项目</div>';mountListPager($('#dr-pagination'),rows.length,page,next=>{page=next;fill()});}
  fill();
- const season=$('#dialogbody [data-risk-season]');season.onchange=e=>{e.stopPropagation();context.season=e.target.value;if(context.procurement){pdrSeason=context.season;renderPurchasing()}else{riskSeasonState[5]=context.season;renderRisks()}drOpenList(context)};
+ const season=$('#dialogbody [data-risk-season]');season.onchange=e=>{e.stopPropagation();context.season=e.target.value;if(context.procurement){pdrSeason=context.season;}else{riskSeasonState[5]=context.season;renderRisks()}drOpenList(context)};
  $('#dr-list-table').onclick=e=>{const b=e.target.closest('[data-riskitem]');if(!b)return;e.stopPropagation();drOpenDetail(+b.dataset.riskitem.split(',')[1],context)};
  })};
 const drPreviousOpen=openRisk;openRisk=function(k){return k===5?drOpenList():drPreviousOpen(k)};

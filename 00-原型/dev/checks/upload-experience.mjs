@@ -3,8 +3,8 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {inspectImportWorkbook,fillImportWorkbook,importTemplateHeader} from './import-template-workbook.mjs';
 
-export async function uploadExperience(page,{modules=null,procurement=true}={}){
- const historyKey='dashboard-import-history-v1',keys=[historyKey,'dashboard-core-links-v1','strategic-supplier-roster-v1','cost-efficiency-config-v1','lifecycle-quarter-targets-v1','dashboard.global-manual-tasks.v1','procurement-cost-import-v1'];
+export async function uploadExperience(page,{modules=null}={}){
+ const historyKey='dashboard-import-history-v1',keys=[historyKey,'dashboard-core-links-v1','strategic-supplier-roster-v1','cost-efficiency-config-v1','lifecycle-quarter-targets-v1','dashboard.global-manual-tasks.v1'];
  const before=await page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),keys);
  const csv=rows=>Buffer.from(rows.map(row=>row.map(value=>'"'+String(value??'').replaceAll('"','""')+'"').join(',')).join('\r\n'));
  const recordCount=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'[]').length,historyKey);
@@ -81,21 +81,8 @@ export async function uploadExperience(page,{modules=null,procurement=true}={}){
   await page.evaluate(()=>{Storage.prototype.setItem=window.originalImportSet;delete window.originalImportSet});await page.locator('#klc-confirm-import').click();await dialog.waitFor({state:'hidden'});
   assert.equal((await page.evaluate(()=>coreLinkConfigSnapshot())).revision,snapshot.revision+1);
   await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.locator('#klc-page [data-ui-import-history]').click();await page.locator('[data-ui-history-query]').fill('整批失败.csv');await page.locator('[data-ui-history-detail]').click();assert.match(await page.locator('#ui-import-history').innerText(),/缺少链接/);await page.locator('[data-ui-history-close]').first().click();
-  // 第六类入口：采购成本同样只有一个文件，下载样例可直接提交。
-  if(!procurement){console.log('通过：降本目标、供应商、核心链接共享上传、移除重传、防重复、失败原始字段下载、整月覆盖和存储失败重试。');return}
-  await page.goto(new URL('../../采购部.html',import.meta.url).href);await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.locator('[data-pb-action="risk-list"][data-key="1"]').first().click();
-  const pending=page.waitForEvent('download');await page.locator('#cw-demo-file').click();const sample=await pending,file={name:sample.suggestedFilename(),mimeType:'text/csv',buffer:fs.readFileSync(await sample.path())};
-  await page.locator('#cw-import').click();dialog=await shell('#dialog');
-  const costSnapshot=await page.evaluate(()=>localStorage.getItem('procurement-cost-import-v1')),historyBeforeCancel=await recordCount();
-  await page.locator('#cw-file').setInputFiles(file);
-  await page.evaluate(()=>{window.originalArrayBuffer=File.prototype.arrayBuffer;File.prototype.arrayBuffer=function(){return new Promise(resolve=>setTimeout(resolve,180)).then(()=>window.originalArrayBuffer.call(this))}});
-  await page.locator('#cw-confirm').click();await page.locator('#modalclose').click();
-  await page.waitForFunction(()=>!document.getElementById('dialog').hasAttribute('aria-busy'));
-  assert.equal(await page.evaluate(()=>localStorage.getItem('procurement-cost-import-v1')),costSnapshot,'关闭慢读取后不保存');assert.equal(await recordCount(),historyBeforeCancel,'取消读取不生成导入结果');
-  await page.evaluate(()=>{File.prototype.arrayBuffer=window.originalArrayBuffer;delete window.originalArrayBuffer});
-  if(!await page.locator('#cw-import').isVisible())await page.locator('[data-pb-action="risk-list"][data-key="1"]').first().click();await page.locator('#cw-import').click();dialog=await shell('#dialog');await page.locator('#cw-file').setInputFiles({name:'成本错误.csv',mimeType:'text/csv',buffer:Buffer.from('错误\n内容')});await page.locator('#cw-confirm').click();await waitIdle('#dialog');assert.match(await dialog.locator('.ui-import-feedback').innerText(),/导入失败/);await dialog.locator('.ui-upload-file button').click();await page.locator('#cw-file').setInputFiles(file);await page.locator('#cw-confirm').click();await page.locator('#cw-import').waitFor();await page.locator('#close').click();
-  console.log('通过：六类单文件确认导入、上传区内文件/移除重传、无预览勾选、成功失败统一记录、原始行失败下载、刷新持久化、整批回滚与保存重试、快速点击防重、读取取消与宽窄屏。');
+  console.log('通过：现用导入入口的文件确认、移除重传、防重复、失败下载和保存重试。');
  }finally{
-  await page.evaluate(({keys,before})=>{if(window.originalArrayBuffer){File.prototype.arrayBuffer=window.originalArrayBuffer;delete window.originalArrayBuffer}if(window.originalImportSet){Storage.prototype.setItem=window.originalImportSet;delete window.originalImportSet}keys.forEach((key,index)=>before[index]===null?localStorage.removeItem(key):localStorage.setItem(key,before[index]))},{keys,before});
+  await page.evaluate(({keys,before})=>{if(window.originalImportSet){Storage.prototype.setItem=window.originalImportSet;delete window.originalImportSet}keys.forEach((key,index)=>before[index]===null?localStorage.removeItem(key):localStorage.setItem(key,before[index]))},{keys,before});
  }
 }

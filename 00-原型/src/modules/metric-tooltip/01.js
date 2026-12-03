@@ -1,7 +1,7 @@
 // 图标徽标复用统一浮层，避免浏览器原生title的延迟提示。
 // 指标说明仅由问号触发；名称补全和图表数据点继续使用各自入口。
 const brandShareArcSelector='.ip-brand-share-arc,.ms-brand-share-arc';
-const metricHelpSelector='.metric-help,[data-metric-text-label],.rp-shop-core[data-rp-core-names],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
+const metricHelpSelector='.metric-help,[data-metric-text-label],.qc-cost-breakdown[data-metric-rule],.rp-shop-core[data-rp-core-names],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
 const metricTooltip = document.createElement('div');
 metricTooltip.id = 'metric-tooltip';
 metricTooltip.className = 'metric-tooltip';
@@ -56,11 +56,16 @@ function renderNewKpiTooltip(help){
  const criteria=append(metricTooltip,'section','','nsp-tip-criteria');append(criteria,'h5','按期完成条件');append(criteria,'strong','实际完成时间 ≤ 计划完成时间＋'+brcNumber('new.deliveryDays')+'天');
  append(metricTooltip,'p','未完成或超期不计入分子。','nsp-tip-note');
 }
-function renderMetricEmphasis(target,text,emphasis){
+function renderMetricEmphasis(target,text,emphasis,href){
  const position=emphasis?text.indexOf(emphasis):-1;
  if(position<0){target.textContent=text;return}
  target.append(text.slice(0,position));
- metricRuleNode(target,'strong',emphasis);
+ if(href){
+  const link=metricRuleNode(target,'a',emphasis);
+  link.href=href;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+ }else metricRuleNode(target,'strong',emphasis);
  target.append(text.slice(position+emphasis.length));
 }
 // 六榜规则按语义分组；规则文本以文本节点渲染。
@@ -73,9 +78,9 @@ function renderMetricTooltipContent(help){
   metricRuleNode(body,'div',help.textContent,'metric-tooltip-text-body');
   return;
  }
- if(help.dataset.qcQualityRule){
-  const label=help.dataset.qcQualityRule;
-  metricRenderStepsCard(metricTooltip,{...qcPqmQualityRules[label],heading:'计算规则',emphasis:label});
+ if(help.hasAttribute('data-qc-rule')){
+  const items=help.dataset.qcRule;
+  metricRenderStepsCard(metricTooltip,{heading:help.dataset.metricRuleTitle||'计算规则',summary:text,emphasis:help.dataset.metricEmphasis,href:help.dataset.ruleHref,items:items?JSON.parse(items):[],highlightFormulas:true});
   return;
  }
  if(help.dataset.pcArchiveRule){
@@ -162,6 +167,7 @@ function showMetricTooltip(help) {
   if(activeMetricHelp?.hasAttribute('data-nsp-assessment-help'))activeMetricHelp.setAttribute('aria-expanded','false');
   activeMetricHelp = help;
   metricTooltip.classList.toggle('metric-tooltip-gd-core',Boolean(help.dataset.gdCoreHelp));
+  metricTooltip.classList.toggle('qc-cost-breakdown-tip',help.classList.contains('qc-cost-breakdown'));
   metricTooltip.classList.toggle('metric-tooltip-brand-share',help.matches(brandShareArcSelector));
   metricTooltip.classList.toggle('metric-tooltip-ip-stale-trend',Boolean(help.dataset.ipTrendPoint));
   if(assessmentHelp){

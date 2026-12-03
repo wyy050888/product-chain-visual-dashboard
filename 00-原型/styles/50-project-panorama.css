@@ -5,15 +5,15 @@
 #projects.pp-main .titlegroup{gap:14px;flex-wrap:wrap}
 #projects.pp-main .pp-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;padding:20px 18px 0;align-items:stretch}
 #projects.pp-main #pp-overview{display:flex;flex-direction:column;gap:14px;min-width:0}
-#projects.pp-main .pp-card{border:1px solid #e1e9f5;border-radius:10px;padding:20px;background:#fff}
-#projects.pp-main .pp-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
-#projects.pp-main .pp-card-head h3,#projects.pp-main .pp-card-head h4{font-size:15px;margin:0;font-weight:600;color:#203951}
-#projects.pp-main .pp-card-head>span,#projects.pp-main .pp-card-head>small{font-size:11px;color:#7b8ea9;white-space:nowrap}
-#projects.pp-main .pp-card-head .dot{margin-right:3px}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card{border:1px solid #e1e9f5;border-radius:10px;padding:20px;background:#fff}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card-head h3,:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card-head h4{font-size:15px;margin:0;font-weight:600;color:#203951}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card-head>span,:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card-head>small{font-size:11px;color:#7b8ea9;white-space:nowrap}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-card-head .dot{margin-right:3px}
 #projects.pp-main .pp-rate{background:#f1f5ff;border:0}
-#projects.pp-main .pp-link{display:block;width:100%;border:1px solid transparent;border-radius:6px;background:transparent;padding:8px;text-align:left;color:#304b6e;font:inherit;font-size:12px;line-height:1.5;cursor:pointer}
-#projects.pp-main .pp-link:hover{background:#f3f7ff}
-#projects.pp-main .pp-link.selected{border-color:#b7d2ff;background:#edf4ff}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-link{display:block;width:100%;border:1px solid transparent;border-radius:6px;background:transparent;padding:8px;text-align:left;color:#304b6e;font:inherit;font-size:12px;line-height:1.5;cursor:pointer}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-link:hover{background:#f3f7ff}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-link.selected{border-color:#b7d2ff;background:#edf4ff}
 #projects.pp-main .pp-rate .pp-link:hover{background:#e1ebff}
 #projects.pp-main .pp-rate .pp-link.selected{background:#d9e7ff;border-color:#8eb5f5}
 #projects.pp-main .pp-rate>.pp-link{display:grid;grid-template-columns:1fr auto;align-items:center}
@@ -25,21 +25,21 @@
 #projects.pp-main .pp-tabs{display:flex;background:#f3f6fc;border-radius:6px;padding:3px;margin-bottom:14px}
 #projects.pp-main .pp-tabs button{flex:1;border:0;background:transparent;color:#7d8ea8;border-radius:4px;padding:8px 2px;font:inherit;font-size:12px;cursor:pointer}
 #projects.pp-main .pp-tabs button.active{background:#fff;color:#1677ff;box-shadow:0 1px 4px #dfe6f3}
-#projects.pp-main .pp-bars{display:flex;flex-direction:column;gap:8px}
-#projects.pp-main .pp-bar-label{display:block;font-size:12px;line-height:1.6;margin-bottom:8px}
-#projects.pp-main .pp-bar-line{display:flex;align-items:center;gap:12px;font-size:11px}
-#projects.pp-main .pp-bar-line>span:last-child{min-width:52px;text-align:right}
-#projects.pp-main .pp-bar-line b{font-weight:500}
-#projects.pp-main .pp-track{display:flex;flex:1;height:18px;border-radius:5px;overflow:hidden;background:#f0f3f9}
-#projects.pp-main .pp-track i{display:block;height:100%}
-#projects.pp-main .pp-red{background:var(--red)}
-#projects.pp-main .pp-yellow{background:var(--orange-fill)}
-#projects.pp-main .pp-distribution{--pp-green-fill:var(--green);--pp-green-text:var(--green)}
-#projects.pp-main .pp-green{background:var(--pp-green-fill)}
-#projects.pp-main .pp-distribution .green{color:var(--pp-green-text)}
-#projects.pp-main .pp-distribution .dot.green{background:var(--pp-green-fill)}
-#projects.pp-main .pp-distribution .pp-card-head{flex-wrap:wrap}
-#projects.pp-main .pp-distribution .pp-bar-line>span:last-child{min-width:76px;white-space:nowrap}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-bars{display:flex;flex-direction:column;gap:8px}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-bar-label{display:block;font-size:12px;line-height:1.6;margin-bottom:8px}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-bar-line{display:flex;align-items:center;gap:12px;font-size:11px}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-bar-line>span:last-child{min-width:52px;text-align:right}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-bar-line b{font-weight:500}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-track{display:flex;flex:1;height:18px;border-radius:5px;overflow:hidden;background:#f0f3f9}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-track i{display:block;height:100%}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-red{background:var(--red)}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-yellow{background:var(--orange-fill)}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution{--pp-green-fill:var(--green);--pp-green-text:var(--green)}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-green{background:var(--pp-green-fill)}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution .green{color:var(--pp-green-text)}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution .dot.green{background:var(--pp-green-fill)}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution .pp-card-head{flex-wrap:wrap}
+:is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution .pp-bar-line>span:last-child{min-width:76px;white-space:nowrap}
 #projects.pp-main .pp-departments{flex:1}
 #projects.pp-main .pp-dept-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0 0 12px}
 #projects.pp-main .pp-dept-options button{padding:6px 2px;border:1px solid #e1e9f5;border-radius:4px;font-size:11px;white-space:nowrap;color:#7589a7}
@@ -182,3 +182,4 @@
 #projects.pp-main .pp-project-state-active{background:#eaf3ff;color:#1677ff}
 #projects.pp-main .pp-project-state-done{background:var(--green-soft);color:var(--green)}
 #projects.pp-main .pp-project-state-muted{background:#f5f6f8;color:#4b5563}
+#projects.pp-main .pp-phase-quotes{display:block;white-space:normal;overflow-wrap:anywhere}

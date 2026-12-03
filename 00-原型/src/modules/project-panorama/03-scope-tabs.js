@@ -33,13 +33,18 @@ function ppLightDistribution(c){
 }
 function ppTypeTabs(rows){
  const state={...ppState,type:[]},candidates=ppDetailRows(ppScope(rows,state),state),options=[['all','全部'],...Object.keys(ppStages).map(value=>[value,value])];
- return '<span class="pp-scope-label">项目类型</span>'+ppScopeTabMarkup(options,ppState.type,'data-pp-type-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.type===value).length);
+ return '<span class="pp-scope-label">项目类型</span>'+ppScopeTabMarkup(qcOnPqeBoard()?[['品质整改','品质整改']]:options,ppState.type,'data-pp-type-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.type===value).length);
+}
+function ppCorrectionTabs(rows){
+ const state={...ppState,type:['品质整改'],correction:[]},candidates=ppDetailRows(ppScope(rows,state),state);
+ return '<span class="pp-scope-label">整改类型</span>'+ppScopeTabMarkup([['all','全部'],...ppCorrectionTypes.map(v=>[v,v.replace(/整改$/,'')])],ppState.correction,'data-pp-correction-tab',v=>v==='all'?candidates.length:candidates.filter(p=>p.correctionType===v).length);
 }
 function ppCategoryTabs(rows){
- const state={...ppState,category:[]},candidates=ppDetailRows(ppScope(rows,state),state),options=[['all','全部'],...ppProjectChains().map(value=>[value,value])];
- return '<span class="pp-scope-label">链群</span>'+ppScopeTabMarkup(options,ppState.category,'data-pp-category-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.category===value).length);
+ const state={...ppState,category:[]},candidates=ppDetailRows(ppScope(rows,state),state),allowed=ppProjectChains(),options=[...(allowed.length===1?[]:[['all','全部']]),...allowed.map(value=>[value,value])];
+ return '<span class="pp-scope-label">链群</span>'+ppScopeTabMarkup(options,allowed.length===1?allowed:ppState.category,'data-pp-category-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.category===value).length);
 }
 function ppApplyScopeTab(button,key){
+ if(key==='type'&&qcOnPqeBoard()||key==='category'&&ppProjectChains().length===1)return;
  const value=button.getAttribute('data-pp-'+key+'-tab');
  ppState[key]=pfSelected(pfToggleChoice(ppState[key],value));
  // 顶部范围筛选不改变两张图当前的分组Tab。

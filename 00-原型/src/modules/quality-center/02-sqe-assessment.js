@@ -25,7 +25,9 @@ function qcMountSqeAssessment(panel,month,people){
  }).join('');
  const headers=months.map((key,i)=>`<th scope="col"${key===month?' class="qc-sqe-focus" aria-current="true"':''}>${i+1}月</th>`).join('');
  panel.insertAdjacentHTML('beforeend',`<section class="qc-sqe-grades" aria-label="核心整机供应商月度考核" data-preserve-terms>
-  <header><h3>核心整机供应商月度考核</h3><input type="search" aria-label="搜索供应商" placeholder="搜索供应商"></header>
+  <header><h3>核心整机供应商月度考核 <button type="button" class="metric-help" aria-label="查看核心整机供应商月度考核数据源"
+   data-qc-rule data-metric-rule-title="数据来源" data-metric-rule="各供应商的月度评分和等级取自《供应商月度考核评分汇总》。" data-metric-emphasis="供应商月度考核评分汇总"
+   data-rule-href="https://www.kdocs.cn/l/ctZbRNPBLUE3"></button></h3><input type="search" aria-label="搜索供应商" placeholder="搜索供应商"></header>
   <div class="qc-sqe-summary"><strong>${year}年${Number(month.slice(5))}月等级分布</strong>${distribution}${selected.length?'':'<small>当月暂无考核记录</small>'}</div>
   <div class="qc-sqe-scroll" tabindex="0" role="region" aria-label="各供应商月度评分与等级"><table class="pc-data-table">
   <thead><tr><th scope="col">供应商</th>${headers}</tr></thead><tbody></tbody></table></div><div class="qc-sqe-pager"></div></section>`);

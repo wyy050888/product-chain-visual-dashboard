@@ -90,7 +90,7 @@ renderInlineAI=function(){if((dpState.view==='director'||pcIsActive()||qcIsActiv
 renderAI=renderInlineAI;
 
 function gdLedgerControls(data,base,filter){
- const fixed=['产品中心','项目部','品质中心','研发中心','采购部'],others=qcIsActive()?[]:gdLedgerValues('department').filter(d=>!fixed.includes(d));
+ const fixed=['产品中心','项目部','品质中心','研发中心','采购部'],others=qcIsActive()||pcIsActive()?[]:gdLedgerValues('department').filter(d=>!fixed.includes(d));
  const departments=gdFilterGroup('所属部门','department',[['all','全部'],...fixed.map(d=>[d,d])],base,filter);
  const otherCount=base.filter(row=>others.includes(row.department)&&gdAnalysisMatches(row,{...filter,department:'all'})).length;
  const otherActive=others.includes(filter.department),other=others.length?'<button type="button" class="gd-filter-option gd-ledger-other '+(otherActive?'active':'')+'" data-gd-other-departments aria-haspopup="dialog" aria-expanded="false" aria-controls="gd-ledger-other-menu"><span class="gd-filter-label">其他</span><span class="gd-filter-count">'+otherCount+'</span><i class="gd-ledger-other-arrow" aria-hidden="true"></i></button><div id="gd-ledger-other-menu" class="gd-ledger-other-menu" role="dialog" popover="auto" aria-label="其他部门">'+gdFilterGroup('其他部门','department',others.map(d=>[d,d]),base,filter)+'</div>':'';

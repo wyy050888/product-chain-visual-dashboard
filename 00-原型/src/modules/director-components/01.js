@@ -2,13 +2,8 @@
 
 // Render the director lifecycle component in an isolated, temporary DOM scope.
 // Keep the original nodes, event handlers, selected view and period untouched.
-const pdlState={stage:0,view:'chain'};
-function pdlWith(fn){const oldPeriod=localPeriods.lifecycle,oldStage=lifeIndex,oldView=lifeView;localPeriods.lifecycle={...pbPeriod('lifecycle')};lifeIndex=pdlState.stage;lifeView=pdlState.view;try{return withPeriod('lifecycle',fn);}finally{if(oldPeriod)localPeriods.lifecycle=oldPeriod;else delete localPeriods.lifecycle;lifeIndex=oldStage;lifeView=oldView;}}
-function pdlRender(){const original=$('#lifecycle'),clone=original.cloneNode(true);clone.hidden=true;original.replaceWith(clone);try{return pdlWith(()=>{renderLife();clone.querySelector('.sectionhead')?.remove();clone.querySelector('.module-timebar')?.remove();clone.querySelectorAll('[id]').forEach(n=>n.id='pdl-'+n.id);clone.querySelectorAll('[data-life]').forEach(n=>{n.dataset.pdlStage=n.dataset.life;n.removeAttribute('data-life')});clone.querySelectorAll('[data-view]').forEach(n=>{n.dataset.pdlView=n.dataset.view;n.classList.toggle('active',n.dataset.view===pdlState.view);n.removeAttribute('data-view')});clone.querySelectorAll('[data-life-completed]').forEach(n=>{n.dataset.pdlCompleted=n.dataset.lifeCompleted;n.removeAttribute('data-life-completed')});return clone.innerHTML;});}finally{clone.replaceWith(original);}}
-pbRenderLifecycle=pdlRender;pbRenderers.lifecycle=pbRenderLifecycle;
-document.addEventListener('click',e=>{const stage=e.target.closest('[data-pdl-stage]'),view=e.target.closest('[data-pdl-view]'),detail=e.target.closest('[data-pdl-completed]');if(stage){pdlState.stage=+stage.dataset.pdlStage;renderPurchasing();}if(view){pdlState.view=view.dataset.pdlView;renderPurchasing();}if(detail){pbModalSection='lifecycle';pdlWith(()=>openLifecycleProducts(detail.dataset.pdlCompleted,detail.dataset.lifeDimension,+detail.dataset.lifeRow));}});
 const pdpState={status:'all',page:1,chain:'全部',type:'全部',query:'',department:'采购部',departmentPage:1,departmentScope:''};
-pbModules.splice(pbModules.findIndex(m=>m[0]==='lifecycle'),0,['projects','项目红绿灯全景管控','项目全景']);moduleNames['pb-projects']='项目红绿灯全景管控';
+moduleNames['pb-projects']='项目红绿灯全景管控';
 function pdpWith(fn){const oldPeriod=localPeriods.projects,saved={status:projectStatus,page:projectPage,department:projectDepartment,departmentPage,departmentScope};localPeriods.projects={...pbPeriod('projects')};projectStatus=pdpState.status;projectPage=pdpState.page;projectDepartment=pdpState.department;departmentPage=pdpState.departmentPage;departmentScope=pdpState.departmentScope;
  try{return withPeriod('projects',fn);}finally{if(oldPeriod)localPeriods.projects=oldPeriod;else delete localPeriods.projects;projectStatus=saved.status;projectPage=saved.page;projectDepartment=saved.department;departmentPage=saved.departmentPage;departmentScope=saved.departmentScope;}}
 function pdpRender(){const original=$('#projects'),clone=original.cloneNode(true);clone.hidden=true;original.replaceWith(clone);try{return pdpWith(()=>{
@@ -19,7 +14,6 @@ function pdpRender(){const original=$('#projects'),clone=original.cloneNode(true
  clone.querySelectorAll('[aria-controls="department-attribution"]').forEach(n=>n.setAttribute('aria-controls','pdp-department-attribution'));
  const output=clone.cloneNode(true);output.querySelector('#pdp-projectchain').querySelectorAll('option').forEach(n=>n.toggleAttribute('selected',n.value===pdpState.chain));output.querySelector('#pdp-projecttype').querySelectorAll('option').forEach(n=>n.toggleAttribute('selected',n.value===pdpState.type));output.querySelector('#pdp-projectsearch').setAttribute('value',pdpState.query);return output.innerHTML;
  });}finally{clone.replaceWith(original);}}
-pbRenderers.projects=pdpRender;
 function pdpRefresh(){const body=$('#pb-projects .pb-content');if(body)body.innerHTML=pbWith('projects',pdpRender);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pdp-status],[data-pdp-page],[data-pdp-dept-inline],[data-pdp-department-page],[data-pdp-project]');if(!b||b.disabled)return;
  if(b.hasAttribute('data-pdp-project')){pbModalSection='projects';return pdpWith(()=>projectDetail(+b.dataset.pdpProject));}
@@ -29,11 +23,6 @@ document.addEventListener('change',e=>{if(e.target.id==='pdp-projectchain'||e.ta
 document.addEventListener('input',e=>{if(e.target.id==='pdp-projectsearch'){const position=e.target.selectionStart;pdpState.query=e.target.value;pdpState.page=1;pdpRefresh();const input=$('#pdp-projectsearch');input.focus({preventScroll:true});input.setSelectionRange(position,position);}});
 
 // Reuse the director components while keeping procurement selections and periods isolated.
-for(let i=pbModules.length-1;i>=0;i--)if(['channels','tasks'].includes(pbModules[i][0]))pbModules.splice(i,1);
-pbModules.splice(pbModules.findIndex(m=>m[0]==='projects'),0,['new','新品专项管控','新品专项']);
-pbModules.push(['matrix','关键产品管控','关键产品']);
-const ppTrailingModules=['suppliers','selection'].map(id=>pbModules.splice(pbModules.findIndex(m=>m[0]===id),1)[0]);
-pbModules.splice(pbModules.findIndex(m=>m[0]==='matrix')+1,0,...ppTrailingModules);
 moduleNames['pb-new']='新品专项管控';moduleNames['pb-matrix']='关键产品管控';
 const ppStates={new:{chain:'全部',metric:'all',channel:'all',page:1,key:''},matrix:{grade:'B',page:1,key:''}};
 let ppModalScope=null,ppDepth=0;
@@ -57,7 +46,6 @@ function ppRenderProductModule(module){
   return clone.innerHTML;
  });}finally{Object.assign(newProductSelection,savedNew);Object.assign(matrixProductPage,savedMatrix);matrixTab=savedGrade;clone.replaceWith(original)}
 }
-pbRenderers.new=()=>ppRenderProductModule('new');pbRenderers.matrix=()=>ppRenderProductModule('matrix');
 function ppRefresh(module){const body=$('#pb-'+module+' .pb-content');if(body)body.innerHTML=pbWith(module,()=>ppRenderProductModule(module))}
 function ppOpen(module,fn){ppModalScope={module,period:{...pbPeriod(module)}};return ppPeriod(module,ppModalScope.period,fn)}
 // Modal continuations (all products -> trend -> back) retain their originating period.

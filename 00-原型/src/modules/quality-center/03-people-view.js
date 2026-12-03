@@ -3,12 +3,15 @@ const qcRatingState={mode:'week',week:'',month:null,page:1};
 const qcPeopleRatingContext={
  department:'quality',
  state:qcRatingState,pager:'qc-people-ratings-pager',afterPaint:qcQueueNavigation,
- weeklyAssessment:qcWeeklyAssessment,
+ weeklyAssessment:{people(week,roster){
+  const rows=qcWeeklyAssessment.people(week,roster);
+  return rows.filter(person=>qcBoardRatesPerson(person.name));
+ }},
  weeks:()=>pcDepartmentWeeklyRows(qcPreviousWeeklyRows(),'quality',qcWeeklyAiReports),defaultWeek:()=>qcRatingWeek,
  peopleForWeek(report){
   if(!report)return [];
   const week=report.monday;
-  return qcRoster.filter(person=>person.name!=='刘炜'||week>=shiftDate(qcRatingWeek,7)).map(person=>qcRatingPerson(person,week)).filter(person=>report.reports.quality||person.uploaded);
+  return qcRoster.filter(person=>qcBoardRatesPerson(person.name)&&(person.name!=='刘炜'||week>=shiftDate(qcRatingWeek,7))).map(person=>qcRatingPerson(person,week)).filter(person=>report.reports.quality||person.uploaded);
  }
 };
 
@@ -42,6 +45,8 @@ function qcMeasureMetricHeader(section,stickyTop){
 
 function qcCreatePeopleSection(){
  const rating=qcCan('rating'),metrics=qcCan('people-metrics');
+ const roles=qcPeopleRoles();
+ if(!roles.some(([key])=>key===qcPeopleState.group))qcPeopleState.group=roles[0][0];
  const today=dashboardSyncDate();
  qcPeopleState.date||=today<'2026-11-30'?today:'2026-11-30';
  if(qcPeopleState.view==='ratings'&&!rating)qcPeopleState.view='metrics';
@@ -58,9 +63,9 @@ function qcCreatePeopleSection(){
     <span class="period-segment"><span class="period-mode-current">周</span></span>
     ${dateRangeWeekTrigger('qc-weekly-popover','选择人员周报所在周','data-qc-weekly-week')}</div>`:''}</div>
   <div class="pc-people-ratings" id="qc-people-ratings" role="tabpanel" aria-labelledby="qc-people-tab-ratings" hidden></div>
-  ${metrics?`<div id="qc-people-metrics" role="tabpanel" aria-labelledby="qc-people-tab-metrics" hidden><div class="pc-people-toolbar">
-   <div class="rp-group-navigation" role="tablist" aria-label="岗位指标">${qcRoles.map(([key,label])=>`<button type="button" role="tab" id="qc-metric-tab-${key}" data-qc-metric="${key}" aria-controls="qc-metric-${key}">${esc(label)}</button>`).join('')}</div>
-  </div>${qcRoles.map(([key])=>`<div id="qc-metric-${key}" role="tabpanel" aria-labelledby="qc-metric-tab-${key}" hidden></div>`).join('')}</div>
+  ${metrics?`<div id="qc-people-metrics" role="tabpanel" aria-labelledby="qc-people-tab-metrics" hidden><div class="pc-people-toolbar" ${qcAccess?.labBoard||qcAccess?.systemBoard?'hidden':''}>
+   <div class="rp-group-navigation" role="tablist" aria-label="岗位指标">${roles.map(([key,label])=>`<button type="button" role="tab" id="qc-metric-tab-${key}" data-qc-metric="${key}" aria-controls="qc-metric-${key}">${esc(label)}</button>`).join('')}</div>
+  </div>${roles.map(([key])=>`<div id="qc-metric-${key}" role="tabpanel" aria-labelledby="qc-metric-tab-${key}" hidden></div>`).join('')}</div>
   <div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" hidden></div>`:''}`;
  pcMountRatingPeriod(section,qcPeopleRatingContext);
  const controls=section.querySelector('[data-qc-period-picker]');

@@ -2,6 +2,10 @@ function ppEventCountCell(kind,events){
  const [red,yellow]=ppRiskLights.map(light=>events.filter(({risk})=>risk.light===light).length);
  return `<td data-pp-event-count="${kind}" aria-label="红灯风险 ${red}，黄灯风险 ${yellow}"><span class="red">${red}</span>${ppRiskCountSeparator}<span class="orange">${yellow}</span></td>`;
 }
+function ppEventCountHeading(label){
+ return '<th scope="col" class="pp-event-count-heading">'+label+
+  '<span class="pp-event-count-legend"><span class="red">红灯</span>'+ppRiskCountSeparator+'<span class="orange">黄灯</span></span></th>';
+}
 
 function ppRiskEventsTable(currentRows){
  const range=ppEventRange(),dimension=ppState.distribution,department=ppEventDepartment();
@@ -14,7 +18,7 @@ function ppRiskEventsTable(currentRows){
  return `<article class="pp-card pp-events"><div class="pp-card-head"><h3 id="pp-event-title">新增与闭环风险</h3>
   <button type="button" class="risk-date-trigger" data-pp-event-period aria-label="风险统计日期 ${rangeLabel}" title="${rangeLabel}" aria-haspopup="dialog" aria-expanded="false" aria-controls="pp-event-date-popover">${dateLabel}<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 2v4m8-4v4M3 8h14"/></svg></button></div>
   ${ppChartDimensionTabs('data-pp-event-dimension',departmentPicker)}
-  <div class="pp-event-table-wrap tablewrap"><table aria-labelledby="pp-event-title"><thead><tr><th scope="col">${dimension==='type'?'项目类型':'链群'}</th><th scope="col">新增</th><th scope="col">闭环</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="pp-event-table-wrap tablewrap"><table aria-labelledby="pp-event-title"><thead><tr><th scope="col">${dimension==='type'?'项目类型':'链群'}</th>${ppEventCountHeading('新增')}${ppEventCountHeading('闭环')}</tr></thead><tbody>${rows}</tbody></table></div>
  </article>`;
 }
 

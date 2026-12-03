@@ -40,7 +40,7 @@ function decorateMetricLabels(root) {
       for(const node of [label,...label.querySelectorAll('[title],[data-metric-original-rule]')]){node.removeAttribute('title');node.removeAttribute('data-metric-original-rule')}
       continue;
     }
-    if(label.querySelector('[data-ip-rule]'))continue;
+    if(label.querySelector('[data-ip-rule],[data-qc-rule]'))continue;
     // 六榜抽屉仅由榜单渲染器添加指定的两个指标说明，避免排序、翻页后自动补回其他问号。
     if (rankingDialog || label.closest('.rp-list-table') || !dialogBody&&label.closest('#dialogbody')?.querySelector('.rp-list-table')) continue;
     if (label.closest('#cost,.cc-drawer,.scp-workspace,.scp-drawer,.gd-workspace,.gd-dialog') || label.hasAttribute('data-up-basic') || label.closest('.metric-help,.metric-tooltip,.portal-header,#lt-system,svg,.presentation-suppressed,.up-detail,.pp-risk-detail,.pp-traffic,#pp-ledger-popover,#riskrail .riskcard,#sales,#newtable,#projects.pp-main,#lifecycle')) continue;

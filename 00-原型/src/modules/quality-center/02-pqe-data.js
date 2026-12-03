@@ -2,7 +2,7 @@
 const qcPqeNewFactoryTasks={
  明泰:['核对滚刷支架整改前后的尺寸记录，补齐第二批样品的装配间隙和连续运行复测结果，并将仍有异响的样品退回工厂复查。','确认新批次首检结果'],
  睿盛:['复测尘杯卡扣保持力','核对改模样件的装机验证记录','跟进下一批交付日期'],
- 川洋:['跟进密封圈更换后的高温蒸煮测试','核对量产抽检记录并反馈异常批次']
+ 川洋:['跟进减振垫更换后的风轮振动测试','核对量产抽检记录并反馈异常批次']
 };
 // 原型旧版每人每天最多两份纪要。仅同人、同日、同厂的原记录沿用旧待办勾选状态。
 const qcPqeOriginalFileSlots={明驰:0,净界:0,昆凌:1};
@@ -11,7 +11,7 @@ function qcBuildPqeSamples(){
  const months=['2026-09','2026-10','2026-11'];
  const owners=[
   {name:'杨绪平',category:'清洁',factories:['明驰','明泰','睿盛'],product:'吸尘器'},
-  {name:'王志振',category:'厨电',factories:['净界','昆凌','川洋'],product:'料理锅'}
+  {name:'王志振',category:'环境',factories:['净界','昆凌','川洋'],product:'空气循环扇'}
  ];
  for(let index=0;index<33;index++){
   const owner=owners[index<22?0:1];

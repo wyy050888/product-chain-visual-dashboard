@@ -39,20 +39,6 @@ export async function importTemplateHeaders(page,backendOnly=false){
  assert.match(await page.locator('.gd-task-entry-dialog .ui-import-template').innerText(),/负责人请填写钉钉名称/);
  await upload('[data-gd-task-file]',taskBuffer,taskHeader,['','','模板标记回归','P2','检查必填表头','核对下载与导入','林悦','2026/11/04']);
  assert(await page.locator('[data-gd-task-confirm]').isEnabled());await page.locator('[data-gd-entry-close]').first().click();
- await page.goto(new URL('../../采购部.html',import.meta.url).href);await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
- await page.locator('[data-pb-action="risk-list"][data-key="1"]').first().click();
- const optional=['产品名称','产品型号','产品图片','单台累计降本率','实际完成进度','应完成进度','剩余摊销台数','剩余摊销金额','实际翻新费率','涨跌金额','涨跌幅度','30天均价波动'];
- for(let type=0;type<5;type++){
-  await page.locator('#cw-type').selectOption(String(type));const buffer=await download('#cw-template'),book=inspectImportWorkbook(buffer),headers=book.rows[0].values.map(cleanTemplateHeader);
-  verify(buffer,headers.filter(label=>!optional.includes(label)));assert.equal(book.rows.filter(row=>String(row.values[0]).startsWith('【示例】')).length,1);
-  assert.match(book.rows[0].values.find(value=>value.includes('采购人员')),/钉钉名称/,'采购五类模板均提示填写钉钉名称');
-  const pending=page.waitForEvent('download');await page.locator('#cw-demo-file').click();const sample=fs.readFileSync(await(await pending).path(),'utf8').replace(/^\uFEFF/,'');
-  const sampleRows=sample.trim().split(/\r?\n/).map(line=>line.split(',').map(value=>JSON.parse(value))),values=sampleRows[1];
-  await page.locator('#cw-import').click();assert.match(await page.locator('#dialog .ui-import-template').innerText(),/采购人员请填写钉钉名称/);await upload('#cw-file',buffer,1,values);await page.waitForFunction(()=>!document.getElementById('cw-confirm').disabled);
-  await page.locator('#close').click();
-  if(!await page.locator('#cw-type').isVisible())await page.locator('[data-pb-action="risk-list"][data-key="1"]').first().click();
- }
- await page.locator('#close').click();
  await page.goto(new URL('../../数智罗盘/目标管理/目标管理.html',import.meta.url).href);
  await page.waitForFunction(()=>window.GoalPrototype?.importSource);
  for(const kind of ['product','link']){
@@ -65,5 +51,5 @@ export async function importTemplateHeaders(page,backendOnly=false){
   assert.doesNotMatch(book.rows[0].values.join(' '),/否则文件会导入失败|校验不通过|整批不导入/,'移除重复失败处理说明');
   assert.equal(await page.evaluate(({bytes,kind})=>GoalPrototype.importSource.read(XLSX.read(new Uint8Array(bytes),{type:'array'}),kind).headerError,{bytes:[...buffer],kind}),false,'独立目标管理可识别带红星模板 '+kind);
  }
- console.log('通过：12类模板示例覆盖、红色必填星号/可选与条件必填区分，10类应用模板实际下载、填写后导入校验');
+ console.log('通过：现用模板示例、红色必填星号、可选及条件必填区分，并核对实际下载和导入');
 }

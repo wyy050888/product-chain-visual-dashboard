@@ -1,7 +1,8 @@
 // 数量忽略本组及列表异动条件；放大图同样忽略外层等级卡。
 function kpmScopeGroup(rows,key,label,values,filters=kpmFilters,scope='main'){
- const selected=pfSelected(filters[key]),candidates=kpmFilterRows(rows,scope!=='zoom',false,{...filters,[key]:'all'});
- return `<div class="kpm-scope-group" role="group" aria-label="关键产品${label}筛选"><span class="kpm-scope-label">${label}</span>${[['all','全部'],...values.map(value=>[value,value])].map(([value,text])=>{
+ const fixed=key==='category'&&values.length===1;
+ const selected=fixed?values:pfSelected(filters[key]),candidates=kpmFilterRows(rows,scope!=='zoom',false,{...filters,[key]:'all'});
+ return `<div class="kpm-scope-group" role="group" aria-label="关键产品${label}筛选"><span class="kpm-scope-label">${label}</span>${[...(fixed?[]:[['all','全部']]),...values.map(value=>[value,value])].map(([value,text])=>{
   const active=value==='all'?!selected.length:selected.includes(value),count=value==='all'?candidates.length:candidates.filter(row=>row[key]===value).length;
   return `<button type="button" data-${scope==='zoom'?'kpm-zoom-scope':'kpm-scope'}-filter="${key}" data-kpm-scope-value="${esc(value)}" aria-pressed="${active}" class="${active?'active':''}">${esc(text)}<span>${count}</span></button>`;
  }).join('')}</div>`;

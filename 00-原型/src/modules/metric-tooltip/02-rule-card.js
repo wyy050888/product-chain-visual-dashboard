@@ -10,17 +10,40 @@ function metricRuleCard(host,title,badge=''){
  if(badge)metricRuleNode(heading,'span',badge,'metric-rule-badge');
  return metricRuleNode(host,'div','','metric-rule-body');
 }
+// 公式名只在行首识别，右侧筛选条件和文档链接保留原样。
+function metricRenderFormulaLines(host,text,emphasis,href){
+ let named=false;
+ text.split('\n').forEach((line,index)=>{
+  if(index)host.append('\n');
+  const name=line.match(/^([\p{L}\d /]*[率数额量])(?=\s*[=＝])/u)?.[1];
+  if(name){
+   named=true;
+   metricRuleNode(host,'strong',name,'metric-rule-formula-name');
+   line=line.slice(name.length);
+  }
+  if(emphasis&&line.includes(emphasis)&&(!name||href)){
+   renderMetricEmphasis(host,line,emphasis,href);
+  }else host.append(line);
+ });
+ return named;
+}
 function metricRenderStepsCard(host,rule){
  const body=metricRuleCard(host,rule.heading);
  const summary=metricRuleNode(body,'div','','ip-overview-rule-summary');
- renderMetricEmphasis(summary,rule.summary,rule.emphasis);
+ if(rule.highlightFormulas)metricRenderFormulaLines(summary,rule.summary,rule.emphasis,rule.href);
+ else renderMetricEmphasis(summary,rule.summary,rule.emphasis,rule.href);
+ if(!rule.items?.length)return body;
  const list=metricRuleNode(body,'ol','','ip-overview-rule-steps');
- rule.items.forEach(([title,description],index)=>{
+ rule.items.forEach(([title,description,{highlightTitle=false}={}],index)=>{
   const item=metricRuleNode(list,'li');
   metricRuleNode(item,'span',String(index+1).padStart(2,'0'),'ip-overview-rule-index').setAttribute('aria-hidden','true');
   const detail=metricRuleNode(item,'div');
-  metricRuleNode(detail,'h5',title);
-  metricRuleNode(detail,'p',description);
+  const heading=metricRuleNode(detail,'h5',title,highlightTitle?'metric-rule-formula-name':'');
+  const paragraph=metricRuleNode(detail,'p');
+  if(rule.highlightFormulas){
+   const named=metricRenderFormulaLines(paragraph,description);
+   if(!named&&description.includes('÷'))heading.classList.add('metric-rule-formula-name');
+  }else paragraph.textContent=description;
  });
  return body;
 }

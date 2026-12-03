@@ -8,7 +8,16 @@ function pcApplyFixedSelections(reset=false){
 }
 const pcGdTableFilters=gdTableFilters,pcGdFilterGroup=gdFilterGroup;
 gdTableFilters=function(...args){const filter=pcGdTableFilters(...args);if(pcIsActive()){filter.department=pcFixedDepartment;if(pcChain()!==null)filter.category=pcManagerCategory}return filter};
-gdFilterGroup=function(label,field,...args){if(pcIsActive()&&(field==='department'||field==='category'&&pcChain()!==null))return '';return pcGdFilterGroup(label,field,...args)};
+gdFilterGroup=function(label,field,options,base,filter){
+ if(pcIsActive()){
+  if(field==='department'){
+   if(pcChain()!==null)return '';
+   options=[[pcFixedDepartment,pcFixedDepartment]];
+  }
+  if(field==='category'&&pcChain()!==null)return '';
+ }
+ return pcGdFilterGroup(label,field,options,base,filter);
+};
 
 function pcProjectRole(){
  const code=dpState.role==='owner'?'chain-owner':'director';

@@ -17,7 +17,6 @@ ppRenderProductModule=function(module){return listWithPageScope('procurement-'+m
 const listPdpRender=pdpRender;
 pdpRender=function(){return listWithPageScope('procurement-projects',
  (page,key)=>listReusePage('projects',pdpState,pdpRefresh,page,key),()=>listPdpRender())};
-pbRenderers.projects=pdpRender;
 function listReuseHandler(nav){return nav&&!nav.listOnPage?listPageReuseHandlers.get(nav.dataset.listSizeKey):null}
 document.addEventListener('click',e=>{
  const button=e.target.closest('.list-pagination [data-list-page]');if(!button||button.disabled)return;

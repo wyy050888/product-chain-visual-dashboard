@@ -16,6 +16,10 @@ function upIdentity(record) {
   // 禁止以型号关联：源截图存在同型号、不同SPU的记录。
   return upSpus.get(record.spuId) || null;
 }
+// 系列行合并成员 SPU 的品质人员，同一人只显示一次。
+function upQualityOwners(products){
+ return [...new Set(products.map(product=>upIdentity(product)?.qualityOwner).filter(Boolean))].join('、')||'—';
+}
 function upProduct(p) {
   if(upIdentityCache.has(p.spuId))return upIdentityCache.get(p.spuId);
   const base = upBaseProducts.get(p.spuId);

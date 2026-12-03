@@ -38,8 +38,6 @@ dpSwitchView=function(view,hash=true){
  if(view==='department')return dwOpen('product',hash);
  closeModal();dwSelect('product');dwSwitch(view,hash);dpNavButtons.forEach((n,i)=>{n.classList.toggle('active',i===0);if(i===0)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
 };
-const dwPurchasing=pbSwitchView;
-pbSwitchView=function(hash=true){closeModal();dwSelect('product');return dwPurchasing(hash)};
 for(const key of ['project','research']){const button=dpNavButtons[dwProfiles[key].tab];button.disabled=false;button.removeAttribute('title');button.dataset.view=key;button.onclick=()=>dwOpen(key)}
 document.addEventListener('click',e=>{const link=e.target.closest('[data-dw-module]');if(!link)return;e.preventDefault();history.replaceState(null,'',link.getAttribute('href'));$('#dp-'+link.dataset.dwModule)?.scrollIntoView({block:'start',behavior:'smooth'})});
 function dwRoute(){for(const key of ['project','research']){const prefix='#'+dwProfiles[key].route;if(location.hash===prefix||location.hash.startsWith(prefix+'-')){const module=location.hash.slice(prefix.length+1);dwOpen(key,false,dxModuleOrder.includes(module)?module:null);return}}}

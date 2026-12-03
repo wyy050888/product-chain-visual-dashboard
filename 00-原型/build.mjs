@@ -59,6 +59,7 @@ export function buildPrototype({quiet=false}={}){
   .replace('<!-- DASHBOARD_SCRIPT -->','<script defer src="assets/app.js?v='+version(app)+'"></script>');
  let written=writeIfChanged('assets/app.js',app)+writeIfChanged('assets/weekly-reports.js',weeklyReportBundle);
  for(const entry of manifest.pages){
+  if(entry.retired){written+=writeIfChanged(entry.file,'');continue;}
   const html=page.replace('data-dashboard-view="director"','data-dashboard-view="'+entry.view+'"')
    .replace('<!-- DASHBOARD_BOOT_TITLE -->','正在加载'+(entry.view==='director'?'产品链看板':entry.title))
    .replace(/<title>[^<]*<\/title>/,'<title>'+entry.title+'</title>');

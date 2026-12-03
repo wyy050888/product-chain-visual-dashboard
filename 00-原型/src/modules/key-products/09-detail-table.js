@@ -20,10 +20,10 @@ function kpmTableMetrics(p){
 }
 function kpmTable(rows){
  const headers=['SPU信息','等级变动',kpmHeader('guidePrice','指导价'),kpmHeader('sales','GSV'),kpmHeader('units','销量'),kpmHeader('profit','利润率'),
-  kpmHeader('returns','总退'),kpmHeader('received','已收退'),kpmHeader('unreceived','未收退'),kpmHeader('warehouse','我司可售库存'),kpmHeader('total','总库存'),kpmHeader('days','上线时长'),'操作'];
+  kpmHeader('returns','总退'),kpmHeader('received','已收退'),kpmHeader('unreceived','未收退'),kpmHeader('warehouse','我司可售库存'),kpmHeader('total','总库存'),kpmHeader('days','上线时长'),'品质','操作'];
  return rows.length?table(headers,rows.map(p=>[
   titleProduct(p,{showBrand:false,gradeMarkup:kpmGradeBadge(p)}),kpmChangeMarkup(p),...kpmTableMetrics(p),Number.isFinite(p.days)?fmt(p.days)+'天':'—',
-  `<button type="button" class="link" data-kpm-detail="${p.spuId}">查看</button>`
+  esc(upQualityOwners([p])),`<button type="button" class="link" data-kpm-detail="${p.spuId}">查看</button>`
  ])):'<div class="kpm-empty">暂无符合条件的产品，请调整搜索或筛选</div>';
 }
 

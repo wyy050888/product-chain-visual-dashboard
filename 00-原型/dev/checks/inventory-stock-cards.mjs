@@ -45,7 +45,7 @@ export async function verifyInventoryCards(page){
 
 
  const root=page.locator('#inventory'),cards=root.locator('.stock-overview-cards'),data=await page.evaluate(()=>inventoryControlAudit()),b=data.balance;
- assert.deepEqual(await cards.locator('h4').allTextContents(),['总库存','我司可售库存','工厂可售库存','在途库存','库存周转率','新机交付及时率','爆款断货次数','翻新闭环率']);
+ assert.deepEqual(await cards.locator('h4').allTextContents(),['总库存','我司可售库存','工厂可售库存','在途库存','库存周转率','新机交付及时率','爆款断货天数','翻新闭环率']);
  assert.equal(await cards.getByText('工厂总库存',{exact:true}).count(),0);
  assert.equal(b.sellableUnits,b.warehouse+b.factoryAvailable+b.transit);
  assert.equal(b.totalUnits,b.sellableUnits+b.unproducedOrders+b.unrefurbishedUnits,'完整库存组成互斥且守恒');
@@ -102,44 +102,75 @@ export async function verifyInventoryCards(page){
 }
 
 async function verifyStockout(page){
- const products=['valid','C','clearance','delisted','noSales','nonzero'].map(spuId=>({spuId,name:spuId}));
+ const products=['valid','C','clearance','delisted','noSales','belowOne','exactlyOne','aboveOne'].map(spuId=>({spuId,name:spuId}));
  const ctx=vm.createContext({
-  DATA_CUTOFF:'2026-11-12',upIdentity:row=>row,upProduct:row=>({...row,state:row.spuId==='delisted'?'下市':'在售'}),
-  ipSnapshotDate:()=>true,rpShortageExcluded:row=>row.spuId==='clearance',
-  upSellableStock:row=>({dailyNet15:row.spuId==='noSales'?0:1}),
-  kpmGradeAssessment:row=>({level:row.spuId==='C'?'C':'A'}),
+  dashboardToday:()=> '2026-11-12',shiftDate:(date,days)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10),upIdentity:row=>row,upProduct:row=>({...row,state:row.spuId==='delisted'?'下市':'在售'}),
+  ipSnapshotDate:()=>true,
+  upSkuOperatingRows:({spuId},start,end)=>{
+   assert.equal((Date.parse(end)-Date.parse(start))/86400000,14);
+   return [1,2,3].map(n=>({skuId:spuId+'-'+n,code:spuId+'-'+n,name:spuId+'-'+n,netSales:spuId==='noSales'||n===3?0:30}));
+  },
+  upStockCoverageDays:(warehouse,dailyNet15)=>dailyNet15>0?warehouse/dailyNet15:null,
+  kpmGradeAssessment:(row,end,platform,mode)=>{
+   assert(end<'2026-11-12','分级截止断货发生日');
+   assert.equal(platform,'all');
+   assert.equal(mode,'recent30');
+   return {level:row.spuId==='C'?'C':'A'};
+  },
   targetSum:values=>values.reduce((sum,value)=>sum+value,0)
  });
  vm.runInContext(readFileSync(new URL('../../src/modules/inventory-period/02-stockout.js',import.meta.url),'utf8'),ctx);
- const snapshots=products.map(({spuId})=>({spuId,date:'2026-11-05',warehouse:spuId==='nonzero'?2:0}));
- snapshots.push(snapshots[0],{...snapshots[0],date:'2026-11-09'},{...snapshots[0],date:'2026-10-31'});
+ const stock={belowOne:1,exactlyOne:2,aboveOne:3};
+ const snapshots=products.map(({spuId})=>({spuId,skuId:spuId+'-1',date:'2026-11-05',warehouse:stock[spuId]??0,salesState:spuId==='delisted'?'下市':'在售',clearance:spuId==='clearance'}));
+ snapshots.push({...snapshots[0],skuId:'valid-2'},{...snapshots[0],skuId:'valid-3'},{...snapshots[1],skuId:'C-2'});
+ snapshots.push(snapshots[0],{...snapshots[0],date:'2026-11-11'},{...snapshots[0],date:'2026-11-12'},{...snapshots[0],date:'2026-10-31'});
  const model=ctx.ipStockoutModel(products,{start:'2026-11-01',cutoff:'2026-11-12'},snapshots);
- assert.equal(model.count,2);
- assert.deepEqual(Array.from(model.rows,row=>[row.spuId,...row.dates]),[['valid','2026-11-09','2026-11-05']]);
+ assert.equal(model.count,4,'同一SPU下两款SKU同日断货分别计数，C级SPU下所有SKU排除');
+ assert.equal(model.end,'2026-11-11');
+ assert.equal(ctx.ipStockoutModel(products,{start:'2026-10-01',cutoff:'2026-10-31'},snapshots,'2026-11-01').count,1);
+ assert.equal(ctx.ipStockoutModel(products,{start:'2026-11-01',cutoff:'2026-11-01'},snapshots,'2026-11-01').count,0);
+ assert.equal(JSON.stringify(ctx.ipStockoutDateRanges(['2026-11-02','2026-11-01','2026-10-31','2026-10-28'])),JSON.stringify([['2026-10-31','2026-11-02'],['2026-10-28','2026-10-28']]));
+ assert.deepEqual(Array.from(model.rows,row=>[row.skuId,...row.dates]),[['valid-1','2026-11-11','2026-11-05'],['belowOne-1','2026-11-05'],['valid-2','2026-11-05']]);
 
  const cards=page.locator('#inventorymetrics'),time=page.locator('#inventory [data-ip-period-host="overview"]');
  const audit=()=>page.evaluate(()=>inventoryControlAudit().overview);
  const initial=await audit(),tip=page.locator('#metric-tooltip');
  assert.equal(initial.delivery,(initial.deliveryOn+initial.importedStock)/initial.deliveryDue*100);
  await cards.locator('[data-ip-overview-help="stockout"]').hover();
- assert.equal(await tip.innerText(),'非C级品、非清仓品、非下市品，近15天日均净销＞0 且 我司可售库存为0的次数');
+ await tip.getByRole('heading',{name:'计算规则',exact:true}).waitFor();
+ assert.equal(await tip.locator('.ip-overview-rule-summary strong').innerText(),'爆款断货天数');
+ assert.match(await tip.locator('.ip-overview-rule-summary').innerText(),/各 SKU/);
+ assert.match(await tip.innerText(),/T−1（含）的近 30 天/);
+ assert.deepEqual(await tip.locator('li h5').allTextContents(),['判断日期','SPU 分级','SKU 筛选','SKU 断货判定','天数累计']);
  await page.keyboard.press('Escape');
  await cards.locator('[data-ip-stockout-open]').click();
  const drawer=page.locator('.ip-stockout-drawer'),drawerTime=drawer.locator('[data-ip-stockout-period]');
- assert.deepEqual(await drawer.locator('th').allTextContents(),['产品名称','断货次数','断货日期']);
- const rows=await drawer.locator('tbody tr').evaluateAll(nodes=>nodes.map(row=>[row.querySelector('strong').textContent,...Array.from(row.querySelectorAll('time'),time=>time.dateTime)]));
- assert.deepEqual(rows,initial.stockout.rows.map(row=>[row.name,...row.dates]),'同一产品的多天断货展示在同一单元格');
+ assert.deepEqual(await drawer.locator('th').allTextContents(),['产品名称','断货天数','断货日期']);
+ const rows=await drawer.locator('tbody tr').evaluateAll(nodes=>nodes.map(row=>{
+  const dates=[];
+  for(const span of row.querySelectorAll('.ip-stockout-dates>span')){
+   const times=span.querySelectorAll('time');
+   for(let d=Date.parse(times[times.length-1].dateTime);d>=Date.parse(times[0].dateTime);d-=86400000)dates.push(new Date(d).toISOString().slice(0,10));
+  }
+  return [row.querySelector('strong').textContent,row.querySelector('small').textContent,row.cells[1].textContent,...dates];
+ }));
+ assert.deepEqual(rows,initial.stockout.rows.map(row=>[row.name,'SKU码：'+row.skuCode,row.count+' 天',...row.dates]),'抽屉按SKU展示断货天数和日期区间');
+ const search=drawer.getByRole('searchbox');
+ await search.fill(initial.stockout.rows[0].skuCode);
+ assert.equal(await drawer.locator('tbody tr').count(),1,'抽屉按SKU编码搜索');
+ await search.clear();
  await drawerTime.locator('[data-ip-time-mode="month"]').click();
  await drawerTime.locator('[data-ip-time-value]').selectOption('11');
  let current=await audit();
  assert.equal(current.metricPeriod.value,11);
  assert.equal(await time.locator('[data-ip-time-value]').inputValue(),'11','抽屉修改时间同步外部筛选');
- assert.equal(await drawer.locator('time').count(),current.stockout.count);
+ const shortDate=date=>date.slice(2).replaceAll('-','/');
+ assert.equal(await page.locator('#dialogsub').innerText(),`${shortDate(current.stockout.start)} — ${shortDate(current.stockout.end)}`);
  await drawerTime.locator('[data-ip-time-value]').selectOption('9');
  current=await audit();
  assert.equal(current.stockout.count,0);
  assert.equal(await cards.locator('[data-ip-stockout-open]').count(),0);
- assert.match(await drawer.innerText(),/暂无断货产品/);
+ assert.match(await drawer.innerText(),/暂无断货 SKU/);
  await page.locator('#close').click();
  await time.locator('[data-ip-time-mode="'+initial.metricPeriod.mode+'"]').click();
  await time.locator('[data-ip-time-value]').selectOption(String(initial.metricPeriod.value));

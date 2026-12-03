@@ -1,7 +1,8 @@
 // 链群多选，季品和项目类型单选。
 function nspRenderScopeTabs(options,selected,rows,key,label){
  const host=$('#nsp-'+key+'-tabs');
- if(!host.querySelector('button'))host.innerHTML=`<span class="nsp-tab-label">${esc(label)}</span>`+options.map(([value,name])=>`<button type="button" data-nsp-${key}="${esc(value)}">${esc(name)}<span></span></button>`).join('');
+ const optionKey=options.map(([value])=>value).join('|');
+ if(host.dataset.optionKey!==optionKey){host.dataset.optionKey=optionKey;host.innerHTML=`<span class="nsp-tab-label">${esc(label)}</span>`+options.map(([value,name])=>`<button type="button" data-nsp-${key}="${esc(value)}">${esc(name)}<span></span></button>`).join('')}
  const field=key==='project'?'developmentType':key;
  const counts=new Map();
  for(const row of rows)counts.set(row[field],(counts.get(row[field])||0)+1);

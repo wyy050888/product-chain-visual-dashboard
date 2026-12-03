@@ -3,7 +3,7 @@ function ppDepartmentRiskRecords(project,department){
  return project.ledger.filter(r=>r.status!=='已闭环'&&ppRiskLights.includes(r.light)&&ppMatchesRiskDepartment(r,department));
 }
 function ppDepartmentRiskGroups(rows,dimension,department){
- const keys=dimension==='type'?Object.keys(ppStages):ppProjectChains();
+ const keys=dimension==='type'?ppChartProjectTypes():ppProjectChains();
  return keys.map(key=>{
   const records=rows.filter(p=>p[dimension]===key).flatMap(p=>ppDepartmentRiskRecords(p,department));
   return {key,red:records.filter(r=>r.light==='红灯').length,yellow:records.filter(r=>r.light==='黄灯').length};

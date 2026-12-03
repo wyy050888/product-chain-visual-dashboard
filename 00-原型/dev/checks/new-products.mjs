@@ -173,7 +173,7 @@ export async function newProducts(page){
  assert.equal(await page.locator('#newall').isVisible(),false);
  assert.equal(await page.locator('#newtop .newmetric svg').count(),0);
  assert.equal(await page.locator('#newtop .nsp-distribution').count(),0);
- const detailsHeaders=['SPU系列','产品简称','指导价','Q4GSV','Q4销量','Q4利润率','是否成功','总退','已收退','未收退','我司可售库存','销售状态','上市天数','上市日期','销售渠道','项目类型','操作'];
+ const detailsHeaders=['SPU系列','产品简称','指导价','Q4GSV','Q4销量','Q4利润率','是否成功','总退','已收退','未收退','我司可售库存','销售状态','上市天数','上市日期','销售渠道','项目类型','品质','操作'];
  assert.deepEqual(await page.locator('#newtable th').allTextContents(),detailsHeaders);
  assert.deepEqual(await page.locator('#newtable tbody tr td:nth-child(7)').allTextContents(),first.visible.slice(0,10).map(p=>p.successQuarters.length?'成功':'不成功'));
  assert.equal(await page.locator('#newtable .nsp-success-status').count(),Math.min(10,first.visible.length),'统一显示二态标签');

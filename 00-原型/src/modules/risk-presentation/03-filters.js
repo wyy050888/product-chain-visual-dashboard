@@ -20,10 +20,13 @@ function rpQualityHit(k,r,kind,qualityOnly=true){
  const {start,end}=riskRange();
  return rpShopPeriodEvents(r,start,end,qualityOnly).some(event=>selected.includes(event.type));
 }
-function rpFilterTools(k,filters,platform){
+function rpFilterTools(k,filters,platform,chainScope=null){
  const shop=k===1;
  const search=`<label class="rp-search-label"><input type="search" data-rp-filter="query" aria-label="${shop?'店铺搜索':[3,4].includes(k)?'SKU搜索':'产品搜索'}" placeholder="${shop?'店铺名称 / 店铺ID / 产品名称 / SPU码 / 型号':[3,4].includes(k)?'SKU名称 / SKU编码':'产品名称 / SPU码 / 型号'}" value="${esc(filters.query)}"></label>`;
- return search+(shop?rpFilterSelect('brand','品牌',[...new Set([...sampleShops,...sampleDemoShops].map(p=>p.brand))],filters)+rpFilterSelect('chain','核心主营产品链群',pfCategories,filters)+rpShopAttributeField(filters,platform):pfFields(filters,undefined,'data-rp-filter',true))
+ const shopChain=shop&&(chainScope?.length===1
+  ?`<label>核心主营产品链群<select disabled aria-label="核心主营产品链群"><option selected>${esc(chainScope[0])}</option></select></label>`
+  :rpFilterSelect('chain','核心主营产品链群',chainScope??pfCategories,filters));
+ return search+(shop?rpFilterSelect('brand','品牌',[...new Set([...sampleShops,...sampleDemoShops].map(p=>p.brand))],filters)+shopChain+rpShopAttributeField(filters,platform):pfFields(filters,undefined,'data-rp-filter',true,chainScope))
  +(rpRankingSupportsGrade(k)?rpFilterSelect('grade','产品分级',['S','A','B','C'],filters):'')
  +([0,1].includes(k)?rpFilterSelect('qualityRisk','风险类型',shop?rpShopQualityKinds:rpProductQualityKinds,filters):'')
  +(k===8?rpFilterSelect('returnHit','命中项',['总退','已收退','两项'],filters):'')

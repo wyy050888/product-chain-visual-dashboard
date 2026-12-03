@@ -37,7 +37,7 @@
       "file": "采购部.html",
       "view": "procurement",
       "title": "采购部看板",
-      "menu": 5
+      "retired": true
     }
   ],
   "scripts": [
@@ -663,22 +663,6 @@
     {
       "file": "src/modules/work-report/02.js",
       "module": "日报与出勤"
-    },
-    {
-      "file": "src/modules/procurement-ai/01.js",
-      "module": "采购AI诊断"
-    },
-    {
-      "file": "src/modules/procurement-ai/02.js",
-      "module": "采购AI诊断"
-    },
-    {
-      "file": "src/modules/procurement-metrics/01.js",
-      "module": "采购管理指标"
-    },
-    {
-      "file": "src/modules/procurement-metrics/02.js",
-      "module": "采购管理指标"
     },
     {
       "file": "src/modules/director-components/01.js",
@@ -2408,12 +2392,76 @@
       "module": "PQE 供应商复盘会议明细"
     },
     {
+      "file": "src/data/laboratory/competitor.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/data/laboratory/inhouse.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/data/laboratory/selected.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/data/laboratory/orders.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/data/laboratory/returns.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/data/laboratory/manufacturers.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/02-lab-ledger.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-board.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-department-ui.js",
+      "module": "实验室岗位看板"
+    },
+    {
       "file": "src/modules/quality-center/02-lab-demo.js",
       "module": "实验室测试与缺陷台账样例"
     },
     {
       "file": "src/modules/quality-center/02-lab-metrics.js",
       "module": "实验室人员指标"
+    },
+    {
+      "file": "src/data/laboratory/phenomena.js",
+      "module": "实验室岗位专项"
+    },
+    {
+      "file": "src/modules/quality-center/02-lab-special-model.js",
+      "module": "实验室岗位专项"
+    },
+    {
+      "file": "src/modules/quality-center/02-lab-special-fixtures.js",
+      "module": "实验室岗位专项"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-personnel.js",
+      "module": "实验室岗位专项"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-ledger-columns.js",
+      "module": "实验室岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-specials.js",
+      "module": "实验室岗位专项"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-components.js",
+      "module": "实验室岗位专项"
     },
     {
       "file": "src/modules/quality-center/02-sqe-records.js",
@@ -2438,6 +2486,30 @@
     {
       "file": "src/modules/quality-center/02-system-metrics.js",
       "module": "体系工程师指标定义"
+    },
+    {
+      "file": "src/modules/quality-center/02-system-document-source.js",
+      "module": "文件清单原始字段"
+    },
+    {
+      "file": "src/modules/quality-center/02-system-source.js",
+      "module": "体系工程师岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/02-system-board-data.js",
+      "module": "体系工程师岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/03-system-audit.js",
+      "module": "体系工程师岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/03-system-delivery.js",
+      "module": "体系工程师岗位看板"
+    },
+    {
+      "file": "src/modules/quality-center/03-system-board.js",
+      "module": "体系工程师岗位看板"
     },
     {
       "file": "src/modules/quality-center/03-metric-table.js",
@@ -2500,8 +2572,20 @@
       "module": "品质中心角色授权与链群范围"
     },
     {
+      "file": "src/modules/quality-center/08-pqm-board.js",
+      "module": "PQM 链主模拟身份与可见范围"
+    },
+    {
+      "file": "src/modules/quality-center/08-pqe-board.js",
+      "module": "PQE 模拟身份与可见范围"
+    },
+    {
       "file": "src/modules/quality-center/06-workspace.js",
       "module": "品质中心总监和岗位看板入口"
+    },
+    {
+      "file": "src/modules/quality-center/08-diagnosis-scope.js",
+      "module": "品质岗位按链诊断范围"
     },
     {
       "file": "src/modules/quality-center/07-shared-scope.js",

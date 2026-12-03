@@ -1,4 +1,5 @@
 .qc-trend-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.qc-trend-title{display:inline-flex;align-items:center;gap:4px}
 .qc-trend-heading small,.qc-trend-unit,.qc-trend-x,.qc-trend-gridline span{color:#62758c;font-size:11px;font-variant-numeric:tabular-nums}
 .qc-trend-heading small{font-size:12px}
 .qc-trend-legend{display:flex;flex-wrap:wrap;gap:4px 8px;margin:12px 0 8px}
@@ -13,7 +14,6 @@
 [data-qc-trend-series="closed"]{--line-color:#357ac5}
 [data-qc-trend-series="success"]{--line-color:#138169}
 .qc-trend-legend [data-qc-trend-series="planned"]{height:3px;border:0;background:repeating-linear-gradient(to right,var(--line-color) 0 6px,transparent 6px 9px)}
-.qc-trend-legend [data-qc-trend-series="success"]{border-top-style:dashed}
 .qc-trend-legend :is([data-qc-trend-series="planned"],[data-qc-trend-series="started"]){width:24px}
 .qc-trend-unit{margin:0 0 8px}
 .qc-trend-plot{position:relative;height:148px;margin:0 0 24px 26px}
@@ -22,7 +22,7 @@
 .qc-trend-gridline span{position:absolute;right:calc(100% + 7px);transform:translateY(-50%)}
 .qc-trend-plot svg{display:block;width:100%;height:100%;position:absolute;inset:0;overflow:visible}
 .qc-trend-plot polyline{fill:none;stroke:var(--line-color);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
-.qc-trend-plot polyline:is([data-qc-trend-series="planned"],[data-qc-trend-series="success"]){stroke-dasharray:5 5}
+.qc-trend-plot polyline[data-qc-trend-series="planned"]{stroke-dasharray:5 5}
 .qc-trend-months{position:absolute;inset:0;display:flex}
 .qc-trend-month{flex:1;min-width:0;position:relative;outline:none}
 .qc-trend-x{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap}

@@ -7,7 +7,7 @@ function ppMount(){
  section.querySelector('.titlegroup .sub')?.classList.add('pp-legacy');
  section.insertAdjacentHTML('beforeend',`<div id="pp-layout" class="pp-layout">
   <section class="pp-overview-section" aria-label="项目概览">
-   <div class="pp-scope-tabs" role="group" aria-label="项目类型与链群筛选">
+   <div class="pp-scope-tabs" role="group" aria-label="项目范围筛选">
     <div id="pp-type-tabs" class="tabs pp-scope-group" role="group" aria-label="项目类型筛选"></div>
     <div id="pp-category-tabs" class="tabs pp-scope-group" role="group" aria-label="项目链群筛选"></div>
    </div>
@@ -25,6 +25,7 @@ function ppMount(){
  section.querySelector('#pp-layout').addEventListener('keydown',ppScopeTabKeydown);
 }
 function ppRender(){
+ if(!ppState.type.includes('品质整改'))ppState.correction=[];
  ppMount();const all=ppRows(),scope=ppScope(all);
  $('#pp-layout').hidden=!qcCan('projects');
  ppRenderOverview(all,scope);
@@ -79,6 +80,7 @@ document.addEventListener('click',e=>{
   $('#pp-light-tabs [data-pp-light-tab="'+d.ppLightTab+'"]')?.focus({preventScroll:true});return;
  }
  if(d.ppTypeTab){ppApplyScopeTab(b,'type');return}
+ if(d.ppCorrectionTab){ppApplyScopeTab(b,'correction');return}
  if(d.ppCategoryTab){ppApplyScopeTab(b,'category');return}
  if(d.ppBlockerDepartment){
   if(d.ppBlockerDepartment===ppState.blockerDepartment)return;

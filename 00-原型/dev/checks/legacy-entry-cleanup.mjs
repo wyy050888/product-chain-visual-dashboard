@@ -28,8 +28,9 @@ export async function legacyEntryCleanup(page){
  const manifest=JSON.parse(fs.readFileSync(new URL('../../manifest.json',import.meta.url),'utf8'));
  for(const entry of manifest.pages){
   await page.goto(new URL('../../'+entry.file,import.meta.url).href,{waitUntil:'domcontentloaded'});
+  if(entry.retired){assert.equal(await page.locator('script,body > *').count(),0);continue}
   await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready',null,{timeout:60000});
  }
  assert.deepEqual(errors,[]);
- console.log('通过：现用SPU库存可达、项目仅提示跳转、无旧详情、全部'+manifest.pages.length+'个页面共享初始化');
+ console.log('通过：现用SPU库存可达、项目仅提示跳转、无旧详情、启用页面共享初始化、停用入口为空白页');
 }

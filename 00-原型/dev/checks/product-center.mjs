@@ -125,7 +125,7 @@ export async function productCenter(page){
    return fontSize+'/'+fontWeight+'/'+(fontFamily===getComputedStyle(document.body).fontFamily);
   }))]);
   assert.deepEqual(fonts,['14px/400/true'],'风险榜普通字段使用表格正文字体');
-  assert.equal(await page.locator('#ai [data-gd-department]').count(),0);
+  assert.deepEqual(await page.locator('#ai [data-gd-department]:visible').evaluateAll(nodes=>nodes.map(n=>[n.dataset.gdDepartment,n.getAttribute('aria-pressed')])),[['产品中心','true']]);
   assert.equal(await page.locator('#projects [data-pp-filter="department"]').count(),1);
   assert.equal(await page.locator('#projects [data-pp-event-department]').count(),1);
   assert.ok(await page.locator('.pp-distribution .pp-dept-options').isVisible());
@@ -839,7 +839,7 @@ export async function productCenter(page){
  assert.ok(audit.reports.every(row=>['产品中心','产品部'].includes(row.department)));
  assert.equal(await page.locator('#ai [data-gd-category],#ai [data-gd-department]').count(),0);
  assert.equal(await page.locator('#nsp-category-tabs:visible,[data-kpm-scope-filter="category"]:visible').count(),0);
- assert.deepEqual(await page.locator('#pp-category-tabs [data-pp-category-tab]').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.ppCategoryTab)),['all','环境']);
+ assert.deepEqual(await page.locator('#pp-category-tabs [data-pp-category-tab]').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.ppCategoryTab)),['环境']);
  assert.equal(await page.locator('#pp-ai').innerText(),'','链主仅获项目进度权限时不展示根因分析');
  assert.equal(await page.locator('#riskrail [data-pc-risk-scope="category"]').count(),0,'产品经理固定链群');
  const ownerRisk=await page.evaluate(()=>productCenterRiskAudit());

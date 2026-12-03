@@ -1,3 +1,4 @@
+import {verifyProjectCorrectionFilter} from './project-correction-filter.mjs';
 import {verifyProjectQuoteSamples} from './project-quote-samples.mjs';
 import {verifyProjectLightDistribution} from './project-light-distribution.mjs';
 import {verifyProjectChartHeaders} from './project-chart-headers.mjs';
@@ -8,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import vm from 'node:vm';
 export async function projectPanorama(page){
+ await verifyProjectCorrectionFilter(page);
  // 固定样例截止日，避免历史预期受运行日期漂移影响。
  await page.clock.setFixedTime(new Date('2026-10-10T04:00:00Z'));await page.reload({waitUntil:'domcontentloaded',timeout:30000});
  const ctx=businessRuleContext({});ctx.window||={};vm.runInContext(fs.readFileSync(new URL('../../src/data/filter-catalog.js',import.meta.url),'utf8'),ctx);vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/01-model.js',import.meta.url),'utf8'),ctx);
@@ -327,11 +329,12 @@ export async function projectPanorama(page){
   await host.evaluate(el=>el.scrollTop=0);
  }
  await page.setViewportSize({width:1920,height:1080});
- // 同源采购组件使用独立克隆，不能带入主管看板的筛选及新版DOM。
- await page.locator('#chain-menu-trigger').click();await page.locator('#chain-menu').getByRole('menuitem',{name:'采购部',exact:true}).click();
- await page.locator('#pdp-projecttable tbody tr').first().waitFor({state:'attached',timeout:30000});
- assert.equal(await page.locator('#pb-projects .pp-layout').count(),0);
- await page.locator('#chain-menu-trigger').click();await page.locator('#chain-menu').getByRole('menuitem',{name:'总看板',exact:true}).click();
+ // 已停用的采购部保持置灰，不挂载旧版项目明细。
+ const menuTrigger=page.locator('#chain-menu-trigger');
+ await menuTrigger.click();
+ assert(await page.locator('#chain-menu').getByRole('menuitem',{name:'采购部',exact:true}).isDisabled());
+ assert.equal(await page.locator('#pb-projects').count(),0);
+ await menuTrigger.press('Escape');
  await page.locator('#projects #pp-layout').waitFor({state:'attached',timeout:30000});
  assert.equal(await page.locator('#projects #pp-layout').count(),1);
  assert.equal((await snapshot()).filtered.length,detailScope.length);

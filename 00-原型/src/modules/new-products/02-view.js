@@ -1,5 +1,5 @@
 // 明细统一展示是否成功；历史季度仍保留在模型中用于出池和考核。
-const nspHeaders=['SPU系列','产品简称','指导价','GSV','销量','利润率','是否成功','总退','已收退','未收退','我司可售库存','销售状态','上线天数','上线日期','销售渠道','项目类型','操作'];
+const nspHeaders=['SPU系列','产品简称','指导价','GSV','销量','利润率','是否成功','总退','已收退','未收退','我司可售库存','销售状态','上线天数','上线日期','销售渠道','项目类型','品质','操作'];
 const nspSalesChannelRule='销售渠道：截至统计截止日已有销售记录的平台；当期无销量的历史平台仍保留。\n识别局限：历史销售记录缺失时，老品在新平台销售可能被识别为新品。';
 // 平台复用已有图标；内部大区保留真实渠道名称，不映射为平台。
 function nspChannelIcon(name){return drawerPlatformLogos[name]?rpPlatformMark(name):esc(name)}
@@ -151,17 +151,17 @@ function nspTable(rows){
   `${p.days}天`,
   `${p.actualLaunch}${p.launchDelayDays>0?`<small class="nsp-launch-delay">延期${p.launchDelayDays}天</small>`:''}`,
 
-  nspSalesChannelIcons(p.salesChannels),esc(p.developmentType),
+  nspSalesChannelIcons(p.salesChannels),esc(p.developmentType),esc(upQualityOwners(p.members)),
   nspSpuPicker(p)
  ]}));
  if(dashboardRenderMarkup(host,markup)){
   // 年度考核增加列时，按字段同步定位列宽和对齐方式。
-  const columnWidths={'SPU系列':320,'产品简称':184,'指导价':156,'GSV':144,'销量':152,'利润率':156,'是否成功':120,'年度是否成功':160,'总退':112,'已收退':112,'未收退':112,'我司可售库存':164,'销售状态':144,'上线天数':120,'上线日期':152,'销售渠道':152,'项目类型':112,'操作':88};
+  const columnWidths={'SPU系列':320,'产品简称':184,'指导价':156,'GSV':144,'销量':152,'利润率':156,'是否成功':120,'年度是否成功':160,'总退':112,'已收退':112,'未收退':112,'我司可售库存':164,'销售状态':144,'上线天数':120,'上线日期':152,'销售渠道':152,'项目类型':112,'品质':120,'操作':88};
   const columnWidthsJson=JSON.stringify(Object.fromEntries(columnNames.map((name,i)=>[i,columnWidths[name]])));
   const grid=host.querySelector('table'),body=grid.tBodies[0];
   grid.dataset.columnDefaults=columnWidthsJson;
   grid.dataset.columnMinimums=columnWidthsJson;
-  for(const name of ['销售状态','上线日期','项目类型']){
+  for(const name of ['销售状态','上线日期','项目类型','品质']){
    const index=columnNames.indexOf(name);
    grid.tHead.rows[0].cells[index].classList.add('nsp-centered');
    for(const row of body.rows)row.cells[index]?.classList.add('nsp-centered');

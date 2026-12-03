@@ -84,10 +84,11 @@ function qcWeeklyTabs(kind,items,selected,controls,label){
 
 function qcMountPeopleWeekly(section){
  const panel=section.querySelector('#qc-people-weekly'),weekTrigger=section.querySelector('[data-qc-weekly-week]');
- const roles=qcRoles.filter(([key])=>key!=='sqe');
+ const roles=qcPeopleRoles().filter(([key])=>key!=='sqe');
  const peopleByRole=new Map(roles.map(([key])=>[key,qcMetricRoster(key).flatMap(([,people])=>people.map(person=>person.name))]));
  let role=roles.find(([key])=>peopleByRole.get(key).length)?.[0]||roles[0][0],week='';
  const selections=new Map();
+ if(peopleByRole.get(role)?.includes(qcAccess?.profile?.name))selections.set(role,qcAccess.profile.name);
  const selection=()=>({role,person:selections.get(role)||peopleByRole.get(role)[0],week});
  const paint=()=>{
   week||=dateRangeWeek(dashboardToday()).start;
@@ -95,10 +96,10 @@ function qcMountPeopleWeekly(section){
   const context=selection(),{person}=context,names=peopleByRole.get(role);
   const report=person?qcReadWeeklyReport(context):null;
   const download='<button type="button" class="btn" data-qc-weekly-download'+(report?'':' disabled title="本周暂无可下载的周报"')+'>下载周报</button>';
-  const upload='<button type="button" class="btn primary" data-qc-weekly-upload>上传周报</button>';
+  const upload=qcWeeklyUploadAllowed(context)?'<button type="button" class="btn primary" data-qc-weekly-upload>上传周报</button>':'';
   const content=report?qcWeeklyTable(qcWeeklyLayouts[role],report.values)+(role==='lab'?qcLabWeeklyCharts(report.values):''):
    `<div class="qc-weekly-empty"><strong>${person?'本周尚未上传周报':'当前范围暂无该岗位人员'}</strong></div>`;
-  panel.innerHTML=`<div class="pc-people-toolbar">${qcWeeklyTabs('role',roles,role,'qc-weekly-role-panel','周报岗位')}</div>
+  panel.innerHTML=`<div class="pc-people-toolbar" ${qcAccess?.systemBoard||qcAccess?.labBoard?'hidden':''}>${qcWeeklyTabs('role',roles,role,'qc-weekly-role-panel','周报岗位')}</div>
    <div id="qc-weekly-role-panel" role="tabpanel" aria-labelledby="qc-weekly-role-${role}">${person?`<div class="pc-people-toolbar qc-weekly-person-toolbar">
     ${qcWeeklyTabs('person',names.map(name=>[name,name]),person,'qc-weekly-report','周报人员')}
     <div class="qc-weekly-actions">${download}${upload}</div></div>`:''}
@@ -113,7 +114,7 @@ function qcMountPeopleWeekly(section){
    return;
   }
   if(button.hasAttribute('data-qc-weekly-upload')){
-   qcOpenWeeklyImport(selection(),()=>{if(panel.isConnected)paint()});
+   qcOpenWeeklyImport(selection(),()=>{if(panel.isConnected){paint();qualityEntryView?.qcPaintSpecials?.()}});
    return;
   }
   if(button.dataset.qcWeeklyRole)role=button.dataset.qcWeeklyRole;

@@ -119,7 +119,7 @@
 .ip-stockout-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .ip-stockout-toolbar .ui-search-field{flex:1 1 220px;max-width:340px}
 .ip-stockout-dates{display:flex;flex-wrap:wrap;gap:4px 12px;font-variant-numeric:tabular-nums}
-.ip-stockout-dates time{white-space:nowrap}
+.ip-stockout-dates>span{white-space:nowrap}
 .ip-stockout-drawer .ip-stockout-table table{min-width:560px}
 .ip-stockout-table :is(th,td):nth-child(2){width:112px}
 @media(min-width:851px){

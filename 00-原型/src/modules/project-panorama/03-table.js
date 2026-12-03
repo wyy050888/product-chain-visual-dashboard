@@ -21,14 +21,19 @@ function ppLedger(p){
 }
 // 主表长文字最多两行，完整值保留供通用悬浮查看。
 function ppCellText(value){return `<span class="pp-cell-lines" title="${esc(value)}">${esc(value)}</span>`}
-function ppPriceCell(p,key){if(!ppQuoteApplicable(p,key))return '<span class="muted">--</span>';const lines=ppQuoteLines(p,key);if(!lines.length)return '<span class="muted">—</span>';return `<span class="pp-wrap" title="${esc(lines.join('\n'))}">${lines.map(esc).join('<br>')}</span>`}
+function ppPriceCell(p,key){
+ if(!ppQuoteApplicable(p,key))return '<span class="muted">--</span>';
+ const lines=ppQuoteLines(p,key);if(!lines.length)return '<span class="muted">—</span>';
+ const phased=key==='finalQuotes'&&['品质整改','产品迭代'].includes(p.type);
+ return `<span class="${phased?'pp-phase-quotes':'pp-wrap'}" title="${esc(lines.join('\n'))}">${lines.map(esc).join('<br>')}</span>`;
+}
 function ppProjectDisplayLight(p){return ppProjectLight(p)}
 function ppProjectTraffic(p){return ppTraffic(ppProjectDisplayLight(p))}
 function ppProjectStateTag(value){
  const tone={'进行中':'active','已完成':'done','已暂停':'muted','已取消':'muted','已暂停/取消':'muted','未开始':'muted'}[value];
  return tone?`<span class="pp-project-state pp-project-state-${tone}">${esc(value)}</span>`:esc(value||'—');
 }
-function ppProductCell(p){return `<button type="button" class="pp-product" data-pp-project="${p.id}">${p.image?`<img src="${esc(p.image)}" alt="">`:'<span class="pp-placeholder" role="img" aria-label="暂无产品图片" title="暂无产品图片"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg></span>'}<span><b title="${esc(p.name)}">${esc(p.name)}</b><small>${esc(p.type)}</small></span></button>`}
+function ppProductCell(p){return `<button type="button" class="pp-product" data-pp-project="${p.id}">${p.image?`<img src="${esc(p.image)}" alt="">`:'<span class="pp-placeholder" role="img" aria-label="暂无产品图片" title="暂无产品图片"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg></span>'}<span><b title="${esc(p.name)}">${esc(p.name)}</b><small>${esc(p.type==='品质整改'?(p.correctionType||'整改类型待确认'):p.type)}</small></span></button>`}
 function ppPlanDates(p,format=value=>value){
  const revised=p.revisedPlan?`<small class="muted">延期至 <span class="pp-revised-date pp-traffic-${ppTrafficTone(ppProjectDisplayLight(p))}">${esc(format(p.revisedPlan))}</span></small>`:'';
  return `<span class="pp-plan-dates"><span>${p.plan?esc(format(p.plan)):'—'}</span>${revised}</span>`;
@@ -87,8 +92,16 @@ function ppTable(rows){
  const lightSummary=ppLightSummary(rows);
  $('#pp-light-tabs').innerHTML=ppLightTabs(rows,lightSummary);
  $('#pp-light-distribution').innerHTML=ppLightDistribution(lightSummary);
- $('#pp-type-tabs').innerHTML=ppTypeTabs(ppRows());
- $('#pp-category-tabs').innerHTML=ppCategoryTabs(ppRows());
+ const all=ppRows(),typeTabs=$('#pp-type-tabs');typeTabs.innerHTML=ppTypeTabs(all);
+ let correctionTabs=$('#pp-correction-tabs');
+ if(ppState.type.includes('品质整改')){
+  if(!correctionTabs){
+   correctionTabs=document.createElement('div');correctionTabs.id='pp-correction-tabs';correctionTabs.className='tabs pp-scope-group';
+   correctionTabs.setAttribute('role','group');correctionTabs.setAttribute('aria-label','整改类型筛选');typeTabs.after(correctionTabs);
+  }
+  correctionTabs.innerHTML=ppCorrectionTabs(all);
+ }else correctionTabs?.remove();
+ $('#pp-category-tabs').innerHTML=ppCategoryTabs(all);
  const filtered=ppDetailRows(rows),pages=Math.max(1,Math.ceil(filtered.length/listPageSize('pp-projects',10)));ppState.page=Math.max(1,Math.min(ppState.page,pages));
  const body=$('#pp-table-scroll'),scroll=body.querySelector('table')?body.scrollLeft:0;
  body.innerHTML=`<table class="pp-table"><colgroup>${[320,112,132,96,180,260,240,130,210,190,210,88].map(w=>`<col style="width:${w}px">`).join('')}</colgroup><thead><tr>${ppHeaders.map(ppTableHeader).join('')}</tr></thead><tbody>${filtered.length?filtered.slice((ppState.page-1)*listPageSize('pp-projects',10),ppState.page*listPageSize('pp-projects',10)).map(ppProjectRow).join(''):`<tr><td colspan="${ppHeaders.length}"><div class="empty">暂无匹配项目，请调整筛选条件。</div></td></tr>`}</tbody></table>`;

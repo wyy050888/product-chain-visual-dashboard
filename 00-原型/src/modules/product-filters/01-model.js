@@ -13,10 +13,12 @@ function pfMatches(record,filters){const p=pfIdentity(record);return ['brand','c
  return pfSelected(value).some(v=>key==='chain'&&pfCategories.includes(v)?p.category===v:String(p[key])===v);
 })}
 function pfOptions(options,value,allLabel='全部'){return [{value:'all',label:allLabel},...options.map(x=>typeof x==='string'?{value:x,label:x}:x)].map(x=>`<option value="${esc(x.value)}" ${pfOptionSelected(value,x.value)?'selected':''}>${esc(x.label)}</option>`).join('')}
-function pfFields(filters,keys=['brand','chain','attribute','productType'],attr='data-pf-filter',multiple=false){
- const choices={brand:[...new Set(sampleSpus.map(p=>p.brand))],chain:pfCategories,attribute:filterCatalog.seasons,productType:filterCatalog.productTypes};
+function pfFields(filters,keys=['brand','chain','attribute','productType'],attr='data-pf-filter',multiple=false,chainScope=null){
+ const choices={brand:[...new Set(sampleSpus.map(p=>p.brand))],chain:chainScope??pfCategories,attribute:filterCatalog.seasons,productType:filterCatalog.productTypes};
  const labels={brand:'品牌',chain:'链群',attribute:'季品',productType:'属性'};
- const field=key=>`<label>${labels[key]}<select ${attr}="${key}" ${['brand','chain'].includes(key)?'multiple data-pf-multiple':''} aria-label="${labels[key]}">${pfOptions(choices[key],filters[key])}</select></label>`;
+ const field=key=>key==='chain'&&chainScope?.length===1
+  ?`<label>链群<select disabled aria-label="链群"><option selected>${esc(chainScope[0])}</option></select></label>`
+  :`<label>${labels[key]}<select ${attr}="${key}" ${['brand','chain'].includes(key)?'multiple data-pf-multiple':''} aria-label="${labels[key]}">${pfOptions(choices[key],filters[key])}</select></label>`;
  const properties=keys.filter(k=>['attribute','productType'].includes(k));
  return keys.filter(k=>!properties.includes(k)).map(field).join('')+(properties.length?pfAttributeField(filters,properties,attr,choices,labels,'产品类型',multiple):'');
 }

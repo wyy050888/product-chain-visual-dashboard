@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 export async function verifyKeyProductDetail(page){
  const root=page.locator('#matrix'),snapshot=await page.evaluate(()=>window.dashboardKeyProductsSnapshot());
  const headers=await root.locator('#matrixtable th').allTextContents();
- assert.deepEqual(headers.map(t=>t.replace(/[↑↓↕]/g,'').replaceAll('上市','上线').trim()),['SPU信息','等级变动','GSV','销量','利润率','总退','已收退','我司可售库存','总库存','上线时长','操作']);
+ assert.deepEqual(headers.map(t=>t.replace(/[↑↓↕]/g,'').replaceAll('上市','上线').trim()),['SPU信息','等级变动','GSV','销量','利润率','总退','已收退','我司可售库存','总库存','上线时长','品质','操作']);
  assert.equal(await root.locator('.kpm-list-head').count(),0,'移除右侧明细标题');
  assert.deepEqual(await root.locator('[data-kpm-filter]').evaluateAll(es=>es.map(e=>e.dataset.kpmFilter)),['brand']);
  const cells=await root.locator('#matrixtable tbody tr').evaluateAll(rows=>rows.map(row=>({
   id:row.querySelector('[data-kpm-detail]').dataset.kpmDetail,grade:row.querySelector('.kpm-grade').textContent,
   identity:row.querySelector('.prodname').textContent,thumb:row.querySelector('.prodname>.risk-thumb').getBoundingClientRect().width,
   metrics:Object.fromEntries([...row.querySelectorAll('[data-kpm-metric]')].map(e=>[e.dataset.kpmMetric,{value:e.querySelector('strong').textContent,aux:e.querySelector('em')?.textContent||''}])),
-  duration:row.cells[9].textContent,operation:row.cells[10].textContent
+  duration:row.cells[row.cells.length-3].textContent,operation:row.cells[row.cells.length-1].textContent
  })));
  const money=cents=>{const value=cents/100;return (Math.abs(value)>10000?value/10000:value).toFixed(1)+(Math.abs(value)>10000?'w':'元')};
  const stockMoney=cents=>(cents/(Math.abs(cents)>1000000?1000000:100)).toFixed(2)+(Math.abs(cents)>1000000?'万元':'元');

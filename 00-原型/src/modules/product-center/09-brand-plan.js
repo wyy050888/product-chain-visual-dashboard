@@ -36,12 +36,12 @@ function pcLifecycleTableRow(row,annual,chain,brand){
  return cells.map(value=>`<td>${value}</td>`).join('');
 }
 
-function pcRenderLifecycleBrands(expandedChains=pcExpandedLifeChains){withPeriod('lifecycle',()=>pcPaintLifecycleBrands(expandedChains))}
-function pcPaintLifecycleBrands(expandedChains){
+function pcRenderLifecycleBrands(expandedChains=pcExpandedLifeChains,innovationByChain=false){withPeriod('lifecycle',()=>pcPaintLifecycleBrands(expandedChains,innovationByChain))}
+function pcPaintLifecycleBrands(expandedChains,innovationByChain){
  const table=$('#lifetable table'),head=table?.tHead?.rows[0]?.cells[0],body=table?.tBodies[0];
  if(!head||!body)return;
  const period=periodFor('lifecycle'),annual=period.mode==='year';
- if(lifeIndex===ltInnovationStage){
+ if(lifeIndex===ltInnovationStage&&!innovationByChain){
   const chain=pcChain(),summary=ltDashboardTotals(lifeIndex,period);
   const name=chain===null?'汇总':chains[chain]+'汇总';
   $('#lt-chain-tabs').hidden=true;
@@ -92,7 +92,7 @@ function pcPaintLifecycleBrands(expandedChains){
  }
 }
 
-function pcToggleLifecycleBrands(button,expandedChains=pcExpandedLifeChains){
+function pcToggleLifecycleBrands(button,expandedChains=pcExpandedLifeChains,innovationByChain=false){
  const expanded=button.getAttribute('aria-expanded')==='true';
  const controls=button.hasAttribute('data-pc-life-brands')?$$('#lifetable [data-pc-life-chain]'):[button];
  for(const control of controls){
@@ -100,7 +100,7 @@ function pcToggleLifecycleBrands(button,expandedChains=pcExpandedLifeChains){
   if(expanded)expandedChains.delete(chain);
   else expandedChains.add(chain);
  }
- pcRenderLifecycleBrands(expandedChains);
+ pcRenderLifecycleBrands(expandedChains,innovationByChain);
 }
 
 dpView.addEventListener('click',event=>{

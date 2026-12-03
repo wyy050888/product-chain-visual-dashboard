@@ -564,7 +564,7 @@
       "styles/89-risk-board-groups.css"
     ],
     "checks": [
-      "productCenter",
+      "productCenterChainFilter","departmentDiagnosisFilters","productCenter",
       "peopleRatingPeriods",
       "lifecycleBrandPlanning"
     ]
@@ -1711,6 +1711,7 @@
     ],
     "checks": [
       "keyProductMonthlyPolicy",
+      "keyProductTableLayout",
       "keyProducts",
       "keyProductDualCards"
     ],
@@ -3381,6 +3382,17 @@
       "src/modules/quality-center/02-pqe-metrics.js",
       "src/modules/quality-center/03-pqe-meetings.js",
       "src/modules/quality-center/02-lab-demo.js",
+      "src/data/laboratory/phenomena.js",
+      "src/data/laboratory/manufacturers.js",
+      "src/modules/quality-center/02-lab-ledger.js",
+      "src/modules/quality-center/02-lab-special-model.js",
+      "src/modules/quality-center/02-lab-special-fixtures.js",
+      "src/modules/quality-center/03-lab-board.js",
+      "src/modules/quality-center/03-lab-department-ui.js",
+      "src/modules/quality-center/03-lab-components.js",
+      "src/modules/quality-center/03-lab-specials.js",
+      "src/modules/quality-center/03-lab-ledger-columns.js",
+      "src/modules/quality-center/03-lab-personnel.js",
       "src/modules/quality-center/02-lab-metrics.js",
       "src/modules/quality-center/02-sqe-records.js",
       "src/modules/quality-center/02-sqe-metrics.js",
@@ -3397,6 +3409,12 @@
       "assets/templates/quality-weekly/pqe.xlsx",
       "assets/templates/quality-weekly/lab.xlsx",
       "assets/templates/quality-weekly/system.xlsx",
+      "src/modules/quality-center/02-system-document-source.js",
+      "src/modules/quality-center/02-system-source.js",
+      "src/modules/quality-center/02-system-board-data.js",
+      "src/modules/quality-center/03-system-audit.js",
+      "src/modules/quality-center/03-system-delivery.js",
+      "src/modules/quality-center/03-system-board.js",
       "src/modules/quality-center/02-weekly-parser.js",
       "src/modules/quality-center/02-weekly-formulas.js",
       "src/modules/quality-center/02-weekly-examples.js",
@@ -3410,10 +3428,12 @@
       "src/modules/quality-center/05-correction-view.js",
       "src/modules/quality-center/06-workspace.js",
       "src/modules/quality-center/07-shared-scope.js",
-      "src/modules/quality-center/08-access.js"
+      "src/modules/quality-center/08-diagnosis-scope.js",
+      "src/modules/quality-center/08-access.js",
+      "src/modules/quality-center/08-pqm-board.js", "src/modules/quality-center/08-pqe-board.js"
     ],
     "styles": ["styles/quality-center.css", "styles/quality-correction-trends.css", "styles/quality-weekly.css", "styles/02-sqe-grades.css"],
-    "checks": ["qualityDirector", "qualityPermissions", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
+    "checks": ["qualitySystem", "qualityLab", "qualityPqe", "qualityPqm", "qualityLifecycleTabs", "departmentDiagnosisFilters", "qualityBoardPosition", "qualityDirector", "qualityPermissions", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
   },
   "departmentWeeklyReports": {
     "label": "部门诊断周报下载表",

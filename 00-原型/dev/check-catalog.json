@@ -1,4 +1,11 @@
 {
+  "departmentDiagnosisFilters":{"file":"./checks/department-diagnosis-filters.mjs","export":"departmentDiagnosisFilters"},
+  "qualityLifecycleTabs":{"file":"./checks/quality-role-lifecycle.mjs","export":"qualityLifecycleTabs"},
+  "keyProductTableLayout":{"file":"./checks/key-product-table-layout.mjs","export":"keyProductTableLayout"},
+  "qualitySystem":{"file":"./checks/quality-system.mjs","export":"qualitySystem"},
+  "qualityLab":{"file":"./checks/quality-lab.mjs","export":"qualityLab"},
+  "qualityCostColumns": {"file":"./checks/quality-cost-columns.mjs","export":"qualityCostColumns"},
+  "productQualityOwners": {"file":"./checks/product-quality-owners.mjs","export":"productQualityOwners"},
   "productStartup": {
     "file": "./checks/product-startup.mjs",
     "export": "productStartup"
@@ -183,6 +190,9 @@
       "file": "./checks/product-center-weekly-report-actions.mjs",
       "export": "productCenterWeeklyReportActions"
     },
+    "qualityPqe": { "file": "./checks/quality-pqe.mjs", "export": "qualityPqe" },
+    "qualityBoardPosition": { "file": "./checks/quality-board-position.mjs", "export": "qualityBoardPosition" },
+    "qualityPqm": { "file": "./checks/quality-pqm.mjs", "export": "qualityPqm" },
     "qualityDirector": {
       "file": "./checks/quality-director.mjs",
       "export": "qualityDirector"
@@ -374,8 +384,7 @@
           "降本目标值",
           "供应商名单",
           "核心链接"
-        ],
-        "procurement": false
+        ]
       }
     ]
   },
@@ -657,6 +666,7 @@
     "file": "./checks/key-product-monthly-policy.mjs",
     "export": "keyProductMonthlyPolicy"
   },
+  "productCenterChainFilter": {"file":"./checks/product-center-chain-filter.mjs","export":"productCenterChainFilter"},
   "productCenter": {
     "file": "./checks/product-center.mjs",
     "export": "productCenter"

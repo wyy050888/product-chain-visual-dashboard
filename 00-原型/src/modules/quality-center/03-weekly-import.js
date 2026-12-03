@@ -3,6 +3,10 @@ function qcWeeklyContextAllowed({role,person,week}){
  const monday=new Date(week+'T00:00:00Z');
  return monday.getUTCDay()===1&&monday.toISOString().slice(0,10)===week&&qcMetricRoster(role).some(([,people])=>people.some(member=>member.name===person));
 }
+// 查看同岗周报不会自动取得替他人上传的权限。
+function qcWeeklyUploadAllowed(context){
+ return qcWeeklyContextAllowed(context)&&(!qcAccess?.weeklyUploadSelf||context.person===qcAccess.profile.name);
+}
 function qcWeeklyStoreKey({role,person,week}){return ['qc-person-weekly-v1',role,person,week].join('/')}
 function qcWeeklyImportModule({role,person,week}){
  return [qcWeeklyLayouts[role].sheet==='周报模板'?'实验室工程师周报':qcWeeklyLayouts[role].sheet,person,week].join(' · ');
@@ -21,7 +25,7 @@ function qcReadWeeklyReport(context){
 }
 function qcOpenWeeklyImport(selection,afterSave){
  const context={role:selection.role,person:selection.person,week:selection.week};
- if(!qcWeeklyContextAllowed(context))return;
+ if(!qcWeeklyUploadAllowed(context))return;
  const module=qcWeeklyImportModule(context),dialog=document.createElement('dialog');
  dialog.className='gd-task-entry-dialog ui-import-modal';dialog.id='qc-weekly-import-dialog';
  dialog.innerHTML='<header><h2>导入人员周报</h2><button type="button" class="ui-history-close" data-ui-import-close aria-label="关闭">×</button></header>'+
@@ -42,7 +46,7 @@ function qcOpenWeeklyImport(selection,afterSave){
   parse:book=>qcParseWeeklyReport(book,context),
   historyMeta:batch=>({failureSheets:batch.failureSheets,rows:batch.errors.length?batch.failureSheets.reduce((sum,sheet)=>sum+sheet.rows.length,0):batch.count}),
   commit:(batch,file)=>{
-   if(!qcWeeklyContextAllowed(context))throw Error('当前账号无权导入该人员周报');
+   if(!qcWeeklyUploadAllowed(context))throw Error('当前账号无权导入该人员周报');
    const report={...context,values:batch.values,filename:file.name,importedAt:new Date().toISOString()};
    localStorage.setItem(qcWeeklyStoreKey(context),JSON.stringify(report));
   },

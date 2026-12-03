@@ -1,5 +1,6 @@
-async function qcDownloadWeeklyReport(context){
- const report=qcReadWeeklyReport(context);
+async function qcDownloadWeeklyReport(context,previewReport){
+ if(!qcWeeklyContextAllowed(context))return;
+ const report=qcReadWeeklyReport(context)||previewReport;
  if(!report)return;
  const {role}=context,layout=qcWeeklyLayouts[role];
  const bytes=Uint8Array.from(atob(qcWeeklyTemplateBytes[role]),char=>char.charCodeAt(0));

@@ -21,9 +21,10 @@ function rpSeasonTagMarkup({value,label},count,selected,attribute,single=false){
 }
 function rpCardFacetTags(kind,field,choices,selection,attribute,label,single){
  const rows=rpRowsForPlatform(kind,rpCardPlatform(kind)),filters=rpCardProductFilters(kind);
- const buttons=['all',...choices].map(value=>{
+ const fixed=field==='chain'&&choices.length===1;
+ const buttons=(fixed?choices:['all',...choices]).map(value=>{
   const count=rows.filter(row=>pfMatches(row,{...filters,[field]:value})).length;
-  return rpSeasonTagMarkup({value,label:value==='all'?'全部':value},count,pfOptionSelected(selection,value),attribute,single);
+  return rpSeasonTagMarkup({value,label:value==='all'?'全部':value},count,fixed||pfOptionSelected(selection,value),attribute,single);
  }).join('');
  return `<div class="rp-season-tags" role="${single?'radiogroup':'group'}" aria-label="${esc(label)}">${buttons}</div>`;
 }

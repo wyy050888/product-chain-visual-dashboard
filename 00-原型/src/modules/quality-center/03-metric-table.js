@@ -19,13 +19,16 @@ function qcMetricFixedHeaders(rows,showChain){
   (showChain?`<th scope="col" rowspan="${rows}" class="qc-fixed-chain">链群</th>`:'');
 }
 
+function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
+ const link=rule.href?` data-rule-href="${esc(rule.href)}"`:'';
+ return ` <button type="button" class="metric-help" aria-label="${esc(name)}" data-preserve-terms data-metric-rule-title="${esc(heading)}" data-qc-rule="${rule.items?esc(JSON.stringify(rule.items)):''}" data-metric-emphasis="${esc(rule.emphasis??emphasis)}" data-metric-rule="${esc(rule.summary??rule)}"${link}></button>`;
+}
 function qcMetricHeaders(groups,range,showChain){
- const ruleText=group=>esc(group.help.map((point,index)=>(index+1)+'. '+point).join('\n'));
  const riskHelp=pcProjectRiskHelp(...range);
- const ruleButton=(group,label)=>group.qualityRule?
-  ` <button type="button" class="metric-help" aria-label="查看${esc(label)}指标口径" data-preserve-terms data-qc-quality-rule="${esc(label)}" data-metric-rule="${esc(group.qualityRule.summary)}"></button>`:
-  group.projectRiskKey?ppHelp(label,riskHelp[group.projectRiskKey]):
-  ` <button type="button" class="metric-help" aria-label="查看${esc(label)}指标口径" data-preserve-terms data-metric-rule-title="${esc(group.label)}" data-metric-rule="${ruleText(group)}"></button>`;
+ const ruleButton=(group,label)=>{
+  if(group.projectRiskKey)return ppHelp(label,riskHelp[group.projectRiskKey]);
+  return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
+ };
  const singleHeading=group=>group.columns.length===1&&group.columns[0]===group.label;
  const sectionRows=groups.every(singleHeading)?2:3;
  const sections=qcMetricSections(groups).map(section=>{
@@ -38,7 +41,7 @@ function qcMetricHeaders(groups,range,showChain){
  const columns=groups.filter(group=>!singleHeading(group)).flatMap(group=>group.columns.map((label,index)=>{
   // 通用指标也沿用所在分组的计算口径。
   const hasDefaultHelp=Boolean(metricDefinition(label));
-  return `<th scope="col"${index===0?' class="qc-group-start"':''}${hasDefaultHelp?' data-metric-original-rule="'+ruleText(group)+'"':''}>${esc(label)}${hasDefaultHelp?ruleButton(group,label):''}</th>`;
+  return `<th scope="col"${index===0?' class="qc-group-start"':''}>${esc(label)}${hasDefaultHelp?ruleButton(group,label):''}</th>`;
  })).join('');
  const firstRow=sections?`<tr class="qc-metric-sections">${qcMetricFixedHeaders(sectionRows,showChain)}${sections}</tr><tr>${labels}</tr>`:`<tr>${qcMetricFixedHeaders(2,showChain)}${labels}</tr>`;
  return columns?firstRow+`<tr>${columns}</tr>`:firstRow;
@@ -72,7 +75,16 @@ function qcMetricValueCell(value,person){
  return `<td>${esc(value)}</td>`;
 }
 
-function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain){
+function qcRosterByChain(roster){
+ const byChain=new Map();
+ for(const [labels,members] of roster)for(const chain of labels){
+  if(!byChain.has(chain))byChain.set(chain,new Set());
+  for(const member of members)byChain.get(chain).add(member);
+ }
+ return Array.from(byChain,([chain,members])=>[[chain],[...members]]);
+}
+
+function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain,chainColumns=new Map()){
  const count=columns.length;
  const hasRules=Boolean(groups);
  const wideColumns=groups?groups.flatMap(({label,columns})=>columns.map(column=>
@@ -80,15 +92,21 @@ function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,show
  const wideCount=wideColumns.filter(Boolean).length;
  const metricCols=columns.map((_,index)=>wideColumns[index]?'<col class="qc-wide-metric">':'<col>').join('');
  const rows=[];
- const bodies=roster.filter(([,members])=>members.length).map(([chains,members])=>`<tbody>${members.flatMap(member=>chains.map(chain=>{
+ const merged=chainColumns.size>0;
+ const batches=merged?qcRosterByChain(roster):roster;
+ const bodies=batches.filter(([,members])=>members.length).map(([chains,members])=>`<tbody>${members.flatMap((member,i)=>chains.map(chain=>{
   const person={...member,chain};
-  const chainCell=showChain?`<td class="qc-fixed-chain">${esc(chain)}</td>`:'';
+  const span=merged?` rowspan="${members.length}"`:'';
+  const chainCell=showChain&&(!merged||i===0)?`<td class="qc-fixed-chain"${span}>${esc(chain)}</td>`:'';
   const cells=valuesFor(person);
+  for(const [index,rates] of chainColumns)cells.splice(index,0,rates.get(chain)??qcMetricRatio(0,0));
   rows.push(cells);
-  const values=cells.map(value=>qcMetricValueCell(value,person)).join('');
+  const values=cells.map((value,index)=>chainColumns.has(index)
+   ?(i===0?`<td${span} title="已闭环重复缺陷数 / 重复缺陷总数：${value.numerator} / ${value.denominator}">${qcMetricPercent(value)}</td>`:'')
+   :qcMetricValueCell(value,person)).join('');
   return `<tr><th scope="row" class="qc-fixed-person">${esc(person.name)}</th>${chainCell}${values}</tr>`;
  })).join('')}</tbody>`).join('');
- const totals=summaryValues||columns.map((_,index)=>qcMetricColumnTotal(rows.map(row=>row[index])));
+ const totals=summaryValues||columns.map((_,index)=>qcMetricColumnTotal(chainColumns.has(index)?[...chainColumns.get(index).values()]:rows.map(row=>row[index])));
  const total=rows.length?`<tbody class="pc-data-total"><tr><th scope="row" class="qc-fixed-person">汇总</th>${showChain?'<td class="qc-fixed-chain">全部</td>':''}${totals.map(value=>qcMetricValueCell(value,{name:'汇总'})).join('')}</tr></tbody>`:'';
  const empty=`<tbody><tr><td colspan="${count+(showChain?2:1)}" class="empty">当前范围内暂无人员</td></tr></tbody>`;
  return `<div class="pc-data-scroll qc-metrics-scroll" tabindex="0" role="region" aria-label="岗位指标明细" aria-description="指标数值为样例" data-preserve-terms ${hasRules?'':'data-metric-help-disabled'}><table class="pc-data-table qc-metrics-table${hasRules?' qc-record-metrics':''}" style="--qc-metric-count:${count};--qc-wide-count:${wideCount}"><colgroup><col class="qc-person-width">${showChain?'<col class="qc-chain-width">':''}${metricCols}</colgroup><thead>${headers}</thead>${total}${bodies||(hasRules?empty:'')}</table></div>`;
@@ -102,5 +120,7 @@ function qcMetricTable(role,range){
  const roster=showChain?allowed:[[[null],people]];
  const columns=model.groups.flatMap(group=>group.columns);
  const totals=model.summary?.(people,range);
- return qcMetricGrid(roster,qcMetricHeaders(model.groups,range,showChain),columns,person=>model.values(person,range),model.groups,totals,showChain);
+ const chainColumns=new Map();
+ for(const group of model.groups)if(group.chainRates)chainColumns.set(columns.indexOf(group.label),group.chainRates(range));
+ return qcMetricGrid(roster,qcMetricHeaders(model.groups,range,showChain),columns,person=>model.values(person,range),model.groups,totals,showChain,chainColumns);
 }

@@ -72,7 +72,6 @@ function smHidePage(){smActiveRoute='';smHost.hidden=true;document.body.classLis
 function smRestoreView(destination,refreshLifecycle=true){
  const restoredQuality=destination!=='#quality-department'&&qcRestoreWorkspace();
  if(destination==='#quality-department')showQualityEntry();
- else if(destination==='#procurement'||destination.startsWith('#pb-'))pbSwitchView(false);
  else if(destination==='#department'||destination.startsWith('#dp-'))dpSwitchView('department',false);
  else{
   const key=['project','research'].find(k=>destination==='#'+dwProfiles[k].route||destination.startsWith('#'+dwProfiles[k].route+'-'));
@@ -80,14 +79,15 @@ function smRestoreView(destination,refreshLifecycle=true){
   else{dpSwitchView('director',false);if(restoredQuality)renderAll(qcSharedIds);else if(refreshLifecycle)renderLife()}
  }
  requestAnimationFrame(()=>{
-  if(pcIsActive()&&destination.startsWith('#dp-'))pcScrollToModule(destination.slice(4));
+  if(destination==='#quality-department')qcGoToFirstModule();
+  else if(pcIsActive()&&destination.startsWith('#dp-'))pcScrollToModule(destination.slice(4));
   else document.getElementById(destination.slice(1))?.scrollIntoView({block:'start',behavior:'instant'});
  });
 }
 function smSyncRoute(){
  if(smPages.has(location.hash)){if(smActiveRoute!==location.hash)smShowPage(location.hash);return}
  if(!smActiveRoute)return;
- const destination=location.hash||dashboardEntryRoutes[dashboardEntryView];smHidePage();smRestoreView(destination);
+ const destination=dashboardEntryDestination();smHidePage();smRestoreView(destination);
 }
 function smNavigate(route){history.pushState(null,'',route);smSyncRoute()}
 $('#lt-system-nav').onclick=()=>{if(smActiveRoute!=='#system-business-rules')smNavigate('#system-business-rules')};

@@ -48,22 +48,41 @@ function qcScopedDiagnosisRows(rows,grants){
 const qcPreviousDiagnosis=gdDataset,qcPreviousDiagnosisFilters=gdTableFilters,qcPreviousDiagnosisGroup=gdFilterGroup;
 gdDataset=function(){
  const data=qcPreviousDiagnosis();if(!qcIsActive())return data;
- const scoped=(rows,permission)=>qcScopedDiagnosisRows(rows,qcAccess.departments[permission]||{});
- const work=scoped(data.work,'key-work'),deviations=scoped(data.deviations,'deviation');
- return {...data,work,coordination:work,deviations,resource:deviations,
+ const roleBoard=qcOnPqeBoard()||qcOnPqmBoard();
+ const scoped=(rows,permission)=>roleBoard?qcRoleDiagnosisRows(rows,permission):qcScopedDiagnosisRows(rows,qcAccess.departments[permission]||{});
+ const work=scoped(data.work,'key-work');
+ const range=gdRange(),samples=roleBoard?[...qcPqmDemoDeviations(range),...qcPqeDemoDeviations(range)]:[];
+ const deviations=scoped([...data.deviations,...samples],'deviation');
+ const tasks=roleBoard?data.tasks.filter(row=>qcChainTask(row,qcAccess.profile)):scoped(data.tasks,'tasks');
+ const visibleIds=new Set(roleBoard?[...work,...deviations,...tasks].map(row=>row.id):[]);
+ const taskOrigins=new Set(roleBoard?tasks.map(row=>row.task.gdIssue).filter(Boolean):[]);
+ return {...data,work,coordination:work,deviations,resource:deviations,tasks,
+  origins:roleBoard?data.origins.filter(row=>visibleIds.has(row.id)||taskOrigins.has(row.id)):data.origins,
+  classifications:roleBoard?data.classifications.filter(row=>visibleIds.has(row.id)):data.classifications,
   improvements:scoped(data.improvements,'key-work'),mismatch:scoped(data.mismatch,'deviation'),
   focus:gdFocusGroups(scoped(data.focus.flatMap(row=>row.sources),'key-work')),
-  reports:qcScopedDiagnosisRows(data.reports,Object.fromEntries(qcAccess.reports.map(([,name])=>[name,null]))),tasks:scoped(data.tasks,'tasks')};
+  reports:qcScopedDiagnosisRows(data.reports,Object.fromEntries(qcAccess.reports.map(([,name])=>[name,null])))};
 };
 gdTableFilters=function(part=gdState.part,...args){
  const filter=qcPreviousDiagnosisFilters(part,...args);
- if(qcIsActive()&&!qcAllowedDepartments(qcDiagnosisPermissions[part]).includes(filter.department))filter.department='all';
+ if(qcIsActive()){
+  const departments=qcAllowedDepartments(qcDiagnosisPermissions[part]);
+  if(departments.length===1)filter.department=departments[0];
+  else if(!departments.includes(filter.department))filter.department='all';
+ }
+ const allowed=qcDiagnosisChains(part);
+ if(allowed?.length===1)filter.category=allowed[0];
+ else if(allowed&&!allowed.includes(filter.category))filter.category='all';
  return filter;
 };
 gdFilterGroup=function(label,field,options,base,filter){
+ if(field==='category')options=qcChainOptions(options,qcDiagnosisChains(gdState.part));
  if(!qcIsActive()||field!=='department')return qcPreviousDiagnosisGroup(label,field,options,base,filter);
  const departments=qcAllowedDepartments(qcDiagnosisPermissions[gdState.part]);
- return departments.length<2?'':qcPreviousDiagnosisGroup(label,field,[['all','全部'],...departments.map(name=>[name,name])],base,filter);
+ if(!departments.length)return '';
+ const choices=departments.map(name=>[name,name]);
+ if(choices.length>1)choices.unshift(['all','全部']);
+ return qcPreviousDiagnosisGroup(label,field,choices,base,filter);
 };
 
 const qcPreviousAnalysisDepartments=ppAnalysisDepartments,qcPreviousAnalysisRows=ppAnalysisRows;
@@ -73,14 +92,20 @@ ppAnalysisDepartments=function(){
 ppAnalysisRows=function(){
  if(!qcIsActive())return qcPreviousAnalysisRows();
  const departments=ppAnalysisDepartments();if(!departments.length)return [];
- const rows=qcCan('projects')?qcPreviousAnalysisRows():qcPreviousAnalysisRows(qcPreviousProjectRows());
+ const rows=qcCan('projects')?qcPreviousAnalysisRows():qcPreviousAnalysisRows(qcClassifiedProjectRows());
  return ppAnalysisRowsForDepartments(rows,departments);
 };
 
 const qcPreviousProjectRows=ppRows,qcPreviousProjectChains=ppProjectChains;
+// 未标明四种整改子类型之一的项目保留在源台账，不参与品质中心项目展示和计数。
+function qcClassifiedProjectRows(...args){
+ return qcPreviousProjectRows(...args).filter(row=>row.type!=='品质整改'||ppCorrectionTypes.includes(row.correctionType));
+}
 ppRows=function(...args){
- const rows=qcPreviousProjectRows(...args);
- return qcScope('projects')===null?rows:rows.filter(row=>qcIncludesChain('projects',row.category));
+ if(!qcIsActive())return qcPreviousProjectRows(...args);
+ const rows=qcClassifiedProjectRows(...args);
+ if(qcOnPqeBoard())rows.push(...qcPqeProjectDemo(args[0]??periodFor()));
+ return qcScope('projects')===null?rows:rows.filter(row=>qcIncludesChain('projects',row.category)&&(!qcOnPqeBoard()||row.type==='品质整改'));
 };
 ppProjectChains=function(){return qcScope('projects')??qcPreviousProjectChains()};
 
@@ -110,11 +135,20 @@ rpAvailableRankingTabs=function(){
 const qcPreviousRiskRows=rpRowsForPlatform,qcPreviousRiskList=rpListRows,qcPreviousOpenRisk=openRisk;
 function qcScopedRiskRows(kind,rows){
  const permission=qcRiskPermissions[kind];
- return !qcIsActive()||!permission||qcScope(permission)===null?rows:rows.filter(row=>qcIncludesChain(permission,pfCategory(rpProduct(row)||row)));
+ if(!qcIsActive()||!permission||qcScope(permission)===null)return rows;
+ // 店铺榜以核心主营产品归链，与完整榜单的链群筛选一致。
+ if(kind===1)return rows.filter(shop=>rpShopCoreFacts(shop).products.some(({product})=>qcIncludesChain(permission,pfCategory(product))));
+ return rows.filter(row=>qcIncludesChain(permission,pfCategory(rpProduct(row)||row)));
 }
 rpRowsForPlatform=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskRows(kind,...args))};
 rpListRows=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskList(kind,...args))};
-openRisk=function(kind,...args){if(!qcIsActive()||qcRiskKinds().includes(kind))return qcPreviousOpenRisk(kind,...args)};
+openRisk=function(kind,...args){
+ if(qcIsActive()){
+  if(!qcRiskKinds().includes(kind))return;
+  if(kind===1&&qcScope('store-risk')!==null)return rpOpenList(kind,true);
+ }
+ return qcPreviousOpenRisk(kind,...args);
+};
 riskRankingTitle=function(){return qcIsActive()?'品质部高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
 renderRisks=function(changedKinds,...args){
  if(!qcIsActive())return qcPreviousRiskRender(changedKinds,...args);
@@ -132,9 +166,14 @@ renderRisks=function(changedKinds,...args){
 };
 
 const qcExpandedLifeChains=new Set();
+const qcBaseLifeProjects=ppLifecycleCompletedProjects;
+ppLifecycleCompletedProjects=function(...args){
+ const rows=qcBaseLifeProjects(...args),allowed=qcScope('lifecycle');
+ return allowed===null?rows:rows.filter(row=>allowed.includes(row.category));
+};
 const qcPreviousLifeRender=renderLife,qcPreviousLifeFilter=ltCanFilterChains,qcPreviousLifeTotals=ltSelectedTotals;
 const qcPreviousLifeMatches=ltChainMatches,qcPreviousLifeChain=ltChainScope,qcPreviousLifeSummary=ltDashboardTotals;
-ltChainScope=function(){const scope=qcPreviousLifeChain();return scope==='all'||qcIncludesChain('lifecycle',chains[Number(scope)])?scope:'all'};
+ltChainScope=function(){const allowed=qcScope('lifecycle');if(allowed?.length===1)return String(chains.indexOf(allowed[0]));const scope=qcPreviousLifeChain();return scope==='all'||qcIncludesChain('lifecycle',chains[Number(scope)])?scope:'all'};
 ltChainMatches=function(index){return qcIncludesChain('lifecycle',chains[index])&&qcPreviousLifeMatches(index)};
 ltDashboardTotals=function(stage,p=periodFor('lifecycle')){
  if(qcScope('lifecycle')===null)return qcPreviousLifeSummary(stage,p);
@@ -149,19 +188,22 @@ ltSelectedTotals=function(stage,p=periodFor('lifecycle')){
 };
 renderLife=function(...args){
  const result=qcPreviousLifeRender(...args);
+ const lifeScope=qcScope('lifecycle');
+ for(const button of $$('#lifecycle [data-lt-chain]'))button.hidden=lifeScope!==null&&(button.dataset.ltChain==='all'?lifeScope.length<2:!lifeScope.includes(chains[Number(button.dataset.ltChain)]));
  if(qcIsActive()){
-  for(const button of $$('#lifecycle [data-lt-chain]:not([data-lt-chain="all"])'))button.hidden=!qcIncludesChain('lifecycle',chains[Number(button.dataset.ltChain)]);
-  if(qcCan('brand'))pcRenderLifecycleBrands(qcExpandedLifeChains);
+  if(qcCan('brand'))pcRenderLifecycleBrands(qcExpandedLifeChains,qcOnPqeBoard()||qcOnPqmBoard());
  }
  return result;
 };
 document.addEventListener('click',event=>{
  const button=event.target.closest('#quality-department [data-pc-life-chain],#quality-department [data-pc-life-brands]');
- if(button&&qcIsActive()&&qcCan('lifecycle')&&qcCan('brand'))pcToggleLifecycleBrands(button,qcExpandedLifeChains);
+ if(button&&qcIsActive()&&qcCan('lifecycle')&&qcCan('brand'))pcToggleLifecycleBrands(button,qcExpandedLifeChains,qcOnPqeBoard()||qcOnPqmBoard());
 });
 
 function qcOpenLifecycleCompletion(scope,stage,chain='all',brand=''){
  if(!qcCan('lifecycle')||brand&&!qcCan('brand'))return;
+ const allowed=qcScope('lifecycle');
+ if(chain==='all'&&allowed?.length===1)chain=String(chains.indexOf(allowed[0]));
  withPeriod('lifecycle',()=>{
   const period=periodFor('lifecycle'),plan=ppLifecyclePlans[stage],chainName=chain==='all'?'全部链群':chains[Number(chain)];
   const source=plan?ppLifecycleCompletedProjects(stage,scope,period):lifecycleCompletionProducts(stage,scope,period);
@@ -184,3 +226,29 @@ function qcOpenLifecycleCompletion(scope,stage,chain='all',brand=''){
   paint(1);
  });
 }
+
+// 收窄岗位视图的筛选项，离开岗位后仍由共用模块提供完整选项。
+const qcBaseAssessmentMatrix=nspAssessmentMatrix,qcBaseNewTabs=nspRenderScopeTabs;
+nspAssessmentMatrix=function(...args){
+ return qcOnPqmBoard()?qcBaseAssessmentMatrix(...args,{chains:[qcPqmProfile.chain],totalLabel:'本链汇总'}):qcBaseAssessmentMatrix(...args);
+};
+nspRenderScopeTabs=function(options,selected,rows,key,label){
+ const allowed=key==='category'?qcScope('new'):null,choices=qcChainOptions(options,allowed);
+ if(allowed?.length===1)selected=allowed;
+ return qcBaseNewTabs(choices,selected,rows,key,label);
+};
+const qcBaseKeyGroup=kpmScopeGroup,qcBaseRiskFacets=rpCardFacetTags;
+kpmScopeGroup=function(rows,key,label,values,...args){
+ return qcBaseKeyGroup(rows,key,label,key==='category'?qcScope('key-products')??values:values,...args);
+};
+rpCardFacetTags=function(kind,field,choices,...args){
+ return qcBaseRiskFacets(kind,field,field==='chain'&&qcRiskPermissions[kind]?qcScope(qcRiskPermissions[kind])??choices:choices,...args);
+};
+
+const qcBaseRiskFilterTools=rpFilterTools,qcBaseRiskFilterRows=rpFilterRows;
+function qcRiskChainScope(kind){return qcRiskPermissions[kind]?qcScope(qcRiskPermissions[kind]):null}
+rpFilterTools=function(kind,filters,platform){return qcBaseRiskFilterTools(kind,filters,platform,qcRiskChainScope(kind))};
+rpFilterRows=function(kind,rows,filters){
+ const scope=qcRiskChainScope(kind);
+ return qcBaseRiskFilterRows(kind,rows,scope?.length===1?{...filters,chain:scope[0]}:filters);
+};

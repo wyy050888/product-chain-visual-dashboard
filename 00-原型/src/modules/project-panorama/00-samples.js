@@ -63,7 +63,15 @@ function ppSampleLedger(source){
 function ppSampleQuotes(source){
  const sampleFields=[],result={...source},base=Number.isFinite(source.cost)?source.cost:180+(Math.abs(Number(source.id)||0)%8)*30;
  if(ppQuoteApplicable(source,'targetCosts')&&source.targetCosts==null&&!Number.isFinite(source.cost)){result.targetCosts=[{version:'基础款',factory:base}];sampleFields.push('targetCosts')}
- if(ppQuoteApplicable(source,'finalQuotes')&&source.finalQuotes==null){result.finalQuotes=[{version:'基础款',factory:base+12,channel:Math.round((base+12)*1.12),company:Math.round((base+12)*1.2)}];sampleFields.push('finalQuotes')}
+ if(ppQuoteApplicable(source,'finalQuotes')&&source.finalQuotes==null){
+  // 两条原型记录沿用需求截图中的金额，来源标记保留在 sampleFields。
+  if(source.type==='产品迭代'){
+   if(source.reference&&source.sourceKey==='XM-024')result.finalQuotes=[{version:'基础款',before:205.60,after:140},{version:'高配款',before:222.30,after:160}];
+  }else if(source.type==='品质整改'){
+   if(source.reference&&source.sourceKey==='XM-003')result.finalQuotes=[{before:48.15}];
+  }else result.finalQuotes=[{version:'基础款',factory:base+12,channel:Math.round((base+12)*1.12),company:Math.round((base+12)*1.2)}];
+  if(result.finalQuotes)sampleFields.push('finalQuotes');
+ }
  if(ppQuoteApplicable(source,'targetPrices')&&source.targetPrices==null&&!Number.isFinite(source.price)){result.targetPrices=[{version:'基础款',price:Math.round(base*2.2/100)*100+99}];sampleFields.push('targetPrices')}
  return {...result,sampleFields};
 }

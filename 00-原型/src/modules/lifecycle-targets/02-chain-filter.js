@@ -24,6 +24,6 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('keydown',event=>{
  const button=event.target.closest('#lifecycle #lt-chain-tabs [data-lt-chain]');if(!button||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
- const items=[...button.parentElement.querySelectorAll('[data-lt-chain]')],index=items.indexOf(button),next=event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowRight'?1:-1)+items.length)%items.length;
+ const items=[...button.parentElement.querySelectorAll('[data-lt-chain]:not([hidden])')],index=items.indexOf(button),next=event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowRight'?1:-1)+items.length)%items.length;
  event.preventDefault();items[next].click();items[next].focus({preventScroll:true});
 });

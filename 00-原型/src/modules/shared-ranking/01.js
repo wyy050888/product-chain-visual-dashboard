@@ -2,7 +2,6 @@
 
 // Director and procurement use the same ranking markup, lists and project detail.
 let pdrSeason='四季品';
-for(const [id,title] of pbModules)moduleNames['pb-'+id]=title;
 function pdrRows(){const scoped=new Map(pbProjectRows().map(r=>[r.id,r]));return drRows().filter(r=>scoped.has(r.id)).map(r=>({...scoped.get(r.id),...r,kind:'project',riskLevel:r.level,level:'高危',owner:scoped.get(r.id).owner,issue:r.cause,metric:r.value}));}
 function pdrContext(){return pbWith('risk',()=>({procurement:true,period:{...pbPeriod('risk')},season:pdrSeason,ids:pdrRows().filter(r=>!pbClosed(r)).map(r=>r.id)}));}
 function plRows(){return brLossRows().map(r=>{const s=pbSupplierFor(r.chain,r.id);return {...r,key:'LOSS-'+periodKey()+'-'+r.id,kind:'loss-warning',riskLevel:r.level,level:'高危',tier:s.tier,owner:s.owner,metric:r.value,issue:r.desc,source:'总看板亏损产品统一台账',date:pbDate()};}).filter(pbScope);}
@@ -11,10 +10,9 @@ function prSharedCard(k,rows,procurement=false){const delayed=k===5,title=procur
 const prPreviousRenderDirector=renderRisks;renderRisks=function(){prPreviousRenderDirector();withPeriod('risk',()=>{for(const k of [2,5]){const card=$$('#riskrail .riskcard')[k];card.classList.add('pr-shared-card');card.innerHTML=prSharedCard(k,riskRows(k));}});};
 pbRiskTitles.push('亏损产品预警');
 const prPreviousLists=pbRiskLists;pbRiskLists=function(includeClosed=false){const lists=prPreviousLists(includeClosed);lists[2]=pdrRows().filter(r=>includeClosed||!pbClosed(r));lists[7]=plRows().filter(r=>includeClosed||!pbClosed(r));[...lists[2],...lists[7]].forEach(pbRemember);return lists;};
-const prPreviousRender=pbRenderRisk;pbRenderRisk=function(){const root=document.createElement('div');root.innerHTML=prPreviousRender();const cards=root.querySelectorAll('.riskcard');for(const [index,k] of [[2,5],[7,2]]){const card=cards[index];if(!card)continue;const rows=(k===5?pdrRows().filter(r=>r.attribute===pdrSeason):plRows()).filter(r=>!pbClosed(r));card.classList.add('pr-shared-card');card.innerHTML=prSharedCard(k,rows,true);}return root.innerHTML;};pbRenderers.risk=pbRenderRisk;
 function prOpen(k){pbModalSection='risk';if(k===5)return drOpenList(pdrContext());const context=plContext();brState.lossPage=1;return drRun(context,()=>brOpenList(2,context));}
 function prDetail(k,id){pbModalSection='risk';const context=k===5?pdrContext():plContext();if(!context.ids.includes(+id))return toast('当前范围没有该风险记录');return k===5?drOpenDetail(+id,context):drRun(context,()=>riskDetail(2,+id));}
 const prPreviousOpen=pbOpenRiskList;pbOpenRiskList=function(index){return index===2?prOpen(5):index===7?prOpen(2):prPreviousOpen(index);};
 const prPreviousDetails=pbDetails;pbDetails=function(r){if(r?.kind==='project')return drOpenDetail(r.id,{period:{...pbPeriod(pbModalSection)},ids:[r.id]});if(r?.kind==='loss-warning')return drRun({period:{...pbPeriod(pbModalSection)}},()=>riskDetail(2,r.id));return prPreviousDetails(r);};
-document.addEventListener('change',e=>{if(e.target.hasAttribute('data-pdr-season')){pdrSeason=e.target.value;renderPurchasing();}});
+document.addEventListener('change',e=>{if(e.target.hasAttribute('data-pdr-season')){pdrSeason=e.target.value;}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pr-open],[data-pr-detail]');if(!b)return;if(b.hasAttribute('data-pr-open'))prOpen(+b.dataset.prOpen);else{const [k,id]=b.dataset.prDetail.split(',').map(Number);prDetail(k,id);}});

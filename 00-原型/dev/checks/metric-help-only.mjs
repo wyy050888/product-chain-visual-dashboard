@@ -30,7 +30,7 @@ export async function verifyMetricHelpOnly(page){
   ['turn','库存周转率计算规则'],
   ['delivery','新机交付及时率计算规则'],
   ['refurb','翻新闭环率统计口径'],
-  ['stockout','非C级品、非清仓品、非下市品，近15天日均净销＞0 且 我司可售库存为0的次数']
+  ['stockout','非 C 级品、非清仓品、非下市品，且近 15 天日均净销 > 0、我司可售天数 < 1 的次数。']
  ]){
   const help=page.locator('#inventory [data-ip-overview-help="'+key+'"]');
   await reveal(help);

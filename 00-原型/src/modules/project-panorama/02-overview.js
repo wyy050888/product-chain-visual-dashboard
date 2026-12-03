@@ -38,10 +38,14 @@ function ppBlockerDepartmentOptions(ongoing){
   return `<button type="button" data-pp-blocker-department="${esc(name)}" aria-pressed="${selected===name}" aria-label="${esc(name)}，${count}个${scope}"><span>${esc(name)}</span><b class="pp-dept-count">${count}</b></button>`;
  }).join('')}</div></div>`;
 }
+function ppChartProjectTypes(){return qcOnPqeBoard()?['品质整改']:Object.keys(ppStages)}
+function ppDistributionRowParts(label,segments,counts,summary,clickable){
+ return [`<span class="pp-bar-label">${esc(label)}</span>`,`<span class="pp-bar-line"><span class="pp-track">${segments}</span><span class="pp-distribution-counts${clickable?' pp-count-action':''}" aria-label="${esc(summary)}">${counts}</span></span>`];
+}
 function ppOverview(rows,allRows){
  const ongoing=rows.filter(p=>p.projectState==='进行中'),dimension=ppState.distribution;
  const visible=ongoing.filter(project=>ppMatchesBlockerDepartment(project,ppState.blockerDepartment));
- const keys=dimension==='type'?Object.keys(ppStages):ppProjectChains();
+ const keys=dimension==='type'?ppChartProjectTypes():ppProjectChains();
  const groups=keys.map(key=>({key,...ppCounts(visible.filter(p=>p[dimension]===key))}));
  const share=(group,count)=>count/Math.max(1,group.red+group.yellow+group.green)*100;
  const groupMarkup=group=>{
@@ -49,8 +53,7 @@ function ppOverview(rows,allRows){
   const segments=parts.map(([key,,label])=>`<i class="pp-${key}" style="width:${share(group,group[key])}%" title="${label} ${group[key]} 个"></i>`).join('');
   const counts=parts.map(([key,color,label])=>`<b class="${color}" title="${label}">${group[key]}</b>`).join('');
   const summary=parts.map(([key,,label])=>`${label} ${group[key]}`).join('，');
-  return ppLink(dimension,group.key,`<span class="pp-bar-label">${esc(group.key)}</span>`,
-   `<span class="pp-bar-line"><span class="pp-track">${segments}</span><span class="pp-distribution-counts${group.total?' pp-count-action':''}" aria-label="${summary}">${counts}</span></span>`);
+  return ppLink(dimension,group.key,...ppDistributionRowParts(group.key,segments,counts,summary,group.total));
  };
  return ` <article class="pp-card pp-distribution"><div class="pp-card-head"><h3>进行中项目分布</h3>${ppBlockerDepartmentOptions(ongoing)}</div>
  ${ppChartDimensionTabs('data-pp-distribution')}

@@ -11,7 +11,8 @@ const ppProjectStates=['进行中','已完成','已暂停/取消','未开始'];
 const ppDepartments=['产品中心','品质中心','研发中心','采购部'];
 const ppRiskLights=['红灯','黄灯'];
 const ppProjectLights=['红灯','黄灯','绿灯'];
-const ppState={category:[],type:[],projectState:['进行中'],brand:[],light:[],riskLight:[],stage:[],department:[],query:'',plan:null,actual:null,started:null,page:1,distribution:'type',blockerDepartment:'全部',riskDepartment:'全部',link:null,sort:{key:'plan',direction:'asc'}};
+const ppCorrectionTypes=['新品普通整改','新品专项整改','老品普通整改','老品专项整改'];
+const ppState={category:[],type:[],correction:[],projectState:['进行中'],brand:[],light:[],riskLight:[],stage:[],department:[],query:'',plan:null,actual:null,started:null,page:1,distribution:'type',blockerDepartment:'全部',riskDepartment:'全部',link:null,sort:{key:'plan',direction:'asc'}};
 function ppProjectChains(){return pfCategories}
 const ppValues=value=>[...new Set((Array.isArray(value)?value:[value]).filter(v=>v!=null&&v!==''&&v!=='—'))];
 // 只归一明确的部门别名，不从项目经理或任务内容推断责任部门。
@@ -42,7 +43,12 @@ function ppAdapt(source,cutoff){
 function ppSourceRows(p=periodFor()){const cutoff=bounds(p).cutoff;return [...new Map(projects().filter(project=>!ppDate(project.started)||project.started<=cutoff).map(project=>[project.id,project])).values()]}
 function ppRows(p=periodFor()){const cutoff=bounds(p).cutoff;return ppSourceRows(p).map(source=>ppAdapt(source,cutoff))}
 // 日期限定当前项目范围，顶部概览和下方列表共同遵守；灯色联动仍不改变分母。
-function ppScope(rows,state=ppState){return rows.filter(p=>pfIncludes(state.category,p.category)&&pfIncludes(state.type,p.type)&&pfIncludes(state.projectState,p.projectState)&&ppMatchesDates(p,state))}
+// 多选其他项目类型时，整改子类型仅约束品质整改项目。
+function ppMatchesProjectScope(p,state){
+ return pfIncludes(state.category,p.category)&&pfIncludes(state.type,p.type)&&
+  (p.type!=='品质整改'||!state.type.includes('品质整改')||pfIncludes(state.correction||[],p.correctionType));
+}
+function ppScope(rows,state=ppState){return rows.filter(p=>ppMatchesProjectScope(p,state)&&pfIncludes(state.projectState,p.projectState)&&ppMatchesDates(p,state))}
 function ppMatchesDates(project,state){return ['plan','actual','started'].every(key=>{const range=ppDateRange(state[key]);return !range||(ppDate(project[key])&&project[key]>=range.start&&project[key]<=range.end)})}
 function ppDateRange(selection){
  if(!selection)return null;
@@ -87,12 +93,24 @@ function ppCounts(rows){const red=rows.filter(p=>p.status==='红灯').length,yel
 // 报价适用范围按项目类型区分；不适用与适用但缺数据分别展示。
 function ppQuoteApplicable(project,key){
  const fields={'自研开发':['targetCosts','targetPrices','finalQuotes'],'自选开发':['targetCosts','targetPrices','finalQuotes'],
-  '品质整改':[],'产品迭代':['targetPrices'],'研发创新':['finalQuotes']}[ppProjectType(project.type)];
+  '品质整改':['finalQuotes'],'产品迭代':['targetPrices','finalQuotes'],'研发创新':['finalQuotes']}[ppProjectType(project.type)];
  return !fields||fields.includes(key);
+}
+// 按阶段再按款式排列。未记录的后值省略，零金额保留。
+function ppQuotePhaseLines(rows,type){
+ const offers=Array.isArray(rows)&&rows.length?rows:[{}];
+ const terms=type==='产品迭代'?['迭代','工厂供价']:['整改','成本'];
+ return [['before','前'],['after','后']].flatMap(([field,phase])=>offers.flatMap(row=>{
+  const amount=row?.[field],hasAmount=Number.isFinite(amount);
+  if(!hasAmount&&field==='after')return [];
+  const version=row?.version&&row.version!=='无'?row.version+'－':'';
+  return [version+terms[0]+phase+terms[1]+'：'+(hasAmount?amount.toFixed(2)+'元':'—')];
+ }));
 }
 function ppQuoteLines(p,key){
  if(!ppQuoteApplicable(p,key))return [];
  const rows=p[key];
+ if(key==='finalQuotes'&&['产品迭代','品质整改'].includes(p.type))return ppQuotePhaseLines(rows,p.type);
  if(Array.isArray(rows))return rows.flatMap(r=>{
   const version=r.version&&r.version!=='无'?r.version+'－':'';
   const fields=key==='targetPrices'?[['price','目标售价']]:[['factory','工厂供价'],['channel','渠道供价'],['company','公司供价']];

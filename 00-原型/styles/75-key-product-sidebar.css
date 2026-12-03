@@ -65,10 +65,10 @@
 #matrix.kpm-main .kpm-tools>.kpm-search{grid-column:auto}
 #matrix.kpm-main .kpm-tools>.pf-multi{max-width:none}
 #matrix.kpm-main #matrixtable{border:1px solid #e9eef6;border-radius:6px}
-#matrix.kpm-main #matrixtable table{min-width:1860px}
+#matrix.kpm-main #matrixtable table{min-width:2040px}
 #matrix.kpm-main #matrixtable :is(th,td){padding-left:14px;padding-right:14px}
 #matrix.kpm-main #matrixtable thead th{height:48px;padding-block:0}
-#matrix.kpm-main #matrixtable td{height:84px;padding-top:14px;padding-bottom:14px}
+#matrix.kpm-main #matrixtable td{height:94px;padding-top:18px;padding-bottom:18px}
 #matrix.kpm-main #matrixtable :is(th,td):first-child{width:300px;min-width:300px;max-width:340px}
 #matrix.kpm-main #matrixtable .prodname{gap:10px}
 #matrix.kpm-main #matrixtable .prodname>.risk-thumb{width:44px;height:44px}
@@ -78,8 +78,8 @@
 #matrix.kpm-main #matrixtable tbody tr:nth-child(even){--kpm-row-bg:#fafcff}
 #matrix.kpm-main #matrixtable tbody tr:hover{--kpm-row-bg:#f3f8ff}
 #matrix.kpm-main #matrixtable tbody tr>td{background:var(--kpm-row-bg)}
-#matrix.kpm-main #matrixtable :is(th,td):nth-child(n+3):nth-child(-n+12){text-align:right}
-#matrix.kpm-main #matrixtable .kpm-metric .rp-list-value{align-items:flex-end}
+#matrix.kpm-main #matrixtable :is(th,td):nth-child(n+3):nth-child(-n+12){padding-inline:22px;text-align:right}
+#matrix.kpm-main #matrixtable .kpm-metric .rp-list-value{align-items:flex-end;row-gap:10px}
 #matrix.kpm-main #matrixtable :is(.kpm-grade,.kpm-change-grade){height:24px;min-width:24px;padding:0 7px;align-items:center;border-radius:4px}
 #matrix.kpm-main #matrixtable .kpm-change-grade{display:inline-flex;justify-content:center}
 @media(max-width:1420px){#matrix.kpm-main .kpm-sidebar{grid-template-columns:minmax(0,1fr)}}

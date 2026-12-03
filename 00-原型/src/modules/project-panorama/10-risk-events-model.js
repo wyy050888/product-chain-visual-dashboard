@@ -19,7 +19,7 @@ function ppEventDateOffset(date,offset){const d=new Date(date+'T00:00:00Z');d.se
 function ppEventRows(range,currentRows){
  // 历史事件不按项目当前状态排除已完成项目；只跟随顶部项目类型/类目。
  const rows=currentRows&&range.end===bounds().cutoff?currentRows:ppRows({mode:'day',...range});
- return rows.filter(p=>pfIncludes(ppState.category,p.category)&&pfIncludes(ppState.type,p.type));
+ return rows.filter(p=>ppMatchesProjectScope(p,ppState));
 }
 function ppRiskEvents(rows,range){
  const seen=new Set(),events=[];
@@ -33,7 +33,7 @@ function ppRiskEvents(rows,range){
  return events;
 }
 function ppEventGroups(rows,range,dimension,department){
- const events=ppRiskEvents(rows,range).filter(e=>ppMatchesRiskDepartment(e.risk,department)),keys=dimension==='type'?Object.keys(ppStages):ppProjectChains();
+ const events=ppRiskEvents(rows,range).filter(e=>ppMatchesRiskDepartment(e.risk,department)),keys=dimension==='type'?ppChartProjectTypes():ppProjectChains();
  return keys.map(key=>({key,new:events.filter(e=>e.kind==='new'&&e.project[dimension]===key),closed:events.filter(e=>e.kind==='closed'&&e.project[dimension]===key)}));
 }
 window.projectRiskEventsAudit=()=>withPeriod('projects',()=>{

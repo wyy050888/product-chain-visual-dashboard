@@ -12,12 +12,21 @@ const qcRoster=qcRosterGroups.flatMap(([role,group,names])=>names.map(name=>({na
 const qcMetricChainAssignments=[
  [[chains[0]],['魏涛','窦辉身','杨绪平','韩强强']],
  [[chains[1],chains[3]],['王明洋']],
- [[chains[2]],['程相杰','张茗淳','宋文毫','裴龙飞']],
- [[chains[1]],['王志振','刘炜','冯一丹']],
+ [[chains[2]],['程相杰','张茗淳','宋文毫','裴龙飞','王志振']],
+ [[chains[1]],['刘炜','冯一丹']],
  [[chains[3]],['屈晨晨']]
 ];
+// 两个工程师看板按岗位授权。链群用于展示指标归属。
+function qcPeopleRoles(){
+ const role=qcAccess?.peopleRole;
+ return role?qcRoles.filter(([key])=>key===role):qcRoles;
+}
+function qcBoardRatesPerson(name){
+ if(qcAccess?.peopleRole==='lab'&&name==='宋文豪')name='宋文毫';
+ return !qcAccess?.peopleRole||qcRoster.some(p=>p.name===name&&p.group===qcAccess.peopleRole);
+}
 function qcMetricRoster(role){
- const members=qcRoster.filter(person=>person.group===role);
+ const members=qcRoster.filter(person=>person.group===role&&(!qcAccess?.peopleRole||role===qcAccess.peopleRole));
  const assigned=new Set(qcMetricChainAssignments.flatMap(([,names])=>names));
  return [...qcMetricChainAssignments.map(([chain,names])=>[chain,members.filter(person=>names.includes(person.name))]),
   [['待核'],members.filter(person=>!assigned.has(person.name))]]

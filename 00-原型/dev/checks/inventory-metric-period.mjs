@@ -24,7 +24,7 @@ export async function verifyInventoryMetricPeriod(page){
  }
  assert.equal(await page.locator('#inventorymetrics [data-stock-rule="value"]').count(),0);
  const money=page.locator('#inventorymetrics [data-stock-card="warehouse"] .stock-summary-worth');assert(await money.evaluate(e=>{const labelNode=e.closest('.stock-summary-card').querySelector('.stock-card-head .stock-summary-label'),label=labelNode.getBoundingClientRect(),value=e.querySelector('strong').getBoundingClientRect(),quantity=e.parentElement.querySelector('.primary').getBoundingClientRect();return label.bottom<=value.top+1&&Math.abs(label.left+parseFloat(getComputedStyle(labelNode).paddingLeft)-value.left)<=1.1&&quantity.right<=e.getBoundingClientRect().left+1}),'数量与货值分列，货值标签位于金额上方');
- assert.equal(await time.locator('.ip-metric-scope').innerText(),'筛选影响：库存周转率、交付及时率、翻新闭环率、爆款断货次数','说明日期实际影响范围');
+ assert.equal(await time.locator('.ip-metric-scope').innerText(),'筛选影响：库存周转率、交付及时率、翻新闭环率、爆款断货天数','说明日期实际影响范围');
  assert.equal(await time.locator('.metric-help').count(),0,'移除时间筛选说明浮窗入口');
  for(const mode of ['month','quarter','year']){
   await time.locator('[data-ip-time-mode="'+mode+'"]').click();const data=await get();

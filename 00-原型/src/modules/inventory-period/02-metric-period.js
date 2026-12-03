@@ -7,7 +7,7 @@ function ipWithMetricPeriod(period,run){
 }
 function ipMetricPeriodMarkup(period,{overview=false,showScope=true}={}){
  const html=periodControls('inventory',{period,label:'库存指标',follow:false});
- const scope=showScope?`<small class="ip-metric-scope">筛选影响：库存周转率、交付及时率、翻新闭环率${overview?'、爆款断货次数':''}</small>`:'';
+ const scope=showScope?`<small class="ip-metric-scope">筛选影响：库存周转率、交付及时率、翻新闭环率${overview?'、爆款断货天数':''}</small>`:'';
  return `<div class="ip-metric-period">${scope}${html.replaceAll('data-time-','data-ip-time-')}</div>`;
 }
 function ipMountMetricPeriod(host,period,onChange){

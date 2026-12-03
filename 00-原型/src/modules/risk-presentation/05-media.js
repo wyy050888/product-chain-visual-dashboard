@@ -3,7 +3,7 @@ const rpImageViewer=document.createElement('dialog');
 rpImageViewer.id='product-image-viewer';rpImageViewer.setAttribute('aria-label','放大产品图片');
 rpImageViewer.innerHTML='<button type="button" class="rp-image-close" aria-label="关闭图片">×</button><div class="rp-image-canvas"><img alt=""><p class="rp-image-error" hidden>图片加载失败</p></div>';
 document.body.append(rpImageViewer);
-const rpImageSelector='img.risk-thumb,.product-detail-image img,.dp-detail-head img,.pc-hero img,.md-hero img,.nt-product img';
+const rpImageSelector='img.risk-thumb,.product-detail-image img,.dp-detail-head img,.pc-hero img,.md-hero img,.nt-product img,img.qc-audit-evidence';
 let rpImageOrigin=null,rpImageScale=1;
 function rpImageClose(){if(!rpImageViewer.open)return;rpImageViewer.close();rpImageOrigin?.isConnected&&rpImageOrigin.focus({preventScroll:true})}
 function rpImageOpen(img){if(!img.src)return;rpImageOrigin=img;rpImageScale=1;const target=rpImageViewer.querySelector('img');target.src=img.dataset.productFull||productMediaInfo(img.src)?.full||img.currentSrc||img.src;target.alt=img.alt||'产品图片';target.style.transform='';rpImageViewer.querySelector('.rp-image-error').hidden=true;hideMetricTooltip();rpImageViewer.showModal();rpImageViewer.querySelector('button').focus()}

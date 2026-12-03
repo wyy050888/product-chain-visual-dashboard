@@ -182,7 +182,7 @@
 #lifetable .pc-life-brand-name>img{object-fit:contain;background:#fff}
 #lifetable .pc-life-brand-initial{display:grid;place-items:center;background:#eaf0f8;color:#4b6280;font-size:12px;font-weight:600}
 /* AI 诊断固定产品中心，新品专项沿用产品经理视角的链群。 */
-body.product-center-active :is(.gd-ledger-departments,.gd-rubric-selector:has([data-gd-rubric-dept]),#pp-ai:empty){display:none!important}
+body.product-center-active :is(.gd-ledger-departments:empty,.gd-rubric-selector:has([data-gd-rubric-dept]),#pp-ai:empty){display:none!important}
 body.product-center-manager #nsp-category-tabs{display:none!important}
 /* 数值灯色与总看板一致；其他部门继续沿用原展示规则。 */
 body.product-center-active .number-signal{display:inline-flex;align-items:baseline;justify-content:center;box-sizing:border-box;padding:1px 4px;border:0!important;border-radius:4px;box-shadow:none!important;line-height:inherit;white-space:nowrap;vertical-align:baseline}
