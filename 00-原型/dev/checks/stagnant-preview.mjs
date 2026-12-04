@@ -14,8 +14,8 @@ export async function stagnantPreview(page){
  assert(snapshot.rows.length>=6,'默认呆滞榜应有足够的演示SKU');
 assert.deepEqual(await card.locator('.rp-identity b').allTextContents(),snapshot.rows.slice(0,6).map(r=>r.name));assert.equal(await card.locator('.rp-identity small').count(),0,'SKU卡片不展示编码及季品行');
  const metrics=card.locator('.rp-stock-entry').first().locator('.rp-quality-mobile-label');
- assert.deepEqual(await metrics.allTextContents(),['库存','货值','最高库龄','责任渠道','我司可售库存','我司可售天数','近15日均净销量']);
- const helpRules=['该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。','该 SKU 符合呆滞预警条件的库存对应的总货值。','预警库存中的最长库龄，下方为该库龄的件数。','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓'];
+ assert.deepEqual(await metrics.allTextContents(),['库存','货值','最高库龄区间','责任渠道','我司可售库存','我司可售天数','近15日均净销量']);
+ const helpRules=['该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。','该 SKU 符合呆滞预警条件的库存对应的总货值。','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓'];
  const tooltip=page.locator('#metric-tooltip');
  for(const [index,rule] of helpRules.entries()){
   const help=metrics.nth(index).locator('.metric-help');

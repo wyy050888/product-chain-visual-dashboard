@@ -293,7 +293,7 @@ export async function qualityDirector(page){
  assert.deepEqual((await productCells.locator('.qc-cost-product-name').allTextContents()).sort(),['康佳家用吸尘器KXCQ57','康佳无线吸尘器基础款1911JC'].sort());
  assert.equal(await productActions.count(),0,'老品名称以普通文本展示');
  assert.equal(await cost.getByRole('columnheader',{name:/^操作/}).count(),1);
- assert.deepEqual(await cost.locator('.qc-cost-table thead th').allTextContents(),['产品名称','整改启动日期','品质问题根因','整改方案简述','单台整改增加成本','月出货台数','成本承担方','总投入','预期退货率下降','实际退货率下降','总收益','净收益','整改效果','操作']);
+ assert.deepEqual(await cost.locator('.qc-cost-table thead th').allTextContents(),['产品名称','整改启动日期','品质问题根因','整改方案简述','单台整改增加成本','月出货台数','成本承担方','总投入','预期退货率下降','实际退货率下降','总收益','项目净收益','整改效果','操作']);
  const scrubberRow=cost.getByRole('row').filter({has:page.getByText('康佳家用吸尘器KXCQ57',{exact:true})});
  const scrubber=correctionSamples.find(row=>row.id==='o01');
  assert.equal(await scrubberRow.locator('td:nth-child(2)').innerText(),'26/11/03');

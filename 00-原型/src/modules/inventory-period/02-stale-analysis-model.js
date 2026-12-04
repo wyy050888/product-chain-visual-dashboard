@@ -1,5 +1,6 @@
 // 分布按批次统计，趋势先汇总分子分母再算金额占比；缺失快照不补零。
 const ipStaleAgeBands=[{label:'60–90天',min:60,max:90},{label:'90–120天',min:90,max:120},{label:'120–150天',min:120,max:150},{label:'150–450天',min:150,max:450},{label:'450天及以上',min:450,max:Infinity}];
+function ipStaleAgeBand(age,bands=ipStaleAgeBands){return bands.find(item=>Number.isFinite(age)&&age>=item.min&&age<item.max)}
 function ipStaleSeasonRows(){return filterCatalog.seasons.map((label,index)=>({label,index,units:0,valueCents:0}))}
 function ipSnapshotRows(snapshot,selection=ipSeasonSelection){return(snapshot?.rows||[]).filter(row=>pfIncludes(selection,row.season))}
 function ipStaleDistribution(snapshot,selection=ipSeasonSelection){
@@ -11,7 +12,7 @@ function ipStaleDistribution(snapshot,selection=ipSeasonSelection){
   const season=seasons.find(item=>item.label===row.season);season.units+=row.staleUnits;season.valueCents+=row.staleValueCents;
   let knownUnits=0,knownValue=0;
   for(const batch of row.batches){
-   const age=aiFlowDayDiff(batch.receivedDate,snapshot.date),band=bands.find(item=>age>=item.min&&age<item.max),target=band||other;
+   const age=aiFlowDayDiff(batch.receivedDate,snapshot.date),target=ipStaleAgeBand(age,bands)||other;
    target.units+=batch.units;target.valueCents+=batch.valueCents??0;knownUnits+=batch.units;knownValue+=batch.valueCents??0;
    const part=target.seasons.find(item=>item.label===row.season);part.units+=batch.units;part.valueCents+=batch.valueCents??0;
   }

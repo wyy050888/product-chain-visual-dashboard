@@ -50,8 +50,8 @@ function rpStagnantSkuFields(record,tone=rpStagnantTone(record)){
  const amount=field('staleValue','呆滞货值',formatStockValue(record.staleValueCents),record.staleValueCents,known(record.staleValueCents)?tone:'rp-quality-gray','呆滞库存对应货值');
  stale.target=stale.cardTarget='占比 '+share(record.staleUnits,record.totalUnits);stale.targetTone=stale.cardTargetTone=tone;
  amount.target=amount.cardTarget='占比 '+share(record.staleValueCents,record.goodsValueCents);amount.targetTone=amount.cardTargetTone=tone;
- const age=field('age','呆滞最高库龄',known(record.staleMaxAgeDays)?fmt(record.staleMaxAgeDays)+'天':'—',record.staleMaxAgeDays,'rp-quality-normal','仍有结余的呆滞库存批次最高库龄');
- age.target=age.cardTarget='库存 '+(known(record.staleOldestSellableUnits)?stockQuantity(record.staleOldestSellableUnits):'—');age.targetTone=age.cardTargetTone='rp-quality-normal';age.cardTargetHint='最高库龄对应的我司可售库存数量';
+ const age=field('age',rpStagnantMetricLabels.age[0],record.staleAgeBand??'—',record.staleMaxAgeDays,'rp-quality-normal',rpStagnantMetricLabels.age[1]);
+ age.target=age.cardTarget='库存 '+(known(record.staleAgeBandUnits)?stockQuantity(record.staleAgeBandUnits):'—');age.targetTone=age.cardTargetTone='rp-quality-normal';age.cardTargetHint=rpStagnantMetricLabels.age[1];
  const warehouse=field('warehouse','我司可售库存',stockQuantity(record.warehouse),record.warehouse);
  warehouse.target=warehouse.cardTarget='货值 '+formatStockValue(record.warehouseValueCents);warehouse.targetTone=warehouse.cardTargetTone='rp-quality-normal';
  return [stale,amount,age,warehouse,field('warehouseValue','我司可售货值',formatStockValue(record.warehouseValueCents),record.warehouseValueCents),
@@ -101,10 +101,11 @@ function rpStockFields(kind,record,current,previous){
   stale.cardTarget='占比 '+upPercent(stock.totalUnits>0?stock.staleUnits/stock.totalUnits*100:0);stale.cardTargetTone='rp-quality-red';
   const staleValue=add('staleValue','呆滞货值',formatStockValue(stock.staleValueCents),stock.staleValueCents,'rp-quality-red','','','只计超库龄部分的库存货值。呆滞金额占比＝呆滞货值÷总库存货值。');
   staleValue.cardTarget='占比 '+upPercent(ratio);staleValue.cardTargetTone='rp-quality-red';
-  const age=add('age','呆滞最高库龄',Number.isFinite(stock.staleMaxAgeDays)?fmt(stock.staleMaxAgeDays)+'天':'—',stock.staleMaxAgeDays??null,'rp-quality-normal','','','截至所选结束日距最早呆滞批次入库的天数；当前采用演示入库日期。');
-  age.cardTarget='库存 '+(Number.isFinite(stock.staleOldestSellableUnits)?stockQuantity(stock.staleOldestSellableUnits):'—');
+  const band=ipHighestStaleBand(stock.staleBatches,w.end,stock.staleUnits,stock.staleMaxAgeDays);
+  const age=add('age',rpStagnantMetricLabels.age[0],band.staleAgeBand??'—',band.staleMaxAgeDays,'rp-quality-normal','','',rpStagnantMetricLabels.age[1]);
+  age.cardTarget='库存 '+(Number.isFinite(band.staleAgeBandUnits)?stockQuantity(band.staleAgeBandUnits):'—');
   age.cardTargetTone='rp-quality-normal';
-  age.cardTargetHint='最高库龄对应的我司可售库存数量；同库龄批次合计，当前为演示批次样例。';
+  age.cardTargetHint=rpStagnantMetricLabels.age[1];
   // 三项二排指标在卡片与完整榜单共用同一数值及颜色。
   for(const field of [stale,staleValue,age]){field.target=field.cardTarget;field.targetTone=field.cardTargetTone}
   const warehouse=add('warehouse','我司可售库存',stockQuantity(stock.warehouse),stock.warehouse,'rp-quality-normal','','',upBalanceRules.warehouse);

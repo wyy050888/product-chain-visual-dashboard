@@ -37,7 +37,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
    const fieldsByRow=new Map(),fieldsFor=r=>{if(!fieldsByRow.has(r))fieldsByRow.set(r,rpFieldMap(k,r,filters.qualityOnly,k===0?r.platform:'all'));return fieldsByRow.get(r)};
-   const data=rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
+   const data=k===4&&state.key==='age'?ipSortByAgeBand(rows,state.direction):rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
    setPage(Math.min(Math.max(1,page()),Math.max(1,Math.ceil(data.length/listPageSize('rp-list-'+k,20)))));
    const metricHeader=key=>{
     const metric=k===4?rpStagnantMetricLabels[key]:null;

@@ -573,6 +573,10 @@
       "module": "呆滞批次分布与期末趋势模型"
     },
     {
+      "file": "src/modules/inventory-period/02-stale-ranking-bands.js",
+      "module": "库存榜SKU最高库龄区间"
+    },
+    {
       "file": "src/modules/inventory-period/02-stale-trend-view.js",
       "module": "呆滞双柱折线图"
     },

@@ -2,11 +2,11 @@ const ipStagnantSort={key:'staleValue',direction:'desc'};
 const ipStagnantMetricRules={
  staleUnits:`该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 ${ipStagnantMinAgeDays} 天的件数。`,
  staleValue:`该 SKU 库龄满 ${ipStagnantMinAgeDays} 天的库存对应的总货值。`,
- age:`库龄满 ${ipStagnantMinAgeDays} 天的库存中的最长库龄，下方为该库龄的件数。`,
+ get age(){return rpStagnantMetricLabels.age[1]},
  responsibleChannel:'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓'
 };
 function ipStagnantRule(){
- return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','','排序规则','1. 呆滞货值降序','2. 呆滞最高库龄降序','3. 呆滞库存占比降序'].join('\n');
+ return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
 }
 // 已发生呆滞按库龄入榜；数量、金额和可售天数使用普通数值色。
 function ipStagnantFields(row){
@@ -22,7 +22,7 @@ function ipStagnantTable(model){
  const keys=rpStockCardKeys[4];
  const fields=new Map(model.rows.map(row=>[row,ipStagnantFields(row)]));
  const ranked=new Map(model.rows.map((row,index)=>[row.skuId,index+1]));
- const rows=rpSortRows(model.rows,ipStagnantSort,(row,key)=>fields.get(row).find(field=>field.key===key)?.sortValue);
+ const rows=ipStagnantSort.key==='age'?ipSortByAgeBand(model.rows,ipStagnantSort.direction):rpSortRows(model.rows,ipStagnantSort,(row,key)=>fields.get(row).find(field=>field.key===key)?.sortValue);
  const metricHeader=key=>{
   const name=rpStagnantMetricLabels[key]?.[0]??fields.get(model.rows[0]).find(field=>field.key===key).name;
   const label=key==='responsibleChannel'?'<span data-preserve-terms>'+esc(name)+'</span>':

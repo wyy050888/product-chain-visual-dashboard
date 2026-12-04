@@ -5,7 +5,12 @@ function ipStagnantEligible(row){
  return Number.isFinite(row.staleUnits)&&row.staleUnits>0&&Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays>=ipStagnantMinAgeDays;
 }
 function ipStagnantShare(row){return Number.isFinite(row.staleUnits)&&Number.isFinite(row.totalUnits)&&row.totalUnits>0?row.staleUnits/row.totalUnits:null}
-function ipStagnantCompare(a,b){return rpStockNumericCompare(a,b,[['staleValueCents',-1],['staleMaxAgeDays',-1],[ipStagnantShare,-1]])}
+function ipStagnantBandOrder(row){return ipStaleAgeBand(row.staleMaxAgeDays)?.min??null}
+function ipStagnantCompare(a,b){return rpStockNumericCompare(a,b,[['staleValueCents',-1],[ipStagnantBandOrder,-1],[ipStagnantShare,-1]])}
+// 点击区间表头，只翻转区间顺序；同档始终优先展示积压件数多的 SKU。
+function ipSortByAgeBand(rows,direction){
+ return rows.slice().sort((a,b)=>rpStockNumericCompare(a,b,[[ipStagnantBandOrder,direction==='asc'?1:-1],['staleAgeBandUnits',-1]]));
+}
 function ipStagnantTopModel(rows=rpStockSkuRows()){
  const eligible=ipSeasonLedger(rows).filter(ipStagnantEligible);
  const byChain=new Map(pfCategories.map(chain=>[chain,[]]));

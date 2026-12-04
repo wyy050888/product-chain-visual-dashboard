@@ -13,7 +13,7 @@ function ipNormalizeSnapshot(snapshot){
   const batches=Array.isArray(row.batches)?row.batches:[];
   if(batches.some(batch=>!ipSnapshotDate(batch.receivedDate)||batch.receivedDate>snapshot.date||!nonnegative(batch.units)||(batch.valueCents!==null&&!nonnegative(batch.valueCents))))return null;
   if(targetSum(batches.map(batch=>batch.units))>row.staleUnits||targetSum(batches.map(batch=>batch.valueCents??0))>row.staleValueCents)return null;
-  rows.push({spuId:String(row.spuId),season:row.season,totalUnits:row.totalUnits,totalValueCents:row.totalValueCents,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents,batches:batches.map(batch=>({receivedDate:batch.receivedDate,units:batch.units,valueCents:batch.valueCents}))});
+  rows.push({spuId:String(row.spuId),season:row.season,totalUnits:row.totalUnits,totalValueCents:row.totalValueCents,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents,batches:batches.map(batch=>({...((batch.skuId!=null)?{skuId:String(batch.skuId)}:{}),receivedDate:batch.receivedDate,units:batch.units,valueCents:batch.valueCents}))});
  }
  return {date:snapshot.date,source:snapshot.source==='local-sample'?'local-sample':'snapshot',scope:snapshot.scope===ipTotalStockScope?ipTotalStockScope:'legacy',rows};
 }

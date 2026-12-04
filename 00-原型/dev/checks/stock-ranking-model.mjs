@@ -12,11 +12,11 @@ export function assertRankingOrder(rows,tuple){
 }
 export const shortageTuple=r=>[r.shortageType,r.shortageType===1?r.sellableCoverage15:r.totalCoverage15,-r.dailyNet15,-r.goodsValueCents].map(v=>Number.isFinite(v)?v:Infinity);
 export const warningTuple=r=>[-r.coverage15,-r.staleValueCents,r.dailyNet15].map(v=>Number.isFinite(v)?v:Infinity);
-export const agedTuple=r=>[-r.staleValueCents,-r.staleMaxAgeDays,-r.staleUnits/r.totalUnits].map(v=>Number.isFinite(v)?v:Infinity);
+export const agedTuple=r=>[-r.staleValueCents,-[450,150,120,90,60].find(min=>r.staleMaxAgeDays>=min),-r.staleUnits/r.totalUnits].map(v=>Number.isFinite(v)?v:Infinity);
 
 export function verifyStockRankingModel(){
  const ctx=businessRuleContext({window:{},pfCategories:['环境','清洁','厨电','个护&健康'],pfIdentity:r=>r,ipSeasonLedger:rows=>rows.filter(r=>r.attribute==='夏季品')});
- for(const file of ['risk-presentation/01-stock-skus.js','risk-presentation/01-shortage.js','risk-presentation/01-stagnant.js','inventory-period/02-stagnant-top-model.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
+ for(const file of ['inventory-period/02-stale-analysis-model.js','risk-presentation/01-stock-skus.js','risk-presentation/01-shortage.js','risk-presentation/01-stagnant.js','inventory-period/02-stagnant-top-model.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
  const short=(sellable,total,patch={})=>({skuCode:'SKU',warehouse:sellable*10,transit:0,factoryAvailable:0,dailyNet15:10,totalUnits:total*10,totalCoverage15:total,goodsValueCents:100,...patch});
  for(const [r,hit] of [[short(15,100),true],[short(15.00001,45),true],[short(16,45.00001),false],[short(0,0),true],[short(16,100),false],[short(10,10,{dailyNet15:0}),false],[short(10,10,{dailyNet15:-1}),false],[short(10,10,{state:'下架'}),false],[short(10,10,{clearance:true}),false],[short(10,10,{salesState:'清仓品'}),false],[short(10,null,{warehouse:null}),false],[short(10,45,{warehouse:null}),true]])assert.equal(ctx.rpShortageEligible(r),hit,JSON.stringify(r));
  assert.equal(ctx.rpShortageType(short(15,45)),1,'双命中归第一类');assert.equal(ctx.rpShortageType(short(16,45)),2);
@@ -49,7 +49,11 @@ export function verifyStockRankingModel(){
  assert(ctx.ipStagnantEligible(aged(common)),'可售天数规则不影响Top10');
  assert.equal(ctx.rpStagnantEligible(warning(60)),warningBefore,'Top10与呆滞预警规则各自独立');
  assert(ctx.ipStagnantCompare(aged({staleValueCents:101}),aged({staleMaxAgeDays:999}))<0);
- assert(ctx.ipStagnantCompare(aged({staleMaxAgeDays:61}),aged())<0);
+ assert.equal(ctx.ipStagnantCompare(aged({staleMaxAgeDays:87}),aged({staleMaxAgeDays:75})),0,'同档同指标不能按隐藏的准确天数排序');
+ assert(ctx.ipStagnantCompare(aged({staleMaxAgeDays:90}),aged({staleMaxAgeDays:89}))<0);
+ const cohorts=[[87,10],[75,20],[120,3]].map(([days,units])=>aged({staleMaxAgeDays:days,staleAgeBandUnits:units}));
+ assert.deepEqual(Array.from(ctx.ipSortByAgeBand(cohorts,'desc'),r=>r.staleMaxAgeDays),[120,75,87]);
+ assert.deepEqual(Array.from(ctx.ipSortByAgeBand(cohorts,'asc'),r=>r.staleMaxAgeDays),[75,87,120]);
  assert(ctx.ipStagnantCompare(aged({staleUnits:11}),aged())<0,'同金额同库龄按数量占比');
  const fixture=Array.from({length:24},(_,i)=>aged({...common,skuId:String(i),skuCode:String(i),staleValueCents:i,attribute:i<12?'夏季品':'冬季品'})),top=ctx.ipStagnantTopModel(fixture);
  assert.equal(top.count,12);assert.equal(top.rows.length,10);assert.equal(top.rows[0].staleValueCents,11);

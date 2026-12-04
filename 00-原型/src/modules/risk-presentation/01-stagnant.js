@@ -3,7 +3,7 @@ const rpStagnantLimits={coverageDays:60};
 const rpStagnantMetricLabels={
  staleUnits:['库存','该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。'],
  staleValue:['货值','该 SKU 符合呆滞预警条件的库存对应的总货值。'],
- age:['最高库龄','预警库存中的最长库龄，下方为该库龄的件数。'],
+ age:['最高库龄区间','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。'],
  responsibleChannel:['责任渠道','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓']
 };
 // 总仓是汇总项。库存权重仅供原型分配，不作为正式分仓规则。
@@ -48,4 +48,4 @@ function rpStagnantCompare(a,b){
  return rpStockNumericCompare(a,b,[[rpStagnantCompanyDays,-1],['staleValueCents',-1],['dailyNet15',1]]);
 }
 function rpStagnantRows(){return rpStockSkuRank(rpStockSkuRows().filter(rpStagnantEligible).map(row=>({...row,level:'P1'})),rpStagnantCompare)}
-window.stagnantRankingSnapshot=()=>({rule:rpCardRuleSummary(4),rows:rpStagnantRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,warehouse:row.warehouse,warehouseValueCents:row.warehouseValueCents,transit:row.transit,factoryAvailable:row.factoryAvailable,sellableUnits:brcStockSellableUnits(row),sellableValueCents:row.sellableValueCents,dailyNet15:row.dailyNet15,coverage15:rpStagnantCompanyDays(row),sellableCoverage15:row.sellableCoverage15,totalCoverage15:row.totalCoverage15,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents,staleMaxAgeDays:row.staleMaxAgeDays,responsibleChannel:rpStagnantSkuChannel(row),tone:rpStagnantTone(row)}))});
+window.stagnantRankingSnapshot=()=>({rule:rpCardRuleSummary(4),rows:rpStagnantRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,warehouse:row.warehouse,warehouseValueCents:row.warehouseValueCents,transit:row.transit,factoryAvailable:row.factoryAvailable,sellableUnits:brcStockSellableUnits(row),sellableValueCents:row.sellableValueCents,dailyNet15:row.dailyNet15,coverage15:rpStagnantCompanyDays(row),sellableCoverage15:row.sellableCoverage15,totalCoverage15:row.totalCoverage15,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents,staleMaxAgeDays:row.staleMaxAgeDays,staleAgeBand:row.staleAgeBand,staleAgeBandUnits:row.staleAgeBandUnits,responsibleChannel:rpStagnantSkuChannel(row),tone:rpStagnantTone(row)}))});

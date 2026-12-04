@@ -31,6 +31,9 @@ export async function inventoryStagnantTop(page){
   const model=await snapshot(),records=new Map(model.rows.map(row=>[row.skuCode,row]));
   for(const tr of await host.locator('tbody tr').all()){
    const code=await tr.locator('[data-sku-code]').getAttribute('data-sku-code'),record=records.get(code);
+   const ageCell=tr.locator('td').nth(4);
+   assert.equal(await ageCell.locator('strong').innerText(),record.staleAgeBand??'—');
+   assert.equal(await ageCell.locator('em').innerText(),'库存 '+(record.staleAgeBandUnits==null?'—':record.staleAgeBandUnits.toLocaleString('en-US')+'件'));
    const coverage=record.dailyNet15>0&&Number.isFinite(record.coverage15)?record.coverage15:null;
    const tone=record.warehouse>0&&coverage!==null&&coverage>=60?'rp-quality-red':'rp-quality-gray';
    for(const index of [2,3]){
@@ -56,7 +59,7 @@ export async function inventoryStagnantTop(page){
   assert.equal(await host.locator('[data-ip-stagnant-detail]').count(),records.size);
   assert((await host.locator('[data-ip-stagnant-detail]').allTextContents()).every(text=>text==='查看'));
   const helpRules=await host.locator('th .metric-help').evaluateAll(nodes=>nodes.map(node=>node.dataset.metricRule));
-  assert.deepEqual(helpRules.slice(0,3),['该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 60 天的件数。','该 SKU 库龄满 60 天的库存对应的总货值。','库龄满 60 天的库存中的最长库龄，下方为该库龄的件数。']);
+  assert.deepEqual(helpRules.slice(0,3),['该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 60 天的件数。','该 SKU 库龄满 60 天的库存对应的总货值。','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。']);
   assert.equal(helpRules.length,5);
   assert.equal(helpRules[3],'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓');
   assert.equal(await host.locator('.rp-product-tag').count(),0,'Top10移除属性列及新老品标签');
@@ -134,4 +137,9 @@ export async function inventoryStagnantTop(page){
  await page.setViewportSize({width:1920,height:1080});await host.scrollIntoViewIfNeeded();
  await host.screenshot({path:fileURLToPath(new URL('../../outputs/inventory-stagnant-top.png',import.meta.url))});
  console.log('通过：Top10库龄≥60天独立入榜、金额/库龄/占比排序、季品筛选、查看跳转提示、精简提示及响应式布局');
+ await page.goto(new URL('产品中心.html',page.url()).href);
+ await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready',null,{timeout:60000});
+ await page.locator('.pc-navigation-toolbar a[href="#dp-inventory"]').click();
+ assert.equal(await host.locator('[data-rp-sort="age"]').innerText(),'最高库龄区间');
+ await verifyPresentation();
 }

@@ -2,7 +2,7 @@ const qcCostState={mode:'quarter',date:'',category:'all',metric:'',status:'',sor
 const qcCostTitles={new:'新品整改',old:'老品整改'};
 
 const qcCostSeries=qcCorrectionStatuses.map(([key,label])=>({key,label}));
-const qcCostSortKeys={'整改启动日期':'started','单台整改增加成本':'unitCost','月出货台数':'shipped','总投入':'actualCost','预期退货率下降':'reduction','实际退货率下降':'actualReduction','总收益':'revenue','净收益':'gain'};
+const qcCostSortKeys={'整改启动日期':'started','单台整改增加成本':'unitCost','月出货台数':'shipped','总投入':'actualCost','预期退货率下降':'reduction','实际退货率下降':'actualReduction','总收益':'revenue','项目净收益':'gain'};
 
 function qcCostDetailRows(data,start,end){
  const {metric,sort,direction}=qcCostState;
@@ -35,7 +35,7 @@ function qcDepartmentCards(cards,title,{showIcons=true,tones=[]}={}){
 const qcCostColumns=[
  ['产品名称',300],['整改启动日期',130],['品质问题根因',290],['整改方案简述',300],
  ['单台整改增加成本',155],['月出货台数',120],['成本承担方',110],['总投入',145],
- ['预期退货率下降',155],['实际退货率下降',155],['总收益',185],['净收益',150],
+ ['预期退货率下降',155],['实际退货率下降',155],['总收益',185],['项目净收益',150],
  ['整改效果',105],['操作',80]
 ];
 const qcCostCompact=matchMedia('(max-width:600px)');
