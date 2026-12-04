@@ -44,8 +44,7 @@ function qcWeeklyTable(layout,values){
   const kind=section?'section':header?'header':'detail';
   rows.push(`<tr class="qc-weekly-${kind}" data-qc-row="${row}">${cells.join('')}</tr>`);
  }
- // 周报表头遵循导入模板，跳过系统自动追加的指标说明。
- return `<div class="pc-data-scroll qc-weekly-scroll" tabindex="0" role="region" aria-label="${esc(layout.sheet)}表格"><table class="pc-data-table qc-weekly-table" data-metric-help-disabled aria-label="${esc(layout.sheet)}" style="--qc-weekly-columns:${addresses.length}"><colgroup>${columns}</colgroup><tbody>${rows.join('')}</tbody></table></div>`;
+ return `<div class="pc-data-scroll qc-weekly-scroll" tabindex="0" role="region" aria-label="${esc(layout.sheet)}表格"><table class="pc-data-table qc-weekly-table" aria-label="${esc(layout.sheet)}" style="--qc-weekly-columns:${addresses.length}"><colgroup>${columns}</colgroup><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
 function qcWeeklyChart(title,categories,series){
@@ -54,7 +53,7 @@ function qcWeeklyChart(title,categories,series){
  const groups=categories.map((label,index)=>{
   const bars=series.map((item,i)=>{
    const value=item.values[index],display=value===null?'—':String(value);
-   return `<span class="qc-weekly-bar" title="${esc(label+' · '+item.label+' '+display)}"><i class="qc-weekly-color-${i}" style="height:${value===null?0:Math.max(0,value)/maximum*100}%"><b>${display}</b></i></span>`;
+   return `<div class="qc-weekly-bar" title="${esc(label+' · '+item.label+' '+display)}"><i class="qc-weekly-color-${i}" style="height:${value===null?0:Math.max(0,value)/maximum*100}%"><b>${display}</b></i></div>`;
   }).join('');
   return `<div class="qc-weekly-chart-group"><div class="qc-weekly-plot">${bars}</div><span>${esc(label)}</span></div>`;
  }).join('');

@@ -67,7 +67,7 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    <div class="rp-group-navigation" role="tablist" aria-label="岗位指标">${roles.map(([key,label])=>`<button type="button" role="tab" id="qc-metric-tab-${key}" data-qc-metric="${key}" aria-controls="qc-metric-${key}">${esc(label)}</button>`).join('')}</div>
    ${qcSourceRefreshButton('data-qc-refresh-role','重新读取当前岗位数据源')}
   </div>${roles.map(([key])=>`<div id="qc-metric-${key}" role="tabpanel" aria-labelledby="qc-metric-tab-${key}" hidden></div>`).join('')}</div>
-  <div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" hidden></div>`:''}`;
+  <div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" data-metric-help-disabled hidden></div>`:''}`;
  const minWeek=dashboardYears()[0]+'-01-01';
  const ratingContext=setPeriod?{...qcPeopleRatingContext,state:{mode:'week',week:'',month:null,page:1}}:qcPeopleRatingContext;
  pcMountRatingPeriod(section,ratingContext,setPeriod?{setPeriod,minWeek}:undefined);

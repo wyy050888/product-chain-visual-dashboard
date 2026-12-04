@@ -22,6 +22,7 @@ export async function qualityPeopleWeekly(page){
  await open();
  const panel=page.locator('#qc-people-weekly');
  const roles=panel.locator('[data-qc-weekly-role]'),persons=panel.locator('[data-qc-weekly-person]');
+ const questionHelp=panel.locator('.metric-help,[data-metric-rule],[data-metric-text-label],[data-qc-rule]');
  const value=key=>panel.locator('[data-qc-cell="'+key+'"]');
  const downloadButton=panel.getByRole('button',{name:'下载周报',exact:true});
  const downloadReport=async(address)=>{
@@ -48,7 +49,7 @@ export async function qualityPeopleWeekly(page){
   assert((await value(address).innerText()).trim(),'默认人员应展示本岗位的周报内容');
   await downloadReport(address);
   const table=panel.locator('.qc-weekly-table');
-  assert.equal(await table.locator('.metric-help,[data-metric-rule]').count(),0,'人员周报不自动追加模板以外的指标说明');
+  assert.equal(await questionHelp.count(),0,`${role} 周报面板不显示问号提示`);
   const detailRow=row=>table.locator('[data-qc-row="'+row+'"]');
   const firstSection={pqm:'1.1 新品项目四阶段节点进度',pqe:'一、指标与项目总览',lab:'一、本周检验与测试情况',system:'一、内部审核'}[role];
   assert.equal((await table.locator('tr').first().innerText()).replace(/\s+/g,''),firstSection.replace(/\s+/g,''));
@@ -70,6 +71,7 @@ export async function qualityPeopleWeekly(page){
    assert.equal(await value('A25').innerText(),labAnalysisTitle);
    assert.equal(inspectImportWorkbook(buffer).rows.find(row=>row.row===25).values[0],labAnalysisTitle);
    assert((await panel.locator('.qc-weekly-chart').first().innerText()).includes('市场问题机分析'));
+   assert.match(await panel.locator('.qc-weekly-bar').first().getAttribute('title'),/^竞品测试 · /);
    for(const row of [6,7,21,22])assert.equal(await table.locator('[data-qc-row="'+row+'"]').count(),0);
   }
   await panel.locator('[data-qc-weekly-upload]').click();
@@ -82,6 +84,7 @@ export async function qualityPeopleWeekly(page){
   assert.equal(await value(address).innerText(),edits[address]);
   await upload(await downloadReport(address));
   await dialog.waitFor({state:'hidden'});
+  assert.equal(await questionHelp.count(),0,`${role} 重新导入后不显示问号提示`);
   if(role==='pqm'){
    assert.equal(await detailRow(7).count(),0);
    assert.equal(await detailRow(12).count(),0);
