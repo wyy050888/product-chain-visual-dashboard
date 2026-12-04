@@ -1,6 +1,6 @@
 // 截图指标字典。缺少明确台账时保留空值；不同维度的比率由分子、分母重算。
 const pcProjectTypes=[['自研开发','自研'],['自选开发','自选'],['产品迭代','迭代']];
-const pcProjectRiskMetrics=[['lights','项目红/黄灯数'],['newLights','新增红/黄灯风险数'],['closedLights','闭环红/黄灯风险数']];
+const pcProjectRiskMetrics=[['lights','项目红 / 黄灯数'],['newLights','新增红 / 黄灯风险数'],['closedLights','闭环红 / 黄灯风险数']];
 const pcProjectMetrics=[
  ...[['started','立项数'],['planned','上品计划数'],['launched','上市数']].map(([key,label])=>[key,label,'自研 / 自选 / 迭代']),
  ['delisted','产品下市数'],...pcProjectRiskMetrics

@@ -2,8 +2,9 @@
 const rpBoardDayRanges={};
 function rpApplyBoardPeriod(kind,period){
  if(!rpTimedBoards.includes(kind))return;
- if(![6,8].includes(kind)&&period.mode==='day')rpBoardDayRanges[kind]=periodShortText(period)==='近30天'?null:{start:period.start,end:period.end};
- rpBoardPeriods[kind]={...period};renderRisks([kind]);
+ const key=rpBoardDateKey(kind);
+ if(![6,8].includes(kind)&&period.mode==='day')rpBoardDayRanges[key]=periodShortText(period)==='近30天'?null:{start:period.start,end:period.end};
+ rpBoardPeriods[key]={...period};renderRisks([kind]);
 }
 function rpMountBoardDateControls(root){
  if(!rpUsesBoardPeriods())return;
@@ -18,7 +19,7 @@ function rpMountBoardDateControls(root){
   const period=rpBoardPeriod(kind),apply=next=>rpApplyBoardPeriod(kind,next);
   if([6,8].includes(kind))rpMountReturnPeriod(host,period,apply,kind);
   else{
-   const dayRange=period.mode==='day'?undefined:rpBoardDayRanges[kind]||rpDefaultBoardPeriod(kind);
+   const dayRange=period.mode==='day'?undefined:rpBoardDayRanges[rpBoardDateKey(kind)]||rpDefaultBoardPeriod(kind);
    drawerMountPeriod(host,period,apply,'rp-board-date-'+kind,'risk',dayRange);
   }
  }

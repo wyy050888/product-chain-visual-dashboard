@@ -17,8 +17,11 @@ function ppChartColumns(dimension,department=false){
  const lights=department?[['red','红灯','红灯风险数'],['orange','黄灯','黄灯风险数']]:[['red','红灯','红灯项目数'],['orange','黄灯','黄灯项目数'],['green','绿灯','绿灯项目数']];
  return `<div class="pp-chart-columns" role="group" aria-label="${department?ppDepartmentRiskTitle:'进行中项目分布'}列头"><span>${dimension==='type'?'项目类型':'链群'}</span><span class="pp-chart-columns-line"><span class="pp-chart-column-bar" aria-hidden="true"></span><span class="${department?'pp-risk-counts':'pp-distribution-counts'} pp-chart-count-head">${lights.map(([tone,label,title])=>`<b class="${tone}" title="${title}">${label}</b>`).join(department?ppRiskCountSeparator:'')}</span></span></div>`;
 }
+function ppChartTabs(attribute,options,selected,label=''){
+ return `<div class="pp-tabs"${label?' role="group" aria-label="'+esc(label)+'"':''}>${options.map(([key,text])=>`<button type="button" ${attribute}="${esc(key)}" aria-pressed="${selected===key}" class="${selected===key?'active':''}">${esc(text)}</button>`).join('')}</div>`;
+}
 function ppChartDimensionTabs(attribute,extra=''){
- return `<div class="pp-card-tools"><div class="pp-tabs">${[['type','项目类型'],['category','链群']].map(([key,label])=>`<button type="button" ${attribute}="${key}" aria-pressed="${ppState.distribution===key}" class="${ppState.distribution===key?'active':''}">${label}</button>`).join('')}</div>${extra}</div>`;
+ return `<div class="pp-card-tools">${ppChartTabs(attribute,[['type','项目类型'],['category','链群']],ppState.distribution)}${extra}</div>`;
 }
 const ppBlockerDepartmentHelp=[
  '1. 全部统计当前筛选范围内的所有进行中项目。',

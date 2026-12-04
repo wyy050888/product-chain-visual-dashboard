@@ -1,7 +1,7 @@
 // 图标徽标复用统一浮层，避免浏览器原生title的延迟提示。
 // 指标说明仅由问号触发；名称补全和图表数据点继续使用各自入口。
 const brandShareArcSelector='.ip-brand-share-arc,.ms-brand-share-arc';
-const metricHelpSelector='.metric-help,[data-metric-text-label],.qc-cost-breakdown[data-metric-rule],.rp-shop-core[data-rp-core-names],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
+const metricHelpSelector='.metric-help,[data-metric-text-label],.rp-shop-core[data-rp-core-names],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
 const metricTooltip = document.createElement('div');
 metricTooltip.id = 'metric-tooltip';
 metricTooltip.className = 'metric-tooltip';
@@ -80,7 +80,10 @@ function renderMetricTooltipContent(help){
  }
  if(help.hasAttribute('data-qc-rule')){
   const items=help.dataset.qcRule;
-  metricRenderStepsCard(metricTooltip,{heading:help.dataset.metricRuleTitle||'计算规则',summary:text,emphasis:help.dataset.metricEmphasis,href:help.dataset.ruleHref,items:items?JSON.parse(items):[],highlightFormulas:true});
+  metricRenderStepsCard(metricTooltip,{
+   heading:help.dataset.metricRuleTitle||'计算规则',summary:text,emphasis:help.dataset.metricEmphasis,href:help.dataset.ruleHref,
+   items:items?JSON.parse(items):[],highlightFormulas:true,plainItems:Boolean(help.closest('.qc-metric-block,.qc-metrics-table'))
+  });
   return;
  }
  if(help.dataset.pcArchiveRule){
@@ -167,7 +170,6 @@ function showMetricTooltip(help) {
   if(activeMetricHelp?.hasAttribute('data-nsp-assessment-help'))activeMetricHelp.setAttribute('aria-expanded','false');
   activeMetricHelp = help;
   metricTooltip.classList.toggle('metric-tooltip-gd-core',Boolean(help.dataset.gdCoreHelp));
-  metricTooltip.classList.toggle('qc-cost-breakdown-tip',help.classList.contains('qc-cost-breakdown'));
   metricTooltip.classList.toggle('metric-tooltip-brand-share',help.matches(brandShareArcSelector));
   metricTooltip.classList.toggle('metric-tooltip-ip-stale-trend',Boolean(help.dataset.ipTrendPoint));
   if(assessmentHelp){

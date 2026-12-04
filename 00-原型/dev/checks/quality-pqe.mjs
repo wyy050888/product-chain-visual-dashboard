@@ -105,13 +105,22 @@ export async function qualityPqe(page){
  assert.deepEqual(await panel.locator('#qc-people-ratings [data-pc-rating-person]').evaluateAll(ns=>ns.map(n=>n.dataset.pcRatingPerson).sort()),['杨绪平','王志振'].sort());
  await panel.locator('[data-qc-people-view="metrics"]').click();
  assert.deepEqual(await panel.locator('[data-qc-metric]').evaluateAll(ns=>ns.map(n=>n.dataset.qcMetric)),['pqe']);
- assert.deepEqual(await panel.locator('#qc-metric-pqe tbody:not(.pc-data-total) th').allTextContents(),['杨绪平','王志振']);
- assert.equal(await panel.locator('[data-qc-cost-type="new"]').count(),0);
+ const pqeTables=panel.locator('#qc-metric-pqe .qc-metrics-scroll');
+ assert.deepEqual(await pqeTables.evaluateAll(tables=>tables.map(table=>table.getAttribute('aria-label'))),['老品品质']);
+ const meetings=panel.getByRole('group',{name:'复盘次数',exact:true});
+ assert.deepEqual(await meetings.locator('[data-qc-minutes-person]').evaluateAll(bars=>bars.map(bar=>bar.dataset.qcMinutesPerson)),['汇总','杨绪平','王志振']);
+ for(const table of await pqeTables.all()){
+  assert.deepEqual(await table.locator('tbody:not(.pc-data-total) .qc-fixed-person').allTextContents(),['杨绪平','王志振']);
+ }
+ await pqeTables.first().getByRole('button',{name:'查看王志振 · 环境的老品整改立项数跳转说明',exact:true}).click();
+ assert.match(await page.locator('#toast').innerText(),/项目类型 = 品质整改-老品专项整改、老品普通整改[\s\S]*链群 = 环境[\s\S]*项目经理 = 王志振/);
  const costTypes=panel.locator('[data-qc-cost-type]');
- assert.deepEqual(await costTypes.evaluateAll(tabs=>tabs.map(tab=>tab.firstChild.textContent)),['全部','老品普通','老品专项']);
+ assert.deepEqual(await costTypes.evaluateAll(tabs=>tabs.map(tab=>tab.firstChild.textContent)),['全部','新品普通','新品专项','老品普通','老品专项']);
  assert.equal(await costTypes.first().getAttribute('aria-selected'),'true');
+ await panel.locator('[data-qc-cost-mode="year"]').click();
  const counts=await costTypes.evaluateAll(tabs=>tabs.map(tab=>Number(tab.querySelector('span').textContent)));
- assert.equal(counts[0],counts[1]+counts[2]);
+ assert(counts.slice(1).every(count=>count>0));
+ assert.equal(counts[0],counts.slice(1).reduce((sum,count)=>sum+count,0));
  for(const tab of (await costTypes.all()).slice(1)){
   await tab.click();
   const type=await tab.getAttribute('data-qc-cost-type');
@@ -129,7 +138,9 @@ export async function qualityPqe(page){
  await dialog.getByRole('button',{name:'确认导入',exact:true}).click();
  await dialog.waitFor({state:'hidden'});
  assert.equal(await panel.locator('[data-qc-cell="E39"]').innerText(),'环境链复核');
- await open('director');assert(await page.locator('#qc-board-director #new').isVisible());
+ await open('director');
+ await page.locator('#qc-board-director #new').waitFor({state:'visible'});
+ await page.locator('#qc-board-director #lifecycle').waitFor({state:'visible'});
  assert.equal(await page.locator('#lifecards .lifecard:visible').count(),8);
  assert(await page.locator('#lt-chain-tabs [data-lt-chain="all"]').isVisible());
  assert(await page.locator('[data-pp-category-tab="all"]').isVisible());

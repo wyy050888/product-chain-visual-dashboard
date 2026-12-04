@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 async function checkSingleChainTab(life){
  const chainTab=life.locator('#lt-chain-tabs button:visible');
+ await chainTab.first().waitFor({state:'visible'});
  assert.deepEqual(await chainTab.allTextContents(),['环境']);
  assert(await chainTab.evaluate(button=>{
   const style=getComputedStyle(button);

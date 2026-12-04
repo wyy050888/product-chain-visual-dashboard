@@ -6,7 +6,7 @@ let DATA_CUTOFF=dashboardToday();
 // 日历每次打开或应用快捷项都刷新，常驻页面跨午夜也不沿用昨天。
 function dashboardSyncDate(){return DATA_CUTOFF=dashboardToday()}
 function dashboardYears(ahead=0,selected=+dashboardToday().slice(0,4)){const first=Math.min(2025,selected),last=Math.max(+dashboardToday().slice(0,4)+ahead,selected);return Array.from({length:last-first+1},(_,i)=>first+i)}
-function dashboardPeriodLimit(p){const today=dashboardSyncDate();return p.mode==='year'?1:p.year===+today.slice(0,4)?(p.mode==='month'?+today.slice(5,7):Math.ceil(+today.slice(5,7)/3)):(p.mode==='month'?12:4)}
+function dashboardPeriodLimit(p,today=dashboardSyncDate()){return p.mode==='year'?1:p.year===+today.slice(0,4)?(p.mode==='month'?+today.slice(5,7):Math.ceil(+today.slice(5,7)/3)):(p.mode==='month'?12:4)}
 const moduleIds=['risk','ai','sales','new','projects','lifecycle','matrix','inventory','suppliers','cost'];
 const moduleNames={risk:'高危预警',ai:'AI 总诊断',sales:'销售达成',projects:'项目进度',lifecycle:'生命周期',new:'新品专项',matrix:'关键产品',inventory:'库存管控',suppliers:'供应链采购',cost:'降本增效'};
 let globalPeriod={mode:'month',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7)}, localPeriods={},activeModule=null,modalModule=null;
@@ -51,16 +51,32 @@ function periodDescription(id){
  const b=bounds(periodFor(id));
  return `<span class="period-range">${b.start} — ${b.cutoff}</span>`;
 }
+function periodSelectFields(p,label,attribute='data-time',maxDate){
+ const years=dashboardYears(0,p.year).reverse().filter(year=>!maxDate||year<=+maxDate.slice(0,4));
+ const year=`<select ${attribute}-year aria-label="${label}年份">${years.map(year=>`<option value="${year}" ${p.year===year?'selected':''}>${year} 年</option>`).join('')}</select>`;
+ if(p.mode==='year')return year;
+ const limit=dashboardPeriodLimit(p,maxDate);
+ const month=p.mode==='month';
+ return year+`<select ${attribute}-value aria-label="${label}${month?'月份':'季度'}">${Array.from({length:limit},(_,i)=>`<option value="${i+1}" ${p.value===i+1?'selected':''}>${month?(i+1)+' 月':'Q'+(i+1)}</option>`).join('')}</select>`;
+}
+function bindPeriodMonthFields(host,getPeriod,apply,maxDate=dashboardSyncDate){
+ host.onchange=event=>{
+  const field=event.target;
+  if(!field.matches('[data-period-month-year],[data-period-month-value]'))return;
+  const period={...getPeriod(),[field.hasAttribute('data-period-month-year')?'year':'value']:+field.value};
+  period.value=Math.min(period.value,dashboardPeriodLimit(period,maxDate()));
+  apply(bounds(period).start,period);
+ };
+}
 function periodControls(id,options={}){
  if(id==='inventory'&&!options.period)return '';
  const p=options.period||(id==='global'?globalPeriod:periodFor(id)),follow=!localPeriods[id],label=options.label||(id==='global'?'全局':moduleNames[id]);
- const recent=p.mode==='recent30',limit=dashboardPeriodLimit(p);
+ const recent=p.mode==='recent30';
  const modes=[...(['matrix','new'].includes(id)?[['day','日']]:[]),['month','月'],['quarter','季'],['year','年']].filter(([key])=>!options.modes||options.modes.includes(key));
  const segment=`<div class="period-segment" role="group" aria-label="${label}时间粒度">${modes.map(([mode,name])=>`<button type="button" data-time-mode="${mode}" aria-pressed="${p.mode===mode}">${name}</button>`).join('')}</div>`;
- const year=recent?'':`<select data-time-year aria-label="${label}年份">${dashboardYears(0,p.year).reverse().map(year=>`<option value="${year}" ${p.year===year?'selected':''}>${year} 年</option>`).join('')}</select>`;
- const value=recent||p.mode==='year'?'':`<select data-time-value aria-label="${label}${p.mode==='month'?'月份':'季度'}">${Array.from({length:limit},(_,i)=>`<option value="${i+1}" ${p.value===i+1?'selected':''}>${p.mode==='month'?(i+1)+' 月':'Q'+(i+1)}</option>`).join('')}</select>`;
+ const fields=recent?'':periodSelectFields(p,label);
  const followControl=options.follow===false||id==='global'||recent?'':`<button class="follow-time ${follow?'following':''}" data-time-follow ${follow?'disabled':''}>${follow?'↗ 跟随全局':'↶ 恢复跟随'}</button>`;
- return `<div class="period-picker" data-time-scope="${id}">${segment}${year}${value}${followControl}</div>`;
+ return `<div class="period-picker" data-time-scope="${id}">${segment}${fields}${followControl}</div>`;
 }
 function renderTimeControls(scope=null){
  if(!scope)$('#globaltime').innerHTML=periodControls('global');

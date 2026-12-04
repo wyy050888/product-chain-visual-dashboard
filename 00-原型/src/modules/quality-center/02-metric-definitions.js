@@ -11,28 +11,41 @@ function qcMetricProgress(total,completed,onTime){
 }
 
 const qcAccountMetrics=[
- ['改进总收益','总收益','income'],
- ['改进总投入','总投入','cost'],
- ['改进项目净收益','项目净收益','netIncome']
+ ['整改总投入','Σ 所选项目「总投入」\n单项总投入 = 单台增加成本 × 销量（含工厂承担部分）',row=>row.totalInvestment??0],
+ ['实际盈亏','Σ 所选项目「整改盈亏」',row=>row.gain]
 ];
 const qcAccountSource={emphasis:'《整改核算收益清单》',href:'https://www.kdocs.cn/l/coMNYIj785V5'};
-function qcAccountHelp(cycle,field){
+function qcAccountHelp(cycle,label,formula){
  return {
-  summary:`按 PQM/PQE 归属人员，汇总《整改核算收益清单》中验证完成日期在所选时段内、周期为「${cycle}」的项目「${field}」金额（元）。`,
+  summary:`${label} = ${formula}\n数据源：${qcAccountSource.emphasis}`,
+  items:[
+   ['统计范围',`验证完成月份 ∈ 筛选日期覆盖月份\n周期 =「${cycle}」`],
+   ['人员关联','按 PQM/PQE 字段归属人员，并按链群筛选']
+  ],
   ...qcAccountSource
  };
+}
+function qcCorrectionInitiationHelp(cycle){
+ return {summary:'整改立项数 = 普通整改立项数 + 专项整改立项数',items:[
+  ['统计条件',`立项日期 ∈ 筛选日期\n周期 =「${cycle}」\n按项目经理统计`]
+ ]};
 }
 function qcCorrectionClosureHelp(cycle,kind){
  const metric=`${cycle}${kind}闭环率`;
  return {
   summary:`${metric} = 闭环项目数 ÷ 本期立项数 × 100%`,emphasis:metric,
   items:[
-   ['本期立项数',`按项目经理统计所选期间内立项的${cycle}${kind}项目数。`],
-   ['闭环项目数','上述立项项目中，已完成且整改成功的项目数。']
+   ['本期立项数',`立项日期 ∈ 筛选日期\n整改类型 =「${cycle}${kind}」\n按项目经理统计`],
+   ['闭环项目数','本期立项中，截至当前已完成且整改成功的项目数']
   ]
  };
 }
+function qcAccountTotals(rows){
+ return qcAccountMetrics.map(([,,amount])=>({amount:rows.reduce((sum,row)=>sum+amount(row),0)}));
+}
 function qcAccountValues(person,accounts,range,cycle){
- const verified=qcPqmVisible(person,'pqmPqe',accounts).filter(row=>row.cycle===cycle&&qcPqmWithin(row.verifiedAt,range));
- return qcAccountMetrics.map(([,,key])=>({amount:verified.reduce((sum,row)=>sum+row[key],0)}));
+ const months=range.map(date=>date.slice(0,7));
+ const verified=qcPqmVisible(person,'pqmPqe',accounts)
+  .filter(row=>row.cycle===cycle&&qcPqmWithin(row.verifiedAt?.slice(0,7),months));
+ return qcAccountTotals(verified);
 }

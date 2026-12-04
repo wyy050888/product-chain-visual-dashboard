@@ -2,7 +2,7 @@
 function ppScopeTabMarkup(options,selected,attribute,count){
  return options.map(([value,label])=>{
   const active=value==='all'?!selected.length:selected.includes(value);
-  return `<button type="button" class="${active?'active':''}" ${attribute}="${esc(value)}" aria-pressed="${active}">${esc(label)}<span>${count(value)}</span></button>`;
+  return `<button type="button" class="${active?'active':''}" ${attribute}="${esc(value)}" aria-pressed="${active}">${esc(label)}${count?`<span>${count(value)}</span>`:''}</button>`;
  }).join('');
 }
 // 进行中项目作为统一分母；卡片忽略自身灯色，保留当前其他筛选条件。

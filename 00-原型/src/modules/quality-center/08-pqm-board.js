@@ -3,7 +3,7 @@ const qcPqmProfile={role:'pqm',name:'程相杰',chain:'环境'};
 function qcOnPqmBoard(){return qcIsActive()&&qcAccess?.profile===qcPqmProfile}
 // 岗位看板的展示样例，固定诊断日期，不写入业务台账或诊断历史。
 function qcPqmDemoDeviations({start,end}){
- const date='2026-11-30';
+ const date=qcUsesDecember([start,end])?qcDecember.start:'2026-11-30';
  if(date<start||date>end)return [];
  const id='pqm-demo-fan-noise',name='演示样例·塔式循环扇噪声复测',department='品质中心';
  const object={id,key:id,type:'project',name};

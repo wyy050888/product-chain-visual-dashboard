@@ -31,9 +31,12 @@ const qcWeek43ScoreRows=[
 
 const qcWeeklyAssessment={
  people(week,roster){
-  if(week===qcRatingWeek&&roster.length){
+  if((week===qcRatingWeek||week===qcDecember.week)&&roster.length){
    const reports=new Map(roster.map(person=>[person.name,person]));
-   return qcWeek43ScoreRows.map(([name,role,score,...marks])=>({...reports.get(name),name,role,score,marks}));
+   return qcWeek43ScoreRows.map(([name,role,score,...marks])=>{
+    const report=reports.get(name);
+    return week===qcDecember.week&&report?.uploaded?report:{...report,name,role,score,marks};
+   });
   }
   return roster;
  }

@@ -145,11 +145,12 @@ rpListRows=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskLis
 openRisk=function(kind,...args){
  if(qcIsActive()){
   if(!qcRiskKinds().includes(kind))return;
+  if(qcOnSystemBoard())return rpOpenList(kind,true);
   if(kind===1&&qcScope('store-risk')!==null)return rpOpenList(kind,true);
  }
  return qcPreviousOpenRisk(kind,...args);
 };
-riskRankingTitle=function(){return qcIsActive()?'品质部高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
+riskRankingTitle=function(){return qcOnSystemBoard()?'风险预警 · 完整榜单':qcIsActive()?'品质部高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
 renderRisks=function(changedKinds,...args){
  if(!qcIsActive())return qcPreviousRiskRender(changedKinds,...args);
  return rpWithCardRows(()=>withPeriod('risk',()=>{

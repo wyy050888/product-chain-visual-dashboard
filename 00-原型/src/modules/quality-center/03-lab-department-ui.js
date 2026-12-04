@@ -1,47 +1,84 @@
-// 岗位看板只做数据绑定。卡片、分布条、日期弹层、筛选、表格和分页均由现有组件呈现。
+// 岗位看板共用卡片、图表行、日期弹层、筛选、表格和分页。
 function qcLbChartSelector({field,label,selected,options,disabled}){
  const choices=options.map(([key,text])=>'<option value="'+esc(key)+'"'+(key===selected?' selected':'')+'>'+esc(text)+'</option>');
  return '<div class="ui-business-filters"><label class="unified-input-group"><span class="unified-field-name">'+esc(label)+'</span>'+
   '<select data-lb-result-scope="'+esc(field)+'" aria-label="'+esc(label)+'"'+(disabled?' disabled':'')+'>'+choices.join('')+'</select></label></div>';
 }
+function qcLbChartOptions({label,selected,options,disabled,attribute}){
+ if(disabled)return '';
+ const buttons=ppScopeTabMarkup(options,selected==='all'?[]:[selected],attribute);
+ return '<div class="pp-scope-tabs"><div class="tabs pp-scope-group" role="group" aria-label="'+esc(label)+'">'+
+  '<span class="pp-scope-label">'+esc(label)+'</span>'+buttons+'</div></div>';
+}
+function qcLbRateTrack([passed,failed],showAxis){
+ const judged=passed+failed;
+ const axis=showAxis?'<span class="qc-chart-rate-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></span>':'';
+ const point=judged?'<span class="qc-chart-rate-point" aria-hidden="true" style="--qc-rate:'+100*passed/judged+
+  '%" title="'+esc('测试合格率 '+qcLbRatio(passed,judged))+'"></span>':'';
+ return axis+point;
+}
 function qcLbDeptChart(c,state){
- const peak=c.percentBase||Math.max(1,...c.rows.map(([,vs])=>vs.reduce((n,v)=>n+v,0)));
+ const chartStyle=c.chartStyle,showBars=!chartStyle;
+ const barSeries=c.barSeries?new Set(c.barSeries):null;
+ const peak=showBars?(c.percentBase||Math.max(1,...c.rows.map(([,vs])=>vs.reduce((n,v,i)=>n+(!barSeries||barSeries.has(i)?v:0),0)))):1;
  // 第四、五个系列沿用部门周报图例的蓝色和青色。
  const tones=[
   ['pp-green','green','green'],['pp-yellow','orange','orange'],['pp-red','red','red'],
-  ['qc-weekly-color-0','qc-weekly-color-0','qc-chart-blue'],['qc-weekly-color-1','qc-weekly-color-1','qc-chart-teal']
+  ['qc-weekly-color-0','qc-weekly-color-0','qc-chart-blue'],['qc-weekly-color-1','qc-weekly-color-1','qc-chart-teal'],
+  ['qc-chart-muted','qc-chart-muted','muted']
  ];
- const series=c.labels.map((label,i)=>({label,colors:tones[c.palette?.[i]??i]}));
- const legend=series.map(({label,colors})=>'<span><i class="dot '+colors[1]+'" aria-hidden="true"></i>'+esc(label)+'</span>').join('');
- const columns='<div class="qc-chart-columns"><span></span><span class="pp-bar-line"><span class="qc-chart-column-space"></span><span class="pp-distribution-counts">'+legend+'</span></span></div>';
- const bars=c.rows.map(([name,vs,caption])=>{
-  const attrs=c.readOnly?'':'data-lb-chart="'+c.action+'" data-value="'+esc(name)+'"',hint=vs.map((v,i)=>c.labels[i]+' '+v).join('，');
-  const segments=vs.map((v,i)=>v?'<i class="'+series[i].colors[0]+'" style="width:'+v*100/peak+'%" '+attrs+' data-segment="'+esc(series[i].label)+'" title="'+esc(series[i].label+' '+v)+'"></i>':'').join('');
-  const counts=series.map(({label,colors},i)=>'<b class="'+colors[2]+'" title="'+esc(label+' '+vs[i])+'">'+esc(caption??vs[i])+'</b>').join('');
-  const active=c.action==='symptom'?state.symptom===name:state.filters[['course','assignee'].includes(c.action)?c.action:'band']===name;
-  if(c.readOnly)return '<div class="pp-link" aria-label="'+esc(name+'，'+hint)+'">'+ppDistributionRowParts(name,segments,counts,hint,false).join('')+'</div>';
-  return '<button type="button" class="pp-link'+(active?' selected':'')+'" '+attrs+' aria-pressed="'+active+'" aria-label="'+esc(name+'，'+hint)+'">'+ppDistributionRowParts(name,segments,counts,hint,true).join('')+'</button>';
+ const series=c.labels.map((label,i)=>({label,colors:tones[c.palette?.[i]??i],value:counts=>counts[i],hasBar:showBars&&(!barSeries||barSeries.has(i))}));
+ const countColumns=[...(c.extraCounts||[]),...series,...(c.trailingCounts||[])];
+ const selectorButtons=c.selector?.presentation==='buttons';
+ const options=selectorButtons?qcLbChartOptions(c.selector):'';
+ const inlineOptions=c.inlineOptions&&options;
+ const legend=countColumns.map(({label,colors,hasBar})=>'<span>'+(colors&&hasBar?'<i class="dot '+colors[1]+'" aria-hidden="true"></i>':'')+esc(label)+'</span>').join('');
+ const rowLabel=c.rowLabel?'<span class="pp-bar-label">'+esc(c.rowLabel)+'</span>':'<span></span>';
+ const columns='<div class="qc-chart-columns'+(inlineOptions?' qc-chart-columns-with-options':'')+'">'+(inlineOptions||rowLabel)+
+  '<span class="pp-bar-line"><span class="qc-chart-column-space"></span><span class="pp-distribution-counts">'+legend+'</span></span></div>';
+ const rows=c.rows.map(([name,vs,caption],rowIndex)=>{
+  const readOnly=c.readOnly;
+  const attrs=readOnly?'':'data-lb-chart="'+c.action+'" data-value="'+esc(name)+'"',hint=countColumns.map(({label,value})=>label+' '+value(vs,name)).join('，');
+  const track=chartStyle==='rate'?qcLbRateTrack(vs,rowIndex===0):vs.map((v,i)=>v&&series[i].hasBar?
+   '<i class="'+series[i].colors[0]+'" style="width:'+v*100/peak+'%" '+attrs+
+   (readOnly?'':' data-segment="'+esc(series[i].label)+'"')+' title="'+esc(series[i].label+' '+v)+'"></i>':'').join('');
+  const counts=countColumns.map(({label,colors,value},i)=>{
+   const total=value(vs,name);
+   const pending=chartStyle==='matrix'&&i===countColumns.length-1&&total>0?' qc-chart-pending':'';
+   return '<b class="'+(colors?.[2]||'')+pending+'" title="'+esc(label+' '+total)+'">'+esc(caption??total)+'</b>';
+  }).join('');
+  const active=state.filters[c.action]===name;
+  if(readOnly)return '<div class="pp-link" aria-label="'+esc(name+'，'+hint)+'">'+ppDistributionRowParts(name,track,counts,hint,false).join('')+'</div>';
+  return '<button type="button" class="pp-link'+(active?' selected':'')+'" '+attrs+' aria-pressed="'+active+'" aria-label="'+esc(name+'，'+hint)+'">'+ppDistributionRowParts(name,track,counts,hint,true).join('')+'</button>';
  }).join('');
- const tools=c.selector?qcLbChartSelector(c.selector):c.sub?'<small>'+esc(c.sub)+'</small>':'';
- return '<article class="qc-cost-chart pp-distribution qc-distribution'+(c.fullWidth?' fullspan':'')+'" style="--qc-chart-series:'+series.length+'">'+
-  '<div class="pp-card-head"><h3>'+esc(c.title)+'</h3>'+tools+'</div><div class="pp-bars">'+
-  (bars?columns+bars:'<div class="empty">'+esc(c.empty||'本期无记录')+'</div>')+'</div></article>';
+ const tools=c.selector&&!selectorButtons?qcLbChartSelector(c.selector):c.sub?'<small>'+esc(c.sub)+'</small>':'';
+ const tabs=c.tabs?ppChartTabs(c.tabs.attribute,c.tabs.options,c.tabs.selected,c.tabs.label):'';
+ const headerTabs=c.tabs?.inHeader?tabs:'';
+ const headerControls=c.inlineOptions?headerTabs+tools:tools+headerTabs;
+ const sampleChart=c.sampleChart?' data-lb-sample-chart="'+esc(c.sampleChart)+'"':'';
+ const styleClass=chartStyle?' qc-chart-'+chartStyle:'';
+ return '<article class="qc-cost-chart pp-distribution qc-distribution'+styleClass+(c.fullWidth?' fullspan':'')+'"'+sampleChart+' style="--qc-chart-series:'+countColumns.length+'">'+
+  '<div class="pp-card-head"><h3>'+esc(c.title)+'</h3>'+headerControls+'</div>'+(headerTabs?'':tabs)+(inlineOptions?'':options)+'<div class="pp-bars">'+
+  (rows||inlineOptions?columns:'')+(rows||'<div class="empty">'+esc(c.empty||'本期无记录')+'</div>')+'</div></article>';
 }
-function qcLbDeptTime(s,staff,id){
- const week=s.mode==='week',range=qcLbPeriod(s.mode,s.date),title=week?'统计周':'统计月份',panel=id+'-period';
- return '<div class="period-segment" role="group" aria-label="时间粒度">'+(staff?'':['week'].map(m=>'<button type="button" data-lb-mode="'+m+'" aria-pressed="'+week+'">周</button>').join(''))+'<button type="button" data-lb-mode="month" aria-pressed="'+!week+'">月</button></div>'+
- dateRangeWeekTrigger(panel,title,'data-lb-period-trigger data-period-start="'+range[0]+'"',week?range.join(' — '):uiNaturalPeriodLabel(pcPeoplePeriod('month',s.date)))+
- (week?'':'<div class="nsp-period-panel ui-natural-period" id="'+panel+'" popover="auto" role="dialog" aria-label="选择统计月份"></div>');
+function qcLbDeptTime(s,id,maxDate){
+ const week=s.mode==='week',range=qcLbPeriod(s.mode,s.date),start='data-period-start="'+range[0]+'"';
+ const selection=week?dateRangeWeekTrigger(id+'-period','统计周','data-lb-period-trigger '+start,range.join(' — ')):
+  '<div class="period-picker" '+start+'>'+periodSelectFields(pcPeoplePeriod('month',s.date),'统计','data-period-month',maxDate)+'</div>';
+ return '<div class="period-segment" role="group" aria-label="时间粒度"><button type="button" data-lb-mode="week" aria-pressed="'+week+'">周</button>'+
+  '<button type="button" data-lb-mode="month" aria-pressed="'+!week+'">月</button></div>'+selection;
 }
-function qcLbDeptBindTime(section,s,apply,max=()=>qcLabSnapshotDate){
+function qcLbDeptBindTime(section,s,apply,max=()=>qcLabSnapshotDate,min='2026-01-01'){
  const trigger=section.querySelector('[data-lb-period-trigger]');
- if(s.mode==='week'){trigger.onclick=()=>openDateWeekPicker(trigger,dateRangeWeek(s.date),apply,{min:'2026-01-01',max});return}
- return uiBindNaturalPeriod({trigger,panel:section.querySelector('.ui-natural-period'),modes:['month'],getSelection:()=>pcPeoplePeriod('month',s.date),getMaxDate:max,onApply:(_p,r)=>apply(r.start)});
+ if(trigger){trigger.onclick=()=>openDateWeekPicker(trigger,dateRangeWeek(s.date),apply,{min,max});return}
+ bindPeriodMonthFields(section.querySelector('.period-picker[data-period-start]'),()=>pcPeoplePeriod('month',s.date),apply,max);
 }
 function qcLbDeptFacets(model,s){
  return '<div class="pp-scope-tabs">'+model.filters.map(f=>{
   const v=s.filters[f.field],selected=v&&v!=='all'?[v]:[],count=k=>model.entries.filter(r=>(k==='all'||r[f.field]===k)&&qcLbMatches(r,s,f.field)).length;
-  return '<div class="tabs pp-scope-group" data-lb-group="'+f.field+'" role="group" aria-label="'+esc(f.label)+'"><span class="pp-scope-label">'+esc(f.label)+'</span>'+ppScopeTabMarkup([['all','全部'],...f.options.map(x=>[x,x])],selected,'data-lb-option',count)+'</div>';
+  const options=f.options.map(x=>[x,x]);
+  if(f.includeAll!==false)options.unshift(['all','全部']);
+  return '<div class="tabs pp-scope-group" data-lb-group="'+f.field+'" role="group" aria-label="'+esc(f.label)+'"><span class="pp-scope-label">'+esc(f.label)+'</span>'+ppScopeTabMarkup(options,selected,'data-lb-option',count)+'</div>';
  }).join('')+'</div>';
 }
 function qcLbDeptDetail(section,s,model){
@@ -60,9 +97,29 @@ function qcLbDeptDetail(section,s,model){
  s.previewObserver=previewColumns.size?gdObserveTaskPreviews(host,[...host.querySelectorAll('.gd-task-preview')]):null;
  bindListPager(host,next=>{s.page=next;qcLbDeptDetail(section,s,model)},key);
 }
-function qcDepartmentSpecialHTML(id,title,s,model,{detailActions='',detailHeading=true}={}){
- return '<div class="sectionhead"><div class="titlegroup"><h2>'+esc(title)+'</h2></div><div class="module-header-time">'+qcLbDeptTime(s,false,id)+'</div></div>'+
-  '<div class="qc-cost-body">'+qcDepartmentCards(model.cards,title+'指标',{showIcons:false,tones:model.cardTones})+(model.chartControls||'')+'<div class="qc-cost-charts">'+model.charts.map(chart=>(chart.render||qcLbDeptChart)(chart,s)).join('')+'</div>'+
-  '<div><div class="qc-cost-list-heading">'+(detailHeading?'<h3>'+esc(model.title)+'</h3>':'')+detailActions+'<label class="ui-search-field"><input type="search" data-lb-search aria-label="'+esc(model.search)+'" placeholder="'+esc(model.search)+'" value="'+esc(s.query)+'"></label></div>'+
+function qcSourceRefreshButton(attribute,hint){
+ return '<button type="button" class="link qc-special-refresh" '+attribute+' title="'+esc(hint)+
+  '"><span aria-hidden="true">↻</span>刷新数据源</button>';
+}
+function qcLbDeptSource(title,source){
+ const label=source.emphasis+(source.sheet?' · '+source.sheet:'');
+ const help=qcRuleHelpButton('查看'+title+'数据源',{summary:label,emphasis:label,href:source.href},'','数据源');
+ return '<div class="qc-special-source-actions">'+help+
+  qcSourceRefreshButton('data-qc-refresh-source','重新读取当前模块台账快照')+'</div>';
+}
+function qcLbDeptBindSource(section,refresh){
+ const button=section.querySelector('[data-qc-refresh-source]');
+ if(!button)return;
+ button.onclick=()=>{
+  refresh();
+  section.querySelector('[data-qc-refresh-source]').focus({preventScroll:true});
+  toast('已刷新当前台账快照');
+ };
+}
+function qcDepartmentSpecialHTML(id,title,s,model,{detailActions='',detailHeading=true,maxDate=qcLabSnapshotDate,source}={}){
+ return '<div class="sectionhead qc-special-section-head"><div class="titlegroup"><h2>'+esc(title)+'</h2>'+(source?qcLbDeptSource(title,source):'')+'</div><div class="module-header-time">'+qcLbDeptTime(s,id,maxDate)+'</div></div>'+
+  '<div class="qc-cost-body">'+qcDepartmentCards(model.cards,title+'指标',{showIcons:false,tones:model.cardTones})+'<div class="qc-cost-charts">'+model.charts.map(chart=>(chart.render||qcLbDeptChart)(chart,s)).join('')+'</div>'+
+  '<div><div class="qc-cost-list-heading">'+(detailHeading?'<h3>'+esc(model.title)+'</h3>':'')+detailActions+
+  '<label class="ui-search-field"><input type="search" data-lb-search aria-label="'+esc(model.search)+'" placeholder="'+esc(model.search)+'" value="'+esc(s.query)+'"></label></div>'+
   '<div data-lb-facets></div><div data-lb-results></div></div></div>';
 }

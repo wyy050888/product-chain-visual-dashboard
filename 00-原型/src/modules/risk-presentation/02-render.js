@@ -76,6 +76,7 @@ function rpRenderReturnColorRules(host){
 function rpCardRuleSummary(kind){
  if(kind===3)return rpShortageRule();
  if(kind===4)return rpStagnantRule();
+ if(kind===1&&qcOnSystemBoard())return '入榜条件\n• 所选期间内发生品质违规的店铺\n\n排序规则\n1. 按品质违规次数从高到低排序';
  const rules={
   0:{
    note:'按单一SPU全平台汇总统计，同一SPU仅排名一次。卡片仅展示所选平台中本期命中违规的平台。',

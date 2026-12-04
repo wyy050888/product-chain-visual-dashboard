@@ -31,7 +31,7 @@ export async function projectRiskEvents(page){
  const eventChart=page.locator('#pp-overview .pp-events'),dateButton=eventChart.locator('[data-pp-event-period]'),picker=page.locator('#pp-event-date-popover');
  const snap=()=>page.evaluate(()=>projectRiskEventsAudit());
  assert.deepEqual(await page.locator('#pp-overview>.pp-card h3').allTextContents(),['进行中项目分布','未关闭风险数','新增与闭环风险']);
- assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['项目类型','新增红灯 / 黄灯','闭环红灯 / 黄灯']);
+ assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['项目类型','新增','闭环']);
  assert.equal(await eventChart.locator('.pp-track').count(),0);
  const verifyCounts=async(start,end,department,dimension)=>{
   const result=await snap();assert.deepEqual(result.range,{start,end});assert.equal(result.state.department,department);
@@ -75,7 +75,7 @@ export async function projectRiskEvents(page){
  await eventChart.locator('[data-pp-event-dimension=category]').click();
  assert.equal(await page.locator('#pp-overview .pp-tabs [aria-pressed="true"]').count(),3);
  for(const attribute of ['data-pp-distribution','data-pp-dept-dimension','data-pp-event-dimension'])assert.equal(await page.locator('['+attribute+'=category]').getAttribute('aria-pressed'),'true');
- assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['链群','新增红灯 / 黄灯','闭环红灯 / 黄灯']);
+ assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['链群','新增','闭环']);
  await verifyCounts('2026-10-01','2026-10-05','品质中心','category');
  await page.locator('[data-pp-category-tab="清洁"]').click();
  assert((await snap()).rows.every(project=>project.category==='清洁'));
@@ -91,6 +91,16 @@ export async function projectRiskEvents(page){
   if(width>1360)assert(first.width>events.width*1.5&&Math.abs(first.top-events.top)<1,'窄表与两张宽图并排');
   else assert(events.top>=second.bottom,'较窄屏幕的表格放在两图下方');
   assert(await eventChart.locator('.pp-event-table-wrap').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'表格列完整显示 '+width);
+  assert(await eventChart.evaluate(chart=>{
+   const headings=[...chart.querySelectorAll('thead th')].slice(1);
+   const cells=[...chart.querySelectorAll('tbody tr:first-child [data-pp-event-count]')];
+   const textRight=node=>{
+    const text=document.createRange();
+    text.selectNodeContents(node.firstChild);
+    return text.getBoundingClientRect().right;
+   };
+   return headings.every((heading,i)=>Math.abs(textRight(heading)-textRight(cells[i].lastElementChild))<1);
+  }),'新增、闭环表头与数字右对齐 '+width);
   assert(await dateButton.locator(':scope>span').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'所选范围完整显示 '+width);
   const charts=await page.locator('#pp-overview .pp-chart-body').evaluateAll(nodes=>nodes.map(body=>{
    const label=[...body.querySelectorAll('.pp-bar-label')].find(el=>el.textContent==='个护&健康');

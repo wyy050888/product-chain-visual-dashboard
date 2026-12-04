@@ -14,7 +14,7 @@ function rpPlatformCounts(kind,currentRows){
 }
 function rpPlatformMenu(kind,rows){
  if([3,4].includes(kind))return `<div class="rp-filter-groups rp-card-facets">${rpCardSeasonTags(kind)}${rpCardChainControl(kind)}</div>`;
- const value=rpCardPlatform(kind),multiple=rpQualityPlatformKinds.includes(kind),counts=rpPlatformCounts(kind,rows),label=rpTitles[kind]+'平台';
+ const value=rpCardPlatform(kind),multiple=rpQualityPlatformKinds.includes(kind),counts=rpPlatformCounts(kind,rows),label=rpRankingName(kind)+'平台';
  const includeAll=kind!==1,hint='入榜记录数随期间和筛选条件更新'+(kind===0?'；同一SPU全平台去重，各平台筛选该平台有品质处罚的SPU，排序仍按全平台违规总次数及近30天GSV':[6,8].includes(kind)?'；按SPU×平台逐条统计，同一SPU跨平台分别入榜':kind===1?'；按店铺所属平台统计':'；全平台沿用整体统计口径，不将各平台数量相加');
  const buttons=[...(includeAll?['all']:[]),...qrPlatforms].map(platform=>{
   const selected=pfOptionSelected(value,platform),name=platform==='all'?'全平台':platform,count=counts.get(platform);

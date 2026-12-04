@@ -165,24 +165,9 @@
 #projects.pp-main .pp-event-table-wrap{align-self:start;border:1px solid #e5ebf4;border-radius:6px}
 #projects.pp-main .pp-event-table-wrap table{width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
 #projects.pp-main .pp-event-table-wrap :is(th,td){box-sizing:border-box;padding:0 9px;white-space:nowrap}
-#projects.pp-main .pp-event-table-wrap tr>:first-child{width:38%;text-align:left}
+#projects.pp-main .pp-event-table-wrap tr>:first-child{width:46%;text-align:left}
 #projects.pp-main .pp-event-table-wrap thead th{height:var(--pp-chart-head-height);font-weight:400}
 #projects.pp-main .pp-event-table-wrap tbody :is(th,td){height:var(--pp-chart-row-height);border-bottom:1px solid #edf1f7}
 #projects.pp-main .pp-event-table-wrap tbody th{background:#fff;color:#49617c;font-weight:400}
 #projects.pp-main .pp-event-table-wrap tbody tr:last-child>*{border-bottom:0}
 #projects.pp-main .pp-event-table-wrap tr>:not(:first-child){text-align:right}
-#projects.pp-main .pp-event-table-wrap thead th.pp-event-count-heading{
- padding-block:0;
- line-height:14px;
- vertical-align:middle;
- text-align:center;
-}
-#projects.pp-main .pp-event-count-legend{display:block;font-size:10px;line-height:12px}
-#projects.pp-main .pp-event-table-wrap :is(.pp-event-count-legend,[data-pp-event-count])>span{
- display:inline-block;
- width:42%;
- text-align:center;
-}
-#projects.pp-main .pp-event-table-wrap :is(.pp-event-count-legend,[data-pp-event-count])>.pp-risk-count-separator{
- width:16%;
-}

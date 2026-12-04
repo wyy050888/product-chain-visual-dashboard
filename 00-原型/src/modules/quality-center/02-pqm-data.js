@@ -52,9 +52,9 @@ function qcPqmBuildSamples(){
     const closed=seed%4!==0&&closeDate<=qcPqmCutoff?closeDate:null;
     // 模拟整改核算收益清单。一条记录对应一个已验证项目，金额单位为元。
     if(closed){
-     const income=seed%5===0?0:2400+(seed%9)*850,cost=600+(seed%6)*180;
+     const income=seed%5===0?0:2400+(seed%9)*850,totalInvestment=600+(seed%6)*180;
      accounts.push({projectId:id+'-整改',cycle:'新品',verifiedAt:closed,pqmPqe:quality,category,
-      income,cost,netIncome:income-cost});
+      totalInvestment,saved:0,gain:income-totalInvestment});
     }
     projects.push({...shared,productCategory,id:id+'-整改',type:'品质整改',lifecycle:'90天内新品',
      correctionKind:batch?'专项整改':'普通整改',started:opened,completed:closed,success:Boolean(closed&&seed%5!==0),
@@ -73,5 +73,20 @@ function qcPqmBuildSamples(){
  }
  return {projects,tasks,launches,accounts};
 }
-let qcPqmSampleCache;
-function qcPqmSources(){return qcPqmSampleCache??=qcPqmBuildSamples()}
+let qcPqmSampleCache,qcPqmDecemberCache;
+function qcPqmSources(range){
+ const source=qcPqmSampleCache??=qcPqmBuildSamples();
+ if(!qcUsesDecember(range))return source;
+ return qcPqmDecemberCache??={
+  tasks:qcDecemberRows(source.tasks,['plannedStart','due','actual'],range),
+  accounts:qcDecemberRows(source.accounts,['verifiedAt'],range),
+  projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom','massPlan']),
+   ledger:qcDecemberRows(row.ledger||[],['recordedAt','closedAt'],range)})),
+  launches:source.launches.map(row=>{
+   const product=qcDecemberRecord(row,['launch','review']);
+   return {...product,spus:row.spus.map(spu=>({...spu,daily:spu.daily.map(day=>({
+    ...day,date:day.date<row.review?product.launch:product.review
+   }))}))};
+  })
+ };
+}

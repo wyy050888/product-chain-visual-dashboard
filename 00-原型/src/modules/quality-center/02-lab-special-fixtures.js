@@ -5,7 +5,14 @@ const qcLbExamples=[
  ...[['自研','T0样机','韩强强','洗地机 F2'],['自选','手板样机','屈晨晨','按摩仪 P5']].map(([source,stage,owner,product],i)=>({kind:1,id:'DEMO-SP-'+(i+1),source,stage,owner,product,model:'验证样机',due:'2026-11-26',estimate:'2026-11-28',done:'',status:'未完成'}))
 ].map(r=>({...r,demo:true}));
 let qcLbRealCache;
-function qcLbSource(){
+function qcLbSource(range){
  if(!qcLbRealCache){let order=0,fault=0;qcLbRealCache=qcLabLedger.map(r=>r.kind===3?{...r,symptom:qcLabPhenomena.orders[order++]||''}:r.kind===4?{...r,symptom:qcLabPhenomena.returns[fault++]||''}:r)}
- return [...qcLbRealCache,...qcLbExamples];
+ const rows=[...qcLbRealCache,...qcLbExamples];
+ if(!qcUsesDecember(range))return rows;
+ return rows.map(row=>{
+  const current=qcDecemberRecord(row,['due','estimate','tested','planDay','collected','received','done','closed']);
+  if(row.kind===3&&row.month)current.month='12月';
+  if(row.detail)current.detail=qcDecemberRecord(row.detail,['rivalTested','sentBack']);
+  return current;
+ });
 }

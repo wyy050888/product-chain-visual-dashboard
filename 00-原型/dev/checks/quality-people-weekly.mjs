@@ -8,6 +8,7 @@ const cases=[
  ['lab',{A5:'测试样机',B5:2,C5:2,D5:1,E5:0,B6:0,F22:'补充抽检说明'},'A5'],
  ['system',{C45:'文件修订',E45:'修订流程',I45:'完成受控',L45:'已完成',E17:3},'C45']
 ];
+const labAnalysisTitle='④ 市场问题机分析';
 const workbook=role=>readFile(new URL('../../assets/templates/quality-weekly/'+role+'.xlsx',import.meta.url));
 
 export async function qualityPeopleWeekly(page){
@@ -47,6 +48,7 @@ export async function qualityPeopleWeekly(page){
   assert((await value(address).innerText()).trim(),'默认人员应展示本岗位的周报内容');
   await downloadReport(address);
   const table=panel.locator('.qc-weekly-table');
+  assert.equal(await table.locator('.metric-help,[data-metric-rule]').count(),0,'人员周报不自动追加模板以外的指标说明');
   const detailRow=row=>table.locator('[data-qc-row="'+row+'"]');
   const firstSection={pqm:'1.1 新品项目四阶段节点进度',pqe:'一、指标与项目总览',lab:'一、本周检验与测试情况',system:'一、内部审核'}[role];
   assert.equal((await table.locator('tr').first().innerText()).replace(/\s+/g,''),firstSection.replace(/\s+/g,''));
@@ -64,6 +66,10 @@ export async function qualityPeopleWeekly(page){
    for(const row of [15,16,17,18,19,20,21,22,23,24,28,29,30,31])assert.equal(await detailRow(row).count(),0);
   }
   if(role==='lab'){
+   assert.equal(await value('G4').innerText(),'完成率');
+   assert.equal(await value('A25').innerText(),labAnalysisTitle);
+   assert.equal(inspectImportWorkbook(buffer).rows.find(row=>row.row===25).values[0],labAnalysisTitle);
+   assert((await panel.locator('.qc-weekly-chart').first().innerText()).includes('市场问题机分析'));
    for(const row of [6,7,21,22])assert.equal(await table.locator('[data-qc-row="'+row+'"]').count(),0);
   }
   await panel.locator('[data-qc-weekly-upload]').click();
@@ -95,6 +101,22 @@ export async function qualityPeopleWeekly(page){
    assert.match(await value('G5').innerText(),/^50(?:\.0+)?%$/);
    assert.equal(await panel.locator('.qc-weekly-chart').count(),2);
    assert.equal(await panel.locator('.qc-weekly-chart').first().locator('.qc-weekly-bar b').last().innerText(),'1');
+   await upload(editImportWorkbookCells(buffer,{A27:'手持吸尘器',B27:'尘杯松脱',C27:-1,E27:2,F27:1,C34:'正常的工作记录'}));
+   await dialog.locator('.ui-import-feedback.is-error').waitFor();
+   assert.equal(await value(address).innerText(),edits[address]);
+   const pending=page.waitForEvent('download');
+   await dialog.getByRole('button',{name:'下载失败报告'}).click();
+   const failed=await readFile(await (await pending).path());
+   const failedRows=inspectImportWorkbook(failed).rows;
+   assert.equal(failedRows.find(row=>row.row===25).values[0],labAnalysisTitle);
+   assert(failedRows.find(row=>row.row===27).values.includes('校验失败'));
+   assert(failedRows.find(row=>row.row===34).values.includes('正常的工作记录'));
+   assert(failedRows.find(row=>row.row===34).values.includes('未导入'));
+   await upload(editImportWorkbookCells(failed,{A25:'④ 客退问题机分析',C27:2}),false);
+   await dialog.waitFor({state:'hidden'});
+   assert.equal(await value('A25').innerText(),labAnalysisTitle);
+   assert.equal(await value('A27').innerText(),'手持吸尘器');
+   assert.equal(await value('G27').innerText(),'1');
   }
   if(role==='system'){
    assert.equal(await value('P17').innerText(),'3');

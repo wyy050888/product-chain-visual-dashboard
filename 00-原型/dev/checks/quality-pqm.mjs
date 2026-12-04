@@ -75,7 +75,7 @@ export async function qualityPqm(page){
  for(const [chain,department] of data.tasks)assert.deepEqual([chain,department],['环境','品质中心']);
  assert.deepEqual(await page.locator('[data-qc-cost-category]').evaluateAll(ns=>ns.map(n=>n.dataset.qcCostCategory)),['环境']);
  const cost=page.locator('#qc-cost-benefit'),types=cost.locator('[data-qc-cost-type]');
- const labels=['全部','新品普通','新品专项'];
+ const labels=['全部','新品普通','新品专项','老品普通','老品专项'];
  assert.deepEqual(await types.evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),labels);
  assert.equal(await types.first().getAttribute('aria-selected'),'true');
  await cost.locator('[data-qc-cost-mode="year"]').click();
@@ -90,7 +90,9 @@ export async function qualityPqm(page){
   const ids=await cost.locator('[data-qc-product]').evaluateAll(nodes=>nodes.map(n=>n.dataset.qcProduct));
   assert.equal(ids.length,Number(await cost.locator('[data-qc-cost-status=""] span').innerText()));
   assert(ids.length>0&&ids.length<=Number(await tab.locator('span').innerText()));
-  for(const id of ids){assert.match(id,/^n/);assert(!seen.has(id));seen.add(id)}
+  const type=await tab.getAttribute('data-qc-cost-type');
+  assert((await cost.locator('.qc-cost-product small').allTextContents()).every(label=>label===type));
+  for(const id of ids){assert(!seen.has(id));seen.add(id)}
   assert.equal(await cost.locator('#'+await tab.getAttribute('aria-controls')).count(),1);
  }
  assert.equal(total,subtotal);
@@ -110,7 +112,8 @@ export async function qualityPqm(page){
  }
  await page.locator('[data-qc-people-view="metrics"]').click();
  assert.equal(await page.locator('[data-qc-metric]').count(),1);
- assert.deepEqual([...new Set(await page.locator('#qc-metric-pqm tbody:not(.pc-data-total) th').allTextContents())].sort(),peers);
+ assert.equal(await page.locator('#qc-metric-pqm .qc-metrics-table').count(),3);
+ assert.deepEqual([...new Set(await page.locator('#qc-metric-pqm tbody:not(.pc-data-total) .qc-fixed-person').allTextContents())].sort(),peers);
  await page.locator('[data-qc-people-view="weekly"]').click();
  assert.equal(await page.locator('[data-qc-weekly-role]').count(),1);
  assert.deepEqual((await page.locator('[data-qc-weekly-person]').allTextContents()).sort(),peers);

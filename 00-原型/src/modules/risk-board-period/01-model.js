@@ -23,7 +23,10 @@ function rpDefaultBoardPeriod(kind,date=dashboardSyncDate()){
 }
 for(const kind of rpTimedBoards)rpBoardPeriods[kind]=rpDefaultBoardPeriod(kind,DATA_CUTOFF);
 function rpUsesBoardPeriods(){return wfDirector()||pcIsActive()||qcIsActive()}
-function rpBoardPeriod(kind){return !rpUsesBoardPeriods()?periodFor('risk'):[3,4].includes(kind)?rpDefaultBoardPeriod(kind):rpBoardPeriods[kind]||rpDefaultBoardPeriod(kind)}
+function rpBoardDateKey(kind){return qcOnSystemBoard()?'system:'+kind:kind}
+function rpBoardPeriod(kind){
+ return !rpUsesBoardPeriods()?periodFor('risk'):[3,4].includes(kind)?rpDefaultBoardPeriod(kind):rpBoardPeriods[rpBoardDateKey(kind)]||rpDefaultBoardPeriod(kind);
+}
 function rpWithBoardPeriod(kind,read,period=rpBoardPeriod(kind)){return drawerWithPeriod(period,read)}
 function rpDetailPeriod(kind){
  const body=$('#dialogbody'),saved=!$('#overlay').hidden&&body.dataset.riskRankingKind===String(kind)?body.dataset.rankingPeriod:null;

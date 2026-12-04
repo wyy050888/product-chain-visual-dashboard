@@ -1,35 +1,39 @@
 const qcPqmTaskHelp={
  summary:'按时完成率 = 按时完成任务数 ÷ 总任务数 × 100%',
  items:[
-  ['总任务','按项目品质负责人统计本期预计开始的自研、自选和迭代任务，按任务名称匹配开发环节。'],
-  ['已完成与按时完成','实际完成日期 ≤ 期末日期的任务计入已完成数，其中实际完成日期 ≤ 计划完成日期的计为按时。']
+  ['计数条件',[
+   '总任务数 = 预计开始日期 ∈ 筛选日期的任务数',
+   '已完成数 = 总任务中实际完成日期 ∈ 筛选日期的任务数',
+   '按时完成任务数 = 已完成中实际完成日期 ≤ 计划完成日期的任务数'
+  ].join('\n')],
+  ['统计范围','自研、自选、迭代任务\n按项目品质负责人统计，开发环节按任务名称匹配']
  ]
 };
 const qcPqmQualityRules={
  '首批品质成功率':{
   summary:'首批品质成功率 = 达标新品数 ÷ 应复盘新品数 × 100%',
   items:[
-   ['应复盘新品数','按项目品质负责人统计。上市日为 T，T+15 落在所选时段且已到复盘日的新品计入。'],
-   ['首批总退货率','全公司从上市日 T 至 T+14 的累计退货件数 ÷ 同期销量。'],
-   ['达标新品数','应复盘新品中，首批总退货率 ≤ 目标退货率的新品数。']
+   ['应复盘新品数','复盘日期 = 上市日 T + 15 天\n复盘日期 ∈ 筛选日期，且已到复盘日\n按项目品质负责人统计'],
+   ['首批总退货率','全公司累计退货件数 ÷ 同期销量 × 100%\n统计区间：T 至 T+14'],
+   ['达标新品数','应复盘新品中，首批总退货率 ≤ 目标退货率的新品数']
   ]
  },
  '上市90天退货率达成率':{
   summary:'上市90天退货率达成率 = 达标新品数 ÷ 本期上市新品数 × 100%',
   items:[
-   ['本期上市新品数','按项目品质负责人统计所选时段内上市的新品，按产品简称计数。'],
-   ['退货率取值','取上市自然月的全公司总退货率。同一新品有多个 SPU 时，取该月销量最高的 SPU。'],
-   ['达标新品数','本期上市新品中，所取总退货率 ≤ 目标退货率的新品数。']
+   ['本期上市新品数','上市日期 ∈ 筛选日期\n按项目品质负责人统计，按产品简称计数'],
+   ['退货率取值','取上市自然月的SPU全公司总退货率。\n同一新品有多个 SPU 时，取该月销量最高的 SPU。'],
+   ['达标新品数','本期上市新品中，所取总退货率 ≤ 目标退货率的新品数']
   ]
  }
 };
 const qcPqmGroups=[
- ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
- ...Object.entries(qcPqmQualityRules).map(([label,help])=>({section:'新品质量',label,columns:[label],help})),
- {section:'新品整改',label:'立项数',columns:['立项数'],help:'按项目经理统计本期立项的新品普通整改和新品专项整改项目数。'},
- {section:'新品整改',label:'普通整改闭环率',columns:['普通整改闭环率'],help:qcCorrectionClosureHelp('新品','普通整改')},
- {section:'新品整改',label:'专项整改闭环率',columns:['专项整改闭环率'],help:qcCorrectionClosureHelp('新品','专项整改')},
- ...qcAccountMetrics.map(([label,field])=>({section:'新品整改',label,columns:[label],help:qcAccountHelp('新品',field)})),
+ ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,summaryLayout:'taskChart',sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
+ ...Object.entries(qcPqmQualityRules).map(([label,help])=>({section:'新品品质',label,columns:[label],summaryTone:'blue',help})),
+ {section:'新品品质',label:'整改立项数',columns:['整改立项数'],summaryTone:'green',help:qcCorrectionInitiationHelp('新品')},
+ {section:'新品品质',label:'普通整改闭环率',columns:['普通整改闭环率'],summaryTone:'green',help:qcCorrectionClosureHelp('新品','普通整改')},
+ {section:'新品品质',label:'专项整改闭环率',columns:['专项整改闭环率'],summaryTone:'green',help:qcCorrectionClosureHelp('新品','专项整改')},
+ ...qcAccountMetrics.map(([label,formula])=>({section:'新品品质',label,columns:[label],summaryTone:'purple',help:qcAccountHelp('新品',label,formula)})),
  ...pcProjectRiskMetrics.map(([key,label])=>({
   section:'项目管理',sectionNote:'不包含老品整改项目',label,columns:[label],projectRiskKey:key
  }))
@@ -56,7 +60,8 @@ function qcPqmSalesTotals(days,range){
 }
 function qcPqmAttained(totals,target){return totals.sold>0&&totals.returned*100<=target*totals.sold}
 function qcPqmLaunchMetrics(launches,range){
- const review=launches.filter(product=>qcPqmWithin(product.review,range)&&product.review<=qcPqmCutoff);
+ const cutoff=qcUsesDecember(range)?qcDecember.asOf:qcPqmCutoff;
+ const review=launches.filter(product=>qcPqmWithin(product.review,range)&&product.review<=cutoff);
  const first=review.filter(product=>{
   const days=product.spus.flatMap(spu=>spu.daily);
   return qcPqmAttained(qcPqmSalesTotals(days,[product.launch,shiftDate(product.review,-1)]),product.target);
@@ -72,18 +77,18 @@ function qcPqmLaunchMetrics(launches,range){
 }
 
 function qcPqmValues(person,range){
- const source=qcPqmSources();
+ const source=qcPqmSources(range);
  const tasks=qcPqmVisible(person,'quality',source.tasks).filter(task=>qcPqmDevelopmentTypes.includes(task.type)
   &&qcPqmWithin(task.plannedStart,range));
  const values=qcPqmTaskNames.flatMap(name=>{
   const matches=tasks.filter(task=>task.name.includes(name));
-  const completed=matches.filter(task=>task.actual&&task.actual<=range[1]);
+  const completed=matches.filter(task=>qcPqmWithin(task.actual,range));
   const onTime=completed.filter(task=>task.actual<=task.due).length;
   return qcMetricProgress(matches.length,completed.length,onTime);
  });
  values.push(...qcPqmLaunchMetrics(qcPqmVisible(person,'quality',source.launches),range));
  const projects=qcPqmVisible(person,'manager',source.projects);
- values.push({count:qcPqmLedger(projects,range).length,action:'ledger'});
+ values.push({action:'ledger',cycle:'新品',count:qcPqmLedger(projects,range).length});
  const initiated=qcPqmCorrections(projects).filter(row=>qcPqmWithin(row.started,range));
  for(const kind of ['普通整改','专项整改']){
   const matching=initiated.filter(row=>row.correctionKind===kind);

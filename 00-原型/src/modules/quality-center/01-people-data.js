@@ -74,7 +74,7 @@ function qcRatingPerson(person,week){
   };
   return {...person,work:entries(person.group==='pqe'?'完成目标':'工作内容','work'),plans:entries('计划事项','plans'),deviations:[],uploaded:true};
  }
- const [work=[],plan,deviation]=week===qcRatingWeek?qcRatingFacts[person.name]||[]:[];
+ const [work=[],plan,deviation]=week===qcRatingWeek||week===qcDecember.week?qcRatingFacts[person.name]||[]:[];
  return {...person,work:work.map(([text,done,proof,handoff])=>({text,done,proof,handoff})),
   plans:plan?[{text:plan[0],due:plan[1],deliverable:plan[2]}]:[],
   deviations:deviation?[{text:deviation[1],kind:deviation[0]==='missing'?'omission':'blocker'}]:[]};

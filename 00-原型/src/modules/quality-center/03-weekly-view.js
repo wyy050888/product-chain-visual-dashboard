@@ -44,7 +44,8 @@ function qcWeeklyTable(layout,values){
   const kind=section?'section':header?'header':'detail';
   rows.push(`<tr class="qc-weekly-${kind}" data-qc-row="${row}">${cells.join('')}</tr>`);
  }
- return `<div class="pc-data-scroll qc-weekly-scroll" tabindex="0" role="region" aria-label="${esc(layout.sheet)}表格"><table class="pc-data-table qc-weekly-table" aria-label="${esc(layout.sheet)}" style="--qc-weekly-columns:${addresses.length}"><colgroup>${columns}</colgroup><tbody>${rows.join('')}</tbody></table></div>`;
+ // 周报表头遵循导入模板，跳过系统自动追加的指标说明。
+ return `<div class="pc-data-scroll qc-weekly-scroll" tabindex="0" role="region" aria-label="${esc(layout.sheet)}表格"><table class="pc-data-table qc-weekly-table" data-metric-help-disabled aria-label="${esc(layout.sheet)}" style="--qc-weekly-columns:${addresses.length}"><colgroup>${columns}</colgroup><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
 function qcWeeklyChart(title,categories,series){
@@ -70,7 +71,7 @@ function qcLabWeeklyCharts(values){
  completed.push(reported.length?reported.reduce((a,b)=>a+b,0):null);
  const stages=[13,14,12,15,16];
  const series=[['接收数量','B'],['完成测试数量','C'],['合格数量','E']].map(([label,col])=>({label,values:stages.map(row=>quantity(col+row))}));
- return `<div class="qc-weekly-charts">${qcWeeklyChart('各流程阶段检验完成数量',['竞品测试','PQM 样机测试','店铺拍单抽检','问题分析','合计'],[{label:'完成数量（台/项）',values:completed}])}
+ return `<div class="qc-weekly-charts">${qcWeeklyChart('各流程阶段检验完成数量',['竞品测试','PQM 样机测试','店铺拍单抽检','市场问题机分析','合计'],[{label:'完成数量（台/项）',values:completed}])}
   ${qcWeeklyChart('各阶段样机完成情况',stages.map(row=>qcWeeklyLayouts.lab.cells['A'+row]),series)}</div>`;
 }
 
@@ -82,7 +83,7 @@ function qcWeeklyTabs(kind,items,selected,controls,label){
  }).join('')}</div>`;
 }
 
-function qcMountPeopleWeekly(section){
+function qcMountPeopleWeekly(section,setPeriod){
  const panel=section.querySelector('#qc-people-weekly'),weekTrigger=section.querySelector('[data-qc-weekly-week]');
  const roles=qcPeopleRoles().filter(([key])=>key!=='sqe');
  const peopleByRole=new Map(roles.map(([key])=>[key,qcMetricRoster(key).flatMap(([,people])=>people.map(person=>person.name))]));
@@ -91,6 +92,7 @@ function qcMountPeopleWeekly(section){
  if(peopleByRole.get(role)?.includes(qcAccess?.profile?.name))selections.set(role,qcAccess.profile.name);
  const selection=()=>({role,person:selections.get(role)||peopleByRole.get(role)[0],week});
  const paint=()=>{
+  if(setPeriod)week=dateRangeWeek(qcPeopleState.date).start;
   week||=dateRangeWeek(dashboardToday()).start;
   weekTrigger.firstElementChild.textContent=week+' — '+shiftDate(week,6);
   const context=selection(),{person}=context,names=peopleByRole.get(role);
@@ -99,7 +101,7 @@ function qcMountPeopleWeekly(section){
   const upload=qcWeeklyUploadAllowed(context)?'<button type="button" class="btn primary" data-qc-weekly-upload>上传周报</button>':'';
   const content=report?qcWeeklyTable(qcWeeklyLayouts[role],report.values)+(role==='lab'?qcLabWeeklyCharts(report.values):''):
    `<div class="qc-weekly-empty"><strong>${person?'本周尚未上传周报':'当前范围暂无该岗位人员'}</strong></div>`;
-  panel.innerHTML=`<div class="pc-people-toolbar" ${qcAccess?.systemBoard||qcAccess?.labBoard?'hidden':''}>${qcWeeklyTabs('role',roles,role,'qc-weekly-role-panel','周报岗位')}</div>
+  panel.innerHTML=`<div class="pc-people-toolbar">${qcWeeklyTabs('role',roles,role,'qc-weekly-role-panel','周报岗位')}</div>
    <div id="qc-weekly-role-panel" role="tabpanel" aria-labelledby="qc-weekly-role-${role}">${person?`<div class="pc-people-toolbar qc-weekly-person-toolbar">
     ${qcWeeklyTabs('person',names.map(name=>[name,name]),person,'qc-weekly-report','周报人员')}
     <div class="qc-weekly-actions">${download}${upload}</div></div>`:''}
@@ -122,7 +124,10 @@ function qcMountPeopleWeekly(section){
   else return;
   paint();document.getElementById(button.id)?.focus({preventScroll:true});
  });
- weekTrigger.onclick=()=>openDateWeekPicker(weekTrigger,dateRangeWeek(week),start=>{week=start;paint()},
+ weekTrigger.onclick=()=>openDateWeekPicker(weekTrigger,dateRangeWeek(week),start=>{
+  if(setPeriod){setPeriod('week',start);return}
+  week=start;paint();
+ },
   {min:dashboardYears()[0]+'-01-01',max:dashboardSyncDate});
  return paint;
 }

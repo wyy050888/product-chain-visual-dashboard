@@ -1,14 +1,30 @@
 const qcLbPeople=['韩强强','宋文毫','刘炜','屈晨晨'];
 const qcLbChains=['清洁','环境','厨电','个护&健康'];
 const qcLbStages=qcLabSampleCategories.map(c=>c[0]);
+const qcLbPrototypeStages=qcLabSampleCategories.filter(([,source])=>source!=='竞品').map(([label])=>label);
 const qcLbOnTime='按时完成';
 const qcLbStates=[qcLbOnTime,'延期完成','未完成'];
-const qcLbSections=[['management','人员管理'],['lab-samples','样机测试'],['lab-orders','店铺拍单测试'],['lab-faults','市场不良品故障分析']];
+const qcLbTestStates=['按时测试','延期测试','未测试'];
+const qcLbSections=[
+ ['management','人员管理'],['lab-competitors','竞品测试'],['lab-samples','样机测试'],
+ ['lab-orders','店铺拍单测试'],['lab-faults','市场问题机分析']
+];
 const qcLbIn=(date,[start,end])=>!!date&&date>=start&&date<=end;
 const qcLbChain=name=>qcLbChains[qcLbPeople.indexOf(name)];
 const qcLbStage=r=>qcLabSampleCategories.find(([,source,stage])=>source===r.source&&(!stage||stage===r.stage))?.[0];
 const qcLbAsOf=end=>end<qcLabSnapshotDate?end:qcLabSnapshotDate;
+function qcLbFaultTestResults(rows,range){
+ const at=qcLbAsOf(range[1]);
+ const tested=rows.filter(row=>row.kind===4&&qcLbIn(row.done,[range[0],at]));
+ return {at,tested,ok:tested.filter(row=>row.result==='OK'),ng:tested.filter(row=>row.result==='NG')};
+}
 const qcLbStatus=(r,deadline,at)=>!r.done||r.done>at?'未完成':r.done<=deadline?qcLbOnTime:'延期完成';
+function qcLbTestPeriod(rows,range){
+ const at=qcLbAsOf(range[1]);
+ const unfinished=rows.filter(r=>r.due&&r.due<=at&&(!r.done||r.done>at));
+ const due=rows.filter(r=>qcLbIn(r.due,range));
+ return {at,due,unfinished,plan:[...new Set([...due,...unfinished])]};
+}
 const qcLbRatio=(a,b)=>b?Number((a*100/b).toFixed(1))+'%':'—';
 function qcLbPeriod(mode,date){
  const d=new Date(date+'T12:00:00Z'),start=mode==='week'?shiftDate(date,-((d.getUTCDay()+6)%7)):date.slice(0,7)+'-01';
@@ -40,5 +56,10 @@ function qcLbClosure(rows,range,chain,all){
 function qcLbMetricValues(rows,range,chain,all){
  const at=qcLbAsOf(range[1]),progress=(list,deadline)=>qcMetricProgress(list.length,list.filter(r=>r.done&&r.done<=at).length,list.filter(r=>qcLbStatus(r,deadline(r),at)===qcLbOnTime).length);
  const orders=rows.filter(r=>r.kind===3),actual=orders.filter(r=>qcLbIn(r.done,range));
- return [...qcLbStages.flatMap(s=>progress(rows.filter(r=>qcLbStage(r)===s&&qcLbIn(r.due,range)),r=>r.due)),...progress(qcLbPlan(orders,range,'month'),qcLbPlanDate),qcMetricRatio(actual.filter(r=>r.result==='合格').length,actual.length),...qcLbClosure(orders,range,chain,all),rows.filter(r=>r.kind===4&&qcLbIn(r.done,range)).length];
+ const sampleValues=qcLbStages.flatMap(stage=>{
+  const tasks=rows.filter(r=>qcLbStage(r)===stage&&qcLbIn(r.due,range));
+  const completed=tasks.filter(r=>r.done&&r.done<=at);
+  return [...progress(tasks,r=>r.due),qcLabSamplePassRate(completed)];
+ });
+ return [...sampleValues,...progress(qcLbPlan(orders,range,'month'),qcLbPlanDate),qcMetricRatio(actual.filter(r=>r.result==='合格').length,actual.length),...qcLbClosure(orders,range,chain,all),rows.filter(r=>r.kind===4&&qcLbIn(r.done,range)).length];
 }

@@ -1,5 +1,6 @@
-const qcSysSections=[['management','人员管理'],['system-docs','文件受控'],['system-audit','内审稽核'],['system-standards','企业标准'],['system-training','品质培训']];
-const qcSysDefaults={date:'2026-11-23',asOf:'2026-12-03'};
+const qcSysSections=[['risk','风险预警'],['management','人员管理'],['system-docs','文件受控'],['system-audit','内审稽核'],['system-standards','企业标准'],['system-training','品质培训']];
+const qcSysRiskPermissions=['violation','store-risk'];
+const qcSysDefaults={date:qcDecember.asOf,asOf:qcDecember.asOf};
 const qcSysFindings=[
  ...qcSysSourceFindings.map(cells=>{
   const [,date,chain,title,severity,owner,problem]=cells;

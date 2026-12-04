@@ -7,21 +7,26 @@ function uiColumnCells(table){
  return rows.map(entry=>{const css=getComputedStyle(entry.cell);return {...entry,left:css.position==='sticky'&&css.left!=='auto',right:css.position==='sticky'&&css.right!=='auto'}});
 }
 function uiColumnApply(state,widths){
- const {table}=state,minimums=uiColumnMinimums(table,widths.length);
+ const {table,fixedPrefix}=state,minimums=uiColumnMinimums(table,widths.length);
  widths=widths.map((width,i)=>Math.max(minimums[i],width));state.widths=[...widths];
  let group=table.querySelector(':scope > colgroup');
  if(!group){group=document.createElement('colgroup');table.prepend(group)}
  if(group.children.length!==widths.length)group.replaceChildren(...widths.map(()=>document.createElement('col')));
- const offsets=[0];for(const w of widths)offsets.push(offsets.at(-1)+w);
- [...group.children].forEach((col,i)=>{col.style.setProperty('width',widths[i]+'px','important')});
+ const offsets=[0];
+ widths.forEach((width,index)=>offsets.push(offsets.at(-1)+(index<fixedPrefix.length?0:width)));
+ const rangeWidth=(start,end)=>{
+  const pixels=(offsets[end]-offsets[start])+'px',fixed=fixedPrefix.slice(start,end);
+  return fixed.length?`calc(${fixed.join(' + ')} + ${pixels})`:pixels;
+ };
+ [...group.children].forEach((col,i)=>{col.style.setProperty('width',rangeWidth(i,i+1),'important')});
  for(const {cell,start,span,left,right} of state.cells){
-  cell.style.setProperty('width',offsets[start+span]-offsets[start]+'px','important');
+  cell.style.setProperty('width',rangeWidth(start,start+span),'important');
   cell.style.setProperty('min-width','0','important');cell.style.setProperty('max-width','none','important');
-  if(left)cell.style.setProperty('left',offsets[start]+'px','important');
-  if(right)cell.style.setProperty('right',offsets.at(-1)-offsets[start+span]+'px','important');
+  if(left)cell.style.setProperty('left',rangeWidth(0,start),'important');
+  if(right)cell.style.setProperty('right',rangeWidth(start+span,widths.length),'important');
  }
  table.style.setProperty('table-layout','fixed','important');
- const totalWidth=offsets.at(-1)+'px';
+ const totalWidth=rangeWidth(0,widths.length);
  table.style.setProperty('width',table.hasAttribute('data-column-fill')?`max(100%, ${totalWidth})`:totalWidth,'important');
  table.style.setProperty('min-width',totalWidth,'important');
  table.style.setProperty('max-width','none','important');table.classList.add('ui-table-widths');
@@ -43,11 +48,14 @@ function uiColumnPrepare(table){
 function uiColumnInit(table,prepared=uiColumnPrepare(table)){
  if(!prepared)return;
  const {key,grid,unchanged,widths,cells,hostOverflowVisible}=prepared;
- const state=unchanged?uiColumnStates.get(table):{table,key,grid,widths:null};
+ // 固定列跟随业务样式的响应式宽度，旧偏好只应用到可调整列。
+ const fixedPrefix=table.dataset.columnFixedPrefix?.split(' ').map(name=>`var(${name})`)??[];
+ const state=unchanged?uiColumnStates.get(table):{table,key,grid,widths:null,fixedPrefix};
  state.cells=cells;state.hostOverflowVisible=hostOverflowVisible;uiColumnStates.set(table,state);
  if(!unchanged){
   const minimums=uiColumnMinimums(table,grid.count);
   for(const {cell,start,span} of grid.cells){
+   if(start+span<=fixedPrefix.length)continue;
    let handle=cell.querySelector(':scope > [data-ui-column-handle]');
    if(!handle){handle=document.createElement('span');handle.className='ui-column-handle';cell.append(handle)}
    handle.dataset.uiColumnHandle=start+span-1;handle.tabIndex=0;handle.setAttribute('role','separator');

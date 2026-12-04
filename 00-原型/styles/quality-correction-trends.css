@@ -12,7 +12,7 @@
 [data-qc-trend-series="started"]{--line-color:var(--qc-initiation-blue)}
 [data-qc-trend-series="active"]{--line-color:#bf771a}
 [data-qc-trend-series="closed"]{--line-color:#357ac5}
-[data-qc-trend-series="success"]{--line-color:#138169}
+[data-qc-trend-series="effective"]{--line-color:#138169}
 .qc-trend-legend [data-qc-trend-series="planned"]{height:3px;border:0;background:repeating-linear-gradient(to right,var(--line-color) 0 6px,transparent 6px 9px)}
 .qc-trend-legend :is([data-qc-trend-series="planned"],[data-qc-trend-series="started"]){width:24px}
 .qc-trend-unit{margin:0 0 8px}

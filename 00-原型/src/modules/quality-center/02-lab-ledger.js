@@ -13,7 +13,7 @@ function qcLabSampleRows(rows,source){
 const qcLabLedger=[
  ...qcLabSampleRows(qcLabCompetitorRows,'竞品'),...qcLabSampleRows(qcLabInhouseRows,'自研'),...qcLabSampleRows(qcLabSelectedRows,'自选'),
  ...qcLabOrdersRows.map(([id,owner,category,product,platform,month,done,result,issue,partner,confirmation,closed,detail])=>({id,owner,category,product,platform,month,done,result,issue,partner,confirmation,closed,detail,kind:3})),
- ...qcLabReturnsRows.map(([id,owner,category,product,factory,collected,received,done,result,issue,partner,confirmation,closed])=>({id,owner,category,product,factory,collected,received,done,result,issue,partner,confirmation,closed,kind:4}))
+ ...qcLabReturnsRows.map(([id,owner,category,product,factory,collected,received,done,result,issue,partner,confirmation,closed,detail])=>({id,owner,category,product,factory,collected,received,done,result,issue,partner,confirmation,closed,detail,kind:4}))
 ];
 function qcLabClassify(rows,[start,end]){
  const at=end<qcLabSnapshotDate?end:qcLabSnapshotDate;

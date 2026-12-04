@@ -42,6 +42,8 @@ ROLES = {
                 + ['C93', 'D93'] + addresses('C', 94, 98) + addresses('CDEF', 103, 103)
                 + addresses('C', 104, 108),
                 dates=addresses('G', 42, 44) + addresses('F', 48, 52),
+                labels={'A25': '④ 市场问题机分析', 'C97': '市场问题机分析'},
+                chart_labels={'问题分析': '市场问题机分析'},
                 formulas={'F8': 'COUNTA(F5:F7)', 'B30': 'COUNTA(B27:B29)',
                           'D107': 'B15', 'E107': 'C15', 'F107': 'E15'}),
 }

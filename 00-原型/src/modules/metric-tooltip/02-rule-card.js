@@ -38,9 +38,9 @@ function metricRenderStepsCard(host,rule){
   const item=metricRuleNode(list,'li');
   metricRuleNode(item,'span',String(index+1).padStart(2,'0'),'ip-overview-rule-index').setAttribute('aria-hidden','true');
   const detail=metricRuleNode(item,'div');
-  const heading=metricRuleNode(detail,'h5',title,highlightTitle?'metric-rule-formula-name':'');
+  const heading=metricRuleNode(detail,'h5',title,!rule.plainItems&&highlightTitle?'metric-rule-formula-name':'');
   const paragraph=metricRuleNode(detail,'p');
-  if(rule.highlightFormulas){
+  if(rule.highlightFormulas&&!rule.plainItems){
    const named=metricRenderFormulaLines(paragraph,description);
    if(!named&&description.includes('÷'))heading.classList.add('metric-rule-formula-name');
   }else paragraph.textContent=description;

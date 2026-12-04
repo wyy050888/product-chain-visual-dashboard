@@ -18,7 +18,7 @@ function qcLbStaffRows(rows,all,range,view){
   }
  }else for(const r of base)entries.push(qcLbRow(r,r.category,'',[r.owner,r.category]));
  const finished=rows.filter(r=>qcLbIn(r.done,range)),labels=['样机测试','店铺拍单测试','故障分析'];
- return {cards:[['岗位人数',base.length,'人'],['样机测试完成',finished.filter(r=>qcLbStage(r)).length,'项'],['店铺拍单测试完成',finished.filter(r=>r.kind===3).length,'单'],['市场不良品故障分析完成件数',finished.filter(r=>r.kind===4).length,'件']],
+ return {cards:[['岗位人数',base.length,'人'],['样机测试完成',finished.filter(r=>qcLbStage(r)).length,'项'],['店铺拍单测试完成',finished.filter(r=>r.kind===3).length,'单'],[qcLabAnalysisMetric,finished.filter(r=>r.kind===4).length,'件']],
  charts:[{title:'人员测试产出',labels,rows:base.map(({owner})=>{const rs=finished.filter(r=>r.owner===owner);return [owner,[rs.filter(r=>qcLbStage(r)).length,rs.filter(r=>r.kind===3).length,rs.filter(r=>r.kind===4).length]]}),action:'owner'}],
  entries,filters:[qcLbGroup('band','链群',qcLbChains),...(view==='周报'?[qcLbGroup('status','状态',['已填报','未填报'])]:[])],ctx,
  headers:view==='评分'?['人员','链群','月度评分','已计分周数','状态','操作']:['人员','链群','报告周期','状态','操作'],search:'搜索人员 / 链群',title:'人员明细'};

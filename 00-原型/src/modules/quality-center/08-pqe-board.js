@@ -2,7 +2,7 @@ const qcPqeProfile={role:'pqe',name:'王志振',chain:'环境'};
 function qcOnPqeBoard(){return qcIsActive()&&qcAccess?.profile===qcPqeProfile}
 // 固定日期的 PQE 全景样例，不写入项目源台账。风险登记前仍为绿灯。
 function qcPqeProjectDemo(period){
- const cutoff=bounds(period).cutoff,started='2026-11-26',recordedAt='2026-12-03';
+ const {start,cutoff}=bounds(period),started=qcUsesDecember([start,cutoff])?qcDecember.start:'2026-11-26',recordedAt=qcDecember.asOf;
  if(cutoff<started)return [];
  const stage='样机制作与测试',owner=qcPqeProfile.name;
  const risk={id:'demo-pqe-fan-vibration',sample:true,light:'黄灯',department:'品质中心',owner,
@@ -22,7 +22,7 @@ function qcPqeAccess(shared){
   modules:[...Object.keys(scopes),...Object.keys(departments),'weekly-report','rating','people-metrics','brand']};
 }
 function qcPqeDemoDeviations({start,end}){
- const date='2026-11-30',id='pqe-demo-return-review';
+ const date=qcUsesDecember([start,end])?qcDecember.start:'2026-11-30',id='pqe-demo-return-review';
  if(date<start||date>end)return [];
  const {name,chain}=qcPqeProfile,department='品质中心',title='演示样例·老品整改缺少退货回访记录';
  const object={id,key:id,type:'project',name:'演示样例·环境链循环扇老品整改'};

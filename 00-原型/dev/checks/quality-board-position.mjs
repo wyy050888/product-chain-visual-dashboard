@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 export async function qualityBoardPosition(page){
  const url=new URL('品质中心.html',page.url()).href;
- const firstByRole={director:'risk',pqm:'risk',pqe:'risk',lab:'qc-management',system:'qc-management'};
+ const firstByRole={director:'risk',pqm:'risk',pqe:'risk',lab:'qc-management',system:'risk'};
  const root=page.locator('#quality-department'),nav=root.locator('.jumpnav');
  const checkFirst=async role=>{
   const panel=root.locator('#qc-board-'+role);
@@ -25,4 +25,17 @@ export async function qualityBoardPosition(page){
   await root.locator('[data-qc-board="'+role+'"]').click();
   await checkFirst(role);
  }
+ // 连续切换时，上一岗位未完成的渲染不能写入当前岗位的共享模块。
+ const switched=await page.evaluate(()=>{
+  const select=role=>document.querySelector('[data-qc-board="'+role+'"]').click();
+  select('pqm');
+  const pending=document.querySelector('#qc-board-pqm [data-qc-pending]')!==null;
+  select('pqe');
+  document.querySelector('#quality-department .jumpnav a[href="#qc-projects"]').click();
+  return {pending,role:document.querySelector('#quality-department').dataset.board};
+ });
+ assert.deepEqual(switched,{pending:true,role:'pqe'});
+ await root.locator('[data-qc-pending]').first().waitFor({state:'detached'});
+ assert(await root.locator('#qc-board-pqe #projects').isVisible());
+ assert.equal(await nav.locator('[aria-current="location"]').getAttribute('href'),'#qc-projects');
 }

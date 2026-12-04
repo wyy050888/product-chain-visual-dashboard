@@ -2364,6 +2364,10 @@
       "module": "产品中心专属风险卡片与详情表"
     },
     {
+      "file": "src/modules/quality-center/00-december-preview.js",
+      "module": "品质中心原型十二月数据"
+    },
+    {
       "file": "src/modules/quality-center/01-people-data.js",
       "module": "品质中心人员名单及评分依据"
     },
@@ -2464,6 +2468,14 @@
       "module": "实验室岗位专项"
     },
     {
+      "file": "src/modules/quality-center/03-lab-orders.js",
+      "module": "实验室岗位专项"
+    },
+    {
+      "file": "src/modules/quality-center/03-lab-faults.js",
+      "module": "实验室岗位专项"
+    },
+    {
       "file": "src/modules/quality-center/03-lab-components.js",
       "module": "实验室岗位专项"
     },
@@ -2520,8 +2532,8 @@
       "module": "品质中心人员指标表格"
     },
     {
-      "file": "src/modules/quality-center/03-pqm-ledger.js",
-      "module": "新品立项台账跳转提示"
+      "file": "src/modules/quality-center/03-correction-ledger.js",
+      "module": "整改立项台账跳转提示"
     },
     {
       "file": "src/modules/quality-center/02-weekly-layouts.js",

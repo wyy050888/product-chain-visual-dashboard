@@ -7,12 +7,13 @@ function qcCostTrendScale(peak){
  return Array.from({length:top/step+1},(_,index)=>index*step);
 }
 
+const qcCostEffectiveTrendTitle='整改闭环与有效';
 const qcCostTrendSources={
  '立项与执行':{summary:'计划数和执行进度分别取自以下两个模块。',items:[
   ['计划立项','项目数取自「产品全生命周期管控」导入的产品整改规划。'],
   ['实际立项、进行中','两项数量均取自运营罗盘的「项目管理」模块。']
  ]},
- '整改闭环与成功':{summary:`整改闭环数和整改成功数均取自${qcAccountSource.emphasis}。`,...qcAccountSource}
+ [qcCostEffectiveTrendTitle]:{summary:`按整改完成月份统计${qcAccountSource.emphasis}中的闭环项目，实际盈亏大于 0 的计入整改有效。`,...qcAccountSource}
 };
 function qcCostTrendChart(title,series,months,selected){
  if(!months.length)return '';

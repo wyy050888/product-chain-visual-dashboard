@@ -51,8 +51,11 @@ const pcPeopleRatingContext={
  daily:week=>pcDailyReportSummary(week,pcChain()),afterPaint:pcQueueNavigation
 };
 
-function pcRatingPeriodHTML(prefix){
+function pcRatingPeriodHTML(prefix,monthFields=false){
  const monthId=prefix+'-rating-month-popover';
+ const monthControl=monthFields?'<div class="period-picker" data-pc-rating-month data-pc-rating-month-fields></div>':
+  `${dateRangeWeekTrigger(monthId,'选择人员评分所在月','data-pc-rating-month')}
+   <div id="${monthId}" class="nsp-period-panel ui-natural-period" popover="auto" role="dialog" aria-label="选择人员评分所在月"></div>`;
  return `<div class="module-header-time pc-rating-period" data-pc-rating-period="week">
   <span class="pc-kpi-entry"><button type="button" class="btn small" data-quarter-kpi>导入绩效</button>${ppHelp('导入绩效','用户评定工作内容和绩效指标的匹配程度')}</span>
   <div class="period-segment" role="group" aria-label="人员评分时间粒度">
@@ -60,8 +63,7 @@ function pcRatingPeriodHTML(prefix){
    <button type="button" data-pc-rating-mode="month" aria-pressed="false">月</button>
   </div>
   ${dateRangeWeekTrigger(prefix+'-rating-week-popover','选择人员评分所在周','data-pc-rating-week')}
-  ${dateRangeWeekTrigger(monthId,'选择人员评分所在月','data-pc-rating-month')}
-  <div id="${monthId}" class="nsp-period-panel ui-natural-period" popover="auto" role="dialog" aria-label="选择人员评分所在月"></div>
+  ${monthControl}
  </div>`;
 }
 
@@ -82,7 +84,7 @@ function pcMeasureRatingViewport(section,workspace,top){
  };
 }
 
-function pcMountRatingPeriod(section,context){
+function pcMountRatingPeriod(section,context,{setPeriod,minWeek=aiCoverageStart}={}){
  const {state,afterPaint}=context,controls=section.querySelector('.pc-rating-period');
  const refresh=()=>{
   state.page=1;
@@ -96,22 +98,32 @@ function pcMountRatingPeriod(section,context){
  for(const button of controls.querySelectorAll('[data-pc-rating-mode]'))button.onclick=()=>{
   const mode=button.dataset.pcRatingMode;
   if(state.mode===mode)return;
+  if(setPeriod){setPeriod(mode);return}
   state.mode=mode;
   refresh();
  };
  const weekTrigger=controls.querySelector('[data-pc-rating-week]');
  weekTrigger.onclick=()=>openDateWeekPicker(weekTrigger,dateRangeWeek(state.week),start=>{
+  if(setPeriod){setPeriod('week',start);return}
   if(state.week===start)return;
   state.week=start;
   refresh();
- },{min:aiCoverageStart,max:dashboardSyncDate});
+ },{min:minWeek,max:dashboardSyncDate});
  const monthTrigger=controls.querySelector('[data-pc-rating-month]');
+ const changeMonth=(date,selection)=>{
+  if(setPeriod){setPeriod('month',date);return}
+  if(state.month?.year===selection.year&&state.month.value===selection.value)return;
+  state.month=selection;refresh();
+ };
+ if(monthTrigger.hasAttribute('data-pc-rating-month-fields')){
+  bindPeriodMonthFields(monthTrigger,()=>pcRatingMonth(state),(date,selection)=>{
+   changeMonth(date,selection);monthTrigger.querySelector('[data-period-month-value]')?.focus({preventScroll:true});
+  });
+  return;
+ }
  uiBindNaturalPeriod({trigger:monthTrigger,panel:controls.querySelector('.ui-natural-period'),modes:['month'],
   getSelection:()=>pcRatingMonth(state),getMaxDate:dashboardSyncDate,
-  onApply(selection){
-   if(state.month?.year===selection.year&&state.month.value===selection.value)return;
-   state.month=selection;refresh();
-  }
+  onApply:(selection,range)=>changeMonth(range.start,selection)
  });
 }
 
@@ -163,10 +175,12 @@ function pcPaintPeopleRatings(section,context=pcPeopleRatingContext){
   controls.dataset.pcRatingPeriod=mode;
   for(const button of controls.querySelectorAll('[data-pc-rating-mode]'))button.setAttribute('aria-pressed',String(button.dataset.pcRatingMode===mode));
  }
- const weekLabel=controls.querySelector('[data-pc-rating-week] span'),monthLabel=controls.querySelector('[data-pc-rating-month] span');
+ const weekLabel=controls.querySelector('[data-pc-rating-week] span'),monthControl=controls.querySelector('[data-pc-rating-month]');
  const weekText=pcRiskDate(week)+' — '+pcRiskDate(shiftDate(week,6)),monthText=uiNaturalPeriodLabel(month);
  if(weekLabel.textContent!==weekText)weekLabel.textContent=weekText;
- if(monthLabel.textContent!==monthText)monthLabel.textContent=monthText;
+ if(monthControl.hasAttribute('data-pc-rating-month-fields')){
+  if(monthly)dashboardRenderMarkup(monthControl,periodSelectFields(month,'人员评分','data-period-month'));
+ }else if(monthControl.firstElementChild.textContent!==monthText)monthControl.firstElementChild.textContent=monthText;
 }
 function pcScoreDetailTable(parts){
  const rows=parts.map((part,i)=>{

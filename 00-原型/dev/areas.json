@@ -3374,6 +3374,7 @@
     "label": "品质中心总监与岗位看板",
     "keywords": ["品质中心看板", "品质整改项目成本收益台账", "岗位指标大盘"],
     "sources": [
+      "src/modules/quality-center/00-december-preview.js",
       "src/modules/quality-center/01-people-data.js",
       "src/modules/quality-center/02-metric-definitions.js",
       "src/modules/quality-center/02-pqm-data.js",
@@ -3391,6 +3392,8 @@
       "src/modules/quality-center/03-lab-department-ui.js",
       "src/modules/quality-center/03-lab-components.js",
       "src/modules/quality-center/03-lab-specials.js",
+      "src/modules/quality-center/03-lab-orders.js",
+      "src/modules/quality-center/03-lab-faults.js",
       "src/modules/quality-center/03-lab-ledger-columns.js",
       "src/modules/quality-center/03-lab-personnel.js",
       "src/modules/quality-center/02-lab-metrics.js",
@@ -3401,7 +3404,7 @@
       "src/modules/quality-center/02-system-values.js",
       "src/modules/quality-center/02-system-metrics.js",
       "src/modules/quality-center/03-metric-table.js",
-      "src/modules/quality-center/03-pqm-ledger.js",
+      "src/modules/quality-center/03-correction-ledger.js",
       "src/modules/quality-center/02-weekly-layouts.js",
       "dev/templates/build_quality_weekly.py",
       "dev/templates/weekly_roles.py",
@@ -3433,7 +3436,7 @@
       "src/modules/quality-center/08-pqm-board.js", "src/modules/quality-center/08-pqe-board.js"
     ],
     "styles": ["styles/quality-center.css", "styles/quality-correction-trends.css", "styles/quality-weekly.css", "styles/02-sqe-grades.css"],
-    "checks": ["qualitySystem", "qualityLab", "qualityPqe", "qualityPqm", "qualityLifecycleTabs", "departmentDiagnosisFilters", "qualityBoardPosition", "qualityDirector", "qualityPermissions", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
+    "checks": ["qualitySystem", "qualityDecember", "qualityLab", "qualityPqe", "qualityPqm", "qualityLifecycleTabs", "departmentDiagnosisFilters", "qualityBoardPosition", "qualityDirector", "qualityPermissions", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
   },
   "departmentWeeklyReports": {
     "label": "部门诊断周报下载表",

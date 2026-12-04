@@ -21,8 +21,8 @@ function pcProjectRiskHelp(start,end){
  const riskDates=`${pcMetricShortDate(start)}-${pcMetricShortDate(end)}`;
  return {
   lights:`统计截至 ${pcMetricShortDate(end).slice(3)} 23:59:59 仍在进行的红灯项目数。黄灯、绿灯项目同理。`,
-  newLights:`统计 ${riskDates} 新增的红灯/黄灯风险数`,
-  closedLights:`统计 ${riskDates} 闭环的红灯/黄灯风险数`
+  newLights:`统计 ${riskDates} 新增的红灯 / 黄灯风险数`,
+  closedLights:`统计 ${riskDates} 闭环的红灯 / 黄灯风险数`
  };
 }
 function pcProjectManagementTable({rows,summary,salesPeriod,quarter,gradeRange,riskPeriod}){

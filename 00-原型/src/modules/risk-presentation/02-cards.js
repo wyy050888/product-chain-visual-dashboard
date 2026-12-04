@@ -51,7 +51,7 @@ function rpCard(k,rows){
  const entries=max.map((r,i)=>platforms?rpPlatformProductCard(k,r,i,rows):rpCardEntry(k,r,i)).join('');
  const summary=k===0?rpQualitySummaryMarkup(rpCardRows(k,'all')):'';
  const date=[6,8].includes(k)?`<div class="qr-card-date">${rpBoardRangeMarkup(k)}</div>`:'';
- return `<div class="rhead"><h3><i class="riskbadge"></i>${rpTitles[k]}</h3>${summary}${rpBoardControlSlot(k)}<button class="link ui-icon-label" data-risk="${k}"><span>查看全部 ${rows.length}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div>${date}${rpPlatformMenu(k,rows)}<div class="rp-items">${columns}${entries||'<div class="empty">当前筛选下暂无风险记录</div>'}</div>`;
+ return `<div class="rhead"><h3><i class="riskbadge"></i>${rpRankingName(k)}</h3>${summary}${rpBoardControlSlot(k)}<button class="link ui-icon-label" data-risk="${k}"><span>查看全部 ${rows.length}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div>${date}${rpPlatformMenu(k,rows)}<div class="rp-items">${columns}${entries||'<div class="empty">当前筛选下暂无风险记录</div>'}</div>`;
 }
 qrCard=function(){return rpCard(0,rpCardRows(0))};
 rfCard=function(k){return rpCard(k,rpCardRows(k))};

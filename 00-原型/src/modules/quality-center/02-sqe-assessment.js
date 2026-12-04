@@ -16,6 +16,10 @@ function qcSqeAssessmentRows(year,people){
 function qcMountSqeAssessment(panel,month,people){
  if(!people.length)return;
  const year=month.slice(0,4),rows=qcSqeAssessmentRows(year,people);
+ if(month===qcDecember.month)for(const [,records] of rows){
+  const latest=[...records.keys()].sort().at(-1);
+  if(latest&&!records.has(month))records.set(month,records.get(latest));
+ }
  const months=Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'));
  const selected=rows.map(([,records])=>records.get(month)).filter(Boolean);
  const distribution=['A','B','C','D'].map(grade=>{
@@ -24,12 +28,12 @@ function qcMountSqeAssessment(panel,month,people){
   return `<span class="qc-sqe-stat" data-grade="${grade}"><b class="qc-sqe-grade" data-grade="${grade}">${grade}级</b><span>${selected.length?count+' 家':'—'}</span>${bar}</span>`;
  }).join('');
  const headers=months.map((key,i)=>`<th scope="col"${key===month?' class="qc-sqe-focus" aria-current="true"':''}>${i+1}月</th>`).join('');
- panel.insertAdjacentHTML('beforeend',`<section class="qc-sqe-grades" aria-label="核心整机供应商月度考核" data-preserve-terms>
-  <header><h3>核心整机供应商月度考核 <button type="button" class="metric-help" aria-label="查看核心整机供应商月度考核数据源"
+ panel.querySelector('.qc-metric-stack').insertAdjacentHTML('beforeend',`<section class="qc-sqe-grades" aria-label="核心整机供应商月度考核" data-preserve-terms>
+  <header class="qc-metric-block-title"><h3>核心整机供应商月度考核 <button type="button" class="metric-help" aria-label="查看核心整机供应商月度考核数据源"
    data-qc-rule data-metric-rule-title="数据来源" data-metric-rule="各供应商的月度评分和等级取自《供应商月度考核评分汇总》。" data-metric-emphasis="供应商月度考核评分汇总"
    data-rule-href="https://www.kdocs.cn/l/ctZbRNPBLUE3"></button></h3><input type="search" aria-label="搜索供应商" placeholder="搜索供应商"></header>
   <div class="qc-sqe-summary"><strong>${year}年${Number(month.slice(5))}月等级分布</strong>${distribution}${selected.length?'':'<small>当月暂无考核记录</small>'}</div>
-  <div class="qc-sqe-scroll" tabindex="0" role="region" aria-label="各供应商月度评分与等级"><table class="pc-data-table">
+  <div class="pc-data-scroll qc-sqe-scroll" tabindex="0" role="region" aria-label="各供应商月度评分与等级"><table class="pc-data-table">
   <thead><tr><th scope="col">供应商</th>${headers}</tr></thead><tbody></tbody></table></div><div class="qc-sqe-pager"></div></section>`);
  const root=panel.querySelector('.qc-sqe-grades'),input=root.querySelector('input'),scroll=root.querySelector('.qc-sqe-scroll');
  const body=root.querySelector('tbody'),pager=root.querySelector('.qc-sqe-pager'),pagerKey='qc-sqe-assessment';

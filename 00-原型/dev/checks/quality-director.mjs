@@ -127,18 +127,19 @@ export async function qualityDirector(page){
  await page.locator('#close').click();
  await management.getByRole('tab',{name:'人员指标大盘'}).click();
  const metrics=management.getByRole('tabpanel',{name:'人员指标大盘'});
- assert.deepEqual(await metrics.locator('thead th small').allTextContents(),['不包含老品整改项目']);
- assert.equal((await metrics.locator('thead th:has(.qc-metric-section-note)').innerText()).trim(),'项目管理 不包含老品整改项目');
- assert.equal(await metrics.getByRole('rowheader',{name:'王明洋'}).count(),2);
- const grid=metrics.getByRole('tabpanel',{name:'PQM 品质链主'}).getByRole('region',{name:'岗位指标明细'});
- assert.deepEqual(await grid.locator('tbody:not(.pc-data-total) tr').evaluateAll(rows=>rows.map(row=>[row.querySelector('.qc-fixed-person').textContent,row.querySelector('.qc-fixed-chain').innerText])),[
-  ['魏涛','清洁'],['窦辉身','清洁'],['王明洋','厨电'],['王明洋','个护&健康'],['程相杰','环境'],['张茗淳','环境']
- ]);
+ assert.deepEqual(await metrics.locator('.qc-metric-block-title small').allTextContents(),['不包含老品整改项目']);
+ assert.equal((await metrics.locator('.qc-metric-block-title:has(.qc-metric-section-note) h3').innerText()).trim(),'项目管理');
+ const grid=metrics.getByRole('tabpanel',{name:'PQM 品质链主'}).getByRole('region',{name:'新品开发',exact:true});
+ assert.equal(await grid.getByRole('rowheader',{name:'王明洋'}).count(),2);
+ assert.deepEqual(await grid.locator('tbody[data-qc-metric-chain]').evaluateAll(groups=>groups.map(group=>{
+  const cell=group.querySelector('th.qc-fixed-chain[scope="rowgroup"]');
+  return [cell.textContent,cell.rowSpan,[...group.querySelectorAll('.qc-fixed-person')].map(person=>person.textContent)];
+ })),[['清洁',2,['魏涛','窦辉身']],['厨电',1,['王明洋']],['个护&健康',1,['王明洋']],['环境',2,['程相杰','张茗淳']]]);
  await page.setViewportSize({width:1440,height:720});
  const sticky=await grid.evaluate(async host=>{
   const measure=()=>Object.fromEntries(['thead .qc-fixed-person','thead .qc-fixed-chain','tbody .qc-fixed-person','tbody .qc-fixed-chain','thead tr:nth-child(2) th'].map(selector=>
    [selector,host.querySelector(selector).getBoundingClientRect().left]));
-  const gaps=()=>['thead','tbody.pc-data-total','tbody:not(.pc-data-total)'].map(selector=>{
+  const gaps=()=>['thead','tbody[data-qc-metric-chain]'].map(selector=>{
    const group=host.querySelector(selector);
    return group.querySelector('.qc-fixed-chain').getBoundingClientRect().left-group.querySelector('.qc-fixed-person').getBoundingClientRect().right;
   });
@@ -150,28 +151,23 @@ export async function qualityDirector(page){
  assert(sticky.gaps.every(gap=>Math.abs(gap)<1),'横向滚动前后人员与链群列应贴合');
  for(const selector of ['thead .qc-fixed-person','thead .qc-fixed-chain','tbody .qc-fixed-person','tbody .qc-fixed-chain'])
   assert(Math.abs(sticky.before[selector]-sticky.after[selector])<=1,selector+' 应保持固定');
- assert(sticky.before['thead tr:nth-child(2) th']-sticky.after['thead tr:nth-child(2) th']>250,'其余指标随表格横向滚动');
- await grid.evaluate(host=>{
-  const toolbar=host.closest('.qc-workspace').querySelector('.qc-navigation-toolbar');
-  const title=host.closest('.section').querySelector('.sectionhead');
-  const titleBottom=toolbar.getBoundingClientRect().height+parseFloat(getComputedStyle(toolbar).top)+title.getBoundingClientRect().height;
-  window.scrollBy({top:host.getBoundingClientRect().top-titleBottom+80,behavior:'instant'});
+ assert(Math.abs(sticky.before['thead tr:nth-child(2) th']-sticky.after['thead tr:nth-child(2) th']-sticky.x)<=1,'其余指标随表格横向滚动');
+ const headerScroll=await grid.evaluate(async host=>{
+  const head=host.querySelector('thead'),before=head.getBoundingClientRect().top,initial=window.scrollY;
+  window.scrollBy({top:before-60,behavior:'instant'});
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  return {distance:window.scrollY-initial,header:before-head.getBoundingClientRect().top};
  });
- await page.waitForFunction(()=>{
-  const host=document.querySelector('#qc-metric-pqm .qc-metrics-scroll');
-  const title=host.closest('.section').querySelector('.sectionhead').getBoundingClientRect();
-  const header=host.querySelector('thead').getBoundingClientRect();
-  return header.top-host.getBoundingClientRect().top>50&&Math.abs(header.top-title.bottom)<=2;
- });
+ assert(headerScroll.distance>0&&Math.abs(headerScroll.header-headerScroll.distance)<2,'表头应随页面纵向滚动');
  await page.setViewportSize({width:1920,height:1080});
  for(const [tab,name,column] of [
   ['PQE 质改工程师','王志振','销售量Top30 老品退货率达标率'],['实验室工程师','刘炜','店铺拍单测试'],
-  ['SQE 供应商质量工程师','裴龙飞','采购提需初审'],['体系工程师','冯一丹','内审稽核']
+  ['SQE 供应商质量工程师','裴龙飞','基线审核'],['体系工程师','冯一丹','内审稽核']
  ]){
   await metrics.getByRole('tab',{name:tab,exact:true}).click();
-  assert(await metrics.getByRole('rowheader',{name,exact:true}).isVisible());
+  assert(await metrics.getByRole('rowheader',{name,exact:true}).first().isVisible());
   const visible=metrics.getByRole('tabpanel',{name:tab,exact:true});
-  const headers=(await visible.getByRole('columnheader').allTextContents()).map(text=>text.trim());
+  const headers=(await visible.locator('.qc-metric-block-title h3,thead th').allTextContents()).map(text=>text.trim());
   assert(headers.includes(column),`${tab} 应显示「${column}」，实际列名：${headers.join('、')}`);
  }
 
@@ -210,10 +206,11 @@ export async function qualityDirector(page){
  const header=cost.locator('.sectionhead');
  const typeTabs=cost.getByRole('tablist',{name:'整改项目类型'});
  const typeCounts=await typeTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>Number(tab.querySelector('span').textContent)));
- assert.deepEqual(await typeTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>tab.firstChild.textContent)),['全部','新品整改','老品整改']);
+ const correctionTypeLabels=['新品普通','新品专项','老品普通','老品专项'];
+ assert.deepEqual(await typeTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>tab.firstChild.textContent)),['全部',...correctionTypeLabels]);
  assert.equal(await typeTabs.getByRole('tab',{name:'全部',exact:true}).getAttribute('aria-selected'),'true');
- assert.equal(typeCounts[0],typeCounts[1]+typeCounts[2]);
- await typeTabs.getByRole('tab',{name:'新品整改',exact:true}).click();
+ assert.deepEqual(typeCounts,[8,2,2,2,2]);
+ await typeTabs.getByRole('tab',{name:'新品专项',exact:true}).click();
  const period=header.locator('.qc-cost-time');
  const year=period.getByRole('combobox',{name:/年份/});
  const periodValue=period.getByRole('combobox',{name:/月份|季度/});
@@ -223,83 +220,86 @@ export async function qualityDirector(page){
  assert.equal(await periodValue.inputValue(),'4');
  const charts=cost.locator('.qc-cost-chart');
  const summary=cost.locator('.qc-cost-summary');
- assert.deepEqual(await summary.locator('dt').allInnerTexts(),['总投入','总收益','净收益']);
- assert.deepEqual(await charts.locator('h3').allTextContents(),['立项与执行','整改闭环与成功']);
+ assert.deepEqual(await summary.locator('dt').allInnerTexts(),['整改总投入','实际盈亏']);
+ assert.deepEqual(await charts.locator('h3').allTextContents(),['立项与执行','整改闭环与有效']);
  async function verifyTrend(end,counts){
   const [y,m]=end.split('-').map(Number);
   const expectedMonths=Array.from({length:12},(_,i)=>new Date(Date.UTC(y,m-12+i,1)).toISOString().slice(0,7));
-  for(const [index,keys] of [['planned','started','active'],['closed','success']].entries()){
+  for(const [index,keys] of [['planned','started','active'],['closed','effective']].entries()){
    const chart=charts.nth(index),months=chart.locator('[data-qc-trend-month]');
    assert.deepEqual(await chart.locator('polyline[data-qc-trend-series]').evaluateAll(lines=>lines.map(line=>line.dataset.qcTrendSeries).sort()),[...keys].sort());
    assert.deepEqual(await months.evaluateAll(nodes=>nodes.map(node=>node.dataset.qcTrendMonth)),expectedMonths);
    if(counts){
-    const labels=index===0?['计划立项','实际立项','进行中']:['整改闭环','整改成功'];
+    const labels=index===0?['计划立项','实际立项','进行中']:['整改闭环','整改有效'];
     const tip=await months.last().getAttribute('aria-label');
     for(const [i,label] of labels.entries())assert.match(tip,new RegExp(label+'\\s*'+counts[index===0?i:i+3]+'\\s*项'));
    }
   }
  }
- await verifyTrend('2026-11',[4,3,1,3,2]);
+ await verifyTrend('2026-11',[2,2,0,2,1]);
  const productCells=cost.locator('.qc-cost-table tbody td:first-child');
  const dates=cost.locator('.qc-cost-table tbody td:nth-child(2)');
  const q4Dates=await dates.allInnerTexts();
  assert.deepEqual(q4Dates,[...q4Dates].sort());
- assert(q4Dates.every(date=>/^26\/(10|11)\//.test(date)),'只展示本季度内已启动的项目');
+ assert(q4Dates.every(date=>/^2026年(10|11)月$/.test(date)),'整改完成列显示闭环年月');
  const sortButtons=cost.locator('[data-qc-cost-sort]');
- assert.equal(await sortButtons.count(),8);
+ assert.equal(await sortButtons.count(),9);
  assert.equal(await cost.locator('[data-qc-cost-sort="actualReduction"]').count(),1);
- const unitSort=cost.locator('[data-qc-cost-sort="unitCost"]');
- for(const direction of [1,-1]){
-  await unitSort.click();
-  const amounts=(await cost.locator('.qc-cost-table tbody td:nth-child(5)').allInnerTexts()).map(parseFloat);
-  assert.deepEqual(amounts,[...amounts].sort((a,b)=>direction*(a-b)));
- }
- await cost.locator('[data-qc-cost-sort="started"]').click();
  const statusFilter=cost.getByRole('tablist',{name:'整改效果'});
  assert.equal(await statusFilter.locator('.pp-scope-label').innerText(),'整改效果');
- const statusCounts=await cost.locator('.qc-cost-table tbody td:nth-child(13)').allInnerTexts();
- assert(statusCounts.length>0&&statusCounts.every(state=>['整改有效','整改无效'].includes(state)),'明细仅展示已有整改结论的项目');
- const expectedTabs=['全部','整改有效','整改无效'].map((label,i)=>label+(i?statusCounts.filter(state=>state===label).length:statusCounts.length));
+ const statusCells=cost.locator('.qc-cost-table tbody td:nth-child(5)');
+ const statusCounts=await statusCells.allInnerTexts();
+ assert(statusCounts.length>0&&statusCounts.every(state=>['有效','无效'].includes(state)),'明细仅展示已有整改结论的项目');
+ const expectedTabs=['全部','整改有效','整改无效'].map((label,i)=>label+(i?statusCounts.filter(state=>'整改'+state===label).length:statusCounts.length));
  assert.deepEqual(await statusFilter.getByRole('tab').allTextContents(),expectedTabs);
  assert(await statusFilter.evaluate(el=>el.parentElement.matches('.qc-cost-filters')&&el.previousElementSibling.matches('.qc-cost-category-tabs')),'整改效果紧接顶部类目筛选');
  await statusFilter.getByRole('tab',{name:'整改无效'}).click();
  assert.deepEqual(await statusFilter.getByRole('tab').allTextContents(),expectedTabs);
- assert.deepEqual(await cost.locator('.qc-cost-table tbody td:nth-child(13)').allInnerTexts(),['整改无效']);
- assert.deepEqual(await cost.locator('.qc-cost-table tbody td:nth-child(10)').allInnerTexts(),['0.3%']);
+ assert.deepEqual(await statusCells.allInnerTexts(),['无效']);
+ assert.deepEqual(await cost.locator('.qc-cost-table tbody td:nth-child(13)').allInnerTexts(),['0.3%']);
  await statusFilter.getByRole('tab',{name:'整改无效',selected:true}).press('Home');
  assert(await statusFilter.getByRole('tab',{name:'全部',exact:true,selected:true}).evaluate(tab=>tab===document.activeElement));
  const productActions=productCells.locator('a,button,[role="link"],[role="button"],[tabindex]');
  assert.equal(await productActions.count(),0,'新品名称以普通文本展示');
  const categoryTabs=cost.getByRole('group',{name:'整改台账类目'});
- assert.equal(await typeTabs.locator('[aria-selected="true"]>span').innerText(),'4');
- assert.equal(await categoryTabs.locator('[data-qc-cost-category="all"]>span').innerText(),'4');
+ assert.equal(await typeTabs.locator('[aria-selected="true"]>span').innerText(),'2');
+ assert.equal(await categoryTabs.locator('[data-qc-cost-category="all"]>span').innerText(),'2');
  assert(await cost.evaluate(section=>{
   const [types,time,categories]=['.qc-cost-type-tabs','.qc-cost-time','.qc-cost-category-tabs'].map(selector=>section.querySelector(selector).getBoundingClientRect());
   return types.top>time.bottom&&Math.abs(categories.top-types.top)<2&&categories.left>types.right;
  }));
- await typeTabs.getByRole('tab',{name:'新品整改',selected:true}).press('ArrowRight');
- assert(await typeTabs.getByRole('tab',{name:'老品整改',selected:true}).isVisible());
- await verifyTrend('2026-11',[4,3,1,3,3]);
+ await typeTabs.getByRole('tab',{name:'新品专项',selected:true}).press('ArrowRight');
+ assert(await typeTabs.getByRole('tab',{name:'老品普通',selected:true}).isVisible());
+ await typeTabs.getByRole('tab',{name:'老品普通',selected:true}).press('End');
+ assert(await typeTabs.getByRole('tab',{name:'老品专项',selected:true}).isVisible());
+ await verifyTrend('2026-11',[2,2,1,2,1]);
  await categoryTabs.getByRole('button',{name:'清洁',exact:true}).click();
  assert(await categoryTabs.getByRole('button',{name:'清洁',pressed:true}).isVisible());
- await verifyTrend('2026-11',[1,1,0,2,2]);
- assert.deepEqual(await summary.locator('dd').allInnerTexts(),['19,500.00 元','53,650.00 元','34,150.00 元']);
+ await verifyTrend('2026-11',[1,1,0,2,1]);
+ const sumMoney=async column=>{
+  const values=await cost.locator('.qc-cost-table tbody td:nth-child('+column+')').allInnerTexts();
+  return values.reduce((sum,value)=>sum+Math.round(Number.parseFloat(value.replaceAll(',',''))*100),0)/100;
+ };
+ const totals=await Promise.all([sumMoney(6),sumMoney(7)]);
+ assert.deepEqual(await summary.locator('dd').allInnerTexts(),
+  totals.map(total=>total.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+' 元'));
  const correctionSource=await readFile(new URL('../../src/modules/quality-center/04-correction-model.js',import.meta.url),'utf8');
  const correctionSamples=Array.from(runInNewContext(correctionSource+'\nqcCorrectionSamples'));
  const cleaningTypes=correctionSamples.filter(row=>['o01','o06'].includes(row.id)).map(row=>row.correctionType);
  assert.deepEqual((await cost.locator('.qc-cost-table td:first-child small').allTextContents()).sort(),cleaningTypes.sort());
- await cost.locator('[data-qc-cost-metric="success"]').click();
- assert(await cost.getByRole('heading',{name:/整改成功明细/}).isVisible());
- assert.deepEqual((await productCells.locator('.qc-cost-product-name').allTextContents()).sort(),['康佳家用吸尘器KXCQ57','康佳无线吸尘器基础款1911JC'].sort());
+ await cost.locator('[data-qc-cost-metric="effective"]').click();
+ assert(await cost.getByRole('heading',{name:/整改有效明细/}).isVisible());
+ assert.deepEqual(await productCells.locator('.qc-cost-product-name').allTextContents(),['康佳家用吸尘器KXCQ57']);
+ assert.deepEqual(await statusCells.allInnerTexts(),['有效']);
  assert.equal(await productActions.count(),0,'老品名称以普通文本展示');
  assert.equal(await cost.getByRole('columnheader',{name:/^操作/}).count(),1);
- assert.deepEqual(await cost.locator('.qc-cost-table thead th').allTextContents(),['产品名称','整改启动日期','品质问题根因','整改方案简述','单台整改增加成本','月出货台数','成本承担方','总投入','预期退货率下降','实际退货率下降','总收益','项目净收益','整改效果','操作']);
+ assert.deepEqual(await cost.locator('.qc-cost-table thead th').allTextContents(),['产品名称','整改完成月份','品质问题根因','整改方案简述','整改状态','总投入','实际盈亏','整改成本','月度销量','工厂承担节省','整改前总退','盈亏点退货率下降','实际退货率下降','操作']);
  const scrubberRow=cost.getByRole('row').filter({has:page.getByText('康佳家用吸尘器KXCQ57',{exact:true})});
  const scrubber=correctionSamples.find(row=>row.id==='o01');
- assert.equal(await scrubberRow.locator('td:nth-child(2)').innerText(),'26/11/03');
- assert.equal(await scrubberRow.locator('td:nth-child(10)').innerText(),'4.8%');
+ assert.equal(await scrubberRow.locator('td:nth-child(2)').innerText(),'2026年11月');
+ assert.equal(await scrubberRow.locator('td:nth-child(13)').innerText(),'4.8%');
  assert.deepEqual(await scrubberRow.locator('td:is(:nth-child(3),:nth-child(4)) [data-ui-cell-content]').allTextContents(),[scrubber.cause,scrubber.plan]);
- const reductions=await cost.locator('.qc-cost-table tbody td:nth-child(9)').allInnerTexts();
+ const reductions=await cost.locator('.qc-cost-table tbody td:nth-child(12)').allInnerTexts();
  for(const value of reductions)assert.match(value,/^\d+\.\d%$/);
  await scrubberRow.getByRole('button',{name:'查看'}).click();
  const productDrawer=page.locator('#dialogbody .up-detail');
@@ -329,11 +329,12 @@ export async function qualityDirector(page){
  await period.locator('[data-ui-year-value="2026"]').click();
  await categoryTabs.getByRole('button',{name:'全部',exact:true}).click();
  await cost.locator('[data-qc-cost-clear]').click();
- for(const type of ['老品整改','新品整改']){
+ for(const [type,count] of correctionTypeLabels.map((label,index)=>[label,index%2===0?7:5])){
   await typeTabs.getByRole('tab',{name:type,exact:true}).click();
   assert.equal(await cost.locator('.qc-cost-list-heading h3').innerText(),'整改收益明细');
-  assert.equal(await typeTabs.locator('[aria-selected="true"]>span').innerText(),'12','收益台账仅统计已有整改结论的项目');
+  assert.equal(Number(await typeTabs.locator('[aria-selected="true"]>span').innerText()),count,'收益台账仅统计已有整改结论的项目');
  }
+ await typeTabs.getByRole('tab',{name:'全部',exact:true}).click();
  await period.getByRole('button',{name:'季',exact:true}).click();
  await periodValue.selectOption('4');
  const notes=cost.locator('.qc-cost-table tbody td:is(:nth-child(3),:nth-child(4))');

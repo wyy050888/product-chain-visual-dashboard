@@ -1,4 +1,6 @@
 const qcMetricModels={pqm:qcPqmMetrics,pqe:qcPqeMetrics,sqe:qcSqeMetrics,lab:qcLabMetrics,system:qcSystemMetrics};
+const qcMetricSlashText=value=>String(value).replace(/\s*\/\s*/g,' / ');
+const qcMetricDivider=' <span class="qc-metric-divider">/</span> ';
 
 function qcMetricSections(groups){
  if(groups.every(group=>!group.section))return [];
@@ -23,27 +25,32 @@ function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
  const link=rule.href?` data-rule-href="${esc(rule.href)}"`:'';
  return ` <button type="button" class="metric-help" aria-label="${esc(name)}" data-preserve-terms data-metric-rule-title="${esc(heading)}" data-qc-rule="${rule.items?esc(JSON.stringify(rule.items)):''}" data-metric-emphasis="${esc(rule.emphasis??emphasis)}" data-metric-rule="${esc(rule.summary??rule)}"${link}></button>`;
 }
-function qcMetricHeaders(groups,range,showChain){
+function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
  const riskHelp=pcProjectRiskHelp(...range);
  const ruleButton=(group,label)=>{
   if(group.projectRiskKey)return ppHelp(label,riskHelp[group.projectRiskKey]);
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };
  const singleHeading=group=>group.columns.length===1&&group.columns[0]===group.label;
+ const columnHeaders=group=>group.columns.map((label,index)=>{
+  const hasDefaultHelp=group.columns.length>1&&Boolean(metricDefinition(label));
+  const heading=group.columnHeading||label;
+  return `<th scope="col"${index===0?' class="qc-group-start"':''}>${esc(qcMetricSlashText(heading))}${hasDefaultHelp?ruleButton(group,label):''}</th>`;
+ });
+ if(columnsOnly)return `<tr>${qcMetricFixedHeaders(1,showChain)}${groups.flatMap(columnHeaders).join('')}</tr>`;
  const sectionRows=groups.every(singleHeading)?2:3;
- const sections=qcMetricSections(groups).map(section=>{
+ const sections=(showSections?qcMetricSections(groups):[]).map(section=>{
   const {label,note,size,help}=section;
-  if(section.standalone)return `<th scope="col" rowspan="${sectionRows}">${esc(label)}${ruleButton(section,label)}</th>`;
-  return `<th scope="colgroup" colspan="${size}"><span class="qc-metric-section-label">${esc(label)}${help?ruleButton(section,label):''}${note?` <small class="qc-metric-section-note">${esc(note)}</small>`:''}</span></th>`;
+  if(section.standalone&&section.columns.length>1){
+   return `<th scope="colgroup" colspan="${section.columns.length}" rowspan="${sectionRows-1}" class="qc-metric-merged-group"${section.hideGroupHelp?' data-metric-help-disabled':''}>${esc(qcMetricSlashText(label))}${section.hideGroupHelp?'':ruleButton(section,label)}</th>`;
+  }
+  if(section.standalone)return `<th scope="col" rowspan="${sectionRows}">${esc(qcMetricSlashText(label))}${ruleButton(section,label)}</th>`;
+  return `<th scope="colgroup" colspan="${size}"><span class="qc-metric-section-label">${esc(qcMetricSlashText(label))}${help?ruleButton(section,label):''}${note?` <small class="qc-metric-section-note">${esc(qcMetricSlashText(note))}</small>`:''}</span></th>`;
  }).join('');
- const singleSpan=sections&&sectionRows===2?'scope="col"':'scope="col" rowspan="2"';
- const labels=groups.filter(group=>!sections||!group.standalone).map(group=>`<th ${singleHeading(group)?singleSpan:`scope="colgroup" colspan="${group.columns.length}"`}${group.hideGroupHelp?' data-metric-help-disabled':''}>${esc(group.label)}${group.hideGroupHelp?'':ruleButton(group,group.label)}</th>`).join('');
- const columns=groups.filter(group=>!singleHeading(group)).flatMap(group=>group.columns.map((label,index)=>{
-  // 通用指标也沿用所在分组的计算口径。
-  const hasDefaultHelp=Boolean(metricDefinition(label));
-  return `<th scope="col"${index===0?' class="qc-group-start"':''}>${esc(label)}${hasDefaultHelp?ruleButton(group,label):''}</th>`;
- })).join('');
- const firstRow=sections?`<tr class="qc-metric-sections">${qcMetricFixedHeaders(sectionRows,showChain)}${sections}</tr><tr>${labels}</tr>`:`<tr>${qcMetricFixedHeaders(2,showChain)}${labels}</tr>`;
+ const singleSpan=sectionRows===2?'scope="col"':'scope="col" rowspan="2"';
+ const labels=groups.filter(group=>!sections||!group.standalone).map(group=>`<th ${singleHeading(group)?singleSpan:`scope="colgroup" colspan="${group.columns.length}"`}${group.hideGroupHelp?' data-metric-help-disabled':''}>${esc(qcMetricSlashText(group.label))}${group.hideGroupHelp?'':ruleButton(group,group.label)}</th>`).join('');
+ const columns=groups.filter(group=>!singleHeading(group)).flatMap(columnHeaders).join('');
+ const firstRow=sections?`<tr class="qc-metric-sections">${qcMetricFixedHeaders(sectionRows,showChain)}${sections}</tr><tr>${labels}</tr>`:`<tr>${qcMetricFixedHeaders(columns?2:1,showChain)}${labels}</tr>`;
  return columns?firstRow+`<tr>${columns}</tr>`:firstRow;
 }
 
@@ -54,25 +61,86 @@ function qcMetricColumnTotal(values){
  if(first?.denominator!==undefined)return qcMetricRatio(sum(v=>v.numerator),sum(v=>v.denominator));
  if(first?.completed!==undefined)return {total:sum(v=>v.total),completed:sum(v=>v.completed)};
  if(first?.lights)return {lights:[sum(v=>v.lights[0]),sum(v=>v.lights[1])]};
- if(first?.action==='ledger')return {action:'ledger',count:sum(v=>v.count)};
- if(first?.minutes)return {minutes:values.flatMap(v=>v.minutes)};
+ if(first?.action==='ledger')return {...first,count:sum(v=>v.count)};
  if(first?.amount!==undefined)return {amount:sum(v=>v.amount)};
  if(values.every(Number.isFinite))return sum(v=>v);
  // 只有个人百分比或缺失计数时，无法还原岗位汇总。
  return '—';
 }
 
-function qcMetricValueCell(value,person){
- if(value?.denominator!==undefined)return `<td>${qcMetricPercent(value)}</td>`;
- if(value?.amount!==undefined)return `<td>${esc(fmt(value.amount))} 元</td>`;
- if(value?.minutes)return value.minutes.length?`<td><button type="button" class="link" data-qc-minutes-person="${esc(person.name)}" data-qc-minutes-chain="${esc(person.chain||'')}" aria-controls="qc-pqe-supplier-tasks" aria-label="查看${person.name==='汇总'?'全部人员':esc(person.name)}的供应商复盘待办">${value.minutes.length}</button></td>`:'<td>0</td>';
+function qcMetricValue(value,person,{compactUnits=false}={}){
+ const unit=label=>compactUnits?` <span class="qc-metric-summary-unit">${label}</span>`:` ${label}`;
+ if(value?.denominator!==undefined)return qcMetricPercent(value);
+ if(value?.amount!==undefined)return `${esc(fmt(value.amount))}${unit('元')}`;
  if(value?.lights){
   const [red,yellow]=value.lights;
-  return `<td><span class="red">${esc(fmt(red))}</span> ${pcProjectSlash} <span class="orange">${esc(fmt(yellow))}</span></td>`;
+  return `<span class="red">${esc(fmt(red))}</span>${qcMetricDivider}<span class="orange">${esc(fmt(yellow))}</span>`;
  }
- if(value?.action==='ledger')return `<td><button type="button" class="link" data-qc-ledger-person="${esc(person.name)}" data-qc-ledger-chain="${esc(person.chain||'')}" aria-label="查看${esc(person.name)}${person.chain?' · '+esc(person.chain):''}的新品整改立项数跳转说明">${esc(value.count)} 个</button></td>`;
- if(value?.completed!==undefined)return `<td class="qc-metric-progress">${esc(value.total)} / ${esc(value.completed)}</td>`;
- return `<td>${esc(value)}</td>`;
+ if(value?.action==='ledger'){
+  const scope=person.chain?`${person.name} · ${person.chain}`:person.name;
+  return `<button type="button" class="link" data-qc-ledger-cycle="${esc(value.cycle)}" data-qc-ledger-person="${esc(person.name)}" data-qc-ledger-chain="${esc(person.chain||'')}" aria-label="查看${esc(scope)}的${esc(value.cycle)}整改立项数跳转说明">${esc(value.count)}${unit('个')}</button>`;
+ }
+ if(value?.completed!==undefined)return [value.total,value.completed].map(esc).join(qcMetricDivider);
+ if(typeof value==='string'&&/^-?\d[\d,.]*(?:\s*\/\s*-?\d[\d,.]*)+$/.test(value))return value.split(/\s*\/\s*/).map(esc).join(qcMetricDivider);
+ return esc(value);
+}
+
+function qcMetricSummaryCards(groups,columns,totals,label){
+ let index=0;
+ const sourceGroups=groups||[{columns,summaryLayout:'cardsByColumn'}];
+ const items=sourceGroups.flatMap(group=>group.summaryLayout==='cardsByColumn'
+  ?group.columns.map(column=>({label:column,columns:[column],summaryTone:group.summaryTone}))
+  :[group]);
+ const cards=items.map(group=>{
+  const metric=group.columns.length===1?totals[index]:null;
+  const kind=metric?.denominator!==undefined?'rate':metric?.amount!==undefined?'money':'count';
+  const values=group.columns.map(column=>{
+   const heading=group.columnHeading||column;
+   const showLabel=group.columns.length>1||heading!==group.label;
+   const value=totals[index++];
+   return `<div>${showLabel?`<span class="qc-metric-summary-label">${esc(qcMetricSlashText(heading))}</span>`:''}<div class="qc-metric-summary-value" data-qc-summary-value>${qcMetricValue(value,{name:'汇总'},{compactUnits:true})}</div></div>`;
+  }).join('');
+  const layoutClass={fillGroup:' qc-metric-summary-filled',inlineGroup:' qc-metric-summary-inline'}[group.summaryLayout]
+   ||(group.columns.length>1?' qc-metric-summary-filled':'');
+  const heading=qcMetricSlashText(group.label);
+  const wideTitle=heading.replace(/[^\x00-\x7f]/g,'00').length>=25?' qc-metric-summary-wide-title':'';
+  const tone=group.summaryTone?` data-qc-summary-tone="${esc(group.summaryTone)}"`:'';
+  return `<article class="qc-metric-summary-card${layoutClass}${wideTitle}" data-qc-summary-kind="${kind}"${tone}><h4>${esc(heading)}</h4><div class="qc-metric-summary-values">${values}</div></article>`;
+ }).join('');
+ return `<div class="qc-metric-summary" style="--qc-summary-columns:${Math.min(8,items.length)}" role="group" aria-label="${esc(label)}汇总">${cards}</div>`;
+}
+
+function qcTaskSummaryChart(groups,totals,label){
+ const [totalLabel,completedLabel]=groups[0].columns[0].split(/\s*\/\s*/);
+ const rateLabels=groups[0].columns.slice(1);
+ const stageWidth=rateLabels.length>1?140:95;
+ let index=0;
+ const stages=groups.map(group=>{
+  const progress=totals[index++];
+  const rates=rateLabels.map(name=>({name,value:qcMetricPercent(totals[index++])}));
+  return {label:group.label,progress,rates};
+ });
+ const step=Math.max(1,Math.ceil(Math.max(...stages.map(({progress})=>Math.max(progress.total,progress.completed)))/3));
+ const height=value=>value/(step*3)*100;
+ const column=value=>`<div class="qc-development-bar" style="height:${height(value)}%" aria-hidden="true"><span>${esc(fmt(value))}</span></div>`;
+ const axis=[3,2,1,0].map(tick=>`<span>${tick*step}</span>`).join('');
+ const bars=stages.map(({label,progress,rates})=>`<li>
+  <div class="qc-development-bars">
+   <div class="qc-development-bar-pair" role="group" data-qc-summary-value aria-label="${esc(`${totalLabel} ${progress.total}，${completedLabel} ${progress.completed}`)}">${column(progress.total)}<span hidden> / </span>${column(progress.completed)}</div>
+  </div>
+  <div class="qc-development-caption"><strong>${esc(label)}</strong><div class="qc-task-chart-rates">
+   ${rates.map(({name,value})=>`<span class="qc-task-chart-rate">
+    <span class="qc-task-chart-rate-label" aria-hidden="true">${esc(name==='按时完成率'?'按时':name==='合格率'?'合格':name)}</span>
+    <span data-qc-summary-value aria-label="${esc(name+' '+value)}">${value}</span>
+   </span>`).join('')}
+  </div></div>
+ </li>`).join('');
+ return `<div class="qc-metric-summary qc-development-summary" role="group" aria-label="${esc(label)}汇总">
+  <div class="qc-development-legend"><span>${esc(totalLabel)}</span><span>${esc(completedLabel)}</span>${rateLabels.map(name=>`<span>${esc(name)}</span>`).join('')}</div>
+  <div class="qc-development-scroll" tabindex="0" role="region" aria-label="${esc(['各组任务数',...rateLabels].join('、'))}">
+   <div class="qc-development-chart" style="--qc-chart-min-width:${stages.length*stageWidth+30}px"><div class="qc-development-axis" aria-hidden="true">${axis}</div><ul>${bars}</ul></div>
+  </div>
+ </div>`;
 }
 
 function qcRosterByChain(roster){
@@ -81,35 +149,55 @@ function qcRosterByChain(roster){
   if(!byChain.has(chain))byChain.set(chain,new Set());
   for(const member of members)byChain.get(chain).add(member);
  }
- return Array.from(byChain,([chain,members])=>[[chain],[...members]]);
+ return Array.from(byChain,([chain,members])=>[chain,[...members]]);
 }
 
-function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain,chainColumns=new Map()){
+function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain,chainColumns=new Map(),label='岗位指标明细'){
  const count=columns.length;
  const hasRules=Boolean(groups);
- const wideColumns=groups?groups.flatMap(({label,columns})=>columns.map(column=>
-  column===qcMetricProgressColumns[0]||(columns.length===1&&label.length>6))):[];
- const wideCount=wideColumns.filter(Boolean).length;
- const metricCols=columns.map((_,index)=>wideColumns[index]?'<col class="qc-wide-metric">':'<col>').join('');
+ const metricWidths=(groups||[{columns}]).flatMap(group=>group.columns.map(column=>{
+  const heading=qcMetricSlashText(group.columnHeading||column);
+  const hasHelp=group.columns.length>1?metricDefinition(column):!group.hideGroupHelp&&(group.help||group.projectRiskKey);
+  // 为单行表头预留文字、两侧内边距和问号的位置。
+  const textWidth=[...heading].reduce((width,char)=>width+(/[\x00-\x7f]/.test(char)?7:14),0);
+  return Math.max(76,textWidth+22+(hasHelp?22:0));
+ }));
+ const metricsMinWidth=metricWidths.reduce((width,columnWidth)=>width+columnWidth,0);
+ const metricCols=metricWidths.map(width=>`<col class="qc-metric-column" style="--qc-column-min-width:${width}px">`).join('');
  const rows=[];
- const merged=chainColumns.size>0;
- const batches=merged?qcRosterByChain(roster):roster;
- const bodies=batches.filter(([,members])=>members.length).map(([chains,members])=>`<tbody>${members.flatMap((member,i)=>chains.map(chain=>{
-  const person={...member,chain};
-  const span=merged?` rowspan="${members.length}"`:'';
-  const chainCell=showChain&&(!merged||i===0)?`<td class="qc-fixed-chain"${span}>${esc(chain)}</td>`:'';
-  const cells=valuesFor(person);
-  for(const [index,rates] of chainColumns)cells.splice(index,0,rates.get(chain)??qcMetricRatio(0,0));
-  rows.push(cells);
-  const values=cells.map((value,index)=>chainColumns.has(index)
-   ?(i===0?`<td${span} title="已闭环重复缺陷数 / 重复缺陷总数：${value.numerator} / ${value.denominator}">${qcMetricPercent(value)}</td>`:'')
-   :qcMetricValueCell(value,person)).join('');
-  return `<tr><th scope="row" class="qc-fixed-person">${esc(person.name)}</th>${chainCell}${values}</tr>`;
- })).join('')}</tbody>`).join('');
- const totals=summaryValues||columns.map((_,index)=>qcMetricColumnTotal(chainColumns.has(index)?[...chainColumns.get(index).values()]:rows.map(row=>row[index])));
- const total=rows.length?`<tbody class="pc-data-total"><tr><th scope="row" class="qc-fixed-person">汇总</th>${showChain?'<td class="qc-fixed-chain">全部</td>':''}${totals.map(value=>qcMetricValueCell(value,{name:'汇总'})).join('')}</tr></tbody>`:'';
+ const bodies=qcRosterByChain(roster).filter(([,members])=>members.length).map(([chain,members])=>{
+  const scope=showChain?` data-qc-metric-chain="${esc(chain)}"`:'';
+  const span=` rowspan="${members.length}"`;
+  const chainCell=showChain?`<th scope="rowgroup" class="qc-fixed-chain"${span}>${esc(chain)}</th>`:'';
+  return `<tbody${scope}>${members.map((member,i)=>{
+   const person={...member,chain};
+   const cells=valuesFor(person);
+   for(const [index,rates] of chainColumns)cells.splice(index,0,rates.get(chain)??qcMetricRatio(0,0));
+   rows.push(cells);
+   const values=cells.map((value,index)=>chainColumns.has(index)
+    ?(i===0?`<td${span} title="已闭环重复缺陷数 / 重复缺陷总数：${value.numerator} / ${value.denominator}">${qcMetricPercent(value)}</td>`:'')
+    :`<td${value?.completed!==undefined?' class="qc-metric-progress"':''}>${qcMetricValue(value,person)}</td>`).join('');
+   return `<tr><th scope="row" class="qc-fixed-person">${esc(person.name)}</th>${i===0?chainCell:''}${values}</tr>`;
+  }).join('')}</tbody>`;
+ }).join('');
+ const totals=rows.length?(summaryValues||columns.map((_,index)=>qcMetricColumnTotal(chainColumns.has(index)?[...chainColumns.get(index).values()]:rows.map(row=>row[index])))):null;
+ const summary=totals?(groups?.[0]?.summaryLayout==='taskChart'?qcTaskSummaryChart(groups,totals,label):qcMetricSummaryCards(groups,columns,totals,label)):'';
  const empty=`<tbody><tr><td colspan="${count+(showChain?2:1)}" class="empty">当前范围内暂无人员</td></tr></tbody>`;
- return `<div class="pc-data-scroll qc-metrics-scroll" tabindex="0" role="region" aria-label="岗位指标明细" aria-description="指标数值为样例" data-preserve-terms ${hasRules?'':'data-metric-help-disabled'}><table class="pc-data-table qc-metrics-table${hasRules?' qc-record-metrics':''}" style="--qc-metric-count:${count};--qc-wide-count:${wideCount}"><colgroup><col class="qc-person-width">${showChain?'<col class="qc-chain-width">':''}${metricCols}</colgroup><thead>${headers}</thead>${total}${bodies||(hasRules?empty:'')}</table></div>`;
+ const fixedPrefix=showChain?'--qc-person-width --qc-chain-width':'--qc-person-width';
+ return `${summary}<div class="pc-data-scroll qc-metrics-scroll" tabindex="0" role="region" aria-label="${esc(label)}" aria-description="指标数值为样例" data-preserve-terms ${hasRules?'':'data-metric-help-disabled'}><table class="pc-data-table qc-metrics-table${hasRules?' qc-record-metrics':''}" data-column-fixed-prefix="${fixedPrefix}" style="--qc-metric-count:${count};--qc-metrics-min-width:${metricsMinWidth}px"><colgroup><col class="qc-person-width">${showChain?'<col class="qc-chain-width">':''}${metricCols}</colgroup><thead>${headers}</thead>${bodies||(hasRules?empty:'')}</table></div>`;
+}
+
+function qcMetricTableGroups(groups){
+ const tables=[];
+ for(const group of groups){
+  const section=group.standalone?null:group.section;
+  if(section&&tables.at(-1)?.label===section){
+   tables.at(-1).groups.push(group);
+  }else{
+   tables.push({label:section||group.label,section,groups:[group]});
+  }
+ }
+ return tables;
 }
 
 function qcMetricTable(role,range){
@@ -118,9 +206,32 @@ function qcMetricTable(role,range){
  // 人员型指标沿用现有岗位可见范围，每人仅产生一行。
  const people=[...new Set(allowed.flatMap(([,members])=>members))];
  const roster=showChain?allowed:[[[null],people]];
- const columns=model.groups.flatMap(group=>group.columns);
  const totals=model.summary?.(people,range);
- const chainColumns=new Map();
- for(const group of model.groups)if(group.chainRates)chainColumns.set(columns.indexOf(group.label),group.chainRates(range));
- return qcMetricGrid(roster,qcMetricHeaders(model.groups,range,showChain),columns,person=>model.values(person,range),model.groups,totals,showChain,chainColumns);
+ const personValues=new Map();
+ let valueStart=0,columnStart=0;
+ const tables=qcMetricTableGroups(model.groups).map(({label,section,groups})=>{
+  const [first]=groups;
+  const columns=groups.flatMap(group=>group.columns);
+  const chainColumns=new Map(groups.filter(group=>group.chainRates)
+   .map(group=>[columns.indexOf(group.label),group.chainRates(range)]));
+  // 链群指标由表格按链群插入，不占用个人指标数组的位置。
+  const valueEnd=valueStart+columns.length-chainColumns.size;
+  const valuesFor=person=>{
+   const key=JSON.stringify([person.name,person.chain]);
+   if(!personValues.has(key))personValues.set(key,model.values(person,range));
+   return personValues.get(key).slice(valueStart,valueEnd);
+  };
+  const headers=qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly});
+  const grid=qcMetricGrid(roster,headers,columns,valuesFor,groups,
+   totals?.slice(columnStart,columnStart+columns.length),showChain,chainColumns,label);
+  valueStart=valueEnd;
+  columnStart+=columns.length;
+  const rule=section?first.sectionHelp:first.help;
+  const help=rule?qcRuleHelpButton('查看'+label+'指标口径',rule,label):'';
+  const note=first.sectionNote?`<small class="qc-metric-section-note">${esc(first.sectionNote)}</small>`:'';
+  const widthClass=first.halfWidth?' qc-metric-block-half':'';
+  return `<div class="qc-metric-block${widthClass}" data-preserve-terms><header class="qc-metric-block-title"><h3>${esc(qcMetricSlashText(label))}${help}</h3>${note}</header>${grid}</div>`;
+ });
+ if(role==='pqe')tables.push(qcPqeMeetingPanel(allowed,range));
+ return `<div class="qc-metric-stack">${tables.join('')}</div>`;
 }

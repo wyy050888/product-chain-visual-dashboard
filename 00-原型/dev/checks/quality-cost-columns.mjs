@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 async function verifyAmountFonts(grid){
- const rows=await grid.locator('.qc-cost-breakdown').evaluateAll(buttons=>buttons.map(button=>{
-  const cells=button.closest('tr').cells,size=el=>getComputedStyle(el).fontSize;
-  return [size(cells[7]),size(button),size(cells[11].firstElementChild)];
- }));
+ const rows=await grid.evaluate(table=>{
+  const indexes=['totalInvestment','costChange','gain']
+   .map(key=>table.querySelector('[data-qc-cost-sort="'+key+'"]').closest('th').cellIndex);
+  const size=el=>getComputedStyle(el).fontSize;
+  return [...table.tBodies[0].rows].filter(row=>row.cells.length>1).map(row=>{
+   const [investment,unitCost,gain]=indexes.map(index=>row.cells[index]);
+   const delta=unitCost.querySelector('.qc-cost-delta');
+   return {sizes:[size(investment),size(unitCost),size(gain.firstElementChild)],delta:delta&&size(delta)};
+  });
+ });
  assert(rows.length>0,'应有带收益的样本可供字号检查');
- for(const [cost,revenue,gain] of rows)assert.deepEqual([revenue,gain],[cost,cost],'总收益、净收益与同一行总投入字号一致');
+ for(const {sizes:[investment,unitCost,gain],delta} of rows){
+  assert.deepEqual([unitCost,gain],[investment,investment],'整改成本、盈亏与总投入字号一致');
+  if(delta)assert(parseFloat(delta)<parseFloat(unitCost),'成本变化用较小字号显示');
+ }
 }
 export async function qualityCostColumns(page){
  await page.clock.setFixedTime(new Date('2026-12-03T04:00:00Z'));
@@ -28,7 +37,7 @@ export async function qualityCostColumns(page){
   return [total,effective,ineffective];
  }
  const section=page.locator('#qc-cost-benefit');
- assert.deepEqual(await verifyCounts(section),[8,6,2]);
+ assert.deepEqual(await verifyCounts(section),[8,5,3]);
  const sourceTip=page.locator('#metric-tooltip.metric-rule-card');
  const executionHelp=section.getByRole('button',{name:'查看立项与执行数据来源'});
  await executionHelp.evaluate(button=>{
@@ -40,8 +49,9 @@ export async function qualityCostColumns(page){
  assert.equal(await sourceTip.locator('h4').innerText(),'数据来源');
  assert.deepEqual(await sourceTip.locator('li h5').allTextContents(),['计划立项','实际立项、进行中']);
  assert.match(await sourceTip.innerText(),/产品全生命周期管控[\s\S]*运营罗盘/);
- const closureHelp=section.getByRole('button',{name:'查看整改闭环与成功数据来源'});
+ const closureHelp=section.getByRole('button',{name:'查看整改闭环与有效数据来源'});
  await closureHelp.focus();
+ assert.match(await sourceTip.innerText(),/实际盈亏大于 0/);
  const ledger=sourceTip.getByRole('link',{name:'《整改核算收益清单》'});
  assert.equal(await ledger.getAttribute('href'),'https://www.kdocs.cn/l/coMNYIj785V5');
  await ledger.hover();
@@ -49,13 +59,101 @@ export async function qualityCostColumns(page){
  await page.keyboard.press('Escape');
  await sourceTip.waitFor({state:'hidden'});
  const grid=page.locator('#qc-cost-details table'),host=grid.locator('..');
- for(const type of ['old','new']){
+ const columns=await grid.locator('thead th').allTextContents();
+ const statusIndex=columns.indexOf('整改状态'),gainIndex=columns.indexOf('实际盈亏');
+ assert.equal(columns[1],'整改完成月份');
+ assert.deepEqual(columns.slice(4),['整改状态','总投入','实际盈亏','整改成本','月度销量','工厂承担节省','整改前总退','盈亏点退货率下降','实际退货率下降','操作']);
+ assert.equal(await grid.locator('thead .metric-help').count(),0);
+ const amount=text=>parseFloat(text.replaceAll(',',''));
+ const rowAmounts=await grid.locator('tbody .qc-cost-price').evaluateAll(prices=>prices.map(price=>{
+  const delta=price.nextElementSibling;
+  return [price.textContent,delta.textContent,delta.getBoundingClientRect().top>price.getBoundingClientRect().top];
+ }));
+ assert.deepEqual(rowAmounts[0],['56.00 → 57.00 元','增加 1.00元',true]);
+ for(const [pair,delta,isSecondLine] of rowAmounts){
+  assert.match(pair,/^[\d,.]+ → [\d,.]+ 元$/);
+  const [before,after]=pair.split(' → ').map(amount);
+  assert.equal(delta,`增加 ${(after-before).toFixed(2)}元`);
+  assert(isSecondLine);
+ }
+ const figures=await grid.evaluate((table,statusIndex)=>{
+  const indexes=['monthlySales','saved','before','gain','reduction','actualReduction'].map(key=>table.querySelector('[data-qc-cost-sort="'+key+'"]').closest('th').cellIndex);
+  return [...table.tBodies[0].rows].map(row=>{
+   const [sales,saved,before,gain,expected,actual]=indexes.map(index=>row.cells[index]);
+   const dot=actual.querySelector('.pp-traffic-pill');
+   return {sales:sales.textContent,saved:saved.textContent,before:before.textContent,gain:gain.textContent,
+    tone:gain.firstElementChild.className,status:row.cells[statusIndex].textContent,
+    expected:parseFloat(expected.textContent),actual:parseFloat(actual.textContent),
+    light:actual.querySelector('[data-light]')?.dataset.light,
+    textColor:getComputedStyle(actual).color,dotColor:dot&&getComputedStyle(dot).backgroundColor};
+  });
+ },statusIndex);
+ assert(figures.every(row=>/^[\d,]+$/.test(row.sales)&&/^\d+\.\d%$/.test(row.before)));
+ assert(figures.some(row=>row.saved==='4,190.00 元'));
+ assert.deepEqual(new Set(figures.map(row=>row.status)),new Set(['有效','无效']));
+ assert(figures.some(row=>row.gain.startsWith('-')&&row.tone==='red'));
+ assert(figures.some(row=>parseFloat(row.gain)>0&&row.tone==='green'));
+ assert(figures.some(row=>row.actual===row.expected),'样例覆盖实际降幅刚好达标');
+ const underBreakEven=figures.filter(row=>amount(row.saved)===0&&row.actual<row.expected);
+ assert.equal(underBreakEven.length,3);
+ assert(underBreakEven.every(row=>amount(row.gain)<0&&row.status==='无效'),'实际降幅低于盈亏点且无工厂承担的项目均为亏损');
+ for(const row of figures){
+  assert.equal(row.light,row.actual>=row.expected?'绿灯':'红灯');
+  assert.equal(row.textColor,row.dotColor,'实际降幅数字与圆点同色');
+  assert.equal(row.status,amount(row.gain)>0?'有效':'无效');
+ }
+ const cards=section.locator('.qc-cost-summary');
+ assert.deepEqual(await cards.locator('dt').allTextContents(),['整改总投入','实际盈亏']);
+ const verifyCards=async rows=>{
+  for(const [total,,price,sales] of rows){
+   const [before,after]=price.split(' → ').map(amount);
+   assert.equal(amount(total),Math.round((after-before)*100)*amount(sales)/100,'总投入取单台增加成本乘月度销量');
+  }
+  const investment=rows.reduce((sum,[total])=>sum+amount(total),0);
+  const profit=rows.reduce((sum,[,gain])=>sum+amount(gain),0);
+  assert.deepEqual((await cards.locator('dd').allTextContents()).map(amount),
+   [Number(investment.toFixed(2)),Number(profit.toFixed(2))]);
+ };
+ const currentFigures=()=>grid.locator('tbody tr').evaluateAll((rows,indexes)=>rows.map(row=>indexes.map(index=>
+  (row.cells[index].querySelector('.qc-cost-price')||row.cells[index]).textContent)),
+  ['总投入','实际盈亏','整改成本','月度销量'].map(label=>columns.indexOf(label)));
+ await verifyCards(await currentFigures());
+ await section.locator('[data-qc-cost-status="整改无效"]').click();
+ assert.deepEqual((await grid.locator(`tbody td:nth-child(${gainIndex+1})`).allTextContents()).map(amount),underBreakEven.map(row=>amount(row.gain)));
+ await verifyCards(await currentFigures());
+ await section.locator('[data-qc-cost-status=""]').click();
+ const costSort=grid.getByRole('button',{name:/^整改成本.*排序/});
+ for(const [direction,sign] of [['asc',1],['desc',-1]]){
+  await costSort.click();
+  assert.equal(await costSort.getAttribute('data-direction'),direction);
+  const increases=await grid.locator('tbody .qc-cost-price').allTextContents();
+  const values=increases.map(pair=>{
+   const [before,after]=pair.split(' → ').map(amount);
+   return Math.round((after-before)*100);
+  });
+  assert.deepEqual(values,[...values].sort((a,b)=>sign*(a-b)),'整改成本按整改前后单台成本差排序');
+ }
+ await grid.locator('[data-qc-cost-sort="completionMonth"]').click();
+ const salesHeader=grid.locator('[data-qc-cost-sort="monthlySales"]');
+ assert.equal(await salesHeader.getAttribute('title'),'统计 2026年12月，截至 26/12/03');
+ const period=section.locator('.qc-cost-time');
+ await period.getByRole('button',{name:'月',exact:true}).click();
+ await period.locator('[data-qc-cost-value]').selectOption('10');
+ assert.equal(await salesHeader.getAttribute('title'),'统计 2026年10月，截至 26/10/31');
+ await period.locator('[data-qc-cost-value]').selectOption('11');
+ const breakEven=grid.getByRole('row').filter({hasText:'创维循环扇机械款Q517'});
+ assert.deepEqual(await breakEven.locator(`td:nth-child(${statusIndex+1}),td:nth-child(${gainIndex+1})`).allTextContents(),['无效','0.00 元']);
+ const vacuum=grid.getByRole('row').filter({hasText:'康佳无线吸尘器基础款1911JC'});
+ assert(amount(await vacuum.locator(`td:nth-child(${gainIndex+1})`).innerText())<0,'跨月结论对应的首批成本一并计入闭环月');
+ await period.getByRole('button',{name:'季',exact:true}).click();
+ for(const type of ['新品普通整改','新品专项整改','老品普通整改','老品专项整改']){
   await page.locator('[data-qc-cost-type="'+type+'"]').evaluate(button=>button.click());
-  await verifyCounts(section);
+  const [count]=await verifyCounts(section);
   const pics=grid.locator('td:first-child img');
-  const prefix=type==='old'?'老品':'新品';
   const labels=await grid.locator('.qc-cost-product small').allTextContents();
-  assert.deepEqual(new Set(labels),new Set([prefix+'普通整改',prefix+'专项整改']));
+  assert.equal(labels.length,count);
+  assert.deepEqual(new Set(labels),new Set([type]));
+  await verifyCards(await currentFigures());
   assert(await pics.count()>0&&await pics.count()===await grid.locator('tbody tr').count());
   await pics.evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
  }
@@ -80,22 +178,6 @@ export async function qualityCostColumns(page){
    return nodes.flatMap(n=>{range.selectNodeContents(n);return [...range.getClientRects()].filter(box=>box.width>0&&(box.left<r.left-1||box.right>r.right+1)).map(()=>cell.textContent.trim())});
   })));
   assert.deepEqual(await measure(),[],'表头和数值不越过各自的列边界');
-  const summary=grid.locator('.qc-cost-breakdown').first();
-  await summary.evaluate(el=>{
-   const host=el.closest('.pc-data-scroll'),row=el.closest('tr');
-   const left=row.cells[0].getBoundingClientRect().right,right=row.cells[row.cells.length-1].getBoundingClientRect().left;
-   const rect=el.getBoundingClientRect();
-   host.scrollLeft+=(rect.left+rect.right-left-right)/2;
-  });
-  const cols=()=>grid.locator('thead th').evaluateAll(c=>c.map(e=>e.offsetWidth));
-  const before=await cols(),height=await summary.evaluate(e=>e.closest('tr').offsetHeight);
-  await summary.hover();
-  const tip=page.locator('#metric-tooltip');
-  await tip.waitFor();assert.match(await tip.innerText(),/退货率下降收益[\s\S]*工厂承担节省/);
-  assert(await tip.evaluate(el=>el.offsetWidth<=260&&el.scrollWidth<=el.clientWidth),'收益提示宽度贴合内容且金额完整可见');
-  assert.deepEqual(await cols(),before);
-  assert.equal(await summary.evaluate(e=>e.closest('tr').offsetHeight),height);
-  await page.mouse.move(0,0);await tip.waitFor({state:'hidden'});
   assert(await host.evaluate(e=>e.scrollWidth>e.clientWidth));
  }
  await page.setViewportSize({width:1920,height:918});

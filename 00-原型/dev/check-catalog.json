@@ -3,6 +3,7 @@
   "qualityLifecycleTabs":{"file":"./checks/quality-role-lifecycle.mjs","export":"qualityLifecycleTabs"},
   "keyProductTableLayout":{"file":"./checks/key-product-table-layout.mjs","export":"keyProductTableLayout"},
   "qualitySystem":{"file":"./checks/quality-system.mjs","export":"qualitySystem"},
+  "qualityDecember":{"file":"./checks/quality-december.mjs","export":"qualityDecember"},
   "qualityLab":{"file":"./checks/quality-lab.mjs","export":"qualityLab"},
   "qualityCostColumns": {"file":"./checks/quality-cost-columns.mjs","export":"qualityCostColumns"},
   "productQualityOwners": {"file":"./checks/product-quality-owners.mjs","export":"productQualityOwners"},

@@ -112,7 +112,7 @@ function rpRowsForPlatform(k,platform){
 }
 function rpComputeRowsForPlatform(k,platform){
  if(k===0)return qrRows(platform);
- if(k===1)return brShopRows().filter(r=>pfIncludes(platform,r.channel));
+ if(k===1)return qcOnSystemBoard()?qcSysShopViolationRows(platform):brShopRows().filter(r=>pfIncludes(platform,r.channel));
  if(k===6){const before=rrState.platform;rrState.platform=Array.isArray(platform)?'all':platform;try{return rrRows().filter(r=>pfIncludes(platform,r.channel))}finally{rrState.platform=before}}
  if(k===8)return rpDeviationRows(platform);
  const w=upWindow();

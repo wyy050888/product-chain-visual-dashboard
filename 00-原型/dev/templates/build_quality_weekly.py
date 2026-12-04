@@ -122,7 +122,7 @@ def sanitize(source, target, role):
         label = role.get('labels', {}).get(addr, old)
         if row <= end_row:
             fields[addr] = label
-        if label != old:
+        if label != old and row <= end_row:
             aliases[addr] = [old]
         if old_si is not None:
             # Compact the shared-string table itself so removed examples cannot
@@ -148,6 +148,10 @@ def sanitize(source, target, role):
     for part in contents:
         if re.fullmatch(r'xl/charts/chart\d+\.xml', part):
             chart = xml.fromstring(contents[part])
+            labels = role.get('chart_labels', {})
+            for value in chart.findall('.//{*}strCache/{*}pt/{*}v'):
+                if value.text in labels:
+                    value.text = labels[value.text]
             for value in chart.findall('.//{*}numCache/{*}pt/{*}v'):
                 value.text = '0'
             contents[part] = encoded(chart)
