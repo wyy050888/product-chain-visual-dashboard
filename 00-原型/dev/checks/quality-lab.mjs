@@ -227,6 +227,9 @@ export async function qualityLab(page){
  assert.deepEqual([...new Set(metricNames)].sort(),[...labNames].sort());
  const labHeaders=await p.locator('#qc-metric-lab thead tr:last-child th').allTextContents();
  assert.equal(labHeaders.filter(label=>label.trim()==='合格率').length,8);
+ const peopleOrderRate=await p.getByRole('group',{name:'店铺拍单测试汇总',exact:true})
+  .locator('article').filter({has:page.getByRole('heading',{name:'合格率',exact:true})})
+  .locator('[data-qc-summary-value]').innerText();
  const competitor=p.locator('#qc-metric-lab .qc-metric-block-title h3').filter({hasText:'竞品测试'});
  assert.equal(await competitor.count(),1);
  await p.locator('[data-qc-people-view="weekly"]').click();
@@ -366,9 +369,10 @@ export async function qualityLab(page){
  assert.deepEqual(await orderResultTabs.getByRole('button').allTextContents(),groupingLabels);
  assert.deepEqual(await o.locator('.qc-cost-summary dt').allTextContents(),['总任务 / 已测试','按时完成率','合格数 / 不合格数','合格率']);
  const orderCardValues=()=>o.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim()));
- assert.deepEqual(await orderCardValues(),['44 / 42','93.2%','17 / 24','41.5%']);
+ assert.deepEqual(await orderCardValues(),['44 / 42','93.2%','17 / 21','44.7%']);
+ assert.equal((await orderCardValues()).at(-1),peopleOrderRate,'同一期间两套看板的拍单合格率一致');
  assert.deepEqual(await orderResultChart.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['合格','不合格','合格率']);
- assert.deepEqual(await totals(orderResultChart,2),[17,24]);
+ assert.deepEqual(await totals(orderResultChart,2),[17,21]);
  await checkRatePlot(orderResultChart);
  assert(await o.locator('.qc-distribution').evaluateAll(([progress,result,symptoms,repeat])=>{
   const [a,b,c,d]=[progress,result,symptoms,repeat].map(chart=>chart.getBoundingClientRect());
@@ -382,7 +386,7 @@ export async function qualityLab(page){
  assert.equal(await orderTabs.getByRole('button',{name:'分类目'}).getAttribute('aria-pressed'),'true');
  assert.equal(await orderResultTabs.getByRole('button',{name:'分类目'}).getAttribute('aria-pressed'),'true');
  assert.deepEqual(await totalsByOrderStatus(),platformTotals);
- assert.deepEqual(await totals(orderResultChart,2),[17,24]);
+ assert.deepEqual(await totals(orderResultChart,2),[17,21]);
  assert.match(await orderProgress.locator('.pp-bars').innerText(),/清洁/);
  await orderProgress.locator('[data-value="清洁"][data-segment="未测试"]').click();
  assert.deepEqual(await orderResults.locator('tbody td:nth-child(2)').allTextContents(),['清洁']);
@@ -394,8 +398,8 @@ export async function qualityLab(page){
  }
  const brandRows=await chartRows(orderResultChart);
  assert.deepEqual(brandRows[brandNames.indexOf('康佳')-1],['0','9','0%']);
- assert.deepEqual(brandRows[brandNames.indexOf('其他品牌')-1],['0','3','0%']);
- assert.deepEqual(await totals(orderResultChart,2),[17,24]);
+ assert.deepEqual(brandRows[brandNames.indexOf('其他品牌')-1],['0','0','—']);
+ assert.deepEqual(await totals(orderResultChart,2),[17,21]);
  assert.deepEqual(await totalsByOrderStatus(),platformTotals);
  const symptoms=o.locator('.qc-distribution').filter({has:page.getByRole('heading',{name:'主要不良现象占比',exact:true})});
  const repeat=o.locator('.qc-distribution').filter({has:page.getByRole('heading',{name:'重复缺陷占比',exact:true})});

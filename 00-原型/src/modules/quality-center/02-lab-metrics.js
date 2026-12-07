@@ -20,7 +20,7 @@ function qcLabMetricRecords(range){
   if(row.kind===3){
    const plannedMonth=qcLbPlanDate(row).slice(0,7);
    const planned=plannedMonth>=startMonth&&plannedMonth<=endMonth;
-   const tested=inRange(row.done),closed=inRange(row.closed);
+   const tested=qcLbOrderTestedInRange(row,range),closed=inRange(row.closed);
    return planned||tested||closed?[{...row,chain,section:'店铺拍单测试',plannedMonth,planned,tested,closed}]:[];
   }
   if(row.kind===4)return inRange(row.done)&&row.done<=qcLabSnapshotDate

@@ -24,7 +24,10 @@ function qcLbMount(sectionMap,director){
    const rows=qcLbSource(range).filter(r=>qcLbPeople.includes(r.owner));
    if(samples)return qcLbSamples(rows,range,sampleScopes,s.filters.band);
    if(competitors)return qcLbCompetitors(rows,range);
-   if(orders)return qcLbOrders(rows,range,s.mode,specialScope);
+   if(orders){
+    const ledger=qcLbSource().filter(row=>qcLbPeople.includes(row.owner));
+    return qcLbOrders(rows,range,s.mode,specialScope,ledger);
+   }
    return qcLbFaults(rows,range,specialScope);
   }
   function paint(){

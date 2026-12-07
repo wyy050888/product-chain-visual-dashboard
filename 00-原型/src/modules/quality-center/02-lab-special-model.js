@@ -10,6 +10,7 @@ const qcLbSections=[
  ['lab-orders','店铺拍单测试'],['lab-faults','市场问题机分析']
 ];
 const qcLbIn=(date,[start,end])=>!!date&&date>=start&&date<=end;
+const qcLbOrderTestedInRange=(row,range)=>row.kind===3&&!row.demo&&qcLbIn(row.done,range);
 const qcLbChain=name=>qcLbChains[qcLbPeople.indexOf(name)];
 const qcLbStage=r=>qcLabSampleCategories.find(([,source,stage])=>source===r.source&&(!stage||stage===r.stage))?.[0];
 const qcLbAsOf=end=>end<qcLabSnapshotDate?end:qcLabSnapshotDate;

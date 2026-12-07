@@ -31531,7 +31531,10 @@ function qcLbMount(sectionMap,director){
    const rows=qcLbSource(range).filter(r=>qcLbPeople.includes(r.owner));
    if(samples)return qcLbSamples(rows,range,sampleScopes,s.filters.band);
    if(competitors)return qcLbCompetitors(rows,range);
-   if(orders)return qcLbOrders(rows,range,s.mode,specialScope);
+   if(orders){
+    const ledger=qcLbSource().filter(row=>qcLbPeople.includes(row.owner));
+    return qcLbOrders(rows,range,s.mode,specialScope,ledger);
+   }
    return qcLbFaults(rows,range,specialScope);
   }
   function paint(){
@@ -31826,7 +31829,7 @@ function qcLabMetricRecords(range){
   if(row.kind===3){
    const plannedMonth=qcLbPlanDate(row).slice(0,7);
    const planned=plannedMonth>=startMonth&&plannedMonth<=endMonth;
-   const tested=inRange(row.done),closed=inRange(row.closed);
+   const tested=qcLbOrderTestedInRange(row,range),closed=inRange(row.closed);
    return planned||tested||closed?[{...row,chain,section:'店铺拍单测试',plannedMonth,planned,tested,closed}]:[];
   }
   if(row.kind===4)return inRange(row.done)&&row.done<=qcLabSnapshotDate
@@ -31958,6 +31961,7 @@ const qcLbSections=[
  ['lab-orders','店铺拍单测试'],['lab-faults','市场问题机分析']
 ];
 const qcLbIn=(date,[start,end])=>!!date&&date>=start&&date<=end;
+const qcLbOrderTestedInRange=(row,range)=>row.kind===3&&!row.demo&&qcLbIn(row.done,range);
 const qcLbChain=name=>qcLbChains[qcLbPeople.indexOf(name)];
 const qcLbStage=r=>qcLabSampleCategories.find(([,source,stage])=>source===r.source&&(!stage||stage===r.stage))?.[0];
 const qcLbAsOf=end=>end<qcLabSnapshotDate?end:qcLabSnapshotDate;
@@ -32258,20 +32262,22 @@ function qcLbOrderProgress(plan,actual,bands,weekly,dimension){
  return {...qcLbTestProgress(title,plan,bands),sub:'',action:dimension,readOnly,fullWidth:false};
 }
 
-function qcLbOrders(rows,range,mode,scope){
+function qcLbOrders(rows,range,mode,scope,ledger){
  const orders=rows.filter(r=>r.kind===3),weekly=mode==='week';
  const months=range.map(date=>date.slice(0,7));
  const planMonth=row=>qcLbPlanDate(row).slice(0,7);
  const monthPlan=orders.filter(row=>qcLbIn(planMonth(row),months));
  const detailPlan=weekly?qcLbPlan(orders,range,'week'):monthPlan;
- const actual=orders.filter(r=>qcLbIn(r.done,range)),judged=actual.filter(r=>qcLbTestVerdicts.includes(r.result));
- const bad=judged.filter(r=>r.result==='不合格'),good=judged.length-bad.length;
+ const actual=orders.filter(r=>qcLbIn(r.done,range));
+ const testedOrders=ledger.filter(r=>qcLbOrderTestedInRange(r,range));
+ const good=testedOrders.filter(r=>r.result==='合格').length;
+ const failed=testedOrders.filter(r=>r.result==='不合格').length;
  const {dimension}=scope,band=r=>qcLbOrderGroup(r,dimension);
- const bands=[...new Set([...monthPlan,...actual].map(band))].sort();
+ const bands=[...new Set([...monthPlan,...actual,...testedOrders].map(band))].sort();
  const standard=dimension==='brand'?qcLbBrandOptions:dimension==='category'?qcLbProductCategories:[];
  const orderedBands=[...new Set([...standard,...bands])];
  const plan=monthPlan.map(r=>({band:band(r),status:!r.done?'未测试':r.done.slice(0,7)===planMonth(r)?'按时测试':'延期测试'}));
- const result=actual.map(r=>({band:band(r),status:r.result}));
+ const result=testedOrders.map(r=>({band:band(r),status:r.result}));
  const [onTime,late]=qcLbTestStates.map(status=>plan.filter(r=>r.status===status).length);
  const tested=onTime+late;
  const tabs={attribute:'data-lb-special-dimension',options:qcLbOrderDimensions,selected:dimension,label:'拍单测试分组',inHeader:true};
@@ -32285,13 +32291,13 @@ function qcLbOrders(rows,range,mode,scope){
   cards:[
    qcLbKpi('总任务 / 已测试',plan.length+' / '+tested,'单'),
    qcLbKpi('按时完成率',qcLbRatio(onTime,plan.length)),
-   qcLbKpi('合格数 / 不合格数',good+' / '+bad.length,'单'),
-   qcLbKpi('合格率',qcLbRatio(good,actual.length))
+   qcLbKpi('合格数 / 不合格数',good+' / '+failed,'单'),
+   qcLbKpi('合格率',qcLbRatio(good,testedOrders.length))
   ],
   charts:[
    {...qcLbOrderProgress(plan,actual.map(r=>({band:band(r)})),orderedBands,weekly,dimension),tabs},
    {...qcLbTestResultChart('拍单测试结果',result,orderedBands),tabs},
-   ...qcLbDefectCharts(bad,scope,qcLbOrderGroup,'单')
+   ...qcLbDefectCharts(actual.filter(r=>r.result==='不合格'),scope,qcLbOrderGroup,'单')
   ],
   headers:qcLbOrderLedgerColumns.map(([label])=>label),entries,filters,
   formatCell:(value,column)=>column===0&&['','-','—'].includes(String(value??'').trim())?'':undefined,
