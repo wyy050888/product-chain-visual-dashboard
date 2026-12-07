@@ -26,7 +26,7 @@ function qcSysAuditRectificationTiming(cells){
 function qcSysAuditDistributions(raw,category,dimension){
  const entries=raw.map(r=>{
   const kind=r.problem?.trim()||'未填写',assignee=r.owner?.trim()||'未填写',band=r.category?.trim()||'未填写';
-  const status=['闭环','已闭环'].includes(r.verification)?'已闭环':'未闭环';
+  const status=qcSystemAuditClosed(r.verification)?'已闭环':'未闭环';
   return {...qcLbRow(r,band,status,r.cells),kind,assignee};
  });
  const bands=qcSysUnique([...qcSystemAuditCategories,...entries.map(row=>row.band)]);
@@ -56,7 +56,7 @@ function qcSysAuditDistributions(raw,category,dimension){
   return [name,[total,closed,onTime,late,total-closed]];
  });
  const tabs={attribute:'data-lb-audit-category',label:'类目',selected,inHeader:true,
-  options:[['all','全部类目'],...bands.map(name=>[name,name])]};
+  options:[['all','全部'],...bands.map(name=>[name,name])]};
  return {entries,charts:[
   {title:'问题分类分布',slices,tabs,render:qcSysAuditPie},
   {title:'整改履约',labels:['不符合数','已整改','按时整改','延期整改','未整改'],rows:fulfillmentRows,palette:[5,0,0,1,2],barSeries:[1,4],
@@ -69,7 +69,7 @@ function qcSysAudit(range,mode,category='all',dimension='chain'){
   const cells=qcDecemberRecord(r.cells,[1,10,11]);
   return {...r,date:cells[1],cells};
  }):qcSysFindings;
- const raw=findings.filter(r=>r.cells&&qcLbIn(r.date,range));
+ const raw=findings.filter(r=>r.cells&&!qcSystemCancelled(r.verification)&&qcLbIn(r.date,range));
  const {entries:rows,charts}=qcSysAuditDistributions(raw,category,dimension);
  const coverage=new Set(raw.map(r=>r.category).filter(x=>qcSystemAuditCategories.includes(x)));
  const repeatMonth=qcSystemAuditRepeatRange(range,mode);
@@ -78,7 +78,7 @@ function qcSysAudit(range,mode,category='all',dimension='chain'){
  const recurrenceSource=findings===qcSysFindings?findings:[...qcDecemberAuditHistory(qcSysFindings),...findings.filter(r=>r.date.startsWith(qcDecember.month))];
  const [, , repeat]=qcSystemAuditValues(new Set(recurrenceSource.map(r=>r.owner)),repeatMonth,'month',recurrenceSource);
  return {
-  cards:[['执行情况抽查覆盖率',qcLbRatio(coverage.size,5)],['体系核查不符合项总量',raw.length,'项'],
+  cards:[['执行情况抽查覆盖率',qcLbRatio(coverage.size,qcSystemAuditCategories.length)],['体系核查不符合项总量',raw.length,'项'],
    ['不符合项整改关闭率',qcLbRatio(rows.filter(x=>x.status==='已闭环').length,rows.length)],['不符合项复发率',qcMetricPercent(repeat),comparison]],
   charts,
   entries:rows.filter(row=>row.status==='未闭环'),title:'未整改闭环问题清单',

@@ -59,6 +59,8 @@
 .qc-metric-summary-label{
  position:absolute;inset-inline-end:0;inset-block-end:100%;color:#576d89;font-size:12px;line-height:18px;white-space:nowrap;
 }
+#qc-metric-sqe .qc-metric-summary-filled .qc-metric-summary-values{text-align:center}
+#qc-metric-sqe .qc-metric-summary-filled .qc-metric-summary-label{position:static;display:block}
 .qc-metric-summary-value{
  --qc-summary-value-size:23px;color:var(--qc-card-ink);font-size:var(--qc-summary-value-size);
  line-height:28px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;
@@ -108,6 +110,7 @@
 @container (max-width:900px){
  .qc-metric-block .qc-metric-summary:has(.qc-metric-summary-inline){--qc-summary-row-count:2}
  .qc-metric-summary-inline{flex-basis:100%}
+ #qc-metric-sqe .qc-metric-summary-filled{grid-template-columns:minmax(0,1fr);row-gap:4px}
 }
 @container (max-width:600px){
  .qc-metric-block .qc-metric-summary{--qc-summary-row-count:min(2,var(--qc-summary-columns,4));--qc-summary-gap:8px}

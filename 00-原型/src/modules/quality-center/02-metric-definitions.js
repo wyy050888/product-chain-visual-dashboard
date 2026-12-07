@@ -25,10 +25,13 @@ function qcAccountHelp(cycle,label,formula){
   ...qcAccountSource
  };
 }
-function qcCorrectionInitiationHelp(cycle){
- return {summary:'整改立项数 = 普通整改立项数 + 专项整改立项数',items:[
-  ['统计条件',`立项日期 ∈ 筛选日期\n周期 =「${cycle}」\n按项目经理统计`]
- ]};
+function qcCorrectionInitiationMetric(cycle){
+ const label=cycle+'整改立项数';
+ const lifecycle=cycle==='新品'?'90天内新品':'大于90天老品';
+ return {section:cycle+'品质',label,columns:[label],summaryTone:'green',help:{
+  summary:label+' = 普通整改立项数 + 专项整改立项数',
+  items:[['统计条件',`立项日期 ∈ 筛选日期\n生命周期 = ${lifecycle}\n按项目经理统计`]]
+ }};
 }
 function qcCorrectionClosureHelp(cycle,kind){
  const metric=`${cycle}${kind}闭环率`;

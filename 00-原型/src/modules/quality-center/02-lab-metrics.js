@@ -7,24 +7,38 @@ const qcLabSampleCategories=[
 const qcLabProgressColumns=['总任务 / 已测试','按时完成率'];
 
 function qcLabSamplePassRate(completed){
- const judged=completed.filter(row=>['合格','不合格'].includes(row.result));
- return qcMetricRatio(judged.filter(row=>row.result==='合格').length,judged.length);
+ return qcMetricRatio(completed.filter(row=>row.result==='合格').length,completed.length);
 }
 
-function qcLabShopValues(name,range,inRange){
- const orders=qcLabDemo.orders.filter(row=>row.engineer===name).map(row=>qcUsesDecember(range)?{
-  ...qcDecemberRecord(row,['tested']),plannedMonth:qcDecember.month,onTime:row.tested.slice(0,7)===row.plannedMonth
- }:row);
- const startMonth=range[0].slice(0,7),endMonth=range[1].slice(0,7);
- const planned=orders.filter(row=>row.plannedMonth>=startMonth&&row.plannedMonth<=endMonth);
- const completed=planned.filter(row=>inRange(row.tested));
- const onTime=completed.filter(row=>row.onTime??(row.tested.slice(0,7)===row.plannedMonth)).length;
- const progress=qcMetricProgress(planned.length,completed.length,onTime);
- const actual=orders.filter(row=>inRange(row.tested));
- const passed=actual.filter(row=>row.conclusion==='合格').length;
+function qcLabMetricRecords(range){
+ const [startMonth,endMonth]=range.map(date=>date.slice(0,7));
+ const inRange=date=>qcPqmWithin(date,range);
+ return qcLbSource().filter(row=>!row.demo).flatMap(row=>{
+  const category=String(row.category??'').trim();
+  const chain=filterCatalog.normalizeChain(['个护','健康'].includes(category)?category+'类':category)??'待核';
+  if(!qcIncludesChain('people-metrics',chain))return [];
+  if(row.kind===3){
+   const plannedMonth=qcLbPlanDate(row).slice(0,7);
+   const planned=plannedMonth>=startMonth&&plannedMonth<=endMonth;
+   const tested=inRange(row.done),closed=inRange(row.closed);
+   return planned||tested||closed?[{...row,chain,section:'店铺拍单测试',plannedMonth,planned,tested,closed}]:[];
+  }
+  if(row.kind===4)return inRange(row.done)&&row.done<=qcLabSnapshotDate
+   ?[{...row,chain,section:'市场问题机分析'}]:[];
+  if(!inRange(row.tested))return [];
+  const stage=qcLbStage(row);
+  return stage?[{...row,chain,stage,section:row.kind===0?'竞品测试':'样机测试'}]:[];
+ });
+}
 
- const defects=qcDecemberRows(qcLabDemo.defects,['closeDate'],range).filter(row=>row.engineer===name&&inRange(row.closeDate));
- return [...progress,qcMetricRatio(passed,actual.length),qcLabClosedRate(defects)];
+function qcLabShopValues(orders){
+ const planned=orders.filter(row=>row.planned);
+ const completed=planned.filter(row=>row.done);
+ const onTime=completed.filter(row=>row.done.slice(0,7)===row.plannedMonth).length;
+ const progress=qcMetricProgress(planned.length,completed.length,onTime);
+ const actual=orders.filter(row=>row.tested);
+ const passed=actual.filter(row=>row.result==='合格').length;
+ return [...progress,qcMetricRatio(passed,actual.length),qcLabClosedRate(orders.filter(row=>row.closed))];
 }
 
 function qcLabClosedRate(rows){
@@ -35,24 +49,20 @@ const qcLabTestHelp={
  summary:'按时完成率 = 按时完成任务数 ÷ 总任务数 × 100%\n数据源：《实验室综合管理台账》',
  emphasis:'《实验室综合管理台账》',href:'https://alidocs.dingtalk.com/i/nodes/9bN7RYPWdMPDxkleckYMpZ4MVZd1wyK0?iframeQuery=entrance%3Ddata%26sheetId%3DIXi6p1P%26viewId%3DLLkDnqA'
 };
-const qcLabTestCounts=[
- '总任务数 = 计划完成日期 ∈ 筛选日期的任务数',
- '已测试数 = 总任务中测试日期 ∈ 筛选日期的任务数'
-].join('\n');
-const qcLabTestOnTime='按时完成任务数 = 已测试中测试日期 ≤ 计划完成日期的任务数';
+const qcLabTestCount='总任务数 = 测试日期 ∈ 筛选日期的行数';
 const qcLabSampleHelp={
  ...qcLabTestHelp,
  items:[
-  [qcLabProgressColumns[0],qcLabTestCounts+'\n按样机阶段统计'],
-  ['按时完成率',qcLabTestOnTime],
-  ['合格率','合格率 = 合格数 ÷ 有判定的已测试任务数 × 100%\n有判定 = 合格或不合格；无判定显示「—」']
+  [qcLabProgressColumns[0],qcLabTestCount+'，按自研／自选及样机阶段统计\n已测试数 = 总任务中「产品测试状态 = 已完成」的行数'],
+  ['按时完成率','按时完成任务数 = 已测试中「测试日期 ≤ 预计完成日期」的行数'],
+  ['合格率','合格率 = 合格数 ÷ 已测试数 × 100%']
  ]
 };
 const qcLabCompetitorHelp={
  ...qcLabTestHelp,
  items:[
-  [qcLabProgressColumns[0],qcLabTestCounts+'\n竞品测试台账每行计 1 项'],
-  ['按时完成率',qcLabTestOnTime]
+  [qcLabProgressColumns[0],qcLabTestCount+'\n已测试数 = 总任务中满足「测试状态 = 已完成」的任务数'],
+  ['按时完成率','按时完成任务数 = 已测试中「测试日期 ≤ 计划完成日期」的行数']
  ]
 };
 
@@ -61,22 +71,35 @@ const qcLabAnalysisMetric='市场问题机分析完成数';
 const qcLabRepeatClosureLabel='重复缺陷闭环率';
 const qcLabShopHelp={
  ...qcLabDailyLedger,
- summary:'数据源为《实验室每日工作明细》。',
+ summary:'数据源：《实验室每日工作明细》',
  items:[
-  ['拍单测试','按时完成率 = 按时完成数 ÷ 计划数 × 100%\n计划数：计划拍单月份 ∈ 筛选日期覆盖月份\n已测试数：本期计划中，测试日期 ∈ 筛选日期\n按时完成数：已测试中，测试月份 = 计划拍单月份'],
-  ['测试合格率','测试合格率 = 合格数 ÷ 测试数 × 100%\n测试数：拍单测试日期 ∈ 筛选日期\n合格数：上述记录中，测试结论 =「合格」'],
-  ['缺陷闭环率','缺陷闭环率 = 已闭环缺陷数 ÷ 缺陷总数 × 100%\n缺陷总数：闭环日期 ∈ 筛选日期\n已闭环缺陷数：上述记录中，改善效果确认为 OK 或 NG'],
-  [qcLabRepeatClosureLabel,'重复缺陷闭环率 = 已闭环重复缺陷数 ÷ 重复缺陷总数 × 100%\n重复缺陷：筛选范围内同一主要不良现象出现 ≥ 2 次，按链群计数\n已闭环：改善效果确认为 OK 或 NG']
+  ['拍单测试','按时完成率 = 按时完成数 ÷ 总任务数 × 100%\n总任务按计划拍单月份筛选\n已测试 = 总任务中拍单测试日期不为空\n按时完成 = 已测试中拍单测试日期落在计划拍单月份'],
+  ['合格率','合格数 ÷ 拍单测试完成数 × 100%\n按拍单测试日期筛选，结论为「合格」计入分子'],
+  ['缺陷闭环率','已闭环数 ÷ 缺陷总数 × 100%\n按闭环日期筛选，改善效果确认为 OK 或 NG 即闭环'],
+  [qcLabRepeatClosureLabel,'已闭环重复缺陷数 ÷ 重复缺陷总数 × 100%\n闭环日期在筛选期内，同一主要不良现象 ≥ 2 条，仅按链群统计']
  ]
 };
 
-function qcLabRepeatChainRates(range){
- const visible=chains.filter(chain=>qcIncludesChain('people-metrics',chain));
- const rows=qcDecemberRows(qcLabDemo.defects,['closeDate'],range).filter(r=>visible.includes(r.chain)&&qcPqmWithin(r.closeDate,range));
+function qcLabRepeatChainRates(range,records=qcLabMetricRecords(range)){
+ const rows=records.filter(row=>row.kind===3&&row.closed);
  const freq=new Map();
  for(const {symptom} of rows)if(symptom)freq.set(symptom,(freq.get(symptom)||0)+1);
  const repeated=rows.filter(r=>freq.get(r.symptom)>=2);
- return new Map(visible.map(chain=>[chain,qcLabClosedRate(repeated.filter(r=>r.chain===chain))]));
+ return new Map([...new Set(rows.map(row=>row.chain))].map(chain=>[chain,qcLabClosedRate(repeated.filter(r=>r.chain===chain))]));
+}
+
+function qcLabMetricRoster(people,records,section,chainColumns){
+ const byChain=new Map();
+ for(const row of records){
+  if(row.section!==section)continue;
+  if(!byChain.has(row.chain))byChain.set(row.chain,new Set());
+  byChain.get(row.chain).add(row.owner);
+ }
+ return [...chains,'待核'].map(chain=>{
+  const members=people.filter(person=>byChain.get(chain)?.has(person.name));
+  if(!members.length&&[...chainColumns.values()].some(rates=>rates.get(chain)?.denominator))members.push({name:'—'});
+  return [[chain],members];
+ });
 }
 
 const qcLabMetrics={
@@ -85,29 +108,33 @@ const qcLabMetrics={
    ?{standalone:true,label:'竞品测试',columns:qcLabProgressColumns,summaryLayout:'cardsByColumn',help:qcLabCompetitorHelp}
    :{section:'样机测试',label,columns:[...qcLabProgressColumns,'合格率'],summaryLayout:'taskChart',hideGroupHelp:true,sectionHelp:qcLabSampleHelp,help:qcLabSampleHelp}),
   ...[
-   {label:'拍单测试',columns:[...qcLabProgressColumns,'测试合格率'],columnsOnly:true},
+   {label:'拍单测试',columns:[...qcLabProgressColumns,'合格率'],columnsOnly:true},
    {label:'缺陷闭环率',columns:['缺陷闭环率']},
    {label:qcLabRepeatClosureLabel,columns:[qcLabRepeatClosureLabel],chainRates:qcLabRepeatChainRates}
   ].map(group=>({
    ...group,section:'店铺拍单测试',summaryLayout:'cardsByColumn',
    sectionHelp:qcLabShopHelp,hideGroupHelp:true,help:qcLabShopHelp
   })),
-  {standalone:true,label:'市场问题机分析',columns:['已测试','测试合格率'],summaryLayout:'cardsByColumn',
+  {standalone:true,label:'市场问题机分析',columns:['已测试','合格率'],summaryLayout:'cardsByColumn',
    help:{...qcLabDailyLedger,
-    summary:'测试合格率 = OK 数 ÷（OK 数 + NG 数）× 100%\n数据源：《实验室每日工作明细》· 实验室故障样品拆机分析台账',
-    items:[['已测试','不良分析日期 ∈ 筛选日期，且不晚于数据快照日期\n按分析人统计，每条记录计 1 件'],
-     ['测试合格率','按测试结果统计 OK 数和 NG 数，无 OK 或 NG 判定时显示「—」']]}}
+    summary:'数据源：《实验室每日工作明细》· 实验室故障样品拆机分析台账',
+    items:[['已测试','已测试数 = 不良分析日期 ∈ 筛选日期的行数'],
+     ['合格率','已测试中「NGOK异常 = OK」的行数 ÷ 已测试数 × 100%']]}}
  ],
- values(person,range){
-  const inRange=date=>qcPqmWithin(date,range);
-  const samples=qcDecemberRows(qcLabDemo.samples,['planned','tested'],range).filter(row=>row.tester===person.name&&inRange(row.planned));
-  const sampleValues=qcLabSampleCategories.flatMap(([,source,stage])=>{
-   const tasks=samples.filter(row=>row.source===source&&(!stage||row.stage===stage));
-   const completed=tasks.filter(row=>inRange(row.tested));
-   const progress=qcMetricProgress(tasks.length,completed.length,completed.filter(row=>row.tested<=row.planned).length);
+ records:qcLabMetricRecords,
+ roster:qcLabMetricRoster,
+ values(person,range,records=qcLabMetricRecords(range)){
+  const rows=records.filter(row=>row.owner===person.name&&row.chain===person.chain);
+  const sampleValues=qcLabSampleCategories.flatMap(([stage,source])=>{
+   const tasks=rows.filter(row=>row.stage===stage);
+   const completed=tasks.filter(row=>row.status==='已完成');
+   const deadline=source==='竞品'?'due':'estimate';
+   const onTime=completed.filter(row=>row[deadline]&&row.tested<=row[deadline]).length;
+   const progress=qcMetricProgress(tasks.length,completed.length,onTime);
    return source==='竞品'?progress:[...progress,qcLabSamplePassRate(completed)];
   });
-  const {tested,ok,ng}=qcLbFaultTestResults(qcLbSource(range).filter(row=>row.owner===person.name),range);
-  return [...sampleValues,...qcLabShopValues(person.name,range,inRange),tested.length,qcMetricRatio(ok.length,ok.length+ng.length)];
+  const analyzed=rows.filter(row=>row.kind===4);
+  const passed=analyzed.filter(row=>String(row.result??'').trim().toUpperCase()==='OK').length;
+  return [...sampleValues,...qcLabShopValues(rows.filter(row=>row.kind===3)),analyzed.length,qcMetricRatio(passed,analyzed.length)];
  }
 };

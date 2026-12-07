@@ -16,9 +16,9 @@ function qcLbOrderProgress(plan,actual,bands,weekly,dimension){
 
 function qcLbOrders(rows,range,mode,scope){
  const orders=rows.filter(r=>r.kind===3),weekly=mode==='week';
- // 原型 12 月首周跨月时仍使用 12 月计划，实际完成按测试日期统计。
- const planAnchor=qcUsesDecember(range)?qcDecember.start:range[0];
- const monthPlan=qcLbPlan(orders,qcLbPeriod('month',planAnchor),'month');
+ const months=range.map(date=>date.slice(0,7));
+ const planMonth=row=>qcLbPlanDate(row).slice(0,7);
+ const monthPlan=orders.filter(row=>qcLbIn(planMonth(row),months));
  const detailPlan=weekly?qcLbPlan(orders,range,'week'):monthPlan;
  const actual=orders.filter(r=>qcLbIn(r.done,range)),judged=actual.filter(r=>qcLbTestVerdicts.includes(r.result));
  const bad=judged.filter(r=>r.result==='不合格'),good=judged.length-bad.length;
@@ -26,12 +26,12 @@ function qcLbOrders(rows,range,mode,scope){
  const bands=[...new Set([...monthPlan,...actual].map(band))].sort();
  const standard=dimension==='brand'?qcLbBrandOptions:dimension==='category'?qcLbProductCategories:[];
  const orderedBands=[...new Set([...standard,...bands])];
- const plan=monthPlan.map(r=>({band:band(r),status:qcLbTestState(r,qcLabSnapshotDate,qcLbPlanDate(r))}));
- const result=judged.map(r=>({band:band(r),status:r.result}));
+ const plan=monthPlan.map(r=>({band:band(r),status:!r.done?'未测试':r.done.slice(0,7)===planMonth(r)?'按时测试':'延期测试'}));
+ const result=actual.map(r=>({band:band(r),status:r.result}));
  const [onTime,late]=qcLbTestStates.map(status=>plan.filter(r=>r.status===status).length);
- const tested=weekly?actual.length:onTime+late;
+ const tested=onTime+late;
  const tabs={attribute:'data-lb-special-dimension',options:qcLbOrderDimensions,selected:dimension,label:'拍单测试分组',inHeader:true};
- const entries=detailPlan.filter(r=>!r.done||r.done>qcLabSnapshotDate).map(r=>{
+ const entries=detailPlan.filter(r=>!r.done).map(r=>{
   const values=qcLbLedgerValues(qcLbOrderLedgerColumns,{...r,...r.detail,id:r.demo?'':r.id});
   return {...qcLbRow(r,band(r),'未完成',values),platform:qcLbOrderGroup(r,'platform'),category:qcLbOrderGroup(r,'category')};
  });
@@ -39,10 +39,10 @@ function qcLbOrders(rows,range,mode,scope){
   qcLbGroup(field,label,[...new Set(detailPlan.map(r=>qcLbOrderGroup(r,field)))].sort()));
  return {
   cards:[
-   qcLbKpi('计划数 / 已测试',plan.length+' / '+tested,'单'),
-   qcLbKpi('按时完成率',weekly?'—':qcLbRatio(onTime,plan.length)),
+   qcLbKpi('总任务 / 已测试',plan.length+' / '+tested,'单'),
+   qcLbKpi('按时完成率',qcLbRatio(onTime,plan.length)),
    qcLbKpi('合格数 / 不合格数',good+' / '+bad.length,'单'),
-   qcLbKpi('测试合格率',qcLbRatio(good,judged.length))
+   qcLbKpi('合格率',qcLbRatio(good,actual.length))
   ],
   charts:[
    {...qcLbOrderProgress(plan,actual.map(r=>({band:band(r)})),orderedBands,weekly,dimension),tabs},

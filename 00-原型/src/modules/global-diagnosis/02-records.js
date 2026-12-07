@@ -30,7 +30,8 @@ function gdReports(context,includeAll=false){
  const range=gdRange();return [...specs,...gdFocusMaterials(context).logs].map(base=>{
   const r={...base,deadline:gdReportDeadline(base.date,base.type)},late=r.submitted&&Date.parse(r.submitted)>Date.parse(r.deadline),missing=!r.submitted&&Date.parse(DATA_CUTOFF+'T10:30:00+08:00')>Date.parse(r.deadline),incomplete=!!r.submitted&&(!r.progress.trim()||!r.problem.trim()||!r.next.trim());
   // 没有抓取正文时只核对人员与应交日期，不从职责或重点对象补业务关联。
-  const association=missing?{source:'',sourceName:'',objectName:'未关联',category:'',spuId:undefined,projectId:undefined}:{sourceName:context.by(r.source).name};
+  const association=r.submitted?{sourceName:context.by(r.source)?.name??''}:
+   {source:'',sourceName:'',objectName:'未关联',category:'',spuId:undefined,projectId:undefined};
   return {...r,...association,logOwner:r.owner,logId:r.submitted?'DD-LOG-'+r.id:'',capturedAt:DATA_CUTOFF+'T10:30:00+08:00',kind:'report',title:r.type+' · '+r.owner,priority:missing?'red':incomplete||late?'yellow':'green',status:missing?gdLogStatuses.missing:incomplete?gdLogStatuses.incomplete:late?gdLogStatuses.late:r.submitted?'已提交':'待提交',problem:missing?'已到提交时间，抓取结果未匹配到对应日志':incomplete?'下一步安排不完整':r.problem,reportProblem:r.problem,due:r.deadline.slice(0,10),late,missing,incomplete};
  }).filter(r=>includeAll||((r.missing||r.incomplete||r.late)&&r.date<=range.end&&(r.date>=range.start||r.missing||r.incomplete)));
 }

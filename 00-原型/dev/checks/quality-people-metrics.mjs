@@ -10,16 +10,18 @@ function verifyMetricModels(){
   qcUsesDecember:()=>false,qcDecemberRows:rows=>rows,qcPqmCutoff:'2026-11-30',qcLabSnapshotDate:'2026-11-25',
   ppRiskLights:['红灯','黄灯'],qcPqmTaskNames:[],pcProjectRiskMetrics:[],qcPqmDevelopmentTypes:['自研开发','自选开发','产品迭代']});
  for(const file of ['project-panorama/10-risk-events-model.js','quality-center/02-metric-definitions.js','quality-center/02-pqm-metrics.js',
-  'quality-center/02-lab-metrics.js','quality-center/02-lab-special-model.js','quality-center/02-system-values.js','quality-center/02-sqe-records.js','quality-center/02-pqe-data.js','quality-center/02-pqe-metrics.js'])
+  'quality-center/02-lab-metrics.js','quality-center/02-lab-special-model.js','quality-center/02-system-values.js','quality-center/02-sqe-records.js',
+  'quality-center/02-sqe-metrics.js','quality-center/02-pqe-data.js','quality-center/02-pqe-metrics.js'])
   vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
  const start='2026-11-01',end='2026-11-30';
  const range=[start,end],due='2026-11-20';
  const actualDates=['2026-10-31',start,end,'2026-12-01',''];
  ctx.qcPqmTaskNames=['审厂'];
- const tasks=actualDates.map(actual=>({name:'审厂',category:'清洁',quality:'甲',type:'自研开发',plannedStart:start,due,actual}));
+ const tasks=actualDates.map((actual,index)=>({name:'审厂',category:'清洁',quality:'甲',type:'自研开发',
+  plannedStart:start,due,actual,status:index===2?'进行中':'已完成'}));
  ctx.qcPqmSources=()=>({tasks,projects:[],launches:[],accounts:[]});
  const [{total,completed},{numerator,denominator}]=ctx.qcPqmValues({name:'甲'},range);
- assert.deepEqual([total,completed,numerator,denominator],[5,2,1,5],'PQM 新品开发只计入筛选日期内的完成，含两端日期');
+ assert.deepEqual([total,completed,numerator,denominator],[5,4,2,5],'PQM 已完成数按任务状态计数，缺实际结束日期时不计入按时完成数');
  const task=tasks[0];
  ctx.qcPqmSources=()=>({projects:[],launches:[],accounts:[],tasks:[
   {...task,plannedStart:'2026-10-29',due:start,actual:start},
@@ -29,18 +31,28 @@ function verifyMetricModels(){
  const [endingThisMonth,onTime]=ctx.qcPqmValues({name:'甲'},range);
  assert.deepEqual([endingThisMonth.total,endingThisMonth.completed,onTime.numerator,onTime.denominator],
   [2,2,2,2],'PQM 新品开发按计划结束日期归期，含两端日期');
- const samples=actualDates.map(tested=>({tester:'甲',source:'竞品',planned:due,tested}));
- const orders=actualDates.map(tested=>({engineer:'甲',plannedMonth:'2026-11',tested}));
- ctx.qcLabDemo={samples,orders,defects:[],analyses:[]};
- const fault={kind:4,owner:'甲',done:'2026-11-25',result:'OK'};
- ctx.qcLbSource=()=>[fault,...[{result:'NG'},{result:''},{done:'2026-11-26'},{done:'2026-10-31'},{owner:'乙'},{kind:3}]
+ const samples=actualDates.map((tested,index)=>({kind:0,owner:'甲',category:'清洁',source:'竞品',due,tested,status:index===1?'进行中':'已完成'}));
+ const prototypes=samples.map(row=>({...row,kind:1,source:'自研',stage:'手板样机',estimate:end,result:'合格'}));
+ prototypes.push({...prototypes[2],result:''});
+ const orders=actualDates.map(done=>({kind:3,owner:'甲',category:'清洁',month:'11月',done,result:'合格'}));
+ ctx.chains=['清洁','环境'];
+ ctx.filterCatalog={normalizeChain:value=>value};
+ ctx.qcLbPlanDate=row=>row.month==='11月'?end:'';
+ const fault={kind:4,owner:'甲',category:'清洁',done:'2026-11-25',result:'OK'};
+ ctx.qcLbSource=()=>[...samples,...prototypes,...orders,fault,...[{result:'NG'},{result:''},{done:'2026-11-26'},{done:'2026-10-31'},{owner:'乙'},{category:'环境'}]
   .map(fields=>({...fault,...fields}))];
- const lab=vm.runInContext('qcLabMetrics',ctx).values({name:'甲'},range);
- assert.deepEqual([lab[0].total,lab[0].completed,lab[1].numerator],[5,2,1],'竞品测试只计入筛选日期内的完成');
- assert.deepEqual([lab[20].total,lab[20].completed,lab[21].numerator],[5,2,2],'拍单测试只计入筛选日期内的完成');
- assert.deepEqual([lab[24],lab[25]?.numerator,lab[25]?.denominator],[3,1,2],'市场问题机按分析人和统计日期计数，合格率只计入 OK 或 NG');
- const [planControlled,systemOnTime]=ctx.qcSystemCompletionValues(tasks,range,'due','actual');
- assert.deepEqual([planControlled,systemOnTime.numerator,systemOnTime.denominator],['5 / 2',1,5],'体系指标只计入筛选日期内的完成');
+ const model=vm.runInContext('qcLabMetrics',ctx);
+ const lab=model.values({name:'甲',chain:'清洁'},range);
+ assert.deepEqual([lab[0].total,lab[0].completed,lab[1].numerator],[2,1,0],'竞品按测试日期归期，完成看状态');
+ assert.deepEqual([lab[2].total,lab[2].completed,lab[3].numerator],[3,2,2],'样机按测试日期归期，按时比较预计完成日期');
+ assert.deepEqual([lab[4].numerator,lab[4].denominator],[1,2],'样机合格率分母包含未填测试结果的已测试任务');
+ assert.deepEqual([lab[20].total,lab[20].completed,lab[21].numerator,lab[22].denominator],[5,4,2,2],'拍单已测试数和合格率使用各自口径');
+ assert.deepEqual([lab[24],lab[25]?.numerator,lab[25]?.denominator],[3,1,3],'市场问题机按记录类目归链，合格率分母为全部已测试');
+ const [planControlled,systemOnTime]=ctx.qcSystemCompletionValues(tasks,'due','actual');
+ assert.deepEqual([planControlled,systemOnTime.numerator,systemOnTime.denominator],['5 / 4',2,5],'体系指标按计划归期，实际完成时间非空即计入完成');
+ const auditRates=period=>Array.from(ctx.qcSqeValues({name:'裴龙飞'},period).filter((_,index)=>index%3===2),ctx.qcMetricPercent);
+ assert.deepEqual(auditRates(range),['83.3%','75%','75%'],'三类验厂通过率的分母均为已审数');
+ assert.deepEqual(auditRates([end,end]),['—','—','—'],'待审不计入分母，无已审记录时显示破折号');
 
  const types=['自研开发','自选开发','产品迭代','品质整改','研发创新','自选开发','产品迭代'];
  const rows=types.map((type,id)=>{
@@ -374,12 +386,12 @@ export async function qualityPeopleMetrics(page){
  assert.match(await developmentTip.locator('.ip-overview-rule-summary').innerText(),/^按时完成率 = 按时完成任务数 ÷ 总任务数 × 100%$/);
  assert.deepEqual((await developmentTip.locator('li p').first().innerText()).split('\n'),[
   '总任务数 = 计划结束日期 ∈ 筛选日期的任务数',
-  '已完成数 = 总任务中实际结束日期 ∈ 筛选日期的任务数',
+  '已完成数 = 总任务中满足「任务状态 = 已完成」的任务数',
   '按时完成任务数 = 已完成中实际结束日期 ≤ 计划结束日期的任务数'
  ]);
  await developmentHelp.press('Escape');
  const singleHeads=pqm.locator('thead tr:first-child th[scope="col"]:not(.qc-fixed-person,.qc-fixed-chain)');
- assert.deepEqual((await singleHeads.allTextContents()).map(text=>text.trim()),['首批品质成功率','上市90天退货率达成率','整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏','项目红 / 黄灯数','新增红 / 黄灯风险数','闭环红 / 黄灯风险数']);
+ assert.deepEqual((await singleHeads.allTextContents()).map(text=>text.trim()),['首批品质成功率','上市90天退货率达成率','新品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏','项目红 / 黄灯数','新增红 / 黄灯风险数','闭环红 / 黄灯风险数']);
  await verifyAccountTips(pqm,'新品');
  assert(await singleHeads.evaluateAll(heads=>heads.every(head=>{
   const range=document.createRange();
@@ -431,7 +443,7 @@ export async function qualityPeopleMetrics(page){
  await verifyTaskGroups(sampleTable,labStages.slice(1),{qualified:true,progressLabel:'总任务/已测试'});
  assert.deepEqual(await lab.locator('.qc-development-legend span').allTextContents(),['总任务','已测试','按时完成率','合格率']);
  const shopTable=lab.getByRole('region',{name:'店铺拍单测试',exact:true});
- const shopColumns=['总任务 / 已测试','按时完成率','测试合格率','缺陷闭环率','重复缺陷闭环率'];
+ const shopColumns=['总任务 / 已测试','按时完成率','合格率','缺陷闭环率','重复缺陷闭环率'];
  assert.equal(await shopTable.locator('thead tr').count(),1);
  assert.deepEqual(await shopTable.locator('thead th').allTextContents(),['人员','链群',...shopColumns]);
  assert.deepEqual(await lab.getByRole('group',{name:'店铺拍单测试汇总',exact:true}).locator('h4').allTextContents(),shopColumns);
@@ -443,16 +455,19 @@ export async function qualityPeopleMetrics(page){
  await page.mouse.move(0,0);
  await competitorHelp.hover();
  await tooltip.waitFor({state:'visible'});
- assert.match(await tooltip.innerText(),/竞品测试台账/);
  assert.deepEqual(await tooltip.locator('li h5').allTextContents(),['总任务 / 已测试','按时完成率']);
+ assert.deepEqual((await tooltip.locator('li p').first().innerText()).split('\n'),[
+  '总任务数 = 测试日期 ∈ 筛选日期的行数',
+  '已测试数 = 总任务中满足「测试状态 = 已完成」的任务数'
+ ]);
  assert.equal(await tooltip.locator('.ip-overview-rule-summary .metric-rule-formula-name').innerText(),'按时完成率');
  await competitorHelp.press('Escape');
  const analysis=lab.getByRole('region',{name:'市场问题机分析',exact:true});
  const analysisHeader=analysis.locator('thead th:not(.qc-fixed-person,.qc-fixed-chain)');
- assert.deepEqual(await analysisHeader.allTextContents(),['已测试','测试合格率']);
+ assert.deepEqual(await analysisHeader.allTextContents(),['已测试','合格率']);
  assert.equal(await lab.locator('.qc-metric-block-title').getByRole('button',{name:'查看市场问题机分析指标口径'}).count(),1);
- for(const [name,tested,passRate] of [['韩强强','40','20%'],['宋文毫','18','33.3%'],['刘炜','7','42.9%'],['屈晨晨','23','34.8%']]){
-  assert.deepEqual(await metricValues(analysis,name),[tested,passRate]);
+ for(const [name,chain,tested,passRate] of [['韩强强','清洁','20','25%'],['韩强强','环境','4','50%'],['屈晨晨','厨电','11','18.2%']]){
+  assert.deepEqual(await metricValues(analysis,name,chain),[tested,passRate]);
  }
  const sampleHeaders=sampleTable.locator('thead tr:first-child th[data-metric-help-disabled]');
  const shopMetrics=['拍单测试','合格率','缺陷闭环率','重复缺陷闭环率'];
@@ -465,9 +480,10 @@ export async function qualityPeopleMetrics(page){
  await page.mouse.move(0,0);
  await sampleHelp.hover();
  await tooltip.waitFor({state:'visible'});
- assert.match(await tooltip.innerText(),/计划完成日期 ∈ 筛选日期/);
  assert.match(await tooltip.innerText(),/测试日期 ∈ 筛选日期/);
- assert.match(await tooltip.innerText(),/测试日期 ≤ 计划完成日期/);
+ assert.match(await tooltip.innerText(),/产品测试状态 = 已完成/);
+ assert.match(await tooltip.innerText(),/测试日期 ≤ 预计完成日期/);
+ assert.equal(await tooltip.locator('li p').last().innerText(),'合格率 = 合格数 ÷ 已测试数 × 100%');
  const sampleLedger=tooltip.getByRole('link',{name:'《实验室综合管理台账》',exact:true});
  assert.equal(await sampleLedger.getAttribute('href'),'https://alidocs.dingtalk.com/i/nodes/9bN7RYPWdMPDxkleckYMpZ4MVZd1wyK0?iframeQuery=entrance%3Ddata%26sheetId%3DIXi6p1P%26viewId%3DLLkDnqA');
  assert.equal(await sampleLedger.getAttribute('target'),'_blank');
@@ -482,20 +498,15 @@ export async function qualityPeopleMetrics(page){
  await shopHelp.hover();
  await tooltip.waitFor({state:'visible'});
  assert.deepEqual(await tooltip.locator('li h5').allTextContents(),shopMetrics);
+ assert.match(await tooltip.locator('li p').first().innerText(),/按时完成数 ÷ 总任务数[\s\S]*已测试 = 总任务中拍单测试日期不为空/);
+ assert.match(await tooltip.locator('li p').last().innerText(),/闭环日期在筛选期内[\s\S]*仅按链群统计/);
  const shopLedger=tooltip.getByRole('link',{name:'《实验室每日工作明细》',exact:true});
  assert.equal(await shopLedger.getAttribute('href'),'https://www.kdocs.cn/l/crBOKGzVmq1w');
  await shopHelp.press('Escape');
- const november=await metricValues(lab,'屈晨晨');
- assert.deepEqual(taskResult(november,0),['1','1','100%']);
- assert.deepEqual(taskResult(november.slice(2),0),['1','1','100%']);
- assert.deepEqual(taskResult(november.slice(20),0),['2','2','100%']);
- assert.deepEqual(november.slice(22),['66.7%','66.7%','50%','23','34.8%']);
- assert.equal(november[4],'100%');
- const labTotal=await metricValues(lab,'汇总');
- assert.equal(labTotal[7],'50%');
- assert.equal(labTotal[10],'50%','未完成的 T0 测试不会加入合格率分母');
- assert.equal(labTotal[24],'80%');
- assert.deepEqual(labTotal.slice(-2),['88','28.4%']);
+ assert.deepEqual(taskResult(await metricValues(competitorTable,'屈晨晨','厨电'),0),['3','3','100%']);
+ assert.deepEqual(taskResult(await metricValues(competitorTable,'屈晨晨','个护&健康'),0),['8','8','87.5%']);
+ assert.deepEqual((await metricValues(sampleTable,'屈晨晨','清洁')).slice(0,3),['1 / 1','100%','0%']);
+ assert.deepEqual((await metricValues(lab,'汇总')).slice(-2),['83','30.1%']);
  const sqe=await role('sqe');
  assert.deepEqual((await sqe.locator('.qc-metric-block-title h3').allTextContents()).map(label=>label.trim()),['新供应商验厂（整机）','新供应商验厂（零部件）','核心整机供应商月度考核']);
  const wholeAudit=sqe.getByRole('region',{name:'新供应商验厂（整机）',exact:true});
@@ -511,13 +522,19 @@ export async function qualityPeopleMetrics(page){
  const rulesByAudit=await wholeTip.locator('li p').allInnerTexts();
  assert.deepEqual(rulesByAudit.map(rule=>rule.split('\n').map(line=>line.slice(0,3))),
   [['已审数','未审数','通过率'],['已审数','未审数','通过率']]);
+ assert(rulesByAudit.every(rule=>rule.endsWith('÷ 已审数 × 100%')));
  assert.match(await wholeTip.innerText(),/红线审核结论 =「符合」[\s\S]*审厂结果 =「审核通过」/);
  assert.equal(await wholeTip.getByRole('link',{name:'《整机供应商审核清单》'}).getAttribute('href'),'https://www.kdocs.cn/l/chpiY3OJgMdV');
  await wholeHelp.press('Escape');
  const componentAudit=sqe.getByRole('region',{name:'新供应商验厂（零部件）',exact:true});
  assert.equal(await componentAudit.locator('thead tr').count(),1);
  assert.deepEqual((await componentAudit.locator('thead th').allTextContents()).map(label=>label.trim()),['人员','链群','已审数','未审数','通过率']);
- assert.deepEqual(await metricValues(sqe,'裴龙飞'),['6','2','62.5%','4','4','37.5%','4','2','50%']);
+ const componentHelp=sqe.locator('.qc-metric-block-title').getByRole('button',{name:'查看新供应商验厂（零部件）指标口径',exact:true});
+ await componentHelp.hover();
+ await wholeTip.waitFor();
+ assert.match(await wholeTip.locator('.ip-overview-rule-summary').innerText(),/÷ 已审数 × 100%/);
+ await componentHelp.press('Escape');
+ assert.deepEqual(await metricValues(sqe,'裴龙飞'),['6','2','83.3%','4','4','75%','4','2','75%']);
  assert.deepEqual(await metricValues(sqe,'汇总'),await metricValues(sqe,'裴龙飞'));
  const chart=sqe.locator('.qc-sqe-grades');
  const sqeSuppliers=await chart.getByRole('rowheader').allTextContents();
@@ -555,16 +572,13 @@ export async function qualityPeopleMetrics(page){
  await year.click();await range.locator('[data-ui-year-value="2026"]').click();
  await range.getByRole('button',{name:'月',exact:true}).click();
  await value.selectOption('10');
- assert.deepEqual(await metricValues(sqe,'裴龙飞'),['2','0','100%','1','1','50%','1','0','0%']);
+ assert.deepEqual(await metricValues(sqe,'裴龙飞'),['2','0','100%','1','1','100%','1','0','0%']);
  assert.deepEqual(await metricValues(sqe,'汇总'),await metricValues(sqe,'裴龙飞'));
  assert.equal(await chart.locator('tbody .qc-sqe-focus').first().innerText(),'—');
  assert.match(await chart.innerText(),/2026年10月等级分布[\s\S]*当月暂无考核记录/);
  await role('lab');
- const october=await metricValues(lab,'屈晨晨');
- assert.deepEqual(taskResult(october.slice(2),0),['2','1','50%']);
- assert.deepEqual(taskResult(october.slice(20),0),['2','1','50%']);
- assert.deepEqual(october.slice(22),['100%','100%','100%','22','50%']);
- assert.equal((await metricValues(lab,'汇总'))[24],'100%');
+ assert.deepEqual(taskResult(await metricValues(shopTable,'屈晨晨','厨电'),0),['9','9','100%']);
+ assert.deepEqual(await metricValues(analysis,'屈晨晨','个护&健康'),['8','12.5%']);
  await role('pqm');
  const pqmOctober=await metricValues(pqm,'王明洋','厨电');
  await verifyRiskTips(pqm,'10','31');
@@ -584,7 +598,8 @@ export async function qualityPeopleMetrics(page){
  const revisionTip=page.locator('#metric-tooltip.metric-rule-card');
  await revisionTip.waitFor();
  assert.deepEqual(await revisionTip.locator('li h5').allTextContents(),['文件修订落地','受控分类归档数']);
- assert.match(await revisionTip.innerText(),/按时完成数 ÷ 计划数/);
+ assert.match(await revisionTip.innerText(),/按时受控数 ÷ 计划数/);
+ assert.match(await revisionTip.innerText(),/本期计划中有文件受控时间/);
  await revisionHelp.press('Escape');
  const completionColumns=['计划数 / 已受控','按时完成率'];
  assert.deepEqual(await revision.locator('thead tr:last-child th').allTextContents(),[...completionColumns,'流程','SOP','表单','制度']);
@@ -637,7 +652,7 @@ export async function qualityPeopleMetrics(page){
  const oldProduct=pqe.getByRole('region',{name:'老品品质',exact:true});
  const meetings=pqe.getByRole('group',{name:'复盘次数',exact:true});
  assert.deepEqual((await oldProduct.locator('thead tr:last-child th:not(.qc-fixed-person,.qc-fixed-chain)').allTextContents()).map(s=>s.trim()),
-  ['销售量Top30 老品退货率达标率','整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏']);
+  ['销售量Top30 老品退货率达标率','老品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏']);
  await verifyAccountTips(pqe,'老品');
  assert.deepEqual(await metricValues(pqe,'杨绪平'),['95.5%','15 个','100%','80%','10,780 元','19,810 元']);
  assert.deepEqual(await metricValues(pqe,'汇总'),['93.3%','31 个','94.1%','85.7%','22,780 元','39,120 元']);

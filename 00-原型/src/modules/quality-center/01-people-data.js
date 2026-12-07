@@ -25,12 +25,12 @@ function qcBoardRatesPerson(name){
  if(qcAccess?.peopleRole==='lab'&&name==='宋文豪')name='宋文毫';
  return !qcAccess?.peopleRole||qcRoster.some(p=>p.name===name&&p.group===qcAccess.peopleRole);
 }
-function qcMetricRoster(role){
+function qcMetricRoster(role,{byRecord=false}={}){
  const members=qcRoster.filter(person=>person.group===role&&(!qcAccess?.peopleRole||role===qcAccess.peopleRole));
  const assigned=new Set(qcMetricChainAssignments.flatMap(([,names])=>names));
  return [...qcMetricChainAssignments.map(([chain,names])=>[chain,members.filter(person=>names.includes(person.name))]),
   [['待核'],members.filter(person=>!assigned.has(person.name))]]
-  .map(([labels,people])=>[labels.filter(label=>qcIncludesChain('people-metrics',label)),people])
+  .map(([labels,people])=>[byRecord?labels:labels.filter(label=>qcIncludesChain('people-metrics',label)),people])
   .filter(([labels,people])=>labels.length&&people.length);
 }
 const qcRatingWeek='2026-10-19';

@@ -7,9 +7,15 @@ function qcSysMount(sections,parent,root,setPeriod){
  const refresh=[];
  const sources={
   'system-docs':{...qcSystemDocumentSource,sheet:'文件清单'},
-  'system-audit':qcSystemAuditSource,
+  'system-audit':{...qcSystemAuditSource,items:[
+   ['执行情况抽查覆盖率','已覆盖类目数 ÷ 5 × 100%\n按稽核时间筛选，排除取消项，类目去重']
+  ]},
   'system-standards':{...qcSystemDocumentSource,sheet:'企业标准'},
-  'system-training':{...qcSystemDocumentSource,sheet:'部门培训'}
+  'system-training':{...qcSystemDocumentSource,sheet:'部门培训',items:[
+   ['培训总次数','按实际培训时间筛选，同名课程分别计数'],
+   ['参训覆盖率','实际参训人数合计 ÷ 应参训人数合计 × 100%'],
+   ['考核通过率','考试通过人数合计 ÷ 实际参训人数合计 × 100%']
+  ]}
  };
  for(const [key,title] of qcSysSections){
   if(!Object.hasOwn(qcSysModels,key))continue;

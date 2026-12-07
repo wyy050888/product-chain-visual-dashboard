@@ -202,10 +202,10 @@ function qcMetricTableGroups(groups){
 
 function qcMetricTable(role,range){
  const model=qcMetricModels[role],showChain=model.showChain!==false;
- const allowed=qcMetricRoster(role);
- // 人员型指标沿用现有岗位可见范围，每人仅产生一行。
+ const allowed=qcMetricRoster(role,{byRecord:Boolean(model.roster)});
+ // 先确定岗位人员范围，实验室按记录类目为同一人员分链。
  const people=[...new Set(allowed.flatMap(([,members])=>members))];
- const roster=showChain?allowed:[[[null],people]];
+ const records=model.records?.(range);
  const totals=model.summary?.(people,range);
  const personValues=new Map();
  let valueStart=0,columnStart=0;
@@ -213,12 +213,13 @@ function qcMetricTable(role,range){
   const [first]=groups;
   const columns=groups.flatMap(group=>group.columns);
   const chainColumns=new Map(groups.filter(group=>group.chainRates)
-   .map(group=>[columns.indexOf(group.label),group.chainRates(range)]));
+   .map(group=>[columns.indexOf(group.label),group.chainRates(range,records)]));
+  const roster=model.roster?.(people,records,label,chainColumns)??(showChain?allowed:[[[null],people]]);
   // 链群指标由表格按链群插入，不占用个人指标数组的位置。
   const valueEnd=valueStart+columns.length-chainColumns.size;
   const valuesFor=person=>{
    const key=JSON.stringify([person.name,person.chain]);
-   if(!personValues.has(key))personValues.set(key,model.values(person,range));
+   if(!personValues.has(key))personValues.set(key,model.values(person,range,records));
    return personValues.get(key).slice(valueStart,valueEnd);
   };
   const headers=qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly});

@@ -11,16 +11,15 @@ function qcSysStageChart(title,phases,selected,bands,entries){
   tabs:{attribute:'data-lb-file-phase',label:'环节',selected:String(selected),inHeader:true,
    options:phases.map((name,index)=>[String(index),name])}};
 }
-// 《文件清单》按预计完成时间归期，按受控日期判断在统计时点的状态。
+// 计划按预计完成时间归期，归档按文件受控时间归期。
 function qcSysFileControl(range,source=qcSysFileRows,selected=2){
  if(source===qcSysFileRows)source=qcDecemberRows(source,[17,18,19],range);
- const at=range[1]<qcSysDefaults.asOf?range[1]:qcSysDefaults.asOf;
  const states=qcSysControlStates;
- const cancelled=r=>['取消','已取消'].includes(r[10].trim());
+ const cancelled=r=>qcSystemCancelled(r[10].trim());
  const planned=source.filter(r=>qcLbIn(r[17],range));
  const due=planned.filter(r=>!cancelled(r));
- const archive=source.filter(r=>!cancelled(r)&&qcLbIn(r[19],range)&&r[19]<=at);
- const status=r=>!r[19]||r[19]>at?states[2]:r[19]<=r[17]?states[0]:states[1];
+ const archive=source.filter(r=>!cancelled(r)&&qcLbIn(r[19],range));
+ const status=r=>!r[19]?states[2]:r[19]<=r[17]?states[0]:states[1];
  const category=r=>r[2].trim()||'未填写';
  const levels=qcSysUnique([...qcSystemDocumentLevels,...due.map(category),...archive.map(category)]);
  const rows=qcSysList(due,category,status,r=>r);
@@ -48,14 +47,12 @@ function qcSysFileControl(range,source=qcSysFileRows,selected=2){
 const qcSysPhaseTone=value=>({'进行中':'orange','已完成':'green',[qcSysControlStates[0]]:'green',[qcSysControlStates[1]]:'orange',[qcSysControlStates[2]]:'red'})[value]||'muted';
 function qcSysStandards(range,{phase=2,standardCategory='all'}={},source=qcSysSourceDocs){
  if(source===qcSysSourceDocs)source=qcDecemberRows(source,[12,13,14],range);
- const due=source.filter(r=>qcLbIn(r[12],range));
- const at=range[1]<qcSysDefaults.asOf?range[1]:qcSysDefaults.asOf;
+ const due=source.filter(r=>r[1].trim()==='企业标准'&&qcLbIn(r[12],range));
  const states=qcSysControlStates,cancelled='已取消',phases=qcSysStandardHeaders.slice(6,12);
- const missingBand='未填产品链';
- const band=r=>r[2].trim().replace(/链$/,'')||missingBand;
+ const band=r=>r[2].trim().replace(/链$/,'')||'--';
  const entries=due.map(r=>{
-  const isCancelled=r[5].trim()==='取消',controlled=r[14];
-  const status=isCancelled?cancelled:!controlled||controlled>at?states[2]:controlled<=r[12]?states[0]:states[1];
+  const isCancelled=qcSystemCancelled(r[5].trim()),controlled=r[14];
+  const status=isCancelled?cancelled:!controlled?states[2]:controlled<=r[12]?states[0]:states[1];
   const stageStatus=isCancelled?cancelled:r[6+phase]?.trim();
   return {...qcLbRow(r,band(r),status,r),stageStatus,controlState:r[8].trim()};
  });
@@ -70,23 +67,19 @@ function qcSysStandards(range,{phase=2,standardCategory='all'}={},source=qcSysSo
   ...chart,extraCounts:qcSysFulfillmentColumns,
   rows:standardCategory==='all'?chart.rows:chart.rows.filter(([band])=>band===standardCategory),
   tabs:{attribute:'data-lb-standard-category',label:'类目',selected:standardCategory,inHeader:true,
-   options:[['all','全部类目'],...qcSystemAuditCategories.map(name=>[name,name])]}
+   options:[['all','全部'],...qcSystemAuditCategories.map(name=>[name,name])]}
  };
  const stage=qcSysStageChart('企标受控状态',phases,phase,displayBands,entries);
- const charts=[fulfillment,stage].map(chart=>({...chart,
-  rows:chart.rows.map(([name,counts])=>[name===missingBand?'--':name,counts])
- }));
+ const controlOptions=qcSysStandardStageStates.filter(state=>state!=='已完成');
  return {cards:[[qcSystemPlanControlledLabel,`${active.length} / ${completed}`],['按时完成数',onTime,'项'],['按时完成率',qcLbRatio(onTime,active.length)]],
-  charts,entries:pending,originalCells:true,previewColumns:[3],
-  filters:[qcLbGroup('band','产品链',qcSysUnique([...qcSystemAuditCategories,...displayBands])),qcLbGroup('controlState','文件受控状态',qcSysStandardStageStates)],
+  charts:[fulfillment,stage],entries:pending,originalCells:true,previewColumns:[3],
+  filters:[qcLbGroup('band','产品链',qcSysUnique([...qcSystemAuditCategories,...displayBands])),qcLbGroup('controlState','受控状态',controlOptions)],
   title:'未受控企业标准',headers:qcSysStandardHeaders,
   formatCell:(value,column)=>value&&column>=6&&column<12?gdTag(value,qcSysPhaseTone(value)):undefined,
   search:'搜索企标名称 / 负责人 / 原表内容'};
 }
 function qcSysTrainingSummaryRate(sessions,numerator,denominator){
- const known=sessions.filter(row=>Number.isFinite(row[numerator])&&Number.isFinite(row[denominator]));
- const total=qcSysSum(known,denominator);
- return total?qcLbRatio(qcSysSum(known,numerator),total):'—';
+ return qcLbRatio(qcSysSum(sessions,numerator),qcSysSum(sessions,denominator));
 }
 function qcSysTraining(range){
  const isoDate=/^\d{4}-\d{2}-\d{2}$/;
@@ -96,28 +89,29 @@ function qcSysTraining(range){
   expected:asNumber(r[13]),attended:asNumber(r[14]),passed:asNumber(r[15])
  })).filter(r=>isoDate.test(r.planned)||isoDate.test(r.date));
  const sessions=qcDecemberRows(ledger.length?ledger:qcSystemDemo.courses,['planned','date'],range)
-  .filter(r=>!['取消','已取消'].includes(r.status));
+  .filter(r=>!qcSystemCancelled(r.status));
  const courses=sessions.filter(r=>isoDate.test(r.date)&&qcLbIn(r.date,range));
  const plans=sessions.filter(r=>isoDate.test(r.planned)&&qcLbIn(r.planned,range));
- const trainedPlans=plans.filter(r=>isoDate.test(r.date)&&qcLbIn(r.date,range));
- const onTimeCount=trainedPlans.filter(r=>r.date<=r.planned).length;
+ const {completed,onTime}=qcSystemCompletionCounts(plans,'planned','date');
  const coverage=rows=>qcSysTrainingSummaryRate(rows,'attended','expected');
  const passRate=rows=>qcSysTrainingSummaryRate(rows,'passed','attended');
  const pending=qcSysSourceTraining.filter(r=>!r[12].trim());
- const countCourses=rows=>new Set(rows.map(r=>r.title)).size;
  const rows=qcSystemTrainingDimensions.map(name=>{
   const sessions=courses.filter(r=>r.dimension===name);
-  const trained=countCourses(sessions),untrained=pending.filter(r=>r[1]===name).length;
+  const trained=sessions.length,untrained=pending.filter(r=>r[1]===name).length;
   const onTime=sessions.every(r=>isoDate.test(r.planned))
-   ?countCourses(sessions.filter(r=>r.date<=r.planned)):'—';
+   ?sessions.filter(r=>r.date<=r.planned).length:'—';
   return [name,[trained+untrained,trained,onTime,untrained,coverage(sessions),passRate(sessions)]];
  });
  const chart={title:'各价值维度数据',rowLabel:'价值维度',
   labels:['课程数','已培训','按时培训','未培训','参训覆盖率','考核通过率'],
   palette:[5,0,5,1,5,5],barSeries:[1,3],rows,readOnly:true};
- return {cards:[[qcSystemPlanTrainedLabel,`${plans.length} / ${trainedPlans.length}`],
-   ['按时培训数',onTimeCount,'场'],
-   ['按时完成率',qcLbRatio(onTimeCount,plans.length)]],
+ return {cards:[[qcSystemPlanTrainedLabel,`${plans.length} / ${completed}`],
+   ['按时培训数',onTime,'场'],
+   ['按时完成率',qcLbRatio(onTime,plans.length)],
+   ['培训总次数',courses.length,'场'],
+   ['参训覆盖率',coverage(courses)],
+   ['考核通过率',passRate(courses)]],
   charts:[chart],
   entries:qcSysList(pending,r=>r[1],()=>'',r=>r),
   filters:[qcLbGroup('band','价值维度',qcSystemTrainingDimensions)],

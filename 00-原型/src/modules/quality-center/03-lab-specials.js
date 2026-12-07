@@ -36,31 +36,39 @@ function qcLbSampleChartScope(id,dimension,scope,choices){
   }
  };
 }
-function qcLbTestProgress(title,items,bands){
- return {title,sub:'本期计划及往期未测试',labels:qcLbTestStates,
-  extraCounts:[{label:'计划数',value:([onTime,late,pending])=>onTime+late+pending},{label:'已测试',value:([onTime,late])=>onTime+late}],
+function qcLbTestProgress(title,items,bands,totalLabel='计划数'){
+ return {title,labels:qcLbTestStates,
+  extraCounts:[{label:totalLabel,value:([onTime,late,pending])=>onTime+late+pending},{label:'已测试',value:([onTime,late])=>onTime+late}],
   rows:qcLbTotals(items,'band',qcLbTestStates,bands),action:'band',fullWidth:true};
 }
 function qcLbTestResultChart(title,items,bands){
+ const testedByBand=new Map();
+ for(const {band} of items)testedByBand.set(band,(testedByBand.get(band)||0)+1);
+ const rateTotal=(_counts,name)=>testedByBand.get(name)||0;
  return {title,labels:qcLbTestVerdicts,palette:[0,2],readOnly:true,chartStyle:'rate',
   rows:qcLbTotals(items,'band',qcLbTestVerdicts,bands),
-  trailingCounts:[{label:'测试合格率',value:([passed,failed])=>qcLbRatio(passed,passed+failed)}]};
+  rateTotal,trailingCounts:[{label:'合格率',value:(counts,name)=>qcLbRatio(counts[0],rateTotal(counts,name))}]};
 }
 const qcLbTestState=(r,at,deadline=r.due)=>qcLbTestStates[qcLbStates.indexOf(qcLbStatus(r,deadline,at))];
+function qcLbRecordedTestState(row,deadline){
+ if(row.status!=='已完成')return '未测试';
+ return deadline&&row.tested<=deadline?'按时测试':'延期测试';
+}
 function qcLbSamples(rows,range,chartScopes,stage){
- const scope=rows.filter(r=>r.source!=='竞品'&&qcLbStage(r)),done=scope.filter(r=>qcLbIn(r.done,range));
- const {at,unfinished,plan}=qcLbTestPeriod(scope,range);
- const judged=done.filter(r=>qcLbTestVerdicts.includes(r.result));
- const choices=qcLbSampleChoices([...plan,...judged]);
+ const scope=rows.filter(r=>r.source!=='竞品'&&qcLbStage(r)),tasks=scope.filter(r=>qcLbIn(r.tested,range));
+ const {at,unfinished}=qcLbTestPeriod(scope,range);
+ const done=tasks.filter(r=>r.status==='已完成');
+ const choices=qcLbSampleChoices([...tasks,...unfinished]);
  const {dimension}=chartScopes;
  const progressScope=qcLbSampleChartScope('progress',dimension,chartScopes.progress,choices);
  const resultScope=qcLbSampleChartScope('result',dimension,chartScopes.result,choices);
- const progress=plan.map(r=>({r,band:qcLbStage(r),status:qcLbTestState(r,at)}));
- const results=judged.filter(resultScope.matches).map(r=>({band:qcLbStage(r),status:r.result}));
+ const progress=tasks.map(r=>({r,band:qcLbStage(r),status:qcLbRecordedTestState(r,r.estimate)}));
+ const results=done.filter(resultScope.matches).map(r=>({band:qcLbStage(r),status:r.result}));
  const [onTime,late]=qcLbTestStates.map(status=>progress.filter(entry=>entry.status===status).length);
- const passed=judged.filter(r=>r.result==='合格').length;
+ const {numerator:passed,denominator}=qcLabSamplePassRate(done);
+ const failed=done.filter(r=>r.result==='不合格').length;
  const charts=[
-  {...qcLbTestProgress('样机测试进度',progress.filter(entry=>progressScope.matches(entry.r)),qcLbPrototypeStages),
+  {...qcLbTestProgress('样机测试进度',progress.filter(entry=>progressScope.matches(entry.r)),qcLbPrototypeStages,'总任务'),
    ...progressScope.controls,fullWidth:false},
   {...qcLbTestResultChart('样机各阶段测试结果',results,qcLbPrototypeStages),...resultScope.controls}
  ];
@@ -72,32 +80,34 @@ function qcLbSamples(rows,range,chartScopes,stage){
   return qcLbRow(r,band,'未完成',values);
  });
  return {cards:[
-  qcLbKpi('计划数 / 已测试',plan.length+' / '+(onTime+late),'项'),
-  qcLbKpi('按时完成率',qcLbRatio(onTime,plan.length)),
-  qcLbKpi('合格数 / 不合格数',passed+' / '+(judged.length-passed),'项'),
-  qcLbKpi('测试合格率',qcLbRatio(passed,judged.length))
+  qcLbKpi('总任务 / 已测试',tasks.length+' / '+(onTime+late),'项'),
+  qcLbKpi('按时完成率',qcLbRatio(onTime,tasks.length)),
+  qcLbKpi('合格数 / 不合格数',passed+' / '+failed,'项'),
+  qcLbKpi('合格率',qcLbRatio(passed,denominator))
  ],charts,
  headers:columns.map(([label])=>label),entries,
  filters:[qcLbGroup('band','阶段',qcLbPrototypeStages)],search:'搜索产品 / 型号 / 测试编号 / 测试人',title:'未完成样机测试清单'};
 }
 function qcLbCompetitors(rows,range){
- const {at,plan}=qcLbTestPeriod(rows.filter(r=>r.source==='竞品'),range);
+ const scope=rows.filter(r=>r.source==='竞品'),tasks=scope.filter(r=>qcLbIn(r.tested,range));
+ const {at,plan}=qcLbTestPeriod(scope,range);
  const columns=qcLbCompetitorLedgerColumns;
- const progress=plan.map(r=>({r,band:r.category||'未登记',status:qcLbTestState(r,at)}));
- const entries=progress.filter(({status})=>status==='未测试').map(({r,band,status})=>
-  qcLbRow(r,band,status,qcLbLedgerValues(columns,{
+ const progress=tasks.map(r=>({band:r.category||'未登记',status:qcLbRecordedTestState(r,r.due)}));
+ const entries=plan.filter(r=>qcLbTestState(r,at)==='未测试').map(r=>
+  qcLbRow(r,r.category||'未登记','未测试',qcLbLedgerValues(columns,{
    ...r,...r.detail,tested:r.tested<=at?r.tested:'',status:'未完成'
   }))
  );
  const categories=[...new Set(progress.map(entry=>entry.band))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+ const pendingCategories=[...new Set(entries.map(entry=>entry.band))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
  const [onTime,late]=qcLbTestStates.map(status=>progress.filter(entry=>entry.status===status).length);
  return {cards:[
-  qcLbKpi('计划数 / 已测试',plan.length+' / '+(onTime+late),'项'),
-  qcLbKpi('未测试',entries.length,'项'),
-  qcLbKpi('按时完成率',qcLbRatio(onTime,plan.length))
+  qcLbKpi('总任务 / 已测试',tasks.length+' / '+(onTime+late),'项'),
+  qcLbKpi('待测清单数',entries.length,'项'),
+  qcLbKpi('按时完成率',qcLbRatio(onTime,tasks.length))
  ],
-  charts:[qcLbTestProgress('竞品测试进度',progress,categories)],headers:columns.map(([label])=>label),entries,
-  filters:[qcLbGroup('band','产品类目',categories)],
+  charts:[qcLbTestProgress('竞品测试进度',progress,categories,'总任务')],headers:columns.map(([label])=>label),entries,
+  filters:[qcLbGroup('band','产品类目',pendingCategories)],
   search:'搜索品牌 / 产品 / 型号 / 测试编号 / 测试人',title:'竞品未测试清单'};
 }
 function qcLbPhenChart(rows,p=qcLbPhenCounts(rows)){

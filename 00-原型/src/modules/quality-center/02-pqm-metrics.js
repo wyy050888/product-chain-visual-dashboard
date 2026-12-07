@@ -3,7 +3,7 @@ const qcPqmTaskHelp={
  items:[
   ['计数条件',[
    '总任务数 = 计划结束日期 ∈ 筛选日期的任务数',
-   '已完成数 = 总任务中实际结束日期 ∈ 筛选日期的任务数',
+   '已完成数 = 总任务中满足「任务状态 = 已完成」的任务数',
    '按时完成任务数 = 已完成中实际结束日期 ≤ 计划结束日期的任务数'
   ].join('\n')],
   ['统计范围','自研、自选、迭代任务\n按项目品质负责人统计，开发环节按任务名称匹配']
@@ -30,7 +30,7 @@ const qcPqmQualityRules={
 const qcPqmGroups=[
  ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,summaryLayout:'taskChart',sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
  ...Object.entries(qcPqmQualityRules).map(([label,help])=>({section:'新品品质',label,columns:[label],summaryTone:'blue',help})),
- {section:'新品品质',label:'整改立项数',columns:['整改立项数'],summaryTone:'green',help:qcCorrectionInitiationHelp('新品')},
+ qcCorrectionInitiationMetric('新品'),
  {section:'新品品质',label:'普通整改闭环率',columns:['普通整改闭环率'],summaryTone:'green',help:qcCorrectionClosureHelp('新品','普通整改')},
  {section:'新品品质',label:'专项整改闭环率',columns:['专项整改闭环率'],summaryTone:'green',help:qcCorrectionClosureHelp('新品','专项整改')},
  ...qcAccountMetrics.map(([label,formula])=>({section:'新品品质',label,columns:[label],summaryTone:'purple',help:qcAccountHelp('新品',label,formula)})),
@@ -82,8 +82,8 @@ function qcPqmValues(person,range){
   &&qcPqmWithin(task.due,range));
  const values=qcPqmTaskNames.flatMap(name=>{
   const matches=tasks.filter(task=>task.name.includes(name));
-  const completed=matches.filter(task=>qcPqmWithin(task.actual,range));
-  const onTime=completed.filter(task=>task.actual<=task.due).length;
+  const completed=matches.filter(task=>task.status==='已完成');
+  const onTime=completed.filter(task=>task.actual&&task.actual<=task.due).length;
   return qcMetricProgress(matches.length,completed.length,onTime);
  });
  values.push(...qcPqmLaunchMetrics(qcPqmVisible(person,'quality',source.launches),range));

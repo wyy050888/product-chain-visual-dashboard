@@ -9,7 +9,7 @@ const qcPqeGroups=[
    ['达标老品','每款取筛选日期内销量最高的 SPU\n该 SPU 的全公司总退货率 ≤ 产品目标退货率']
   ]
  }),
- qcPqeHeader('整改立项数','green',qcCorrectionInitiationHelp('老品')),
+ qcCorrectionInitiationMetric('老品'),
  ...['普通整改','专项整改'].map(kind=>qcPqeHeader(kind+'闭环率','green',qcCorrectionClosureHelp('老品',kind))),
  ...qcAccountMetrics.map(([label,formula])=>qcPqeHeader(label,'purple',qcAccountHelp('老品',label,formula)))
 ];

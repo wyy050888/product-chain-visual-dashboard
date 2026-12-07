@@ -10,11 +10,10 @@ function qcLbChartOptions({label,selected,options,disabled,attribute}){
  return '<div class="pp-scope-tabs"><div class="tabs pp-scope-group" role="group" aria-label="'+esc(label)+'">'+
   '<span class="pp-scope-label">'+esc(label)+'</span>'+buttons+'</div></div>';
 }
-function qcLbRateTrack([passed,failed],showAxis){
- const judged=passed+failed;
+function qcLbRateTrack([passed,failed],showAxis,tested=passed+failed){
  const axis=showAxis?'<span class="qc-chart-rate-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></span>':'';
- const point=judged?'<span class="qc-chart-rate-point" aria-hidden="true" style="--qc-rate:'+100*passed/judged+
-  '%" title="'+esc('测试合格率 '+qcLbRatio(passed,judged))+'"></span>':'';
+ const point=tested?'<span class="qc-chart-rate-point" aria-hidden="true" style="--qc-rate:'+100*passed/tested+
+  '%" title="'+esc('合格率 '+qcLbRatio(passed,tested))+'"></span>':'';
  return axis+point;
 }
 function qcLbDeptChart(c,state){
@@ -39,7 +38,7 @@ function qcLbDeptChart(c,state){
  const rows=c.rows.map(([name,vs,caption],rowIndex)=>{
   const readOnly=c.readOnly;
   const attrs=readOnly?'':'data-lb-chart="'+c.action+'" data-value="'+esc(name)+'"',hint=countColumns.map(({label,value})=>label+' '+value(vs,name)).join('，');
-  const track=chartStyle==='rate'?qcLbRateTrack(vs,rowIndex===0):vs.map((v,i)=>v&&series[i].hasBar?
+  const track=chartStyle==='rate'?qcLbRateTrack(vs,rowIndex===0,c.rateTotal?.(vs,name)):vs.map((v,i)=>v&&series[i].hasBar?
    '<i class="'+series[i].colors[0]+'" style="width:'+v*100/peak+'%" '+attrs+
    (readOnly?'':' data-segment="'+esc(series[i].label)+'"')+' title="'+esc(series[i].label+' '+v)+'"></i>':'').join('');
   const counts=countColumns.map(({label,colors,value},i)=>{
@@ -103,7 +102,7 @@ function qcSourceRefreshButton(attribute,hint){
 }
 function qcLbDeptSource(title,source){
  const label=source.emphasis+(source.sheet?' · '+source.sheet:'');
- const help=qcRuleHelpButton('查看'+title+'数据源',{summary:label,emphasis:label,href:source.href},'','数据源');
+ const help=qcRuleHelpButton('查看'+title+'数据源',{summary:label,emphasis:label,href:source.href,items:source.items},'',source.items?'计算规则':'数据源');
  return '<div class="qc-special-source-actions">'+help+
   qcSourceRefreshButton('data-qc-refresh-source','重新读取当前模块台账快照')+'</div>';
 }

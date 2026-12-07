@@ -1,6 +1,6 @@
 const qcSqeAuditColumns=['已审数','未审数','通过率'];
 const qcSqeWholeAuditSection='新供应商验厂（整机）';
-const qcSqeFactoryPassRate='（审厂结果 =「审核通过」的记录数）÷（已审数 + 未审数）× 100%';
+const qcSqeFactoryPassRate='（审厂结果 =「审核通过」的记录数）÷ 已审数 × 100%';
 const qcSqeFactoryReviewStates=['已审数 = 审核通过数 + 审核不通过数','未审数 = 待审记录数'].join('\n');
 
 function qcSqeAuditSource(kind,summary){
@@ -19,7 +19,8 @@ function qcSqeAuditValues(rows){
  const passed=rows.filter(row=>row.auditResult==='审核通过').length;
  const rejected=rows.filter(row=>row.auditResult==='审核不通过').length;
  const pending=rows.filter(row=>row.auditResult==='待审').length;
- return [passed+rejected,pending,qcMetricRatio(passed,passed+rejected+pending)];
+ const reviewed=passed+rejected;
+ return [reviewed,pending,qcMetricRatio(passed,reviewed)];
 }
 
 function qcSqeValues(person,range){
@@ -30,7 +31,7 @@ function qcSqeValues(person,range){
  const reviewed=whole.filter(row=>row.redLine.trim()).length;
  const qualified=whole.filter(row=>row.redLine==='符合').length;
  return [
-  reviewed,whole.length-reviewed,qcMetricRatio(qualified,whole.length),
+  reviewed,whole.length-reviewed,qcMetricRatio(qualified,reviewed),
   ...qcSqeAuditValues(whole),...qcSqeAuditValues(component)
  ];
 }
@@ -42,7 +43,7 @@ const qcSqeMetrics={
     ['基线审核',[
      '已审数 = 已填写红线审核结论的记录数',
      '未审数 = 未填写红线审核结论的记录数',
-     '通过率 =（红线审核结论 =「符合」的记录数）÷（已审数 + 未审数）× 100%'
+     '通过率 =（红线审核结论 =「符合」的记录数）÷ 已审数 × 100%'
     ].join('\n')],
     ['品牌方审核（整机工厂）',qcSqeFactoryReviewStates+'\n通过率 = '+qcSqeFactoryPassRate]
    ]}},

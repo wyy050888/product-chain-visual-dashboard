@@ -65,13 +65,14 @@ function qcLbFaults(rows,range,scope){
   testedByBand.set(name,(testedByBand.get(name)||0)+1);
  }
  const bands=[...new Set([...standard,...testedByBand.keys()])];
- const result=[...ok.map(row=>({band:band(row),status:'合格'})),...ng.map(row=>({band:band(row),status:'不合格'}))];
+ const passed=new Set(ok),failed=new Set(ng);
+ const result=done.map(row=>({band:band(row),status:passed.has(row)?'合格':failed.has(row)?'不合格':''}));
  const tabs={attribute:'data-lb-special-dimension',options:qcLbCategoryBrandDimensions,selected:dimension,label:'市场问题机测试分组',inHeader:true};
  return {
   cards:[
    qcLbKpi('已测试',done.length,'件'),
    qcLbKpi('OK 数 / NG 数',ok.length+' / '+ng.length,'件'),
-   qcLbKpi('测试合格率',qcLbRatio(ok.length,ok.length+ng.length))
+   qcLbKpi('合格率',qcLbRatio(ok.length,done.length))
   ],
   charts:[
    {...qcLbTestResultChart('市场问题机测试结果',result,bands),labels:['OK 数','NG 数'],tabs,

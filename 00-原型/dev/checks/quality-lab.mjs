@@ -11,18 +11,21 @@ function verifyCompetitorBacklog(){
   const source=new URL('../../src/modules/quality-center/'+file+'.js',import.meta.url);
   runInContext(readFileSync(source,'utf8'),context);
  }
- const make=(id,due,done='')=>({id,due,done,tested:done,source:'竞品',category:'清洁'});
+ const make=(id,due,done='')=>({id,due,done,tested:done,status:done?'已完成':'',source:'竞品',category:'清洁'});
  const view=context.qcLbCompetitors([
   make('按时','2026-11-15','2026-11-15'),make('延期','2026-11-15','2026-11-20'),
   make('往期待测','2026-10-31'),make('本期待测','2026-11-30','2026-12-01')
  ],['2026-11-01','2026-11-30']);
  assert.deepEqual(Array.from(view.entries,({values})=>[values[0],values[8],values[9]]).sort(),
   [['往期待测','','未完成'],['本期待测','','未完成']]);
- assert.deepEqual(Array.from(view.charts[0].rows,([name,counts])=>[name,[...counts]]),[['清洁',[1,1,2]]]);
+ assert.deepEqual(Array.from(view.charts[0].rows,([name,counts])=>[name,[...counts]]),[['清洁',[1,1,0]]]);
+ const chart=context.qcLbTestResultChart('结果',[{band:'清洁',status:'合格'},{band:'清洁',status:''}],['清洁']);
+ assert.equal(chart.trailingCounts[0].value(chart.rows[0][1],'清洁'),'50%');
 }
 
 export async function qualityLab(page){
  verifyCompetitorBacklog();
+ await page.clock.setFixedTime(new Date('2026-12-04T04:00:00Z'));
  await page.goto(new URL('品质中心.html#qc-board-lab',page.url()).href);
  const board=page.locator('#qc-board-lab'),p=board.locator('#qc-management'),s=board.locator('#qc-lab-samples'),c=board.locator('#qc-lab-competitors'),o=board.locator('#qc-lab-orders'),f=board.locator('#qc-lab-faults');
  await p.locator('[data-qc-people-view="ratings"]').waitFor();
@@ -82,16 +85,16 @@ export async function qualityLab(page){
   const left=a.getBoundingClientRect(),right=b.getBoundingClientRect();
   return Math.abs(left.top-right.top)<1&&left.right<=right.left&&Math.abs(left.width-right.width)<1;
  }),'样机两张图应同一行等宽显示');
- assert.deepEqual(await progress.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['计划数','已测试','按时测试','延期测试','未测试']);
+ assert.deepEqual(await progress.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['总任务','已测试','按时测试','延期测试','未测试']);
  const progressRows=await progress.locator('.pp-bars>.pp-link').evaluateAll(rows=>rows.map(row=>
   [...row.querySelectorAll('.pp-distribution-counts>b')].map(cell=>Number(cell.textContent))));
  assert.equal(progressRows.length,6);
  assert.doesNotMatch(await progress.locator('.pp-bars .pp-bar-label').allTextContents().then(labels=>labels.join(' ')),/竞品/);
  assert.equal(await s.locator('[data-lb-option="竞品"]').count(),0);
  assert(progressRows.every(([plan,completed,onTime,late,pending])=>plan===completed+pending&&completed===onTime+late));
- assert.deepEqual(await s.locator('.qc-cost-summary dt').allTextContents(),['计划数 / 已测试','按时完成率','合格数 / 不合格数','测试合格率']);
+ assert.deepEqual(await s.locator('.qc-cost-summary dt').allTextContents(),['总任务 / 已测试','按时完成率','合格数 / 不合格数','合格率']);
  assert.deepEqual(await s.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim())),
-  ['54 / 51','81.5%','7 / 43','14%']);
+  ['50 / 50','98%','7 / 43','14%']);
  const orderProgress=o.locator('.qc-distribution').first();
  const orderLabels=()=>orderProgress.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents();
  const monthOrderLabels=['计划数','已测试','按时测试','延期测试','未测试'];
@@ -126,7 +129,7 @@ export async function qualityLab(page){
    position!==null&&Math.abs(position-pass/(pass+fail))<.005:position===null),'点位按合格率定位，无判定的行不显示点');
  }
  assert.deepEqual(await resultChart.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),
-  ['合格','不合格','测试合格率']);
+  ['合格','不合格','合格率']);
  assert.deepEqual(await totals(resultChart,2),[7,43]);
  await checkRatePlot(resultChart);
  for(const [pass,fail,rate] of await chartRows(resultChart)){
@@ -145,7 +148,7 @@ export async function qualityLab(page){
   }),'筛选项与指标列头应在同一行');
  }
  await progress.getByRole('button',{name:'清洁',exact:true}).click();
- assert((await totals(progress,5))[0]<54);
+ assert((await totals(progress,5))[0]<50);
  assert.deepEqual(await totals(resultChart,2),[7,43]);
  await resultChart.getByRole('button',{name:'清洁',exact:true}).click();
  assert.deepEqual(await totals(resultChart,2),[0,14]);
@@ -175,11 +178,11 @@ export async function qualityLab(page){
  await competitorLink.click();
  assert.equal(await competitorLink.getAttribute('aria-current'),'location');
  assert.equal(await c.locator('.sectionhead h2').innerText(),'竞品测试');
- assert.deepEqual(await c.locator('.qc-cost-summary dt').allTextContents(),['计划数 / 已测试','未测试','按时完成率']);
+ assert.deepEqual(await c.locator('.qc-cost-summary dt').allTextContents(),['总任务 / 已测试','待测清单数','按时完成率']);
  const competitorCards=()=>c.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim()));
- assert.deepEqual(await competitorCards(),['21 / 21','0','90.5%']);
+ assert.deepEqual(await competitorCards(),['20 / 20','0','90%']);
  const competitorProgress=c.locator('.qc-distribution');
- assert.equal(await competitorProgress.locator('.pp-card-head small').innerText(),'本期计划及往期未测试');
+ assert.equal(await competitorProgress.locator('.pp-card-head small').count(),0);
  assert.equal(await c.locator('.qc-cost-list-heading h3').innerText(),'竞品未测试清单');
  assert.equal(await c.locator('[data-lb-group="status"]').count(),0);
  const competitorTable=c.locator('[data-lb-results]');
@@ -195,11 +198,11 @@ export async function qualityLab(page){
  await competitorSearch.fill('');
  await c.locator('[data-lb-mode="week"]').click();
  assert.equal(await c.locator('[data-lb-period-trigger]').getAttribute('data-period-start'),'2026-11-23');
- const [planned,tested,onTime,,untested]=await competitorProgress.locator('.pp-bars>.pp-link').evaluateAll(rows=>rows.reduce(
+ const [planned,tested,onTime]=await competitorProgress.locator('.pp-bars>.pp-link').evaluateAll(rows=>rows.reduce(
   (totals,row)=>[...row.querySelectorAll('.pp-distribution-counts>b')].map((cell,i)=>totals[i]+Number(cell.textContent)),
   [0,0,0,0,0]
  ));
- assert.deepEqual(await competitorCards(),[planned+' / '+tested,String(untested),planned?+(onTime*100/planned).toFixed(1)+'%':'—']);
+ assert.deepEqual(await competitorCards(),[planned+' / '+tested,'0',planned?+(onTime*100/planned).toFixed(1)+'%':'—']);
  assert.equal(await s.locator('[data-period-start]').getAttribute('data-period-start'),'2026-11-01');
  assert.equal(await p.locator('[data-lb-mode="week"]').count(),0);
  await p.locator('[data-qc-people-view="metrics"]').click();
@@ -220,9 +223,10 @@ export async function qualityLab(page){
  assert(await p.getByRole('tab',{name:'实验室工程师',exact:true}).isVisible());
  const matrix=await p.locator('#qc-metric-lab table').allInnerTexts();
  assert.equal(matrix.length,4);
- for(const table of matrix)for(const n of labNames)assert(table.includes(n));
+ const metricNames=await p.locator('#qc-metric-lab tbody th[scope="row"]').allTextContents();
+ assert.deepEqual([...new Set(metricNames)].sort(),[...labNames].sort());
  const labHeaders=await p.locator('#qc-metric-lab thead tr:last-child th').allTextContents();
- assert.equal(labHeaders.filter(label=>label.trim()==='合格率').length,7);
+ assert.equal(labHeaders.filter(label=>label.trim()==='合格率').length,8);
  const competitor=p.locator('#qc-metric-lab .qc-metric-block-title h3').filter({hasText:'竞品测试'});
  assert.equal(await competitor.count(),1);
  await p.locator('[data-qc-people-view="weekly"]').click();
@@ -230,6 +234,7 @@ export async function qualityLab(page){
  assert.equal(await p.locator('[data-qc-weekly-role]').count(),1);
  assert(await p.locator('[data-qc-weekly-role="lab"]').isVisible());
  assert(await p.locator('[data-qc-weekly-week]').isVisible());
+ await p.locator('[data-qc-weekly-person="韩强强"]').click();
  const weeklyTable=p.locator('.qc-weekly-table');
  assert.equal(await weeklyTable.locator('[data-qc-cell="G4"]').innerText(),'完成率');
  assert.equal(await weeklyTable.locator('.metric-help,[data-metric-rule]').count(),0);
@@ -240,13 +245,13 @@ export async function qualityLab(page){
  const sampleResults=s.locator('[data-lb-results]');
  assert.deepEqual((await sampleResults.locator('thead th').allTextContents()).slice(0,8),
   ['测试编号','需求完成日期','预计完成日期','产品类目','制造商','品牌','产品名称','产品型号']);
- const unfinishedCount=progressRows.reduce((sum,row)=>sum+row[4],0);
- assert.equal(await sampleResults.locator('tbody tr').count(),unfinishedCount);
+ assert.equal(await sampleResults.locator('tbody tr').count(),3,'未完成清单保留到期但没有测试日期的记录');
  const initialRows=await sampleResults.innerText();
  await s.locator('[data-lb-chart="band"][data-segment="延期测试"]').first().click();
  assert.equal(await sampleResults.innerText(),initialRows,'点击完成类柱段不能带出已完成记录');
- await s.locator('[data-lb-chart="band"][data-value="自选-封样"][data-segment="未测试"]').click();
- assert.equal(await s.locator('button[data-lb-chart="band"][data-value="自选-封样"]').getAttribute('aria-pressed'),'true');
+ const pendingSeal=s.locator('[data-lb-group="band"] [data-lb-option="自选-封样"]');
+ await pendingSeal.click();
+ assert.equal(await pendingSeal.getAttribute('aria-pressed'),'true');
  assert.deepEqual(await sampleResults.locator('thead th').allTextContents(),[
   '测试编号','需求完成日期','预计完成日期','产品类目','制造商','品牌','产品名称','产品型号','测试日期','测试结果','产品测试状态','测试阶段',
   '品牌（竞品）','产品名称（竞品）','产品型号（竞品）','测试日期（竞品）','竞品测试状态','对比结果','送样单位','送样人','测试人','备注','不合格描述','父记录'
@@ -259,13 +264,13 @@ export async function qualityLab(page){
  await s.locator('[data-lb-search]').fill('M18');assert.match(await s.locator('[data-lb-results]').innerText(),/M18/);
  assert.match(await f.locator('.qc-cost-charts').innerText(),/不出雾/);
  assert.deepEqual(await f.locator('.qc-cost-summary dt').allTextContents(),[
-  '已测试','OK 数 / NG 数','测试合格率'
+  '已测试','OK 数 / NG 数','合格率'
  ]);
  assert.deepEqual(await f.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim())),['88','25 / 63','28.4%']);
  const faultCharts=f.locator('.qc-distribution');
  assert.deepEqual(await faultCharts.locator('h3').allTextContents(),['市场问题机测试结果','改善履约','主要不良现象占比','重复缺陷占比']);
  const [faultResult,faultImprovement,faultSymptoms,faultRepeat]=await faultCharts.all();
- assert.deepEqual(await faultResult.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['已测试','OK 数','NG 数','测试合格率']);
+ assert.deepEqual(await faultResult.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['已测试','OK 数','NG 数','合格率']);
  assert.deepEqual(await totals(faultResult,3),[88,25,63]);
  await checkRatePlot(faultResult);
  assert.deepEqual(await faultImprovement.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['需改善','已改善','未改善']);
@@ -359,10 +364,10 @@ export async function qualityLab(page){
  const groupingLabels=['分平台','分类目','分品牌'];
  assert.deepEqual(await orderTabs.getByRole('button').allTextContents(),groupingLabels);
  assert.deepEqual(await orderResultTabs.getByRole('button').allTextContents(),groupingLabels);
- assert.deepEqual(await o.locator('.qc-cost-summary dt').allTextContents(),['计划数 / 已测试','按时完成率','合格数 / 不合格数','测试合格率']);
+ assert.deepEqual(await o.locator('.qc-cost-summary dt').allTextContents(),['总任务 / 已测试','按时完成率','合格数 / 不合格数','合格率']);
  const orderCardValues=()=>o.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim()));
  assert.deepEqual(await orderCardValues(),['44 / 42','93.2%','17 / 24','41.5%']);
- assert.deepEqual(await orderResultChart.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['合格','不合格','测试合格率']);
+ assert.deepEqual(await orderResultChart.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['合格','不合格','合格率']);
  assert.deepEqual(await totals(orderResultChart,2),[17,24]);
  await checkRatePlot(orderResultChart);
  assert(await o.locator('.qc-distribution').evaluateAll(([progress,result,symptoms,repeat])=>{
@@ -435,7 +440,7 @@ export async function qualityLab(page){
  assert.equal(await o.locator('[data-lb-period-trigger]').getAttribute('data-period-start'),'2026-11-23');
  assert.deepEqual(await orderLabels(),['本月计划数','本周完成']);
  assert.deepEqual(await totalsByOrderStatus(),[44,21]);
- assert.deepEqual((await orderCardValues()).slice(0,2),['44 / 21','—']);
+ assert.deepEqual((await orderCardValues()).slice(0,2),['44 / 42','93.2%']);
  assert.doesNotMatch(await orderProgress.innerText(),/按时完成|延期完成/);
  assert.match(await o.locator('[data-lb-results]').innerText(),/手持吸尘器/);
  await orderTabs.getByRole('button',{name:'分类目'}).click();

@@ -16,7 +16,8 @@ const qcLbAsOf=end=>end<qcLabSnapshotDate?end:qcLabSnapshotDate;
 function qcLbFaultTestResults(rows,range){
  const at=qcLbAsOf(range[1]);
  const tested=rows.filter(row=>row.kind===4&&qcLbIn(row.done,[range[0],at]));
- return {at,tested,ok:tested.filter(row=>row.result==='OK'),ng:tested.filter(row=>row.result==='NG')};
+ const result=row=>String(row.result??'').trim().toUpperCase();
+ return {at,tested,ok:tested.filter(row=>result(row)==='OK'),ng:tested.filter(row=>result(row)==='NG')};
 }
 const qcLbStatus=(r,deadline,at)=>!r.done||r.done>at?'未完成':r.done<=deadline?qcLbOnTime:'延期完成';
 function qcLbTestPeriod(rows,range){

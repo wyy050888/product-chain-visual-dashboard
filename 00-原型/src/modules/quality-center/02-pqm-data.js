@@ -30,8 +30,9 @@ function qcPqmBuildSamples(){
     projects.push({...shared,id,type,started,completed,light:['绿灯','红灯','黄灯'][seed%3],lightFrom:started,ledger:risks(started,completed)});
     qcPqmTaskNames.forEach((taskName,stage)=>{
      const due=shiftDate(launch,stageDays[stage]),actual=shiftDate(due,(seed+stage)%4===0?2:0);
+     const finished=actual<=qcPqmCutoff&&(seed+stage)%11!==0;
      tasks.push({quality,category,type,name:'项目'+taskName,plannedStart:shiftDate(due,-3),due,
-      actual:actual<=qcPqmCutoff&&(seed+stage)%11!==0?actual:null});
+      status:finished?'已完成':'未完成',actual:finished?actual:null});
     });
     if(launch>qcPqmCutoff)continue;
     // 每个产品简称关联两个 SPU。存全公司销量和退货件数，筛选时再按窗口汇总。
