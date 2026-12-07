@@ -2,9 +2,9 @@ const qcPqmTaskHelp={
  summary:'按时完成率 = 按时完成任务数 ÷ 总任务数 × 100%',
  items:[
   ['计数条件',[
-   '总任务数 = 预计开始日期 ∈ 筛选日期的任务数',
-   '已完成数 = 总任务中实际完成日期 ∈ 筛选日期的任务数',
-   '按时完成任务数 = 已完成中实际完成日期 ≤ 计划完成日期的任务数'
+   '总任务数 = 计划结束日期 ∈ 筛选日期的任务数',
+   '已完成数 = 总任务中实际结束日期 ∈ 筛选日期的任务数',
+   '按时完成任务数 = 已完成中实际结束日期 ≤ 计划结束日期的任务数'
   ].join('\n')],
   ['统计范围','自研、自选、迭代任务\n按项目品质负责人统计，开发环节按任务名称匹配']
  ]
@@ -79,7 +79,7 @@ function qcPqmLaunchMetrics(launches,range){
 function qcPqmValues(person,range){
  const source=qcPqmSources(range);
  const tasks=qcPqmVisible(person,'quality',source.tasks).filter(task=>qcPqmDevelopmentTypes.includes(task.type)
-  &&qcPqmWithin(task.plannedStart,range));
+  &&qcPqmWithin(task.due,range));
  const values=qcPqmTaskNames.flatMap(name=>{
   const matches=tasks.filter(task=>task.name.includes(name));
   const completed=matches.filter(task=>qcPqmWithin(task.actual,range));

@@ -64,7 +64,7 @@ const qcLabShopHelp={
  summary:'数据源为《实验室每日工作明细》。',
  items:[
   ['拍单测试','按时完成率 = 按时完成数 ÷ 计划数 × 100%\n计划数：计划拍单月份 ∈ 筛选日期覆盖月份\n已测试数：本期计划中，测试日期 ∈ 筛选日期\n按时完成数：已测试中，测试月份 = 计划拍单月份'],
-  ['合格率','合格率 = 合格数 ÷ 测试数 × 100%\n测试数：拍单测试日期 ∈ 筛选日期\n合格数：上述记录中，测试结论 =「合格」'],
+  ['测试合格率','测试合格率 = 合格数 ÷ 测试数 × 100%\n测试数：拍单测试日期 ∈ 筛选日期\n合格数：上述记录中，测试结论 =「合格」'],
   ['缺陷闭环率','缺陷闭环率 = 已闭环缺陷数 ÷ 缺陷总数 × 100%\n缺陷总数：闭环日期 ∈ 筛选日期\n已闭环缺陷数：上述记录中，改善效果确认为 OK 或 NG'],
   [qcLabRepeatClosureLabel,'重复缺陷闭环率 = 已闭环重复缺陷数 ÷ 重复缺陷总数 × 100%\n重复缺陷：筛选范围内同一主要不良现象出现 ≥ 2 次，按链群计数\n已闭环：改善效果确认为 OK 或 NG']
  ]
@@ -85,14 +85,14 @@ const qcLabMetrics={
    ?{standalone:true,label:'竞品测试',columns:qcLabProgressColumns,summaryLayout:'cardsByColumn',help:qcLabCompetitorHelp}
    :{section:'样机测试',label,columns:[...qcLabProgressColumns,'合格率'],summaryLayout:'taskChart',hideGroupHelp:true,sectionHelp:qcLabSampleHelp,help:qcLabSampleHelp}),
   ...[
-   {label:'拍单测试',columns:[...qcLabProgressColumns,'合格率'],columnsOnly:true},
+   {label:'拍单测试',columns:[...qcLabProgressColumns,'测试合格率'],columnsOnly:true},
    {label:'缺陷闭环率',columns:['缺陷闭环率']},
    {label:qcLabRepeatClosureLabel,columns:[qcLabRepeatClosureLabel],chainRates:qcLabRepeatChainRates}
   ].map(group=>({
    ...group,section:'店铺拍单测试',summaryLayout:'cardsByColumn',
    sectionHelp:qcLabShopHelp,hideGroupHelp:true,help:qcLabShopHelp
   })),
-  {standalone:true,label:'市场问题及分析',columns:['已测试','测试合格率'],summaryLayout:'cardsByColumn',
+  {standalone:true,label:'市场问题机分析',columns:['已测试','测试合格率'],summaryLayout:'cardsByColumn',
    help:{...qcLabDailyLedger,
     summary:'测试合格率 = OK 数 ÷（OK 数 + NG 数）× 100%\n数据源：《实验室每日工作明细》· 实验室故障样品拆机分析台账',
     items:[['已测试','不良分析日期 ∈ 筛选日期，且不晚于数据快照日期\n按分析人统计，每条记录计 1 件'],
