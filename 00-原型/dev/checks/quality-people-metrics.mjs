@@ -470,7 +470,7 @@ export async function qualityPeopleMetrics(page){
   assert.deepEqual(await metricValues(analysis,name,chain),[tested,passRate]);
  }
  const sampleHeaders=sampleTable.locator('thead tr:first-child th[data-metric-help-disabled]');
- const shopMetrics=['拍单测试','合格率','缺陷闭环率','重复缺陷闭环率'];
+ const shopMetrics=['总任务 / 已测试','合格率','缺陷闭环率','重复缺陷闭环率'];
  assert.deepEqual(await sampleHeaders.allTextContents(),labStages.slice(1));
  const sampleHelp=lab.locator('.qc-metric-block-title').getByRole('button',{name:'查看样机测试指标口径',exact:true});
  await sampleHelp.evaluate(async button=>{
@@ -498,7 +498,8 @@ export async function qualityPeopleMetrics(page){
  await shopHelp.hover();
  await tooltip.waitFor({state:'visible'});
  assert.deepEqual(await tooltip.locator('li h5').allTextContents(),shopMetrics);
- assert.match(await tooltip.locator('li p').first().innerText(),/按时完成数 ÷ 总任务数[\s\S]*已测试 = 总任务中拍单测试日期不为空/);
+ assert.match(await tooltip.locator('li p').first().innerText(),/按时完成数 ÷ 总任务数[\s\S]*已测试 = 总任务中有拍单测试日期的记录/);
+ assert.match(await tooltip.locator('li p').nth(1).innerText(),/拍单测试完成数 = 测试日期在筛选期内的记录数/);
  assert.match(await tooltip.locator('li p').last().innerText(),/闭环日期在筛选期内[\s\S]*仅按链群统计/);
  const shopLedger=tooltip.getByRole('link',{name:'《实验室每日工作明细》',exact:true});
  assert.equal(await shopLedger.getAttribute('href'),'https://www.kdocs.cn/l/crBOKGzVmq1w');
