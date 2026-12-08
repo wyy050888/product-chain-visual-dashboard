@@ -115,7 +115,8 @@ export async function qualitySystem(page){
   assert(await s.locator('.pp-scope-group').count()>0);
   assert.equal(await s.locator('[data-lb-mode="week"]').count(),1);
  }
- assert.equal(await staff.locator('.qc-metrics-table').count(),4);
+ assert.equal(await staff.locator('.qc-metrics-table').count(),3);
+ assert.equal(await staff.getByRole('region',{name:'品质培训',exact:true}).count(),0);
  assert(await staff.locator('.qc-metrics-table').first().isVisible());
  const auditDetail=audit.locator('[data-lb-results]');
  const repeatCard=audit.locator('.qc-cost-summary > div').filter({hasText:'不符合项复发率'}).locator('dd');
@@ -396,6 +397,8 @@ export async function qualitySystem(page){
  await assertPeriod('week','2026-11-23');
  assert.deepEqual(await training.locator('.qc-cost-summary dt').allTextContents(),['计划数 / 已培训','按时培训数','按时完成率','培训总次数','参训覆盖率','考核通过率']);
  assert.deepEqual(await trainingCardValues(),['2 / 1','1','50%','1','90%','88.9%']);
+ await tabs.nth(1).click();
+ assert.deepEqual(await staff.getByRole('group',{name:'品质培训汇总',exact:true}).locator('[data-qc-summary-value]').allTextContents(),['2 / 1','50%']);
  const trainingSummary=training.locator('.qc-cost-chart');
  assert.deepEqual(await trainingSummary.locator('h3').allTextContents(),['各价值维度数据']);
  assert.equal(await trainingSummary.getByRole('table').count(),0);
@@ -416,7 +419,7 @@ export async function qualitySystem(page){
  });
  assert.deepEqual(trainingScroll,{fixed:true,scrolls:true});
  const pendingTraining=training.getByRole('region',{name:'未培训课程'}),trainingResults=training.locator('[data-lb-results]');
- assert.deepEqual(await pendingTraining.locator('th').allTextContents(),['序号','价值维度','培训课程名称','培训内容','解决的能力问题','培训岗位','计划培训时间','培训','培训讲师','课时','学习目标','合格线','实际培训时间','应参训人数','实际参训参训人数','考试通过人数','考试通过率']);
+ assert.deepEqual(await pendingTraining.locator('th').allTextContents(),['序号','价值维度','培训课程名称','培训内容','解决的能力问题','培训岗位','计划培训时间','培训','课时','学习目标','合格线','实际培训时间','应参训人数','实际参训参训人数','考试通过人数','考试通过率']);
  assert.match(await trainingResults.innerText(),/25 条/);
  const trainingDimension=training.getByRole('group',{name:'价值维度'});
  assert.deepEqual(await trainingDimension.locator('[data-lb-option]').evaluateAll(buttons=>buttons.map(button=>[button.dataset.lbOption,button.querySelector('span').textContent])),[['all','25'],['风险控制','8'],['新品提质','6'],['存量整改','11']]);
@@ -426,7 +429,7 @@ export async function qualitySystem(page){
  const trainingSearch=training.locator('[data-lb-search]');
  await trainingSearch.fill('转岗与新人带教');
  assert.equal(await pendingTraining.locator('tbody tr').count(),1);
- assert.deepEqual(await pendingTraining.locator('tbody td:nth-child(2),tbody td:nth-child(7),tbody td:nth-child(13)').allTextContents(),['存量整改','Q1（随岗）','']);
+ assert.deepEqual(await pendingTraining.locator('tbody td:nth-child(2),tbody td:nth-child(7),tbody td:nth-child(12)').allTextContents(),['存量整改','Q1（随岗）','']);
  await trainingSearch.fill('');
  await trainingDimension.getByRole('button',{name:/全部/}).click();
  assert.match(await trainingResults.innerText(),/25 条/);

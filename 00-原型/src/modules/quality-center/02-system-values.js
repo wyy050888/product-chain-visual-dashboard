@@ -12,6 +12,21 @@ function qcSystemCompletionValues(plans,plannedField,actualField){
 const qcSystemCancelled=status=>['取消','已取消'].includes(status);
 const qcSystemAuditClosed=status=>['闭环','已闭环'].includes(status);
 
+function qcSystemTrainingPeriod(range){
+ const isoDate=/^\d{4}-\d{2}-\d{2}$/;
+ const asNumber=value=>value.trim()===''?NaN:Number(value);
+ const ledger=qcSysSourceTraining.map(row=>({
+  dimension:row[1],planned:row[6].trim(),date:row[12].trim(),
+  expected:asNumber(row[13]),attended:asNumber(row[14]),passed:asNumber(row[15])
+ })).filter(row=>isoDate.test(row.planned)||isoDate.test(row.date));
+ const sessions=qcDecemberRows(ledger.length?ledger:qcSystemDemo.courses,['planned','date'],range)
+  .filter(row=>!qcSystemCancelled(row.status));
+ return {
+  courses:sessions.filter(row=>isoDate.test(row.date)&&qcLbIn(row.date,range)),
+  plans:sessions.filter(row=>isoDate.test(row.planned)&&qcLbIn(row.planned,range))
+ };
+}
+
 // 周视图的复发率按周结束日所在自然月与上一自然月比较。
 const qcSystemAuditRepeatRange=(range,mode)=>mode==='week'?qcLbPeriod('month',range[1]):range;
 function qcSystemAuditValues(names,range,mode,findings){
@@ -40,12 +55,9 @@ function qcSystemValues(people,range){
  const due=documents.filter(row=>qcPqmWithin(row.due,range));
  const archive=documents.filter(row=>qcPqmWithin(row.controlled,range));
  const standards=due.filter(row=>row.level==='企业标准');
- const courses=qcDecemberRows(qcSystemDemo.courses,['planned','date'],range)
-  .filter(row=>names.has(row.lecturer)&&!qcSystemCancelled(row.status)&&qcPqmWithin(row.planned,range));
  const findings=qcUsesDecember(range)?[...qcDecemberAuditHistory(qcSystemDemo.findings),...qcDecemberRows(qcSystemDemo.findings,['date'],range)]:qcSystemDemo.findings;
  return [...qcSystemCompletionValues(due.filter(row=>qcSystemDocumentLevels.includes(row.level)),'due','controlled'),
   ...qcSystemDocumentLevels.map(level=>archive.filter(row=>row.level===level).length),
   ...qcSystemAuditValues(names,range,qcPeopleState.mode,findings),
-  ...qcSystemCompletionValues(standards,'due','controlled'),
-  ...qcSystemCompletionValues(courses,'planned','date')];
+  ...qcSystemCompletionValues(standards,'due','controlled')];
 }

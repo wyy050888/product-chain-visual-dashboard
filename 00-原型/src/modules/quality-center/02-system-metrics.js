@@ -47,13 +47,15 @@ const qcSystemMetrics={
     ['统计范围','文件层级 = 企业标准，按文件负责人统计']
    ]
   }},
-  {label:'品质培训',columns:[qcSystemPlanTrainedLabel,'按时完成率'],halfWidth:true,summaryLayout:'cardsByColumn',help:{
+  {label:'品质培训',columns:[qcSystemPlanTrainedLabel,'按时完成率'],halfWidth:true,summaryOnly:true,summaryLayout:'cardsByColumn',help:{
    ...qcSystemDocumentHelp('按时完成率 = 按时培训数 ÷ 计划数 × 100%','部门培训'),
    items:[
-    ['计数条件','计划数按计划培训时间筛选，排除取消场次\n已培训 = 本期计划中有实际培训时间\n按时培训 = 实际培训时间 ≤ 计划培训时间'],
-    ['统计范围','按培训讲师统计']
+    ['计数条件','按课程计次，计划数按计划培训时间筛选，排除取消场次\n已培训 = 本期计划中有实际培训时间\n按时培训 = 实际培训时间 ≤ 计划培训时间']
    ]}}
  ],
  values(person,range){return qcSystemValues([person],range)},
- summary:qcSystemValues
+ summary(people,range){
+  const {plans}=qcSystemTrainingPeriod(range);
+  return [...qcSystemValues(people,range),...qcSystemCompletionValues(plans,'planned','date')];
+ }
 };

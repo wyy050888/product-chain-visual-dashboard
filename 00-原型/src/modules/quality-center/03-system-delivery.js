@@ -83,19 +83,13 @@ function qcSysTrainingSummaryRate(sessions,numerator,denominator){
 }
 function qcSysTraining(range){
  const isoDate=/^\d{4}-\d{2}-\d{2}$/;
- const asNumber=value=>value.trim()===''?NaN:Number(value);
- const ledger=qcSysSourceTraining.map(r=>({
-  title:r[2],dimension:r[1],planned:r[6].trim(),date:r[12].trim(),
-  expected:asNumber(r[13]),attended:asNumber(r[14]),passed:asNumber(r[15])
- })).filter(r=>isoDate.test(r.planned)||isoDate.test(r.date));
- const sessions=qcDecemberRows(ledger.length?ledger:qcSystemDemo.courses,['planned','date'],range)
-  .filter(r=>!qcSystemCancelled(r.status));
- const courses=sessions.filter(r=>isoDate.test(r.date)&&qcLbIn(r.date,range));
- const plans=sessions.filter(r=>isoDate.test(r.planned)&&qcLbIn(r.planned,range));
+ const {courses,plans}=qcSystemTrainingPeriod(range);
  const {completed,onTime}=qcSystemCompletionCounts(plans,'planned','date');
  const coverage=rows=>qcSysTrainingSummaryRate(rows,'attended','expected');
  const passRate=rows=>qcSysTrainingSummaryRate(rows,'passed','attended');
  const pending=qcSysSourceTraining.filter(r=>!r[12].trim());
+ const lecturerColumn=qcSysTrainingHeaders.indexOf('培训讲师');
+ const courseColumns=cells=>cells.filter((_,index)=>index!==lecturerColumn);
  const rows=qcSystemTrainingDimensions.map(name=>{
   const sessions=courses.filter(r=>r.dimension===name);
   const trained=sessions.length,untrained=pending.filter(r=>r[1]===name).length;
@@ -113,8 +107,8 @@ function qcSysTraining(range){
    ['参训覆盖率',coverage(courses)],
    ['考核通过率',passRate(courses)]],
   charts:[chart],
-  entries:qcSysList(pending,r=>r[1],()=>'',r=>r),
+  entries:qcSysList(pending,r=>r[1],()=>'',courseColumns),
   filters:[qcLbGroup('band','价值维度',qcSystemTrainingDimensions)],
-  originalCells:true,previewColumns:[2,3,4,5,8,10,11],
-  headers:qcSysTrainingHeaders,title:'未培训课程',search:'搜索课程 / 价值维度 / 讲师'};
+  originalCells:true,previewColumns:[2,3,4,5,9,10],
+  headers:courseColumns(qcSysTrainingHeaders),title:'未培训课程',search:'搜索课程 / 价值维度'};
 }

@@ -31882,7 +31882,7 @@ const qcLabShopHelp={
  ...qcLabDailyLedger,
  summary:'数据源：《实验室每日工作明细》',
  items:[
-  ['总任务 / 已测试','按时完成率 = 按时完成数 ÷ 总任务数 × 100%\n总任务 = 计划拍单月份在筛选期内的记录\n已测试 = 总任务中有拍单测试日期的记录\n按时完成 = 已测试中在计划拍单月份完成的记录'],
+  ['总任务 / 已测试','按时完成率 = 按时完成数 ÷ 总任务数 × 100%\n总任务数 = 计划拍单月份 ∈ 筛选月份的行数\n已测试数 = 总任务中「拍单测试日期不为空」的行数\n按时完成数 = 已测试中「拍单测试日期 ∈ 计划拍单月份」的行数'],
   ['合格率','合格率 = 合格数 ÷ 拍单测试完成数 × 100%\n拍单测试完成数 = 测试日期在筛选期内的记录数\n合格数 = 其中测试结论为「合格」的记录数'],
   ['缺陷闭环率','已闭环数 ÷ 缺陷总数 × 100%\n按闭环日期筛选，改善效果确认为 OK 或 NG 即闭环'],
   [qcLabRepeatClosureLabel,'已闭环重复缺陷数 ÷ 重复缺陷总数 × 100%\n闭环日期在筛选期内，同一主要不良现象 ≥ 2 条，仅按链群统计']
@@ -32635,6 +32635,21 @@ function qcSystemCompletionValues(plans,plannedField,actualField){
 const qcSystemCancelled=status=>['取消','已取消'].includes(status);
 const qcSystemAuditClosed=status=>['闭环','已闭环'].includes(status);
 
+function qcSystemTrainingPeriod(range){
+ const isoDate=/^\d{4}-\d{2}-\d{2}$/;
+ const asNumber=value=>value.trim()===''?NaN:Number(value);
+ const ledger=qcSysSourceTraining.map(row=>({
+  dimension:row[1],planned:row[6].trim(),date:row[12].trim(),
+  expected:asNumber(row[13]),attended:asNumber(row[14]),passed:asNumber(row[15])
+ })).filter(row=>isoDate.test(row.planned)||isoDate.test(row.date));
+ const sessions=qcDecemberRows(ledger.length?ledger:qcSystemDemo.courses,['planned','date'],range)
+  .filter(row=>!qcSystemCancelled(row.status));
+ return {
+  courses:sessions.filter(row=>isoDate.test(row.date)&&qcLbIn(row.date,range)),
+  plans:sessions.filter(row=>isoDate.test(row.planned)&&qcLbIn(row.planned,range))
+ };
+}
+
 // 周视图的复发率按周结束日所在自然月与上一自然月比较。
 const qcSystemAuditRepeatRange=(range,mode)=>mode==='week'?qcLbPeriod('month',range[1]):range;
 function qcSystemAuditValues(names,range,mode,findings){
@@ -32663,14 +32678,11 @@ function qcSystemValues(people,range){
  const due=documents.filter(row=>qcPqmWithin(row.due,range));
  const archive=documents.filter(row=>qcPqmWithin(row.controlled,range));
  const standards=due.filter(row=>row.level==='企业标准');
- const courses=qcDecemberRows(qcSystemDemo.courses,['planned','date'],range)
-  .filter(row=>names.has(row.lecturer)&&!qcSystemCancelled(row.status)&&qcPqmWithin(row.planned,range));
  const findings=qcUsesDecember(range)?[...qcDecemberAuditHistory(qcSystemDemo.findings),...qcDecemberRows(qcSystemDemo.findings,['date'],range)]:qcSystemDemo.findings;
  return [...qcSystemCompletionValues(due.filter(row=>qcSystemDocumentLevels.includes(row.level)),'due','controlled'),
   ...qcSystemDocumentLevels.map(level=>archive.filter(row=>row.level===level).length),
   ...qcSystemAuditValues(names,range,qcPeopleState.mode,findings),
-  ...qcSystemCompletionValues(standards,'due','controlled'),
-  ...qcSystemCompletionValues(courses,'planned','date')];
+  ...qcSystemCompletionValues(standards,'due','controlled')];
 }
 const qcSystemDocumentLevels=['流程','SOP','表单','制度'];
 const qcSystemRevisionSection='文件修订';
@@ -32721,15 +32733,17 @@ const qcSystemMetrics={
     ['统计范围','文件层级 = 企业标准，按文件负责人统计']
    ]
   }},
-  {label:'品质培训',columns:[qcSystemPlanTrainedLabel,'按时完成率'],halfWidth:true,summaryLayout:'cardsByColumn',help:{
+  {label:'品质培训',columns:[qcSystemPlanTrainedLabel,'按时完成率'],halfWidth:true,summaryOnly:true,summaryLayout:'cardsByColumn',help:{
    ...qcSystemDocumentHelp('按时完成率 = 按时培训数 ÷ 计划数 × 100%','部门培训'),
    items:[
-    ['计数条件','计划数按计划培训时间筛选，排除取消场次\n已培训 = 本期计划中有实际培训时间\n按时培训 = 实际培训时间 ≤ 计划培训时间'],
-    ['统计范围','按培训讲师统计']
+    ['计数条件','按课程计次，计划数按计划培训时间筛选，排除取消场次\n已培训 = 本期计划中有实际培训时间\n按时培训 = 实际培训时间 ≤ 计划培训时间']
    ]}}
  ],
  values(person,range){return qcSystemValues([person],range)},
- summary:qcSystemValues
+ summary(people,range){
+  const {plans}=qcSystemTrainingPeriod(range);
+  return [...qcSystemValues(people,range),...qcSystemCompletionValues(plans,'planned','date')];
+ }
 };
 // 《品质全流程SOP与流程清单》文件清单，按原表顺序；Excel 日期转为日历日期。
 const qcSysFileHeaders=["序号","阶段名称","文件层级","文件名称","核心要素（管控点）","配套表单","主责岗位","协同岗位","文件负责人","文件编辑人","文件状态\n（新增还是旧版更新）","文件编制","文件评审","文件受控","文件培训","文件考试","输出实操案例","预计完成时间","实际完成时间","文件受控时间"];
@@ -33026,19 +33040,13 @@ function qcSysTrainingSummaryRate(sessions,numerator,denominator){
 }
 function qcSysTraining(range){
  const isoDate=/^\d{4}-\d{2}-\d{2}$/;
- const asNumber=value=>value.trim()===''?NaN:Number(value);
- const ledger=qcSysSourceTraining.map(r=>({
-  title:r[2],dimension:r[1],planned:r[6].trim(),date:r[12].trim(),
-  expected:asNumber(r[13]),attended:asNumber(r[14]),passed:asNumber(r[15])
- })).filter(r=>isoDate.test(r.planned)||isoDate.test(r.date));
- const sessions=qcDecemberRows(ledger.length?ledger:qcSystemDemo.courses,['planned','date'],range)
-  .filter(r=>!qcSystemCancelled(r.status));
- const courses=sessions.filter(r=>isoDate.test(r.date)&&qcLbIn(r.date,range));
- const plans=sessions.filter(r=>isoDate.test(r.planned)&&qcLbIn(r.planned,range));
+ const {courses,plans}=qcSystemTrainingPeriod(range);
  const {completed,onTime}=qcSystemCompletionCounts(plans,'planned','date');
  const coverage=rows=>qcSysTrainingSummaryRate(rows,'attended','expected');
  const passRate=rows=>qcSysTrainingSummaryRate(rows,'passed','attended');
  const pending=qcSysSourceTraining.filter(r=>!r[12].trim());
+ const lecturerColumn=qcSysTrainingHeaders.indexOf('培训讲师');
+ const courseColumns=cells=>cells.filter((_,index)=>index!==lecturerColumn);
  const rows=qcSystemTrainingDimensions.map(name=>{
   const sessions=courses.filter(r=>r.dimension===name);
   const trained=sessions.length,untrained=pending.filter(r=>r[1]===name).length;
@@ -33056,10 +33064,10 @@ function qcSysTraining(range){
    ['参训覆盖率',coverage(courses)],
    ['考核通过率',passRate(courses)]],
   charts:[chart],
-  entries:qcSysList(pending,r=>r[1],()=>'',r=>r),
+  entries:qcSysList(pending,r=>r[1],()=>'',courseColumns),
   filters:[qcLbGroup('band','价值维度',qcSystemTrainingDimensions)],
-  originalCells:true,previewColumns:[2,3,4,5,8,10,11],
-  headers:qcSysTrainingHeaders,title:'未培训课程',search:'搜索课程 / 价值维度 / 讲师'};
+  originalCells:true,previewColumns:[2,3,4,5,9,10],
+  headers:courseColumns(qcSysTrainingHeaders),title:'未培训课程',search:'搜索课程 / 价值维度'};
 }
 const qcSysModels={
  'system-audit':(r,s)=>qcSysAudit(r,s.mode,s.auditCategory,s.auditDimension),
@@ -33371,15 +33379,16 @@ function qcMetricTable(role,range){
    .map(group=>[columns.indexOf(group.label),group.chainRates(range,records)]));
   const roster=model.roster?.(people,records,label,chainColumns)??(showChain?allowed:[[[null],people]]);
   // 链群指标由表格按链群插入，不占用个人指标数组的位置。
-  const valueEnd=valueStart+columns.length-chainColumns.size;
+  const valueEnd=valueStart+(first.summaryOnly?0:columns.length-chainColumns.size);
   const valuesFor=person=>{
    const key=JSON.stringify([person.name,person.chain]);
    if(!personValues.has(key))personValues.set(key,model.values(person,range,records));
    return personValues.get(key).slice(valueStart,valueEnd);
   };
-  const headers=qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly});
-  const grid=qcMetricGrid(roster,headers,columns,valuesFor,groups,
-   totals?.slice(columnStart,columnStart+columns.length),showChain,chainColumns,label);
+  const summaryValues=totals?.slice(columnStart,columnStart+columns.length);
+  const grid=first.summaryOnly?qcMetricSummaryCards(groups,columns,summaryValues,label):
+   qcMetricGrid(roster,qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly}),
+    columns,valuesFor,groups,summaryValues,showChain,chainColumns,label);
   valueStart=valueEnd;
   columnStart+=columns.length;
   const rule=section?first.sectionHelp:first.help;

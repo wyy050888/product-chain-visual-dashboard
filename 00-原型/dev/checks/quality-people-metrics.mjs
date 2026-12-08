@@ -234,7 +234,7 @@ async function verifyHeaderDividers(panel){
 }
 
 async function verifyMetricTitles(panel){
- const titles=await panel.locator('.qc-metric-block').evaluateAll(blocks=>blocks.map(block=>{
+ const titles=await panel.locator('.qc-metric-block:has(.qc-metrics-scroll)').evaluateAll(blocks=>blocks.map(block=>{
   const title=block.querySelector('.qc-metric-block-title h3');
   const grid=block.querySelector('.qc-metrics-scroll');
   const label=grid.getAttribute('aria-label');
@@ -316,7 +316,7 @@ export async function qualityPeopleMetrics(page){
    await verifyHeaderDividers(panel);
    await verifyMetricTitles(panel);
    assert.equal(await panel.locator('.qc-metrics-table .pc-data-total').count(),0);
-   for(const block of await panel.locator('.qc-metric-block').all()){
+   for(const block of await panel.locator('.qc-metric-block:has(.qc-metrics-scroll)').all()){
     const summary=block.locator('.qc-metric-summary:has(+ .qc-metrics-scroll)');
     assert(await summary.isVisible(),key+' 各板块应在明细上方展示汇总卡片');
     assert.equal(await summary.locator('[data-qc-summary-value]').count(),
@@ -498,7 +498,12 @@ export async function qualityPeopleMetrics(page){
  await shopHelp.hover();
  await tooltip.waitFor({state:'visible'});
  assert.deepEqual(await tooltip.locator('li h5').allTextContents(),shopMetrics);
- assert.match(await tooltip.locator('li p').first().innerText(),/按时完成数 ÷ 总任务数[\s\S]*已测试 = 总任务中有拍单测试日期的记录/);
+ assert.deepEqual((await tooltip.locator('li p').first().innerText()).split('\n'),[
+  '按时完成率 = 按时完成数 ÷ 总任务数 × 100%',
+  '总任务数 = 计划拍单月份 ∈ 筛选月份的行数',
+  '已测试数 = 总任务中「拍单测试日期不为空」的行数',
+  '按时完成数 = 已测试中「拍单测试日期 ∈ 计划拍单月份」的行数'
+ ]);
  assert.match(await tooltip.locator('li p').nth(1).innerText(),/拍单测试完成数 = 测试日期在筛选期内的记录数/);
  assert.match(await tooltip.locator('li p').last().innerText(),/闭环日期在筛选期内[\s\S]*仅按链群统计/);
  const shopLedger=tooltip.getByRole('link',{name:'《实验室每日工作明细》',exact:true});
@@ -604,16 +609,17 @@ export async function qualityPeopleMetrics(page){
  await revisionHelp.press('Escape');
  const completionColumns=['计划数 / 已受控','按时完成率'];
  assert.deepEqual(await revision.locator('thead tr:last-child th').allTextContents(),[...completionColumns,'流程','SOP','表单','制度']);
- for(const [label,columns] of [['企业标准',completionColumns],['品质培训',['计划数 / 已培训','按时完成率']]]){
-  const grid=system.getByRole('region',{name:label,exact:true});
-  assert.deepEqual(await grid.locator('thead th').allTextContents(),['人员',...columns]);
- }
+ const standard=system.getByRole('region',{name:'企业标准',exact:true});
+ assert.deepEqual(await standard.locator('thead th').allTextContents(),['人员',...completionColumns]);
+ assert.equal(await system.getByRole('region',{name:'品质培训',exact:true}).count(),0);
+ const training=system.getByRole('group',{name:'品质培训汇总',exact:true});
+ assert.deepEqual(await training.locator('h4').allTextContents(),['计划数 / 已培训','按时完成率']);
  const auditMetrics=['体系核查不符合项总量','不符合项整改关闭率','不符合项复发率'];
  assert.deepEqual(await system.getByRole('region',{name:'内审稽核',exact:true}).locator('thead th').allTextContents(),['人员',...auditMetrics]);
  assert.deepEqual(await system.getByRole('group',{name:'内审稽核汇总',exact:true}).locator('h4').allTextContents(),auditMetrics);
  const novemberSystem=['8 / 6','50%','4','2','1','0',
   '4','50%','25%','3 / 2','33.3%','5 / 4','60%'];
- assert.deepEqual(await metricValues(system,'冯一丹'),novemberSystem);
+ assert.deepEqual(await metricValues(system,'冯一丹'),novemberSystem.slice(0,-2));
  assert.deepEqual(await metricValues(system,'汇总'),novemberSystem);
  await range.getByRole('button',{name:'季',exact:true}).click();
  await value.selectOption('3');

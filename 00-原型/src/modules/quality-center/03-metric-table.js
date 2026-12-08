@@ -216,15 +216,16 @@ function qcMetricTable(role,range){
    .map(group=>[columns.indexOf(group.label),group.chainRates(range,records)]));
   const roster=model.roster?.(people,records,label,chainColumns)??(showChain?allowed:[[[null],people]]);
   // 链群指标由表格按链群插入，不占用个人指标数组的位置。
-  const valueEnd=valueStart+columns.length-chainColumns.size;
+  const valueEnd=valueStart+(first.summaryOnly?0:columns.length-chainColumns.size);
   const valuesFor=person=>{
    const key=JSON.stringify([person.name,person.chain]);
    if(!personValues.has(key))personValues.set(key,model.values(person,range,records));
    return personValues.get(key).slice(valueStart,valueEnd);
   };
-  const headers=qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly});
-  const grid=qcMetricGrid(roster,headers,columns,valuesFor,groups,
-   totals?.slice(columnStart,columnStart+columns.length),showChain,chainColumns,label);
+  const summaryValues=totals?.slice(columnStart,columnStart+columns.length);
+  const grid=first.summaryOnly?qcMetricSummaryCards(groups,columns,summaryValues,label):
+   qcMetricGrid(roster,qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly}),
+    columns,valuesFor,groups,summaryValues,showChain,chainColumns,label);
   valueStart=valueEnd;
   columnStart+=columns.length;
   const rule=section?first.sectionHelp:first.help;
