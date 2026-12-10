@@ -84,8 +84,10 @@ function qcWeeklyTabs(kind,items,selected,controls,label){
 
 function qcMountPeopleWeekly(section,setPeriod){
  const panel=section.querySelector('#qc-people-weekly'),weekTrigger=section.querySelector('[data-qc-weekly-week]');
- const roles=qcPeopleRoles().filter(([key])=>key!=='sqe');
- const peopleByRole=new Map(roles.map(([key])=>[key,qcMetricRoster(key).flatMap(([,people])=>people.map(person=>person.name))]));
+ const permission=qcPeopleWeeklyPermission();
+ const roles=qcPeopleRoles(permission).filter(([key])=>key!=='sqe');
+ if(!roles.length)return ()=>{panel.innerHTML='<div class="qc-weekly-empty">当前范围暂无可查看的岗位周报</div>'};
+ const peopleByRole=new Map(roles.map(([key])=>[key,qcMetricRoster(key,{permission}).flatMap(([,people])=>people.map(person=>person.name))]));
  let role=roles.find(([key])=>peopleByRole.get(key).length)?.[0]||roles[0][0],week='';
  const selections=new Map();
  if(peopleByRole.get(role)?.includes(qcAccess?.profile?.name))selections.set(role,qcAccess.profile.name);

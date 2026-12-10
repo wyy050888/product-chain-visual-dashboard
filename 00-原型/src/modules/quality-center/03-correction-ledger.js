@@ -1,5 +1,4 @@
 function qcCorrectionLedgerToast([start,end],{qcLedgerCycle:cycle,qcLedgerPerson:person,qcLedgerChain:chain}){
- if(cycle==='新品'&&qcOnPqmBoard()){person=qcPqmProfile.name;chain=qcPqmProfile.chain}
  toast([
   '跳转至项目列表-表格式',
   '筛选项：',

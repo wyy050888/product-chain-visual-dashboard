@@ -10,12 +10,6 @@ function qcLbChartOptions({label,selected,options,disabled,attribute}){
  return '<div class="pp-scope-tabs"><div class="tabs pp-scope-group" role="group" aria-label="'+esc(label)+'">'+
   '<span class="pp-scope-label">'+esc(label)+'</span>'+buttons+'</div></div>';
 }
-function qcLbRateTrack([passed,failed],showAxis,tested=passed+failed){
- const axis=showAxis?'<span class="qc-chart-rate-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></span>':'';
- const point=tested?'<span class="qc-chart-rate-point" aria-hidden="true" style="--qc-rate:'+100*passed/tested+
-  '%" title="'+esc('合格率 '+qcLbRatio(passed,tested))+'"></span>':'';
- return axis+point;
-}
 function qcLbDeptChart(c,state){
  const chartStyle=c.chartStyle,showBars=!chartStyle;
  const barSeries=c.barSeries?new Set(c.barSeries):null;
@@ -35,10 +29,10 @@ function qcLbDeptChart(c,state){
  const rowLabel=c.rowLabel?'<span class="pp-bar-label">'+esc(c.rowLabel)+'</span>':'<span></span>';
  const columns='<div class="qc-chart-columns'+(inlineOptions?' qc-chart-columns-with-options':'')+'">'+(inlineOptions||rowLabel)+
   '<span class="pp-bar-line"><span class="qc-chart-column-space"></span><span class="pp-distribution-counts">'+legend+'</span></span></div>';
- const rows=c.rows.map(([name,vs,caption],rowIndex)=>{
+ const rows=c.rows.map(([name,vs,caption])=>{
   const readOnly=c.readOnly;
   const attrs=readOnly?'':'data-lb-chart="'+c.action+'" data-value="'+esc(name)+'"',hint=countColumns.map(({label,value})=>label+' '+value(vs,name)).join('，');
-  const track=chartStyle==='rate'?qcLbRateTrack(vs,rowIndex===0,c.rateTotal?.(vs,name)):vs.map((v,i)=>v&&series[i].hasBar?
+  const track=vs.map((v,i)=>v&&series[i].hasBar?
    '<i class="'+series[i].colors[0]+'" style="width:'+v*100/peak+'%" '+attrs+
    (readOnly?'':' data-segment="'+esc(series[i].label)+'"')+' title="'+esc(series[i].label+' '+v)+'"></i>':'').join('');
   const counts=countColumns.map(({label,colors,value},i)=>{
@@ -80,14 +74,32 @@ function qcLbDeptFacets(model,s){
   return '<div class="tabs pp-scope-group" data-lb-group="'+f.field+'" role="group" aria-label="'+esc(f.label)+'"><span class="pp-scope-label">'+esc(f.label)+'</span>'+ppScopeTabMarkup(options,selected,'data-lb-option',count)+'</div>';
  }).join('')+'</div>';
 }
+const qcLbDetailStatusHeaders=new Set([
+ '竞品是否留样','测试状态','产品测试状态','竞品测试状态','测试结果','对比结果','测试结论','NGOK异常','改善效果确认',
+ '文件状态（新增还是旧版更新）','是否延期','验证是否闭环'
+]);
+const qcLbDetailStatusTones=new Map([
+ ...['已完成','合格','OK','优于竞品','已改善','闭环','已闭环'].map(value=>[value,'green']),
+ ...['未完成','进行中','待验证','待改善'].map(value=>[value,'orange']),
+ ...['不合格','NG','劣于竞品','未改善','未闭环','已延期','延期'].map(value=>[value,'red'])
+]);
+function qcLbDetailStatus(value,header){
+ const label=String(value??'').trim();
+ if(!label||['-','--','—'].includes(label))return;
+ const key=label.toUpperCase();
+ const tone=header==='是否延期'&&label==='是'?'orange':qcLbDetailStatusTones.get(key)||'muted';
+ return gdTag(label,tone);
+}
 function qcLbDeptDetail(section,s,model){
  const matches=model.entries.filter(x=>qcLbMatches(x,s)),host=section.querySelector('[data-lb-results]'),facets=section.querySelector('[data-lb-facets]');
  facets.innerHTML=model.filters.length?qcLbDeptFacets(model,s):'';
  const key=section.id+'-details',page=pcPersonnelPage(matches,s.page,key);s.page=page.current;
  s.previewObserver?.disconnect();
  const previewColumns=new Set(model.previewColumns);
+ const statusHeaders=model.headers.map(header=>header.replace(/\s/g,'')).map(header=>qcLbDetailStatusHeaders.has(header)?header:null);
  const rows=page.rows.map(x=>x.values.map((v,j)=>{
-  const cell=model.formatCell?.(v,j)??(model.originalCells?esc(String(v??'')):qcLbEsc(v));
+  const statusHeader=statusHeaders[j];
+  const cell=model.formatCell?.(v,j)??(statusHeader?qcLbDetailStatus(v,statusHeader):undefined)??(model.originalCells?esc(String(v??'')):qcLbEsc(v));
   return v&&previewColumns.has(j)?gdCellPreview(cell,model.headers[j],'更多'):cell;
  }));
  const tableClasses=['pc-data-table',previewColumns.size?'qc-detail-preview':'',model.tableClass].filter(Boolean).join(' ');

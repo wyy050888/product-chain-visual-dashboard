@@ -21,18 +21,24 @@ export async function qualityPqm(page){
   await page.locator('[data-qc-board-switch]').click();
   await page.locator('[data-qc-board="'+key+'"]').click();
  };
- const stores=()=>page.evaluate(()=>riskBoardPeriodAudit().find(b=>b.kind===1).records);
- const department=async()=>{
-  await page.locator('[data-gd-part="execution"]').click();
-  return page.getByRole('table',{name:'部门周报下载表'}).innerText();
- };
- const baseline=await stores(),report=await department();
+ await page.locator('#projects [data-pp-type-tab="自选开发"]').click();
+ await page.locator('#pp-filter-department').selectOption(['采购部'],{force:true});
+ const previousProjectFilters=await page.evaluate(()=>projectPanoramaAudit().state);
+ assert.deepEqual([previousProjectFilters.type,previousProjectFilters.department,previousProjectFilters.riskDepartment],
+  [['自选开发'],['采购部'],'采购部']);
  await board('pqm');
  assert.equal(await page.locator('#toast').innerText(),'以环境类-程相杰模拟链主看板。');
+ const projectPanel=page.locator('#qc-board-pqm #projects');
+ await projectPanel.locator('[data-pp-category-tab="环境"]').waitFor();
+ assert.equal(await projectPanel.locator('[data-pp-type-tab],[data-pp-blocker-department],[data-pp-risk-department],[data-pp-event-department],[data-pp-filter="department"],[data-pp-analysis-department],.pp-card-tools').count(),0);
+ const projectScope=await page.evaluate(()=>projectPanoramaAudit());
+ assert.equal(projectScope.state.distribution,'category');
+ assert.deepEqual(projectScope.state.department,[]);
+ assert(projectScope.scope.every(project=>project.category==='环境'));
+ assert(new Set(projectScope.scope.map(project=>project.type)).size>1);
  await checkQualityRoleLifecycle(page);
- assert.equal(await page.locator('#qc-board-pqm > .section:not([hidden])').count(),9);
- assert.deepEqual(await stores(),baseline);
- assert.equal(await department(),report);
+ assert.equal(await page.locator('#qc-board-pqm > .section:not([hidden])').count(),8);
+ assert.equal(await page.locator('#qc-board-pqm [data-gd-part="execution"]').count(),0);
  await page.locator('[data-gd-part="coordination"]').click();
  const work=await page.evaluate(()=>globalDiagnosisAudit().work.map(r=>({departments:r.departments,chain:r.categories,tab:r.keyType})));
  assert(work.length>0);
@@ -117,7 +123,7 @@ export async function qualityPqm(page){
  await page.locator('[data-qc-people-view="weekly"]').click();
  assert.equal(await page.locator('[data-qc-weekly-role]').count(),1);
  assert.deepEqual((await page.locator('[data-qc-weekly-person]').allTextContents()).sort(),peers);
- await page.locator('[data-qc-weekly-person="魏涛"]').click();
+ await page.locator('[data-qc-weekly-person="张茗淳"]').click();
  assert.equal(await page.locator('[data-qc-weekly-upload]').count(),0);
  await page.locator('[data-qc-weekly-person="程相杰"]').click();
  const template=await readFile(new URL('../../assets/templates/quality-weekly/pqm.xlsx',import.meta.url));
@@ -126,6 +132,8 @@ export async function qualityPqm(page){
  await dialog.locator('input[type=file]').setInputFiles({name:'环境周报.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:editImportWorkbookCells(template,{D31:'环境样机复测'})});
  await dialog.locator('[data-qc-weekly-confirm]').click();await dialog.waitFor({state:'hidden'});
  await board('director');
+ const restored=await page.evaluate(()=>projectPanoramaAudit().state);
+ for(const key of ['type','department','blockerDepartment','riskDepartment','distribution'])assert.deepEqual(restored[key],previousProjectFilters[key]);
  await page.locator('[data-qc-weekly-person="程相杰"]').click();
  assert.equal(await page.locator('[data-qc-cell="D31"]').innerText(),'环境样机复测');
 }

@@ -50,14 +50,23 @@ function rmRoleTreeMarkup(role){
  </section>`;
 }
 function rmBoardTreeMarkup(board,access,active){
- const rows=rmBoardModuleEntries(board.modules).map(({item,parents})=>rmPermissionRow(board,item,access,parents));
+ const groups=[['overview','总看板'],['positions','岗位看板']];
+ const content=board.id==='quality'?`<div class="rm-board-tabs rm-quality-scope-tabs" role="tablist" aria-label="品质中心看板权限" data-rm-tabs>
+  ${groups.map(([id,label],index)=>`<button type="button" role="tab" id="rm-quality-tab-${id}" aria-controls="rm-quality-${id}" aria-selected="${index===0}" tabindex="${index===0?0:-1}">${label}</button>`).join('')}
+ </div>${groups.map(([id,label],index)=>`<div id="rm-quality-${id}" role="tabpanel" aria-labelledby="rm-quality-tab-${id}" data-rm-board-slice${index?' hidden':''}>
+  ${rmBoardTableMarkup(board,access,board.modules[index].children,'品质中心'+label)}</div>`).join('')}`:
+ rmBoardTableMarkup(board,access,board.modules,board.name);
  return `<div class="rm-board-panel" id="rm-board-${board.id}" role="tabpanel" aria-labelledby="rm-board-tab-${board.id}" data-rm-board="${board.id}"${active?'':' hidden'}>
-  <table class="rm-board-table" aria-label="${board.name}权限树">
+  ${content}
+ </div>`;
+}
+function rmBoardTableMarkup(board,access,items,label){
+ const rows=rmBoardModuleEntries(items).map(({item,parents})=>rmPermissionRow(board,item,access,parents));
+ return `<table class="rm-board-table" aria-label="${label}权限树">
    <thead><tr><th scope="col">权限项</th><th scope="col">数据范围
     ${rmPermissionHelp('数据范围','数据范围决定用户在可见模块中能查看哪些数据。按部门配置时，只能查看已选部门的数据。选择「按用户关联链群」时，只能查看该用户在「链群配置」中关联的链群数据。')}
    </th></tr></thead><tbody>${rows.join('')}</tbody>
-  </table>
- </div>`;
+  </table>`;
 }
 function rmPermissionRow(board,item,access,parents){
  const help=item.note?rmPermissionHelp(item.name,item.note+'。'):'';
@@ -65,17 +74,26 @@ function rmPermissionRow(board,item,access,parents){
  const toggleLabel=item.type==='brand'?'显示下钻':item.type?item.name+'可见':'全选'+item.name+'模块';
  const toggleKind=item.type?`data-rm-module-toggle="${item.id}"`:'data-rm-group-toggle';
  const lineage=parents.length?` data-rm-parent="${parents.at(-1)}" data-rm-ancestors="${parents.join(' ')}" style="--rm-node-depth:${parents.length}"`:'';
- return `<tr id="rm-${board.id}-row-${item.id}" data-rm-module="${item.id}"${lineage}>
+ return `<tr id="rm-${board.id}-row-${item.id}" data-rm-module="${item.id}"${item.roleBoard?` data-rm-role-board="${item.roleBoard}"`:''}${item.requires?` data-rm-requires="${item.requires}"`:''}${lineage}>
   <th scope="row"><div class="rm-permission-name">${fold}<label><input type="checkbox" ${toggleKind} aria-label="${esc(toggleLabel)}"><span>${esc(item.name)}</span></label>${help}</div></th>
   <td>${rmPermissionSetting(board,item,access)}</td>
  </tr>`;
 }
 function rmPermissionSetting(board,item,access){
- const label=board.name+' · '+item.name;
+ const role=item.roleBoard&&qcBoardRoles.find(([id])=>'board-'+id===item.roleBoard)?.[1];
+ const label=[board.name,role,item.name].filter(Boolean).join(' · ');
+ if(item.positionScope){
+  const options=item.permission==='people-weekly'||item.id==='people-weekly'?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions;
+  const position=`<label class="rm-scope-select"><span class="rm-scope-label">岗位</span>
+   <select data-rm-position="${item.id}" aria-label="${esc(label)}岗位">${rmOptions(options,access.positions?.[item.id]??item.defaultPosition??'all')}</select></label>`;
+  const chain=rmChainSelect(label,`data-rm-scope="${item.id}"`,access.scopes[item.id]||item.defaultScope||'chain');
+  return `<div class="rm-dept-fields">${position}${chain}</div>`;
+ }
  if(item.type==='report'){
   const reports=board.department?rmDepartmentReportNames:rmReportNames;
   const options=reports.map(name=>[name,name==='产品链总周报'?name:name.replace(/周报$/,'')]);
-  return rmDepartmentPicker(board.id+'-reports',label,options,access.reportScope,'data-rm-report-scope');
+  const selected=item.roleBoard?access.roleReportScopes?.[item.id]??rmDefaultReportScope(board):access.reportScope;
+  return rmDepartmentPicker(board.id+'-'+item.id+'-reports',label,options,selected,item.roleBoard?'data-rm-role-report-scope':'data-rm-report-scope');
  }
  if(item.type==='department')return rmDepartmentSetting(board,item,access,label);
  if(item.type==='department-picker'){
@@ -176,17 +194,20 @@ function rmSyncBoardTree(pane,access){
  const hasLifecycle=modules.has('lifecycle');
  for(const toggle of pane.querySelectorAll('[data-rm-module-toggle]')){
   const id=toggle.dataset.rmModuleToggle;
+  const {rmRoleBoard,rmRequires}=toggle.closest('tr').dataset;
   toggle.checked=modules.has(id);
-  toggle.disabled=id==='brand'&&!hasLifecycle;
+  toggle.disabled=id==='brand'&&!hasLifecycle||Boolean(rmRoleBoard&&!modules.has(rmRoleBoard)||rmRequires&&!modules.has(rmRequires));
   const settings=toggle.closest('th').nextElementSibling;
-  for(const control of settings.querySelectorAll('select,input,[data-rm-picker-trigger]'))control.disabled=!toggle.checked;
+  for(const control of settings.querySelectorAll('select,input,[data-rm-picker-trigger]'))control.disabled=toggle.disabled||!toggle.checked;
   if(!toggle.checked)settings.querySelector(':popover-open')?.hidePopover();
  }
  for(const toggle of pane.querySelectorAll('[data-rm-group-toggle]')){
+  const {rmRoleBoard}=toggle.closest('tr').dataset;
+  toggle.disabled=Boolean(rmRoleBoard&&!modules.has(rmRoleBoard));
   rmSyncCheckboxGroup(toggle,rmGroupModuleChecks(pane,toggle));
  }
  const state=pane.parentElement.querySelector(`#rm-board-state-${pane.dataset.rmBoard}`);
- const granted=access.modules.some(id=>id!=='brand'||hasLifecycle);
+ const granted=Boolean(pane.querySelector('[data-rm-module-toggle]:checked:not(:disabled)'));
  state.textContent=granted?'已授权':'未授权';
  state.classList.toggle('is-granted',granted);
  for(const picker of pane.querySelectorAll('[data-rm-picker]'))rmSyncDepartmentPicker(picker);
@@ -214,7 +235,7 @@ function rmSetModuleChecks(pane,access,checks,checked){
   if(!checked){modules.delete(id);continue}
   modules.add(id);
   const item=items.find(item=>item.id===id);
-  if(item.type==='chain')access.scopes[id]??='chain';
+  if(item.type==='chain')access.scopes[id]??=item.defaultScope??'chain';
   if(item.type==='shared')access.scopes[id]='full';
  }
  access.modules=[...modules];
@@ -225,9 +246,13 @@ function rmSyncCheckboxGroup(toggle,checks){
  toggle.indeterminate=selected>0&&!toggle.checked;
 }
 function rmChangeBoardPermission(pane,access,target){
- if(target.matches('[data-rm-module-toggle]'))rmSetModuleChecks(pane,access,[target],target.checked);
+ if(target.matches('[data-rm-module-toggle]')){
+  const checks=qcChainBoardIds.includes(target.dataset.rmModuleToggle)?[target,...rmGroupModuleChecks(pane,target)]:[target];
+  rmSetModuleChecks(pane,access,checks,target.checked);
+ }
  if(target.matches('[data-rm-group-toggle]'))rmSetModuleChecks(pane,access,rmGroupModuleChecks(pane,target),target.checked);
  if(target.matches('[data-rm-scope]'))access.scopes[target.dataset.rmScope]=target.value;
+ if(target.matches('[data-rm-position]'))(access.positions??={})[target.dataset.rmPosition]=target.value;
  const picker=target.closest('[data-rm-picker]');
  if(picker){
   if(target.matches('[data-rm-picker-all]')){
@@ -235,6 +260,7 @@ function rmChangeBoardPermission(pane,access,target){
   }
   const module=picker.closest('[data-rm-module]').dataset.rmModule;
   if(picker.hasAttribute('data-rm-report-scope'))access.reportScope=rmSelectedDepartments(picker);
+  if(picker.hasAttribute('data-rm-role-report-scope'))(access.roleReportScopes??={})[module]=rmSelectedDepartments(picker);
   if(picker.closest('[data-rm-dept-editor]')){
    const grants=access.departments[module]||{};
    access.departments[module]=Object.fromEntries(rmSelectedDepartments(picker).map(name=>[name,grants[name]||'chain']));
@@ -273,10 +299,11 @@ function rmBindRoleTree(form,role){
  const expandBoard=tree.querySelector('[data-rm-expand-board]');
  const master=tree.querySelector('[data-rm-all]');
  const activeBoard=()=>boards.find(board=>!board.hidden);
+ const activeTable=()=>activeBoard().querySelector('[data-rm-board-slice]:not([hidden])')||activeBoard();
  const menuActive=()=>!tree.querySelector('#rm-menu-panel').hidden;
- const activeChecks=()=>menuActive()?tree.querySelectorAll('[data-rm-menu]'):activeBoard().querySelectorAll('[data-rm-module-toggle]');
+ const activeChecks=()=>menuActive()?tree.querySelectorAll('[data-rm-menu]'):activeTable().querySelectorAll('[data-rm-module-toggle]');
  const syncBulk=()=>rmSyncCheckboxGroup(master,activeChecks());
- const activeGroups=()=>[...activeBoard().querySelectorAll('[data-rm-board-fold]')];
+ const activeGroups=()=>[...activeTable().querySelectorAll('[data-rm-board-fold]')];
  const syncBoardExpand=()=>{
   const groups=activeGroups(),expanded=groups.filter(button=>button.getAttribute('aria-expanded')==='true').length;
   expandBoard.checked=expanded===groups.length;

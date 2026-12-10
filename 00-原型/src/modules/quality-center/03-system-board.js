@@ -79,8 +79,7 @@ function qcSysMount(sections,parent,root,setPeriod){
 }
 
 function qcSysBoardAccess(grants){
- const scopes=Object.fromEntries(qcSysRiskPermissions.filter(id=>Object.hasOwn(grants.scopes,id)).map(id=>[id,grants.scopes[id]]));
- return {...grants,modules:['rating','people-metrics',...qcSysRiskPermissions],scopes,peopleRole:'system',systemBoard:true};
+ return {...grants,modules:['rating','people-metrics',...qcSysRiskPermissions],scopes:{},peopleRole:'system',systemBoard:true};
 }
 function qcOnSystemBoard(){return qcIsActive()&&qcAccess.systemBoard===true}
 

@@ -1,7 +1,8 @@
 function qcWeeklyContextAllowed({role,person,week}){
- if(!Object.hasOwn(qcWeeklyLayouts,role)||!/^\d{4}-\d{2}-\d{2}$/.test(week)||!qcCan('people-metrics'))return false;
+ const permission=qcPeopleWeeklyPermission();
+ if(!Object.hasOwn(qcWeeklyLayouts,role)||!/^\d{4}-\d{2}-\d{2}$/.test(week)||!qcCan(permission))return false;
  const monday=new Date(week+'T00:00:00Z');
- return monday.getUTCDay()===1&&monday.toISOString().slice(0,10)===week&&qcMetricRoster(role).some(([,people])=>people.some(member=>member.name===person));
+ return monday.getUTCDay()===1&&monday.toISOString().slice(0,10)===week&&qcMetricRoster(role,{permission}).some(([,people])=>people.some(member=>member.name===person));
 }
 // 查看同岗周报不会自动取得替他人上传的权限。
 function qcWeeklyUploadAllowed(context){

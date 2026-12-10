@@ -65,7 +65,7 @@ function pcRatingMonth(state,week=state.week){
  return {mode:'month',year:Number(date.slice(0,4)),value:Number(date.slice(5,7))};
 }
 function pcPeopleRatingData(context){
- const {state,weeks,defaultWeek,peopleForWeek}=context,reports=weeks(),week=state.week||defaultWeek(reports);
+ const {state,weeks,defaultWeek,peopleForWeek,filterPerson}=context,reports=weeks(),week=state.week||defaultWeek(reports);
  const mode=state.mode,month=pcRatingMonth(state,week),range=uiNaturalPeriodRange(month);
  const byWeek=new Map(reports.map(r=>[r.monday,r]));
  const selected=mode==='week'?reports.filter(r=>r.monday===week):reports.filter(r=>{
@@ -73,6 +73,8 @@ function pcPeopleRatingData(context){
  });
  const scored=selected.map(report=>({report,rows:pcRatedWeek(context,report,byWeek.get(shiftDate(report.monday,-7)))}));
  const people=mode==='month'?pcRatedMonth(scored):scored[0]?.rows||[];
- return {mode,week,month,people,label:mode==='month'?uiNaturalPeriodLabel(month):selected[0]?.label||week,
-  deviationPeople:selected.flatMap(peopleForWeek)};
+ const deviationPeople=selected.flatMap(peopleForWeek);
+ return {mode,week,month,people:filterPerson?people.filter(filterPerson):people,
+  label:mode==='month'?uiNaturalPeriodLabel(month):selected[0]?.label||week,
+  deviationPeople:filterPerson?deviationPeople.filter(filterPerson):deviationPeople};
 }

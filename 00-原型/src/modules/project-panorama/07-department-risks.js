@@ -1,4 +1,4 @@
-// 全部部门下每份风险记录只计一次；单部门按台账中的责任部门匹配。
+// 每份风险记录只计一次；岗位看板直接汇总链群内的风险。
 function ppDepartmentRiskRecords(project,department){
  return project.ledger.filter(r=>r.status!=='已闭环'&&ppRiskLights.includes(r.light)&&ppMatchesRiskDepartment(r,department));
 }
@@ -10,21 +10,22 @@ function ppDepartmentRiskGroups(rows,dimension,department){
  });
 }
 function ppDepartmentRiskActive(dimension,key,department,lights){
- const selected=ppState[dimension],departments=department==='全部'?[]:[department];
+ const selected=ppState[dimension],departments=department&&department!=='全部'?[department]:[];
  return selected.length===1&&selected[0]===key&&ppState.department.length===departments.length&&departments.every(value=>ppState.department.includes(value))
   &&ppState.riskLight.length===lights.length&&lights.every(value=>ppState.riskLight.includes(value));
 }
 function ppApplyDepartmentRisk(button){
  const {type,value,ppRiskLight}=button.dataset,lights=ppRiskLight?[ppRiskLight]:['红灯','黄灯'];
  // 名称、柱段和数字共用切换：再次点击同一组合，取消该组合联动的筛选。
- const cancel=ppDepartmentRiskActive(type,value,ppState.riskDepartment,lights);
+ const department=ppUsesChainOnly()?null:ppState.riskDepartment;
+ const cancel=ppDepartmentRiskActive(type,value,department,lights);
  ppState.blockerDepartment='全部';
- ppState[type]=cancel?[]:[value];ppState.department=cancel||ppState.riskDepartment==='全部'?[]:[ppState.riskDepartment];
+ ppState[type]=cancel?[]:[value];ppState.department=cancel||!department||department==='全部'?[]:[department];
  ppState.riskLight=cancel?[]:lights;ppState.link=null;ppState.stage=[];ppState.page=1;renderProjects();
 }
 function ppDepartmentRiskRow(group,dimension,department,max){
  const attributes=light=>`data-pp-link="departmentRisk" data-type="${dimension}" data-value="${esc(group.key)}" data-pp-risk-light="${light}" aria-pressed="${ppDepartmentRiskActive(dimension,group.key,department,light?[light]:['红灯','黄灯'])}"`;
- const label=light=>esc(department+' · '+group.key+' · '+light+'风险');
+ const label=light=>esc([department,group.key,light+'风险'].filter(Boolean).join(' · '));
  const selected=['红灯','黄灯',''].some(light=>ppDepartmentRiskActive(dimension,group.key,department,light?[light]:['红灯','黄灯']));
  const count=(light,tone,value)=>`<button type="button" class="${tone}${value?' pp-count-action':''}" ${attributes(light)} aria-label="${label(light)} ${value}条" ${value?'':'disabled'}>${value}</button>`;
  return `<div class="pp-link pp-dept-risk-row ${selected?'selected':''}"><button type="button" class="pp-bar-label" ${attributes('')} aria-label="${label('红黄灯')}">${esc(group.key)}</button>
@@ -40,10 +41,11 @@ function ppDepartmentRiskOptions(rows){
 }
 const ppDepartmentRiskTitle='未关闭风险数';
 function ppDepartmentRiskChart(rows){
- const dimension=ppState.distribution,groups=ppDepartmentRiskGroups(rows,dimension,ppState.riskDepartment),max=Math.max(1,...groups.map(g=>g.red+g.yellow));
- return `<article class="pp-card pp-departments"><div class="pp-card-head"><h3 data-pp-department-title>${ppDepartmentRiskTitle}</h3>${ppDepartmentRiskOptions(rows)}</div>
+ const department=ppUsesChainOnly()?null:ppState.riskDepartment;
+ const dimension=ppState.distribution,groups=ppDepartmentRiskGroups(rows,dimension,department),max=Math.max(1,...groups.map(g=>g.red+g.yellow));
+ return `<article class="pp-card pp-departments"><div class="pp-card-head"><h3 data-pp-department-title>${ppDepartmentRiskTitle}</h3>${department?ppDepartmentRiskOptions(rows):''}</div>
  ${ppChartDimensionTabs('data-pp-dept-dimension')}
- <div class="pp-chart-body">${ppChartColumns(dimension,true)}<div class="pp-bars">${groups.map(group=>ppDepartmentRiskRow(group,dimension,ppState.riskDepartment,max)).join('')}</div></div></article>`;
+ <div class="pp-chart-body">${ppChartColumns(dimension,true)}<div class="pp-bars">${groups.map(group=>ppDepartmentRiskRow(group,dimension,department,max)).join('')}</div></div></article>`;
 }
 document.addEventListener('click',e=>{
  const button=e.target.closest('#projects.pp-main [data-pp-risk-department]');if(!button)return;
@@ -51,7 +53,7 @@ document.addEventListener('click',e=>{
  const chart=button.closest('.pp-departments'),scrollLeft=chart.querySelector('.pp-dept-options').scrollLeft;
  ppState.riskDepartment=button.dataset.ppRiskDepartment;
  // 部门只切换右图，保留左图、明细筛选、分页及滚动位置。
- chart.outerHTML=withPeriod('projects',()=>ppDepartmentRiskChart(ppScope(ppRows())));
+ chart.outerHTML=withPeriod('projects',()=>ppDepartmentRiskChart(ppScope(ppBoardRows())));
  const selected=document.querySelector('#pp-overview [data-pp-risk-department="'+ppState.riskDepartment+'"]');
  selected.closest('.pp-dept-options').scrollLeft=scrollLeft;selected.focus({preventScroll:true});
 });

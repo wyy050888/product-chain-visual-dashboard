@@ -9,7 +9,7 @@ function ppDateFilter(key,label,hint=''){
 function ppToolbar(rows){
  return `<div class="pp-filter-row"><label class="ui-search-field"><input type="search" data-pp-search aria-label="搜索项目名称/根因分析/责任链主" placeholder="搜索项目名称/根因分析/责任链主" value="${esc(ppState.query)}"></label>
  ${ppDateFilter('plan','计划上线日期','项目的计划量产/完成日期')}${ppDateFilter('started','立项日期')}
- ${ppSelect('brand','品牌',ppValues(rows.map(p=>p.brand)))}${ppSelect('department','责任部门',ppDepartments)}${ppSelect('riskLight','风险单红绿灯',ppRiskLights)}
+ ${ppSelect('brand','品牌',ppValues(rows.map(p=>p.brand)))}${ppUsesChainOnly()?'':ppSelect('department','责任部门',ppDepartments)}${ppSelect('riskLight','风险单红绿灯',ppRiskLights)}
  </div><button type="button" class="link pp-reset" data-pp-reset>重置</button>`;
 }
 // 多个任务保留在同一风险单内；仅展示名称，不展开成重复风险记录。
@@ -92,9 +92,10 @@ function ppTable(rows){
  const lightSummary=ppLightSummary(rows);
  $('#pp-light-tabs').innerHTML=ppLightTabs(rows,lightSummary);
  $('#pp-light-distribution').innerHTML=ppLightDistribution(lightSummary);
- const all=ppRows(),typeTabs=$('#pp-type-tabs');typeTabs.innerHTML=ppTypeTabs(all);
+ const all=ppBoardRows(),typeTabs=$('#pp-type-tabs'),chainOnly=ppUsesChainOnly();
+ typeTabs.hidden=chainOnly;typeTabs.innerHTML=chainOnly?'':ppTypeTabs(all);
  let correctionTabs=$('#pp-correction-tabs');
- if(ppState.type.includes('品质整改')){
+ if(!chainOnly&&ppState.type.includes('品质整改')){
   if(!correctionTabs){
    correctionTabs=document.createElement('div');correctionTabs.id='pp-correction-tabs';correctionTabs.className='tabs pp-scope-group';
    correctionTabs.setAttribute('role','group');correctionTabs.setAttribute('aria-label','整改类型筛选');typeTabs.after(correctionTabs);

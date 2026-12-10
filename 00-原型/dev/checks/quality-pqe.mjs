@@ -10,35 +10,24 @@ export async function qualityPqe(page){
   await page.locator('[data-qc-board-switch]').click();
   await page.locator('[data-qc-board="'+key+'"]').click();
  };
+ const shopIds=()=>page.evaluate(()=>riskBoardPeriodAudit().find(board=>board.kind===1).records.map(row=>row.shopId));
+ const shopDrawer=async()=>{
+  await page.locator('#riskrail [data-risk="1"]').click();
+  const text=await page.locator('#dialogbody').innerText();
+  await page.locator('#close').click();
+  return text;
+ };
+ const overviewShops=await shopIds();
+ assert(overviewShops.length>1);
+ const overviewShopDrawer=await shopDrawer();
  await open('pqe');
  assert.equal(await page.locator('#toast').innerText(),'以环境类-王志振模拟PQE看板。');
  const panel=page.locator('#qc-board-pqe');
- assert.equal(await panel.locator('.section:not([hidden])').count(),8);
- const savings=panel.locator('#cost');
- await page.locator('#quality-department .jumpnav').getByRole('link',{name:'降本增效',exact:true}).click();
- assert(await savings.isVisible());
- assert(await savings.locator('[data-cc-card]').count()>0);
- await savings.locator('[data-cc-view="category"]').click();
- await savings.locator('[data-cc-category="fine"]').click();
- assert.deepEqual([...new Set(await page.locator('#dialogbody [data-cc-context]').allTextContents())],['品质中心']);
- await page.locator('#close').click();
- await savings.locator('[data-cc-view="department"]').click();
- assert.deepEqual(await savings.locator('[data-cc-row]').evaluateAll(rows=>rows.map(row=>row.dataset.ccRow)),['quality']);
- await savings.locator('[data-cc-department="quality"]').click();
- assert.deepEqual(await page.locator('#drawer-tabs [role="tab"]').allTextContents(),['品质中心']);
- await page.locator('#close').click();
+ assert.equal(await panel.locator('.section:not([hidden])').count(),7);
+ assert.equal(await page.locator('#quality-department .jumpnav').getByRole('link',{name:'降本增效',exact:true}).count(),0);
  assert.deepEqual(await panel.locator('[data-rp-board]').evaluateAll(nodes=>nodes.map(n=>+n.dataset.rpBoard).sort()),[0,1,6,8]);
- await panel.locator('#riskrail [data-risk="1"]').click();
- assert.deepEqual(await page.locator('#dialogbody select[aria-label="核心主营产品链群"] option').allTextContents(),['环境']);
- assert.match(await page.locator('#dialogbody .rp-shop-table').innerText(),/DEMO-SHOP-007/);
- assert.doesNotMatch(await page.locator('#dialogbody .rp-shop-table').innerText(),/康佳清洁电器旗舰店/);
- await page.locator('#close').click();
- const shopNames=await page.evaluate(()=>{
-  const names=new Map(shopRiskAudit().map(shop=>[shop.shopId,shop.name]));
-  return riskBoardPeriodAudit().find(board=>board.kind===1).records.map(row=>names.get(row.shopId));
- });
- assert(shopNames.includes('创维生活电器抖音演示2号旗舰店'));
- assert(!shopNames.includes('康佳清洁电器旗舰店'));
+ assert.deepEqual(await shopIds(),overviewShops);
+ assert.equal(await shopDrawer(),overviewShopDrawer);
  const assertFixed=async(selector,attribute,state)=>{
   const options=panel.locator(selector);
   assert.deepEqual(await options.evaluateAll((ns,a)=>ns.map(n=>n.getAttribute(a)),attribute),['环境']);
@@ -58,7 +47,12 @@ export async function qualityPqe(page){
   lifecycle:lifecycleProjectCompletionAudit(5,'year').records.map(p=>[p.category,p.correctionType]),
   tasks:globalDiagnosisAudit().tasks.map(({task})=>[task.gdCategory,task.department])
  }));
- assert(data.projects.length&&data.projects.every(([c,t])=>c==='环境'&&t==='品质整改'));
+ assert(data.projects.length&&data.projects.every(([c])=>c==='环境'));
+ assert(new Set(data.projects.map(([,type])=>type)).size>1);
+ const projectPanel=panel.locator('#projects');
+ assert.equal(await projectPanel.locator('[data-pp-type-tab],[data-pp-correction-tab],[data-pp-blocker-department],[data-pp-risk-department],[data-pp-event-department],[data-pp-filter="department"]').count(),0);
+ const projectSearch=projectPanel.locator('[data-pp-search]');
+ await projectSearch.fill('循环扇高速档振动整改');
  const sample=panel.locator('#projects tr').filter({has:page.locator('[data-pp-ledger="9261203"]')});
  assert.match(await sample.innerText(),/循环扇高速档振动整改/);
  assert.match(await sample.innerText(),/减振垫装配间隙偏大/);
@@ -68,6 +62,7 @@ export async function qualityPqe(page){
   return [demo.status,demo.correctionType,demo.ledger.length,demo.departments,event.length];
  });
  assert.deepEqual(sampleRisk,['黄灯','老品普通整改',1,['品质中心'],1]);
+ await projectSearch.clear();
  assert(data.lifecycle.length&&data.lifecycle.every(([c])=>c==='环境'));
  for(const [chain,department] of data.tasks)assert.deepEqual([chain,department],['环境','品质中心']);
  const ai=panel.locator('#ai');
@@ -100,8 +95,7 @@ export async function qualityPqe(page){
  assert.deepEqual(await page.locator('#ai [data-gd-department]').evaluateAll(ns=>ns.map(n=>[n.dataset.gdDepartment,n.getAttribute('aria-pressed')])),[['品质中心','true']]);
  assert.deepEqual(await page.locator('#ai [data-gd-category]').evaluateAll(ns=>ns.map(n=>[n.dataset.gdCategory,n.getAttribute('aria-pressed')])),[['环境','true']]);
  assert.equal(Number(await page.locator('#ai [data-gd-part="tasks"] .gd-card-number').innerText()),data.tasks.length);
- await panel.locator('[data-gd-part="execution"]').click();
- assert.deepEqual(await panel.getByRole('table',{name:'部门周报下载表'}).getByRole('columnheader').allTextContents(),['统计周','本周结果','最大风险','品质中心']);
+ assert.equal(await panel.locator('[data-gd-part="execution"]').count(),0);
  assert.deepEqual(await panel.locator('#qc-people-ratings [data-pc-rating-person]').evaluateAll(ns=>ns.map(n=>n.dataset.pcRatingPerson).sort()),['杨绪平','王志振'].sort());
  await panel.locator('[data-qc-people-view="metrics"]').click();
  assert.deepEqual(await panel.locator('[data-qc-metric]').evaluateAll(ns=>ns.map(n=>n.dataset.qcMetric)),['pqe']);

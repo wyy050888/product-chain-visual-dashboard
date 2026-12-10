@@ -287,3 +287,4 @@ body.lt-system-active .head.portal-header .chain-trigger{border-bottom-color:tra
  .rm-board-table tr[data-rm-parent]>th{--rm-indent:calc(14px + (var(--rm-node-depth) - 1) * 10px);padding-left:calc(6px + var(--rm-indent))}
  .rm-board-table tr[data-rm-parent]>th::before{left:calc(var(--rm-indent) - 2px)}
 }
+.rm-quality-scope-tabs{margin-block:4px 10px}

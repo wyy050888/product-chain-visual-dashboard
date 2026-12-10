@@ -7,7 +7,9 @@ const rmModule=(id,name,type='chain',extra={})=>({id,name,type,...extra});
 const rmGroup=(id,name,children)=>({id,name,children});
 const qcDepartment='品质中心';
 const qcRoles=[['pqm','PQM 品质链主'],['pqe','PQE 质改工程师'],['lab','实验室工程师'],['sqe','SQE 供应商质量工程师'],['system','体系工程师']];
+const qcPositionOptions=[['all','全部'],...qcRoles];
 const qcBoardRoles=qcRoles.filter(([key])=>key!=='sqe');
+const qcChainBoardIds=['board-pqm','board-pqe'];
 const rmQualityRankings=[
  rmModule('violation','产品违规榜'),rmModule('returns-worse','退货恶化榜'),rmModule('returns-gap','退货偏差榜'),
  rmModule('store-risk','店铺风险榜','shared')
@@ -38,19 +40,33 @@ const rmSuppliersModule=rmGroup('suppliers','供应链采购',[
  rmModule('sourcing','产品寻源预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','核心物料供应商')
 ]);
 const rmCostModule=rmModule('cost','降本增效','department-picker',{departmentOptions:()=>ccDepartments.map(({id,name})=>[id,name])});
+const rmQualityPeopleModule=rmGroup('personnel','人员管理',[
+ rmModule('rating','人员评分','chain',{positionScope:true,defaultScope:'full'}),
+ rmModule('people-metrics','关键指标大盘','chain',{positionScope:true}),
+ rmModule('people-weekly','人员周报','chain',{positionScope:true})
+]);
+const rmQualityOverviewModules=[
+ rmGroup('risk','风险预警',rmQualityRankings),rmAiModules,rmQualityPeopleModule,
+ rmCommonModules.find(item=>item.id==='new'),
+ {...rmProjectProgressModule,children:rmProjectProgressModule.children.map(item=>({...item,defaultDepartments:[qcDepartment]}))},
+ rmModule('cost-benefit','品质整改项目成本收益台账'),
+ rmCommonModules.find(item=>item.id==='lifecycle'),rmCommonModules.find(item=>item.id==='key-products'),
+ {...rmCostModule,defaultDepartments:['quality']}
+];
+function rmQualityRoleBoard(role,label){
+ const id='board-'+role;
+ if(!qcChainBoardIds.includes(id))return rmModule(id,label,'shared');
+ const modules=rmQualityOverviewModules.filter(item=>item.id!=='new'||role==='pqm')
+  .map(item=>item.id==='projects'?{...item,children:undefined,note:'项目进度按链群授权'}:item);
+ const namespace=items=>items.map(item=>({...item,id:id+'-'+item.id,roleBoard:id,permission:item.id,
+  ...(item.positionScope?{defaultPosition:role,defaultScope:'full'}:{}),
+  ...(['weekly-report','cost'].includes(item.id)?{departmentOnly:true}:{}),
+  ...(item.id==='brand'?{requires:id+'-lifecycle'}:{}),...(item.children?{children:namespace(item.children)}:{})}));
+ return rmModule(id,label,'shared',{children:namespace(modules)});
+}
 const rmQualityModules=[
- rmGroup('director','总监看板',[
-  rmGroup('risk','风险预警',rmQualityRankings),
-  rmAiModules,
-  rmGroup('personnel','人员管理',[rmPeopleModule.children[0],rmModule('people-metrics','人员指标大盘')]),
-  rmCommonModules.find(item=>item.id==='new'),
-  {...rmProjectProgressModule,children:rmProjectProgressModule.children.map(item=>({...item,defaultDepartments:[qcDepartment]}))},
-  rmModule('cost-benefit','品质整改项目成本收益台账'),
-  rmCommonModules.find(item=>item.id==='lifecycle'),
-  rmCommonModules.find(item=>item.id==='key-products'),
-  {...rmCostModule,defaultDepartments:['quality']}
- ]),
- rmGroup('role-boards','岗位看板',qcBoardRoles.map(([id,label])=>rmModule('board-'+id,label,'shared')))
+ rmGroup('director','总监看板',rmQualityOverviewModules),
+ rmGroup('role-boards','岗位看板',qcBoardRoles.map(([role,label])=>rmQualityRoleBoard(role,label)))
 ];
 const rmBoards=[
  {id:'total',name:'总看板',modules:[rmGroup('risk','风险预警',[
@@ -137,7 +153,7 @@ function rmNewDashboardAccess(board){
   if(item.type==='department'&&board.department)return [[item.id,rmDefaultDepartmentScopes(board)]];
   return item.defaultDepartments?[[item.id,rmDepartmentGrants(item.defaultDepartments)]]:[];
  }));
- return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board)};
+ return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
 }
 function rmExampleDashboardAccess(board,kind){
  const access=rmNewDashboardAccess(board);
@@ -145,15 +161,15 @@ function rmExampleDashboardAccess(board,kind){
  if(!director&&['total','quality'].includes(board.id))return access;
  const departments=board.department?[board.department]:rmDepartmentNames;
  for(const item of rmDashboardItems(board)){
-  if(item.type==='chain')access.scopes[item.id]=director?'full':'chain';
-  if(item.type==='department')access.departments[item.id]=Object.fromEntries(departments.map(department=>[department,director?'full':'chain']));
+  if(item.type==='chain')access.scopes[item.id]=director&&!item.roleBoard?'full':item.defaultScope??'chain';
+  if(item.type==='department')access.departments[item.id]=Object.fromEntries(departments.map(department=>[department,director&&!item.roleBoard?'full':'chain']));
   if(director&&item.type==='department-picker'){
    const departments=item.defaultDepartments||(item.id==='project-risk'&&board.department?[board.department]:item.departmentOptions().map(([id])=>id));
    access.departments[item.id]=rmDepartmentGrants(departments);
   }
-  if(director&&item.type==='shared')access.scopes[item.id]='full';
+  if(director&&item.type==='shared'&&!item.departmentOnly)access.scopes[item.id]='full';
   const granted=item.type==='brand'?(board.id==='product'||board.id==='quality'&&director):item.type==='report'?director:rmHasModuleScope(item,access);
-  if(granted)access.modules.push(item.id);
+  if(granted&&!item.departmentOnly)access.modules.push(item.id);
  }
  if(director&&!board.department)access.reportScope=[...rmReportNames];
  return access;

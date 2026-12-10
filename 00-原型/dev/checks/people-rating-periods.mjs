@@ -59,7 +59,7 @@ export async function peopleRatingPeriods(page){
  await page.clock.setFixedTime(new Date('2026-11-30T04:00:00Z'));
  for(const [entry,anchor,score,metrics] of [
   ['产品中心.html','dp-management','—','关键指标大盘'],
-  ['品质中心.html','qc-management','88.2','人员指标大盘']
+  ['品质中心.html','qc-management','88.2','关键指标大盘']
  ]){
   await page.goto(new URL(entry,base).href);
   await page.locator(`.jumpnav a[href="#${anchor}"]`).click();

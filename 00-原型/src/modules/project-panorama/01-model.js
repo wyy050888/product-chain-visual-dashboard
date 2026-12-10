@@ -14,10 +14,12 @@ const ppProjectLights=['红灯','黄灯','绿灯'];
 const ppCorrectionTypes=['新品普通整改','新品专项整改','老品普通整改','老品专项整改'];
 const ppState={category:[],type:[],correction:[],projectState:['进行中'],brand:[],light:[],riskLight:[],stage:[],department:[],query:'',plan:null,actual:null,started:null,page:1,distribution:'type',blockerDepartment:'全部',riskDepartment:'全部',link:null,sort:{key:'plan',direction:'asc'}};
 function ppProjectChains(){return pfCategories}
+function ppUsesChainOnly(){return qcOnPqmBoard()||qcOnPqeBoard()}
 const ppValues=value=>[...new Set((Array.isArray(value)?value:[value]).filter(v=>v!=null&&v!==''&&v!=='—'))];
 // 只归一明确的部门别名，不从项目经理或任务内容推断责任部门。
 const ppDepartmentValues=value=>ppValues(ppValues(value).map(filterCatalog.normalizeDepartment));
 function ppMatchesRiskDepartment(risk,department){
+ if(department===null)return true;
  const selected=department==='全部'?department:filterCatalog.normalizeDepartment(department);
  return ppDepartmentValues(risk.department).some(name=>ppDepartments.includes(name)&&(selected==='全部'||name===selected));
 }

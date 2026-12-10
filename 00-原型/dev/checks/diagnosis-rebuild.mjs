@@ -2,8 +2,30 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
+function verifyReportAssociations(){
+ const shiftDate=(date,days)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
+ const runtime=vm.createContext({
+  DATA_CUTOFF:'2026-12-06',shiftDate,gdRange:()=>({start:'2026-12-01',end:'2026-12-07'}),
+  gdLogStatuses:{missing:'未提交',incomplete:'内容不完整',late:'逾期提交'},
+  gdFocusMaterials:()=>({logs:[]})
+ });
+ vm.runInContext(readFileSync(new URL('../../src/modules/global-diagnosis/02-records.js',import.meta.url),'utf8'),runtime);
+ const business={newProduct:{name:'样例新品'},product:{name:'样例产品'},
+  by:source=>source?{name:source==='new'?'新品专项':source}:undefined};
+ const weekly=()=>runtime.gdReports(business,true).find(row=>row.id==='report-cost-weekly');
+ const pending=weekly();
+ assert.deepEqual([pending.status,pending.missing,pending.due,pending.sourceName,pending.objectName],
+  ['待提交',false,'2026-12-07','','未关联']);
+ runtime.DATA_CUTOFF='2026-12-07';
+ const overdue=weekly();
+ assert.deepEqual([overdue.status,overdue.missing,overdue.sourceName,overdue.objectName],['未提交',true,'','未关联']);
+ const submitted=runtime.gdReports(business,true).find(row=>row.id==='report-new-daily');
+ assert.deepEqual([submitted.sourceName,submitted.objectName],['新品专项','样例新品']);
+}
+
 // 只验证现用四区入口与只读依据，不再断言已撤销的卡片和评分界面。
 export async function diagnosisRebuild(page){
+ verifyReportAssociations();
  const root=page.locator('#ai'),audit=()=>page.evaluate(()=>globalDiagnosisAudit());
  assert.deepEqual(await root.locator('#aigrid h3').allTextContents(),['重点工作清单','工作偏差预警','部门诊断','任务清单']);
  const taskIds=(await audit()).tasks.map(row=>row.task.id).sort();

@@ -1,6 +1,6 @@
 // 岗位入口独立授权。模拟身份只作用于 PQM，不改变总监或其他岗位的范围。
 const qcPqmProfile={role:'pqm',name:'程相杰',chain:'环境'};
-function qcOnPqmBoard(){return qcIsActive()&&qcAccess?.profile===qcPqmProfile}
+function qcOnPqmBoard(){return qcIsActive()&&qcAccess?.profile?.role==='pqm'}
 // 岗位看板的展示样例，固定诊断日期，不写入业务台账或诊断历史。
 function qcPqmDemoDeviations({start,end}){
  const date=qcUsesDecember([start,end])?qcDecember.start:'2026-11-30';
@@ -17,23 +17,21 @@ function qcPqmDemoDeviations({start,end}){
   categories:[qcPqmProfile.chain],department,departments:[department],people:[qcPqmProfile.name],participants,businessObjects:[object],
   problem,suggestion,sources,lifecycle:{status:'跟进中'},followUp:{firstAt:date,updatedAt:date,checkedAt:date,records}}];
 }
-function qcPqmAccess(shared){
- const chain=[qcPqmProfile.chain];
- const scopes=Object.fromEntries(['violation','returns-worse','returns-gap','new','projects','cost-benefit','lifecycle','key-products'].map(id=>[id,chain]));
- const departments={...shared.departments};
- for(const id of ['key-work','deviation','tasks'])departments[id]={'品质中心':chain};
- return {profile:qcPqmProfile,peopleRole:qcPqmProfile.role,weeklyUploadSelf:true,accountName:qcPqmProfile.name,scopes,departments,reports:shared.reports,
-  modules:[...Object.keys(scopes),'store-risk','key-work','deviation','weekly-report','tasks','rating','people-metrics','project-risk','brand','cost']};
+function qcPqmAccess(grants){
+ return qcRoleBoardAccess(grants,qcPqmProfile,{weeklyUploadSelf:true});
 }
 
 // 保留总监已选的链群，避免切换岗位时沿用不相交的筛选而显示空表。
 function qcEnterPqmFilters(){
- const select=$('#newchain'),previous={newChain:pfControlValue(select),matrix:kpmFilters.category,projects:ppState.category};
+ const select=$('#newchain'),previous={newChain:pfControlValue(select),matrix:kpmFilters.category};
+ const projects={category:[],type:[],correction:[],stage:[],department:[],blockerDepartment:'全部',
+  riskDepartment:'全部',distribution:'category',link:null};
+ const previousProjects=Object.fromEntries(Object.keys(projects).map(key=>[key,ppState[key]]));
  const riskKinds=[0,6,8],risk=riskKinds.map(kind=>rpCardChains[kind]);
  for(const kind of riskKinds)rpCardChains[kind]='all';
- pfControlSet(select,'all');kpmFilters.category='all';ppState.category=[];
+ pfControlSet(select,'all');kpmFilters.category='all';Object.assign(ppState,projects);
  return ()=>{
   riskKinds.forEach((kind,index)=>rpCardChains[kind]=risk[index]);
-  pfControlSet(select,previous.newChain);kpmFilters.category=previous.matrix;ppState.category=previous.projects;
+  pfControlSet(select,previous.newChain);kpmFilters.category=previous.matrix;Object.assign(ppState,previousProjects);
  };
 }

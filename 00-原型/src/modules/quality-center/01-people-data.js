@@ -8,6 +8,10 @@ const qcRosterGroups=[
  ['品质管培生','',['王子文','邵超才','牛婉莹','徐家宝']],['岗位待核','',['刘鹏','孙浩祥','狄朋阳']]
 ];
 const qcRoster=qcRosterGroups.flatMap(([role,group,names])=>names.map(name=>({name,role,group})));
+function qcRatingPosition(name){
+ const person=qcRoster.find(row=>row.name===(name==='宋文豪'?'宋文毫':name));
+ return person?.group;
+}
 // PQM 沿用品质品类部的现有分组，其余岗位在原型中使用示例链群。
 const qcMetricChainAssignments=[
  [[chains[0]],['魏涛','窦辉身','杨绪平','韩强强']],
@@ -17,20 +21,29 @@ const qcMetricChainAssignments=[
  [[chains[3]],['屈晨晨']]
 ];
 // 两个工程师看板按岗位授权。链群用于展示指标归属。
-function qcPeopleRoles(){
+function qcPeopleRoles(permission='people-metrics'){
  const role=qcAccess?.peopleRole;
- return role?qcRoles.filter(([key])=>key===role):qcRoles;
+ if(role)return qcRoles.filter(([key])=>key===role);
+ const scopes=qcAccess?.positionScopes?.[permission];
+ return scopes?qcRoles.filter(([key])=>Object.hasOwn(scopes,key)):qcRoles;
 }
 function qcBoardRatesPerson(name){
  if(qcAccess?.peopleRole==='lab'&&name==='宋文豪')name='宋文毫';
- return !qcAccess?.peopleRole||qcRoster.some(p=>p.name===name&&p.group===qcAccess.peopleRole);
+ const position=qcRatingPosition(name),fixedRole=qcAccess?.peopleRole;
+ if(fixedRole&&fixedRole!==position)return false;
+ const grants=qcAccess?.positionScopes?.rating;
+ const scope=fixedRole?qcScope('rating'):!grants?null:grants[Object.hasOwn(grants,position)?position:'all'];
+ if(scope===undefined)return false;
+ if(name==='宋文豪')name='宋文毫';
+ return scope===null||qcMetricChainAssignments.some(([chains,people])=>people.includes(name)&&chains.some(chain=>scope.includes(chain)));
 }
-function qcMetricRoster(role,{byRecord=false}={}){
+function qcMetricRoster(role,{byRecord=false,permission='people-metrics'}={}){
+ if(!qcPeopleRoles(permission).some(([key])=>key===role))return [];
  const members=qcRoster.filter(person=>person.group===role&&(!qcAccess?.peopleRole||role===qcAccess.peopleRole));
  const assigned=new Set(qcMetricChainAssignments.flatMap(([,names])=>names));
  return [...qcMetricChainAssignments.map(([chain,names])=>[chain,members.filter(person=>names.includes(person.name))]),
   [['待核'],members.filter(person=>!assigned.has(person.name))]]
-  .map(([labels,people])=>[byRecord?labels:labels.filter(label=>qcIncludesChain('people-metrics',label)),people])
+  .map(([labels,people])=>[byRecord?labels:labels.filter(label=>qcIncludesChain(permission,label,role)),people])
   .filter(([labels,people])=>labels.length&&people.length);
 }
 const qcRatingWeek='2026-10-19';

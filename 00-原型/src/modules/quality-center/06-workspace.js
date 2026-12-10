@@ -25,7 +25,7 @@ function qcMountWorkspace(preferred,{prioritizeFirst=false}={}){
  const requested=preferred||qualityEntryView?.dataset.board||qcEntryBoard();
  const primary=boards.find(([key])=>key===requested)||boards[0];
  const selected=primary?.[0],pqm=selected==='pqm',pqe=selected==='pqe',lab=selected==='lab',system=selected==='system',special=lab||system,personal=pqm||pqe,directorSelected=primary?.[0]==='director';
- const access=system?qcSysBoardAccess(grants):lab?{...grants,modules:['rating','people-metrics'],scopes:{},peopleRole:'lab',labBoard:true}:pqe?qcPqeAccess(qcResolveAccess(null)):pqm?qcPqmAccess(qcResolveAccess(null)):grants;
+ const access=system?qcSysBoardAccess(grants):lab?{...grants,modules:['rating','people-metrics'],scopes:{},peopleRole:'lab',labBoard:true}:pqe?qcPqeAccess(grants):pqm?qcPqmAccess(grants):grants;
  const signature=JSON.stringify([grants,access,primary?.[0]]);
  if(qcMounted&&qualityEntryView.dataset.signature!==signature){
   while(!$('#overlay').hidden)closeModal();
@@ -58,6 +58,7 @@ function qcMountWorkspace(preferred,{prioritizeFirst=false}={}){
    root.qcRestoreFilters=()=>Object.assign(qcPeopleState,prev);
   }
   const director=root.querySelector(personal||special?'#qc-board-'+selected:'#qc-board-director');
+  if(personal&&!visible.length)director.innerHTML='<div class="empty">暂无已授权模块</div>';
   qcBindSingleChainFilters(root);
   const enabled=new Set(visible.map(([key])=>key));
   const ids=qcSharedIds.filter(key=>enabled.has(key));
@@ -116,8 +117,11 @@ function qcMountWorkspace(preferred,{prioritizeFirst=false}={}){
      if(changed)root.hidden=true;
      if(roleMenu.matches(':popover-open'))roleMenu.hidePopover();
      if(changed)qcMountWorkspace(key,{prioritizeFirst:true});
-     if(key==='pqe')toast('以环境类-王志振模拟PQE看板。');
-     if(key==='pqm')toast('以环境类-程相杰模拟链主看板。');
+     if(qcAccess.profile?.preview){
+      const chains=qcScope('projects');
+      const label=key==='pqe'?'PQE':'链主';
+      toast(`以${chains?.length===1?chains[0]+'类-':''}${qcAccess.accountName}模拟${label}看板。`);
+     }
      if(changed)qcGoToFirstModule();
      qualityEntryView.querySelector('[data-qc-board-switch]').focus({preventScroll:true});
      return;

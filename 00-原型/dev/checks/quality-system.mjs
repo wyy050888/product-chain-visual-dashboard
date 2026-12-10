@@ -61,7 +61,7 @@ export async function qualitySystem(page){
  await pickWeek(staff.locator('[data-pc-rating-week]'),'2026-11-23');
  await assertPeriod('week','2026-11-23');
  assert.deepEqual(await Promise.all([riskMonth(0).inputValue(),riskMonth(1).inputValue()]),['10','11']);
- assert.deepEqual(await tabs.allTextContents(),['人员评分','人员指标大盘','人员周报']);
+ assert.deepEqual(await tabs.allTextContents(),['人员评分','关键指标大盘','人员周报']);
  assert.equal(await staff.locator('.lb-card,.lb-chart,[data-lb-search]').count(),0);
  assert(await staff.locator('#qc-people-ratings').isVisible());
  const sourceHelp=board.locator('[data-system-section] .titlegroup .metric-help[data-rule-href]');
@@ -319,7 +319,8 @@ export async function qualitySystem(page){
  await docs.locator('[data-lb-search]').fill('店铺品质风险应急处置');
  assert.deepEqual(await pendingRows.locator('td:first-child').allTextContents(),['18']);
  assert.deepEqual(await pendingRows.locator('td:nth-child(2) .gd-task-preview').allTextContents(),['管理机制']);
- assert.deepEqual(await pendingRows.locator('td .tag').allTextContents(),['进行中','未启动','未启动','未启动','未启动','未启动']);
+ assert.deepEqual(await pendingRows.locator('td:nth-child(n+12) .tag').allTextContents(),['进行中','未启动','未启动','未启动','未启动','未启动']);
+ assert.deepEqual(await pendingRows.locator('td:nth-child(11) .tag').allTextContents(),['新增']);
  await docs.locator('[data-lb-search]').fill('');
  await level.locator('[data-lb-option="表单"]').click();assert.match(await detail.locator('tbody').innerText(),/暂无符合条件/);
  await control.locator('[data-lb-option="all"]').click();
@@ -358,7 +359,7 @@ export async function qualitySystem(page){
  assert.match(await standardDetail.locator('tbody').textContent(),/竞品体验与企标制定管理流程/);
  assert.deepEqual((await standardDetail.locator('th').allTextContents()).map(x=>x.replace(/\s/g,'')),
   ['序号','文件层级','产品链','企标名称','文件负责人','文件状态（新增还是旧版更新）','文件编制','文件评审','文件受控','文件培训','文件考试','输出实操案例','预计完成时间','实际完成时间','文件受控时间']);
- assert.deepEqual(await standardDetail.locator('tbody .tag').allTextContents(),Array(6).fill('未启动'));
+ assert.deepEqual(await standardDetail.locator('tbody .tag').allTextContents(),['新增',...Array(6).fill('未启动')]);
  assert.deepEqual(await standardDetail.locator('tbody td:nth-child(3),tbody td:nth-child(14),tbody td:nth-child(15)').allTextContents(),['','','']);
  const standardBand=standards.getByRole('group',{name:'产品链',exact:true});
  const missingBand=standardBand.locator('[data-lb-option="--"]');

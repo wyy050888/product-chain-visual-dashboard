@@ -21,6 +21,7 @@ function ppChartTabs(attribute,options,selected,label=''){
  return `<div class="pp-tabs"${label?' role="group" aria-label="'+esc(label)+'"':''}>${options.map(([key,text])=>`<button type="button" ${attribute}="${esc(key)}" aria-pressed="${selected===key}" class="${selected===key?'active':''}">${esc(text)}</button>`).join('')}</div>`;
 }
 function ppChartDimensionTabs(attribute,extra=''){
+ if(ppUsesChainOnly())return '';
  return `<div class="pp-card-tools">${ppChartTabs(attribute,[['type','项目类型'],['category','链群']],ppState.distribution)}${extra}</div>`;
 }
 const ppBlockerDepartmentHelp=[
@@ -41,7 +42,7 @@ function ppBlockerDepartmentOptions(ongoing){
   return `<button type="button" data-pp-blocker-department="${esc(name)}" aria-pressed="${selected===name}" aria-label="${esc(name)}，${count}个${scope}"><span>${esc(name)}</span><b class="pp-dept-count">${count}</b></button>`;
  }).join('')}</div></div>`;
 }
-function ppChartProjectTypes(){return qcOnPqeBoard()?['品质整改']:Object.keys(ppStages)}
+function ppChartProjectTypes(){return Object.keys(ppStages)}
 function ppDistributionRowParts(label,segments,counts,summary,clickable){
  return [`<span class="pp-bar-label">${esc(label)}</span>`,`<span class="pp-bar-line"><span class="pp-track">${segments}</span><span class="pp-distribution-counts${clickable?' pp-count-action':''}" aria-label="${esc(summary)}">${counts}</span></span>`];
 }
@@ -58,7 +59,7 @@ function ppOverview(rows,allRows){
   const summary=parts.map(([key,,label])=>`${label} ${group[key]}`).join('，');
   return ppLink(dimension,group.key,...ppDistributionRowParts(group.key,segments,counts,summary,group.total));
  };
- return ` <article class="pp-card pp-distribution"><div class="pp-card-head"><h3>进行中项目分布</h3>${ppBlockerDepartmentOptions(ongoing)}</div>
+ return ` <article class="pp-card pp-distribution"><div class="pp-card-head"><h3>进行中项目分布</h3>${ppUsesChainOnly()?'':ppBlockerDepartmentOptions(ongoing)}</div>
  ${ppChartDimensionTabs('data-pp-distribution')}
  <div class="pp-chart-body">${ppChartColumns(dimension)}<div class="pp-bars">${groups.map(groupMarkup).join('')}</div></div></article>
  ${ppDepartmentRiskChart(rows)}${ppRiskEventsTable(allRows)}`;

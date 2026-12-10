@@ -26,7 +26,9 @@ function ppMount(){
 }
 function ppRender(){
  if(!ppState.type.includes('品质整改'))ppState.correction=[];
- ppMount();const all=ppRows(),scope=ppScope(all);
+ ppMount();
+ $('#projects').classList.toggle('pp-chain-only',ppUsesChainOnly());
+ const all=ppBoardRows(),scope=ppScope(all);
  $('#pp-layout').hidden=!qcCan('projects');
  ppRenderOverview(all,scope);
  $('#pp-filters').innerHTML=ppToolbar(scope);
@@ -39,8 +41,8 @@ renderProjects=function(...args){
  if(section!==ppMainSection){section.classList.remove('pp-main');section.querySelectorAll('#pp-layout,#pp-ai,.pp-snapshot-help').forEach(n=>n.remove());section.querySelectorAll('.pp-legacy').forEach(n=>n.classList.remove('pp-legacy'));return ppLegacyRender(...args)}
  return withPeriod('projects',ppRender);
 };
-function ppRefreshTable(){withPeriod('projects',()=>ppTable(ppScope(ppRows())))}
-function ppRenderOverview(all=ppRows(),scope=ppScope(all)){$('#pp-overview').innerHTML=ppOverview(scope,all)}
+function ppRefreshTable(){withPeriod('projects',()=>ppTable(ppScope(ppBoardRows())))}
+function ppRenderOverview(all=ppBoardRows(),scope=ppScope(all)){$('#pp-overview').innerHTML=ppOverview(scope,all)}
 // 三张概览图共用一个分组维度；只重绘图表，保留明细筛选、分页和滚动。
 function ppSwitchChartDimension(button){
  const attribute=['data-pp-distribution','data-pp-dept-dimension','data-pp-event-dimension'].find(key=>button.hasAttribute(key));
@@ -95,7 +97,7 @@ document.addEventListener('click',e=>{
  if(d.ppView!==undefined||d.ppProject!==undefined){toast('跳转项目详情');return}
  if(d.ppLedger!==undefined){ppShowLedger(b);return}
  if(d.ppPage){ppState.page=Number(d.ppPage);ppRefreshTable();return}
- if(d.ppEvidence!==undefined){ppState.query='';ppState.link=null;const id=Number(d.ppEvidence);withPeriod('projects',()=>{const rows=ppDetailRows(ppScope(ppRows()));ppState.page=Math.floor(rows.findIndex(p=>p.id===id)/10)+1});renderProjects();const trigger=$('#pp-table-scroll [data-pp-ledger="'+id+'"]');if(trigger){trigger.scrollIntoView({block:'nearest',inline:'nearest'});ppShowLedger(trigger)}return}
+ if(d.ppEvidence!==undefined){ppState.query='';ppState.link=null;const id=Number(d.ppEvidence);withPeriod('projects',()=>{const rows=ppDetailRows(ppScope(ppBoardRows()));ppState.page=Math.floor(rows.findIndex(p=>p.id===id)/10)+1});renderProjects();const trigger=$('#pp-table-scroll [data-pp-ledger="'+id+'"]');if(trigger){trigger.scrollIntoView({block:'nearest',inline:'nearest'});ppShowLedger(trigger)}return}
  if(d.ppDistribution||d.ppDeptDimension||d.ppEventDimension){ppSwitchChartDimension(b);return}
  if(d.ppLink==='light'){ppState.light=ppLightActive(d.value)?[]:ppLightValues(d.value);if(ppState.link?.kind==='light')ppState.link=null;ppState.page=1;renderProjects();return}
  // 分布图单选切换，再次点击当前单选项取消；同步下拉筛选。
@@ -106,4 +108,4 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-pp-plan-clear')){ppState[d.ppPlanClear]=null;ppState.page=1;renderProjects();return}
  if(b.hasAttribute('data-pp-reset')){for(const key of ['category','type','brand','light','riskLight','stage','department'])ppState[key]=[];ppState.projectState=['进行中'];ppState.query='';ppState.plan=null;ppState.actual=null;ppState.started=null;ppState.link=null;ppState.blockerDepartment='全部';ppState.riskDepartment='全部';ppState.page=1;ppState.sort={key:'plan',direction:'asc'};renderProjects()}
 });
-window.projectPanoramaAudit=()=>withPeriod('projects',()=>{const scope=ppScope(ppRows());return {state:{...ppState},scope,detailScope:ppDetailScope(scope),filtered:ppDetailRows(scope),cutoff:bounds().cutoff}});
+window.projectPanoramaAudit=()=>withPeriod('projects',()=>{const scope=ppScope(ppBoardRows());return {state:{...ppState},scope,detailScope:ppDetailScope(scope),filtered:ppDetailRows(scope),cutoff:bounds().cutoff}});

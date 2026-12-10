@@ -125,8 +125,18 @@ export async function qualityDirector(page){
  assert.match(await page.locator('#dialogtitle').textContent(),/年雨乐/);
  assert.match(await page.locator('#dialogbody').innerText(),/无卡点\/风险\/原因说明/);
  await page.locator('#close').click();
- await management.getByRole('tab',{name:'人员指标大盘'}).click();
- const metrics=management.getByRole('tabpanel',{name:'人员指标大盘'});
+ const ratingRole=management.getByRole('combobox',{name:'岗位',exact:true});
+ assert.equal(await ratingRole.inputValue(),'all');
+ assert.deepEqual(await ratingRole.locator('option').allTextContents(),
+  ['全部','PQM 品质链主','PQE 质改工程师','实验室工程师','SQE 供应商质量工程师','体系工程师']);
+ await ratingRole.selectOption({label:'PQM 品质链主'});
+ const ratedNames=await scoreTable.locator('[data-pc-rating-person]').evaluateAll(rows=>rows.map(row=>row.dataset.pcRatingPerson).sort());
+ assert.deepEqual(ratedNames,['王明洋','程相杰','窦辉身','张茗淳','魏涛'].sort());
+ assert.match(await scores.innerText(),/5 \/ 5 人/);
+ await ratingRole.selectOption('all');
+ assert.match(await scores.innerText(),/22 \/ 27 人/);
+ await management.getByRole('tab',{name:'关键指标大盘'}).click();
+ const metrics=management.getByRole('tabpanel',{name:'关键指标大盘'});
  assert.deepEqual(await metrics.locator('.qc-metric-block-title small').allTextContents(),['不包含老品整改项目']);
  assert.equal((await metrics.locator('.qc-metric-block-title:has(.qc-metric-section-note) h3').innerText()).trim(),'项目管理');
  const grid=metrics.getByRole('tabpanel',{name:'PQM 品质链主'}).getByRole('region',{name:'新品开发',exact:true});

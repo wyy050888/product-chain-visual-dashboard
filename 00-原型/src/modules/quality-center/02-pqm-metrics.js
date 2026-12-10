@@ -41,7 +41,7 @@ const qcPqmGroups=[
 
 function qcPqmWithin(date,[start,end]){return Boolean(date&&date>=start&&date<=end)}
 function qcPqmVisibleChain(person,category){
- return qcIncludesChain('people-metrics',category)&&(!person.chain||filterCatalog.normalizeChain(category==='厨房'?'厨电':category)===person.chain);
+ return qcIncludesChain('people-metrics',category,person.group)&&(!person.chain||filterCatalog.normalizeChain(category==='厨房'?'厨电':category)===person.chain);
 }
 function qcPqmVisible(person,field,rows){
  return rows.filter(row=>row[field]===person.name&&qcPqmVisibleChain(person,row.category));

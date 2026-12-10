@@ -24,7 +24,7 @@ function ppHideLedger(){
 function ppShowLedger(anchor){
  clearTimeout(ppLedgerTimer);
  if(ppLedgerAnchor===anchor&&ppLedgerPopover?.matches(':popover-open'))return;
- const project=withPeriod('projects',()=>ppRows().find(p=>p.id===Number(anchor.dataset.ppLedger)));
+ const project=withPeriod('projects',()=>ppBoardRows().find(p=>p.id===Number(anchor.dataset.ppLedger)));
  if(!project)return;
  ppHideLedger();uiHideCellTooltip();
  if(!ppLedgerPopover){

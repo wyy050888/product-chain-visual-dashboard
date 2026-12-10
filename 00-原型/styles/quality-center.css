@@ -15,6 +15,9 @@
 .qc-workspace .pc-people-toolbar .rp-group-navigation{min-width:0;overflow:auto}
 .qc-workspace .pc-people-toolbar [role="tab"]{flex:none;white-space:nowrap}
 #qc-people-metrics [data-qc-refresh-role]{margin-inline-start:auto}
+.pc-rating-period .qc-rating-role{width:auto;flex:none}
+.qc-metric-role-title{margin:16px 0 12px;font-size:16px}
+#qc-metric-all[role="tabpanel"]>[data-qc-metric-panel]+[data-qc-metric-panel]{margin-top:24px;border-top:1px solid var(--line)}
 .qc-metric-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 #qc-metric-system{container-type:inline-size}
 @container (min-width:900px){
@@ -273,30 +276,10 @@
 .qc-chart-columns .dot{margin-inline-end:4px}
 .qc-chart-blue{color:#306bc2}
 .qc-chart-teal{color:#267986}
-#qc-board-lab .qc-chart-rate .pp-track{
- position:relative;height:24px;margin-inline:4px;overflow:visible;
- background:linear-gradient(#dce6f4,#dce6f4) center/100% 1px no-repeat;
-}
-#qc-board-lab .qc-chart-rate .pp-track::before{
- content:"";position:absolute;inset:7px 0;border-inline:1px solid #dce6f4;
- background:linear-gradient(#dce6f4,#dce6f4) center/1px 100% no-repeat;pointer-events:none;
-}
-.qc-chart-rate-axis{
- position:absolute;inset:-5px 0 auto;display:flex;justify-content:space-between;
- color:#5d728b;font-size:10px;line-height:12px;white-space:nowrap;
-}
-.qc-chart-rate-axis>span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
-.qc-chart-rate-point{
- position:absolute;top:50%;left:var(--qc-rate);transform:translate(-50%,-50%);
- width:8px;height:8px;border-radius:50%;background:#1677ff;
-}
 #qc-board-lab .qc-chart-matrix :is(.pp-track,.qc-chart-column-space){display:none}
 #qc-board-lab .qc-chart-matrix .pp-bar-line>.pp-distribution-counts{flex:1}
 #qc-board-lab .qc-chart-matrix .pp-bars>.pp-link:not(:last-child){border-bottom-color:#e8eef7;border-radius:0}
 .qc-chart-pending{padding:3px 0;border-radius:4px;background:#fcedf0}
-@container(max-width:360px){
- .qc-chart-rate-axis>span:nth-child(2){display:none}
-}
 :is(#qc-board-lab,#qc-system-audit) .pp-card-head .ui-business-filters{min-width:0;max-width:100%}
 :is(#qc-board-system,#qc-lab-samples,#qc-lab-orders,#qc-lab-faults) .qc-distribution .pp-card-head:has(>.pp-tabs){justify-content:flex-start;gap:8px 12px}
 :is(#qc-board-system,#qc-lab-samples,#qc-lab-orders,#qc-lab-faults) .qc-distribution .pp-card-head>.pp-tabs{flex-wrap:wrap;max-width:100%;margin:0}

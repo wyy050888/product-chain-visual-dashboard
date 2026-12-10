@@ -1,6 +1,6 @@
 const qcPqeProfile={role:'pqe',name:'王志振',chain:'环境'};
-function qcOnPqeBoard(){return qcIsActive()&&qcAccess?.profile===qcPqeProfile}
-// 固定日期的 PQE 全景样例，不写入项目源台账。风险登记前仍为绿灯。
+function qcOnPqeBoard(){return qcIsActive()&&qcAccess?.profile?.role==='pqe'}
+// 固定日期的链群项目样例，不写入项目源台账。风险登记前仍为绿灯。
 function qcPqeProjectDemo(period){
  const {start,cutoff}=bounds(period),started=qcUsesDecember([start,cutoff])?qcDecember.start:'2026-11-26',recordedAt=qcDecember.asOf;
  if(cutoff<started)return [];
@@ -14,12 +14,8 @@ function qcPqeProjectDemo(period){
   projectState:'进行中',started,plan:'2026-12-10',owner,stage,status:cutoff<recordedAt?'绿灯':'黄灯',
   riskLedger:[risk]},cutoff)];
 }
-function qcPqeAccess(shared){
- const scopes=Object.fromEntries(['violation','returns-worse','returns-gap','store-risk','projects','cost-benefit','lifecycle','key-products'].map(key=>[key,[qcPqeProfile.chain]]));
- const departments={'key-work':{'品质中心':[qcPqeProfile.chain]},deviation:{'品质中心':[qcPqeProfile.chain]},tasks:{'品质中心':[qcPqeProfile.chain]},cost:{quality:null}};
- return {profile:qcPqeProfile,peopleRole:qcPqeProfile.role,accountName:qcPqeProfile.name,scopes,departments,
-  reports:shared.reports.filter(([key])=>key==='quality'),
-  modules:[...Object.keys(scopes),...Object.keys(departments),'weekly-report','rating','people-metrics','brand']};
+function qcPqeAccess(grants){
+ return qcRoleBoardAccess(grants,qcPqeProfile);
 }
 function qcPqeDemoDeviations({start,end}){
  const date=qcUsesDecember([start,end])?qcDecember.start:'2026-11-30',id='pqe-demo-return-review';
@@ -35,14 +31,13 @@ function qcPqeDemoDeviations({start,end}){
   lifecycle:{status:'跟进中'},followUp:{firstAt:date,updatedAt:date,checkedAt:date,records:[{at:date,previousAction:'',progress:'已核对样机复测记录。',judgement:problem,status:'跟进中',action:suggestion,sources}]}}];
 }
 function qcEnterPqeFilters(){
- const restore=qcEnterPqmFilters(),previous={type:ppState.type,correction:ppState.correction,cost:{...qcCostState},group:qcPeopleState.group};
+ const restore=qcEnterPqmFilters(),previous={cost:{...qcCostState},group:qcPeopleState.group};
  const targetButton=$('#lt-open-targets'),wasHidden=targetButton.hidden;
  const chainTabs=[...document.querySelectorAll('#lifecycle [data-lt-chain]')].map(button=>[button,button.hidden]);
  targetButton.hidden=true;
- ppState.type=['品质整改'];ppState.correction=[];
  Object.assign(qcCostState,{category:'all',page:1,metric:'',status:''});
  return ()=>{
-  restore();ppState.type=previous.type;ppState.correction=previous.correction;
+  restore();
   for(const [button,hidden] of chainTabs)button.hidden=hidden;
   targetButton.hidden=wasHidden;qcPeopleState.group=previous.group;Object.assign(qcCostState,previous.cost);
  };

@@ -51,9 +51,9 @@ gdDataset=function(){
  const roleBoard=qcOnPqeBoard()||qcOnPqmBoard();
  const scoped=(rows,permission)=>roleBoard?qcRoleDiagnosisRows(rows,permission):qcScopedDiagnosisRows(rows,qcAccess.departments[permission]||{});
  const work=scoped(data.work,'key-work');
- const range=gdRange(),samples=roleBoard?[...qcPqmDemoDeviations(range),...qcPqeDemoDeviations(range)]:[];
+ const range=gdRange(),samples=roleBoard&&qcAccess.profile.preview?[...qcPqmDemoDeviations(range),...qcPqeDemoDeviations(range)]:[];
  const deviations=scoped([...data.deviations,...samples],'deviation');
- const tasks=roleBoard?data.tasks.filter(row=>qcChainTask(row,qcAccess.profile)):scoped(data.tasks,'tasks');
+ const tasks=roleBoard?data.tasks.filter(qcChainTask):scoped(data.tasks,'tasks');
  const visibleIds=new Set(roleBoard?[...work,...deviations,...tasks].map(row=>row.id):[]);
  const taskOrigins=new Set(roleBoard?tasks.map(row=>row.task.gdIssue).filter(Boolean):[]);
  return {...data,work,coordination:work,deviations,resource:deviations,tasks,
@@ -87,6 +87,7 @@ gdFilterGroup=function(label,field,options,base,filter){
 
 const qcPreviousAnalysisDepartments=ppAnalysisDepartments,qcPreviousAnalysisRows=ppAnalysisRows;
 ppAnalysisDepartments=function(){
+ if(ppUsesChainOnly())return [];
  return qcIsActive()?qcAllowedDepartments('project-risk'):qcPreviousAnalysisDepartments();
 };
 ppAnalysisRows=function(){
@@ -104,9 +105,16 @@ function qcClassifiedProjectRows(...args){
 ppRows=function(...args){
  if(!qcIsActive())return qcPreviousProjectRows(...args);
  const rows=qcClassifiedProjectRows(...args);
- if(qcOnPqeBoard())rows.push(...qcPqeProjectDemo(args[0]??periodFor()));
- return qcScope('projects')===null?rows:rows.filter(row=>qcIncludesChain('projects',row.category)&&(!qcOnPqeBoard()||row.type==='品质整改'));
+ if(qcOnPqeBoard()&&qcAccess.profile.preview)rows.push(...qcPqeProjectDemo(args[0]??periodFor()));
+ return rows.filter(row=>qcIncludesChain('projects',row.category)&&(!qcOnPqeBoard()||row.type==='品质整改'));
 };
+// 角色看板的项目明细与三张图共用链群权限；AI 总诊断有独立的项目范围。
+function ppBoardRows(period=periodFor()){
+ if(!ppUsesChainOnly())return ppRows(period);
+ const rows=qcPreviousProjectRows(period);
+ const projects=qcAccess.profile.preview?[...rows,...qcPqeProjectDemo(period)]:rows;
+ return projects.filter(row=>qcIncludesChain('projects',row.category));
+}
 ppProjectChains=function(){return qcScope('projects')??qcPreviousProjectChains()};
 
 const qcPreviousNewRows=nspRows,qcPreviousKeyRows=kpmRows;
@@ -136,8 +144,7 @@ const qcPreviousRiskRows=rpRowsForPlatform,qcPreviousRiskList=rpListRows,qcPrevi
 function qcScopedRiskRows(kind,rows){
  const permission=qcRiskPermissions[kind];
  if(!qcIsActive()||!permission||qcScope(permission)===null)return rows;
- // 店铺榜以核心主营产品归链，与完整榜单的链群筛选一致。
- if(kind===1)return rows.filter(shop=>rpShopCoreFacts(shop).products.some(({product})=>qcIncludesChain(permission,pfCategory(product))));
+ if(!qcCan(permission))return [];
  return rows.filter(row=>qcIncludesChain(permission,pfCategory(rpProduct(row)||row)));
 }
 rpRowsForPlatform=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskRows(kind,...args))};
@@ -146,7 +153,6 @@ openRisk=function(kind,...args){
  if(qcIsActive()){
   if(!qcRiskKinds().includes(kind))return;
   if(qcOnSystemBoard())return rpOpenList(kind,true);
-  if(kind===1&&qcScope('store-risk')!==null)return rpOpenList(kind,true);
  }
  return qcPreviousOpenRisk(kind,...args);
 };
@@ -231,7 +237,8 @@ function qcOpenLifecycleCompletion(scope,stage,chain='all',brand=''){
 // 收窄岗位视图的筛选项，离开岗位后仍由共用模块提供完整选项。
 const qcBaseAssessmentMatrix=nspAssessmentMatrix,qcBaseNewTabs=nspRenderScopeTabs;
 nspAssessmentMatrix=function(...args){
- return qcOnPqmBoard()?qcBaseAssessmentMatrix(...args,{chains:[qcPqmProfile.chain],totalLabel:'本链汇总'}):qcBaseAssessmentMatrix(...args);
+ const chains=qcScope('new');
+ return qcOnPqmBoard()&&chains!==null?qcBaseAssessmentMatrix(...args,{chains,totalLabel:chains.length===1?'本链汇总':'汇总'}):qcBaseAssessmentMatrix(...args);
 };
 nspRenderScopeTabs=function(options,selected,rows,key,label){
  const allowed=key==='category'?qcScope('new'):null,choices=qcChainOptions(options,allowed);

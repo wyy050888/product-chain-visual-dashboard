@@ -29,7 +29,7 @@ export async function qualityLab(page){
  await page.goto(new URL('品质中心.html#qc-board-lab',page.url()).href);
  const board=page.locator('#qc-board-lab'),p=board.locator('#qc-management'),s=board.locator('#qc-lab-samples'),c=board.locator('#qc-lab-competitors'),o=board.locator('#qc-lab-orders'),f=board.locator('#qc-lab-faults');
  await p.locator('[data-qc-people-view="ratings"]').waitFor();
- assert.deepEqual(await p.locator('[data-qc-people-view]').allTextContents(),['人员评分','人员指标大盘','人员周报']);
+ assert.deepEqual(await p.locator('[data-qc-people-view]').allTextContents(),['人员评分','关键指标大盘','人员周报']);
  assert.equal(await p.locator('.sectionhead h2').innerText(),'人员管理');
  assert.equal(await p.locator('.qc-cost-summary,[data-lb-search],[data-lb-demo]').count(),0);
  assert(await p.locator('#qc-people-ratings').isVisible());
@@ -116,22 +116,26 @@ export async function qualityLab(page){
   [...row.querySelectorAll('.pp-distribution-counts>b')].map(cell=>cell.textContent)));
  const totals=async (chart,width)=>(await chartRows(chart)).reduce((sum,row)=>
   sum.map((value,i)=>value+Number(row[i])),Array(width).fill(0));
- async function checkRatePlot(chart){
-  assert.deepEqual(await chart.locator('.qc-chart-rate-axis > span').allTextContents(),['0%','50%','100%']);
-  const rows=await chart.locator('.pp-bars>.pp-link').evaluateAll(rows=>rows.map(row=>{
-   const track=row.querySelector('.pp-track').getBoundingClientRect();
-   const mark=row.querySelector('.qc-chart-rate-point')?.getBoundingClientRect();
-   const counts=row.querySelectorAll('.pp-distribution-counts>b');
-   const [pass,fail]=[...counts].slice(-3,-1).map(cell=>Number(cell.textContent));
-   return {pass,fail,position:mark?(mark.left+mark.width/2-track.left)/track.width:null};
+ async function checkResultBars(chart){
+  const rows=await chart.locator('.pp-bars>.pp-link').evaluateAll(items=>items.map(row=>{
+   const track=row.querySelector('.pp-track');
+   const counts=row.querySelectorAll('.pp-distribution-counts > b');
+   const [passed,failed]=[...counts].slice(-3,-1).map(cell=>Number(cell.textContent));
+   const widths=['pp-green','pp-red'].map(tone=>{
+    const bar=track.querySelector(`i.${tone}`);
+    return bar?bar.getBoundingClientRect().width/track.getBoundingClientRect().width:0;
+   });
+   return {passed,failed,widths};
   }));
-  assert(rows.length&&rows.every(({pass,fail,position})=>pass+fail?
-   position!==null&&Math.abs(position-pass/(pass+fail))<.005:position===null),'点位按合格率定位，无判定的行不显示点');
+  const peak=Math.max(1,...rows.map(({passed,failed})=>passed+failed));
+  assert(rows.length&&rows.every(({passed,failed,widths})=>[passed,failed].every((count,i)=>Math.abs(widths[i]-count/peak)<.005)),
+   '测试结果应按同一数量尺度堆叠合格数和不合格数');
+  assert.equal(await chart.locator('.qc-chart-rate-point,.qc-chart-rate-axis').count(),0);
  }
  assert.deepEqual(await resultChart.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),
   ['合格','不合格','合格率']);
  assert.deepEqual(await totals(resultChart,2),[7,43]);
- await checkRatePlot(resultChart);
+ await checkResultBars(resultChart);
  for(const [pass,fail,rate] of await chartRows(resultChart)){
   const count=Number(pass)+Number(fail);
   assert.equal(rate,count?Number((100*Number(pass)/count).toFixed(1))+'%':'—');
@@ -152,10 +156,11 @@ export async function qualityLab(page){
  assert.deepEqual(await totals(resultChart,2),[7,43]);
  await resultChart.getByRole('button',{name:'清洁',exact:true}).click();
  assert.deepEqual(await totals(resultChart,2),[0,14]);
+ await checkResultBars(resultChart);
  await resultChart.getByRole('button',{name:'健康',exact:true}).click();
  assert.deepEqual(await totals(resultChart,2),[0,0]);
  assert((await chartRows(resultChart)).every(row=>row[2]==='—'));
- await checkRatePlot(resultChart);
+ await checkResultBars(resultChart);
  const brandNames=await page.evaluate(()=>['全部',...FilterCatalog.dashboardBrands,'其他品牌']);
  await resultChart.getByRole('button',{name:'分品牌',exact:true}).click();
  for(const [chart,width] of [[progress,5],[resultChart,2]]){
@@ -178,7 +183,7 @@ export async function qualityLab(page){
  await competitorLink.click();
  assert.equal(await competitorLink.getAttribute('aria-current'),'location');
  assert.equal(await c.locator('.sectionhead h2').innerText(),'竞品测试');
- assert.deepEqual(await c.locator('.qc-cost-summary dt').allTextContents(),['总任务 / 已测试','待测清单数','按时完成率']);
+ assert.deepEqual(await c.locator('.qc-cost-summary dt').allTextContents(),['总任务 / 已测试','未测试','按时完成率']);
  const competitorCards=()=>c.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim()));
  assert.deepEqual(await competitorCards(),['20 / 20','0','90%']);
  const competitorProgress=c.locator('.qc-distribution');
@@ -275,14 +280,14 @@ export async function qualityLab(page){
  const [faultResult,faultImprovement,faultSymptoms,faultRepeat]=await faultCharts.all();
  assert.deepEqual(await faultResult.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['已测试','OK 数','NG 数','合格率']);
  assert.deepEqual(await totals(faultResult,3),[88,25,63]);
- await checkRatePlot(faultResult);
+ await checkResultBars(faultResult);
  assert.deepEqual(await faultImprovement.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['需改善','已改善','未改善']);
  assert.deepEqual(await totals(faultImprovement,3),[63,8,55]);
  assert.deepEqual(await faultImprovement.locator('.qc-chart-pending').allTextContents(),['16','14','15','10']);
  await faultResult.getByRole('button',{name:'分品牌',exact:true}).click();
  assert.deepEqual(await faultResult.locator('.pp-link .pp-bar-label').allTextContents(),brandNames.slice(1));
  assert.deepEqual(await totals(faultResult,3),[88,25,63]);
- await checkRatePlot(faultResult);
+ await checkResultBars(faultResult);
  await faultImprovement.getByRole('button',{name:'分责任人',exact:true}).click();
  assert.match(await faultImprovement.innerText(),/程相杰/);
  assert.match(await faultImprovement.innerText(),/未分配/);
@@ -373,7 +378,7 @@ export async function qualityLab(page){
  assert.equal((await orderCardValues()).at(-1),peopleOrderRate,'同一期间两套看板的拍单合格率一致');
  assert.deepEqual(await orderResultChart.locator('.qc-chart-columns .pp-distribution-counts>span').allTextContents(),['合格','不合格','合格率']);
  assert.deepEqual(await totals(orderResultChart,2),[17,21]);
- await checkRatePlot(orderResultChart);
+ await checkResultBars(orderResultChart);
  assert(await o.locator('.qc-distribution').evaluateAll(([progress,result,symptoms,repeat])=>{
   const [a,b,c,d]=[progress,result,symptoms,repeat].map(chart=>chart.getBoundingClientRect());
   return Math.abs(a.top-b.top)<1&&a.right<=b.left&&Math.abs(c.top-d.top)<1&&c.top>=a.bottom;
@@ -387,6 +392,7 @@ export async function qualityLab(page){
  assert.equal(await orderResultTabs.getByRole('button',{name:'分类目'}).getAttribute('aria-pressed'),'true');
  assert.deepEqual(await totalsByOrderStatus(),platformTotals);
  assert.deepEqual(await totals(orderResultChart,2),[17,21]);
+ await checkResultBars(orderResultChart);
  assert.match(await orderProgress.locator('.pp-bars').innerText(),/清洁/);
  await orderProgress.locator('[data-value="清洁"][data-segment="未测试"]').click();
  assert.deepEqual(await orderResults.locator('tbody td:nth-child(2)').allTextContents(),['清洁']);

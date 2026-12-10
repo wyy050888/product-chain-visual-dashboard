@@ -33,7 +33,7 @@ function ppLightDistribution(c){
 }
 function ppTypeTabs(rows){
  const state={...ppState,type:[]},candidates=ppDetailRows(ppScope(rows,state),state),options=[['all','全部'],...Object.keys(ppStages).map(value=>[value,value])];
- return '<span class="pp-scope-label">项目类型</span>'+ppScopeTabMarkup(qcOnPqeBoard()?[['品质整改','品质整改']]:options,ppState.type,'data-pp-type-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.type===value).length);
+ return '<span class="pp-scope-label">项目类型</span>'+ppScopeTabMarkup(options,ppState.type,'data-pp-type-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.type===value).length);
 }
 function ppCorrectionTabs(rows){
  const state={...ppState,type:['品质整改'],correction:[]},candidates=ppDetailRows(ppScope(rows,state),state);
@@ -44,7 +44,7 @@ function ppCategoryTabs(rows){
  return '<span class="pp-scope-label">链群</span>'+ppScopeTabMarkup(options,allowed.length===1?allowed:ppState.category,'data-pp-category-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.category===value).length);
 }
 function ppApplyScopeTab(button,key){
- if(key==='type'&&qcOnPqeBoard()||key==='category'&&ppProjectChains().length===1)return;
+ if(key==='category'&&ppProjectChains().length===1)return;
  const value=button.getAttribute('data-pp-'+key+'-tab');
  ppState[key]=pfSelected(pfToggleChoice(ppState[key],value));
  // 顶部范围筛选不改变两张图当前的分组Tab。

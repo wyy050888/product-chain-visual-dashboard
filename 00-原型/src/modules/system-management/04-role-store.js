@@ -47,6 +47,41 @@ function rmReadRoles(){
 function rmNormalizeDashboardAccess(board,access){
  const modules=new Set(access.modules);
  if(board.id==='quality'){
+  const ratingPosition=access.positions?.rating;
+  if(ratingPosition!=null&&!qcPositionOptions.some(([key])=>key===ratingPosition)){
+   delete access.positions.rating;
+   modules.delete('rating');
+  }
+  if(!access.roleModulePermissions){
+   // 更早的岗位 full 仅代表入口可见。已有链群配置才继承其数据范围。
+   for(const role of qcChainBoardIds){
+    if(!modules.has(role))continue;
+    const scope=access.roleBoardScopes&&access.scopes[role]==='full'?'full':'chain';
+    access.scopes[role]='full';
+    for(const item of rmDashboardItems(board)){
+     if(item.roleBoard!==role||item.departmentOnly&&scope!=='full')continue;
+     modules.add(item.id);
+     access.scopes[item.id]=['chain','department'].includes(item.type)?scope:'full';
+    }
+   }
+   access.roleModulePermissions=true;
+  }
+  if(!access.qualitySharedModules){
+   // 旧总看板的人员周报与指标大盘一起授权。
+   if(modules.has('people-metrics')&&access.positions?.['people-metrics']!=='sqe'){
+    modules.add('people-weekly');
+    access.scopes['people-weekly']=access.scopes['people-metrics']??'chain';
+    if(access.positions?.['people-metrics'])access.positions['people-weekly']=access.positions['people-metrics'];
+   }
+   // 旧岗位诊断只在品质中心取数，原来的链群授权迁入该部门。
+   for(const item of rmDashboardItems(board)){
+    if(item.roleBoard&&item.type==='department'&&['full','chain'].includes(access.scopes[item.id])){
+     access.departments[item.id]??={[board.department]:access.scopes[item.id]};
+     delete access.scopes[item.id];
+    }
+   }
+   access.qualitySharedModules=true;
+  }
   modules.delete('weekly-upload');
   delete access.scopes['weekly-upload'];
   delete access.scopes['weekly-report'];

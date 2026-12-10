@@ -44,10 +44,9 @@ function qcLbTestProgress(title,items,bands,totalLabel='计划数'){
 function qcLbTestResultChart(title,items,bands){
  const testedByBand=new Map();
  for(const {band} of items)testedByBand.set(band,(testedByBand.get(band)||0)+1);
- const rateTotal=(_counts,name)=>testedByBand.get(name)||0;
- return {title,labels:qcLbTestVerdicts,palette:[0,2],readOnly:true,chartStyle:'rate',
+ return {title,labels:qcLbTestVerdicts,palette:[0,2],readOnly:true,
   rows:qcLbTotals(items,'band',qcLbTestVerdicts,bands),
-  rateTotal,trailingCounts:[{label:'合格率',value:(counts,name)=>qcLbRatio(counts[0],rateTotal(counts,name))}]};
+  trailingCounts:[{label:'合格率',value:([passed],name)=>qcLbRatio(passed,testedByBand.get(name)||0)}]};
 }
 const qcLbTestState=(r,at,deadline=r.due)=>qcLbTestStates[qcLbStates.indexOf(qcLbStatus(r,deadline,at))];
 function qcLbRecordedTestState(row,deadline){
@@ -103,7 +102,7 @@ function qcLbCompetitors(rows,range){
  const [onTime,late]=qcLbTestStates.map(status=>progress.filter(entry=>entry.status===status).length);
  return {cards:[
   qcLbKpi('总任务 / 已测试',tasks.length+' / '+(onTime+late),'项'),
-  qcLbKpi('待测清单数',entries.length,'项'),
+  qcLbKpi('未测试',entries.length,'项'),
   qcLbKpi('按时完成率',qcLbRatio(onTime,tasks.length))
  ],
   charts:[qcLbTestProgress('竞品测试进度',progress,categories,'总任务')],headers:columns.map(([label])=>label),entries,

@@ -16,7 +16,7 @@ function qcLabMetricRecords(range){
  return qcLbSource().filter(row=>!row.demo).flatMap(row=>{
   const category=String(row.category??'').trim();
   const chain=filterCatalog.normalizeChain(['个护','健康'].includes(category)?category+'类':category)??'待核';
-  if(!qcIncludesChain('people-metrics',chain))return [];
+  if(!qcIncludesChain('people-metrics',chain,'lab'))return [];
   if(row.kind===3){
    const plannedMonth=qcLbPlanDate(row).slice(0,7);
    const planned=plannedMonth>=startMonth&&plannedMonth<=endMonth;
