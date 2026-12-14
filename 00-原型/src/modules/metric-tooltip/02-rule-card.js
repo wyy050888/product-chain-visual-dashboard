@@ -29,9 +29,11 @@ function metricRenderFormulaLines(host,text,emphasis,href){
 }
 function metricRenderStepsCard(host,rule){
  const body=metricRuleCard(host,rule.heading);
- const summary=metricRuleNode(body,'div','','ip-overview-rule-summary');
- if(rule.highlightFormulas)metricRenderFormulaLines(summary,rule.summary,rule.emphasis,rule.href);
- else renderMetricEmphasis(summary,rule.summary,rule.emphasis,rule.href);
+ if(rule.summary){
+  const summary=metricRuleNode(body,'div','','ip-overview-rule-summary');
+  if(rule.highlightFormulas)metricRenderFormulaLines(summary,rule.summary,rule.emphasis,rule.href);
+  else renderMetricEmphasis(summary,rule.summary,rule.emphasis,rule.href);
+ }
  if(!rule.items?.length)return body;
  const list=metricRuleNode(body,'ol','','ip-overview-rule-steps');
  rule.items.forEach(([title,description,{highlightTitle=false}={}],index)=>{

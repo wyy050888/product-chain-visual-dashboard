@@ -1,0 +1,9 @@
+
+  #pb-projects #pp-table-scroll .pp-table {
+    min-width: 2740px;
+  }
+
+  #pb-projects .pp-table :is(th, td)[data-pp-person-column] {
+    min-width: 120px;
+    white-space: nowrap;
+  }

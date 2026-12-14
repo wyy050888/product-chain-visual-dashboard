@@ -30,18 +30,22 @@ function ipStagnantTable(model){
   return label+rpStagnantMetricHelp(key,ipStagnantMetricRules[key]);
  };
  const headers=['序号','SKU信息',...keys.map(metricHeader),'操作'];
- return table(headers,rows.map(row=>[ranked.get(row.skuId),rpIdentityMarkup(4,row,true),...keys.map(key=>rpListCell(fields.get(row).find(field=>field.key===key),false)),`<button type="button" class="link" data-ip-stagnant-detail="${esc(row.skuId)}" aria-label="查看${esc(row.name)}详情">查看</button>`]),'ip-stagnant-table');
+ return table(headers,rows.map(row=>[ranked.get(row.skuId),rpIdentityMarkup(4,row,'inventory'),...keys.map(key=>rpListCell(fields.get(row).find(field=>field.key===key),false)),`<button type="button" class="link" data-ip-stagnant-detail="${esc(row.skuId)}" aria-label="查看${esc(row.name)}详情">查看</button>`]),'ip-stagnant-table');
 }
 function ipDecorateStagnantTable(host){
  // 只使用预警榜的表头说明，可售天数不套用通用的我司可售天数说明。
  for(const header of host.querySelectorAll('.ip-stagnant-table th'))header.setAttribute('data-up-basic','');
  rpApplySortAria(host,ipStagnantSort);
 }
-function ipMountStagnantTop(){
- const host=$('#inventory-stagnant-top'),model=ipStagnantTopModel();
- const tags=['all',...pfCategories].map(value=>rpSeasonTagMarkup({value,label:value==='all'?'全部':value},model.counts[value],ipStagnantChain===value,'data-ip-stagnant-chain',true)).join('');
- const filter=`<div class="rp-season-tags" role="radiogroup" aria-label="链群">${tags}</div>`;
- host.innerHTML=`<div class="ip-stagnant-heading"><h3 data-up-basic>呆滞产品 Top10<span class="metric-help card-metric-help" role="button" tabindex="0" aria-label="查看呆滞产品Top10入榜及排序规则" data-metric-rule="${esc(ipStagnantRule())}"></span></h3>${filter}<button type="button" class="link ui-icon-label" data-ip-stagnant-all data-count="${model.count}" aria-label="查看全部${model.count}条呆滞产品"><span>查看全部 ${model.count}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div><div class="ip-stagnant-scroll tablewrap">${ipStagnantTable(model)}</div>`;
+function ipMountStagnantTop(chains){
+ const host=$('#inventory-stagnant-top'),model=ipStagnantTopModel(ipInventorySkuRows(),chains);
+ const groups=chains??pfCategories;
+ const tags=['all',...groups].map(value=>rpSeasonTagMarkup({value,label:value==='all'?'全部':value},model.counts[value],model.activeChain===value,'data-ip-stagnant-chain',true)).join('');
+ const filter=groups.length>1?`<div class="rp-season-tags" role="radiogroup" aria-label="链群">${tags}</div>`:'';
+ host.innerHTML=`<div class="ip-stagnant-heading">
+  <h3 data-up-basic>呆滞产品 Top10<span class="metric-help card-metric-help" role="button" tabindex="0" aria-label="查看呆滞产品Top10入榜及排序规则" data-metric-rule="${esc(ipStagnantRule())}"></span></h3>
+  <button type="button" class="link ui-icon-label" data-ip-stagnant-all data-count="${model.count}" aria-label="查看全部${model.count}条呆滞产品"><span>查看全部 ${model.count}</span><span class="ui-chevron-right" aria-hidden="true"></span></button>
+ </div>${filter}<div class="ip-stagnant-scroll tablewrap">${ipStagnantTable(model)}</div>`;
  ipDecorateStagnantTable(host);
  host.onkeydown=event=>{
   const button=event.target.closest('[data-ip-stagnant-chain]'),next=button&&rpSeasonTagInDirection(button,event.key);if(!next)return;
@@ -51,8 +55,8 @@ function ipMountStagnantTop(){
   const chain=event.target.closest('[data-ip-stagnant-chain]');
   if(chain){
    const value=chain.dataset.ipStagnantChain;
-   if(ipStagnantChain!==value){
-    ipStagnantChain=value;ipMountStagnantTop();
+   if(model.activeChain!==value){
+    ipStagnantChain=value;ipMountStagnantTop(chains);
     rpFocusSeasonTag(host.querySelector(`[data-ip-stagnant-chain="${value}"]`));
    }
    return;

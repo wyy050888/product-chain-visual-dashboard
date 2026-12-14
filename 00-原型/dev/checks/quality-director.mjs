@@ -68,7 +68,7 @@ export async function qualityDirector(page){
  assert.deepEqual(await matrixHeaderStyles(),referenceHeader);
  assert(await director.locator('#matrix .sectionhead .sub').isHidden());
  assert.deepEqual(await sharedTitleHints([...globalModules,...productModules]),{...globalHints,...productHints},'共用模块沿用对应看板的标题提示');
- assert.deepEqual(await nav.getByRole('link').allTextContents(),['风险预警','AI 总诊断','人员管理','新品专项','项目进度','整改收益','产品生命周期','关键产品','降本增效']);
+ assert.deepEqual(await nav.getByRole('link').allTextContents(),['风险预警','AI 总诊断','部门管理','新品专项','项目进度','整改收益','产品生命周期','产品管理','降本增效']);
  const roleCount=await roles.count();
  for(let i=1;i<roleCount;i++){
   if(i>1)await openBoardMenu();
@@ -211,7 +211,7 @@ export async function qualityDirector(page){
 
  const cost=director.locator('#qc-cost-benefit');
  await nav.getByRole('link',{name:'整改收益',exact:true}).click();
- assert(await cost.getByRole('heading',{name:'品质整改项目成本收益',exact:true}).isVisible());
+ assert(await cost.getByRole('heading',{name:'品质整改项目收益',exact:true}).isVisible());
  assert.equal(await cost.locator('[data-qc-cost-metric]').count(),5);
  const header=cost.locator('.sectionhead');
  const typeTabs=cost.getByRole('tablist',{name:'整改项目类型'});

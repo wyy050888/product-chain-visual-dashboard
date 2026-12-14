@@ -1,17 +1,22 @@
 // 四个专属榜的取数与排序；品质四榜和亏损榜仍由总看板的模型提供。
 const pcProjectRiskTypes=new Map([['自研开发','自研'],['自选开发','自选'],['产品迭代','迭代'],['品质整改','品质整改']]);
-const pcLaunchChannels=['一类电商','兴趣电商','跨境电商','亚欧跨境','线上渠道','线下渠道'];
+const pcMaterialsWarningDays=30;
 const pcLaunchDemoManagers=['陈宁','林晓','潘东跃'];
 const pcInitiationDocumentUrl='待定';
 const pcRiskDays=(from,to)=>Math.round((Date.parse(to)-Date.parse(from))/86400000);
+function pcRiskTargetPrices(project){
+ const rows=project.targetPrices;
+ const values=Array.isArray(rows)?rows.map(row=>row?.price):[project.price];
+ return values.filter(Number.isFinite);
+}
 // 模拟项目仅用于上品延期榜，仍按实际入榜规则计算延期天数。
 const pcDelayedDemoProjects=[
- {name:'塔式循环扇 F32',imageFrom:'康佳台扇KTS-0403',category:'环境',type:'自研开发',plan:'2026-09-15',revisedPlan:'2027-01-31',channel:'一类电商',productOwner:'陈宁',task:'模具试产确认'},
+ {name:'塔式循环扇 F32',imageFrom:'康佳台扇KTS-0403',category:'环境',type:'自研开发',plan:'2026-09-15',revisedPlan:'2027-01-31',channel:'天猫',targetPrices:[{version:'标准版',price:169},{version:'旗舰版',price:199}],productOwner:'陈宁',task:'模具试产确认'},
  {name:'桌面暖风机 N28',imageFrom:'创维取暖器A944',category:'环境',type:'产品迭代',plan:'2026-09-28',revisedPlan:'2027-01-18',channel:'兴趣电商',productOwner:'陈宁',task:'温控可靠性验证'},
  {name:'静音取暖器 H30',imageFrom:'创维语音款取暖器A831',category:'环境',type:'品质整改',plan:'2026-10-06',revisedPlan:'2027-01-12',channel:'线下渠道',productOwner:'陈宁',task:'整改样机复测'},
- {name:'无线除螨仪 M30',imageFrom:'康佳无线双杆除螨仪2218',category:'清洁',type:'自选开发',plan:'2026-09-20',revisedPlan:'2027-01-25',channel:'跨境电商',productOwner:'林晓',task:'封样评审'},
- {name:'轻量家用吸尘器 V60',imageFrom:'康佳家用吸尘器KXCQ57',category:'清洁',type:'品质整改',plan:'2026-10-12',revisedPlan:'2027-01-18',channel:'亚欧跨境',productOwner:'林晓',task:'整机寿命测试'},
- {name:'果蔬清洗机 G12',imageFrom:'苏泊尔果蔬清洗机GS10',category:'厨电',type:'自研开发',plan:'2026-09-30',revisedPlan:'2027-01-16',channel:'线上渠道',productOwner:'侯佳莉',task:'小批量试产'},
+ {name:'无线除螨仪 M30',imageFrom:'康佳无线双杆除螨仪2218',category:'清洁',type:'自选开发',plan:'2026-09-20',revisedPlan:'2027-01-25',channel:'亚马逊&其他跨境',productOwner:'林晓',task:'封样评审'},
+ {name:'轻量家用吸尘器 V60',imageFrom:'康佳家用吸尘器KXCQ57',category:'清洁',type:'品质整改',plan:'2026-10-12',revisedPlan:'2027-01-18',channel:'TK',productOwner:'林晓',task:'整机寿命测试'},
+ {name:'果蔬清洗机 G12',imageFrom:'苏泊尔果蔬清洗机GS10',category:'厨电',type:'自研开发',plan:'2026-09-30',revisedPlan:'2027-01-16',channel:'京东',productOwner:'侯佳莉',task:'小批量试产'},
  {name:'便携腰部按摩仪 J18',imageFrom:'海尔基础款腰部按摩仪-J15',category:'个护&健康',type:'自选开发',plan:'2026-10-15',revisedPlan:'2027-01-16',channel:'兴趣电商',productOwner:'姚栋',task:'包装运输测试'}
 ].map(({task,...project},index)=>({
  ...project,id:'DEMO-PC-DELAY-'+(index+1),projectState:'进行中',status:'红灯',
@@ -25,7 +30,7 @@ function pcRiskProjectRows(rows,asOf){
   const overdue=revised&&revised>planned?revised:null,launch=overdue||planned;
   const blockers=ppValues((project.ledger||[]).filter(risk=>risk.status!=='已闭环'&&ppRiskLights.includes(risk.light)).flatMap(risk=>risk.taskNames||[]));
   return [{id:project.id,name:project.name,imageFrom:project.imageFrom,type,projectType,category:project.category,status:project.status,planned,revised:overdue,delay:overdue?pcRiskDays(planned,overdue):0,launch,
-   daysUntil:pcRiskDays(asOf,launch),channel:ppValues(project.salesChannels??project.salesChannel??project.launchChannel??project.channel).join('、'),manager:project.productOwner,blockers:blockers.join('、')}];
+   daysUntil:pcRiskDays(asOf,launch),channel:ppValues(projectSalesChannelValue(project)).join('、'),prices:pcRiskTargetPrices(project),manager:project.productOwner,blockers:blockers.join('、')}];
  });
 }
 const pcRiskInitiationDays=5;
@@ -41,9 +46,9 @@ const pcInitiationDemo={
   {id:'DEMO-DEMAND-05',name:'美的蒸汽炸烤箱PRO',category:'厨电',type:'迭代',brand:'美的',approvedAt:'2026-11-09',status:'待立项',targetLaunchDate:'2027-06-30',channel:'兴趣电商',requester:'张妍'}
  ],
  wps:[
-  {id:'DEMO-WPS-04',name:'苏泊尔2.5L玻璃方杯绞肉机',category:'厨电',type:'自选',brand:'苏泊尔',initiatedAt:'2026-11-04',targetCompletionDate:'2026-11-13',oaNo:'',channel:'一类电商'},
-  {id:'DEMO-WPS-05',name:'美的暖菜板',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-06',targetCompletionDate:'2026-11-25',oaNo:'',channel:'一类电商'},
-  {id:'DEMO-WPS-06',name:'美的真蒸汽炸烤箱',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-09',targetCompletionDate:'2026-11-26',oaNo:'',channel:'二类电商'}
+  {id:'DEMO-WPS-04',name:'苏泊尔2.5L玻璃方杯绞肉机',category:'厨电',type:'自选',brand:'苏泊尔',initiatedAt:'2026-11-04',targetCompletionDate:'2026-11-13',oaNo:'',channel:'京东'},
+  {id:'DEMO-WPS-05',name:'美的暖菜板',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-06',targetCompletionDate:'2026-11-25',oaNo:'',channel:'拼多多'},
+  {id:'DEMO-WPS-06',name:'美的真蒸汽炸烤箱',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-09',targetCompletionDate:'2026-11-26',oaNo:'',channel:'兴趣电商'}
  ]
 };
 function pcRiskInitiationRows({demand=[],wps=[],managers={}},asOf,category=null){
@@ -63,31 +68,36 @@ function pcRiskInitiationRows({demand=[],wps=[],managers={}},asOf,category=null)
   const manager=Object.hasOwn(managers,chain)?managers[chain]:'';
   const daysToTarget=fromDemand?null:0-elapsed;
   const wait=Math.max(0,elapsed),remaining=Math.max(0,daysToTarget);
-  return [{...row,category:chain,projectType,date,targetDate,wait,daysToTarget,remaining,source,manager}];
+  const channel=projectSalesChannelNames(projectSalesChannelValue(row)).join('、');
+  return [{...row,category:chain,projectType,date,targetDate,wait,daysToTarget,remaining,source,manager,channel}];
  });
  return [...bySource(demand,'demand'),...bySource(wps,'wps')].sort((a,b)=>{
   const upcomingOrder=Number(a.daysToTarget>0)-Number(b.daysToTarget>0);
   return upcomingOrder||b.wait-a.wait||(a.targetDate??a.date).localeCompare(b.targetDate??b.date)||String(a.id).localeCompare(String(b.id));
  });
 }
-// 补齐项目预警的展示字段，入榜和排序仍只使用项目日期等业务字段。
+// 无渠道字段的演示项目沿用轮转样例。旧枚举有值时，仅保留能明确匹配的渠道。
 function pcLaunchDemoFields(row,index){
- const channels=row.channel.split(/[、，,；;/]/).map(value=>value.trim()).filter(value=>pcLaunchChannels.includes(value));
  return {
   ...row,
-  channel:channels.join('、')||pcLaunchChannels[index%pcLaunchChannels.length],
+  channel:row.channel?projectSalesChannelNames(row.channel).join('、'):projectSalesChannels[index%projectSalesChannels.length],
   manager:row.manager&&!/^(?:—|-+)$/.test(row.manager)?row.manager:pcLaunchDemoManagers[index%pcLaunchDemoManagers.length]
  };
 }
 function pcRiskData(asOf=dashboardToday(),initiationSources=pcInitiationDemo){
  const period=pcMetricPeriod({start:asOf,end:asOf}),chain=pcChain(),category=chain===null?null:pcManagerCategory;
  const projects=pcWithModulePeriod('projects',period,()=>ppSourceRows(period).map(row=>ppAdapt(row,asOf)));
+ const projectsById=new Map(projects.map(project=>[project.id,project]));
  const comparable=pcRiskProjectRows(projects,asOf),byId=(a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true});
  const demoDelayed=pcRiskProjectRows(pcDelayedDemoProjects.filter(row=>category===null||row.category===category),asOf);
  const unsold=nspUnsoldSummary({category:category||'all',season:'all',asOf});
+ unsold.rows=unsold.rows.map(row=>{
+  const project=projectsById.get(row.projectId)??nspUnsoldProjects[row.projectId];
+  const salesChannel=projectSalesChannelNames(projectSalesChannelValue(project)??row.salesChannel).join('、');
+  return {...row,salesChannel,pickupDays:pcRiskDays(row.firstDeliveryDate,asOf),prices:pcRiskTargetPrices(project??row)};
+ });
  const materials=pcWithModulePeriod('projects',period,()=>{
-  const projectsById=new Map(projects.map(project=>[project.id,project]));
-  return comparable.filter(row=>row.daysUntil>=0&&row.daysUntil<=60)
+  return comparable.filter(row=>row.daysUntil>=0&&row.daysUntil<=pcMaterialsWarningDays)
    .sort((a,b)=>a.daysUntil-b.daysUntil||b.delay-a.delay||byId(a,b))
    .map((row,index)=>{
     const {stageData}=projectControlModel(projectsById.get(row.id));

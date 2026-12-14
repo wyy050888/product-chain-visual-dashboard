@@ -31,3 +31,20 @@ function cecDepartmentTargetTotal(metrics,range){
  }
  return total;
 }
+function cecMigrateChallengeTargets(store){
+ if(Object.hasOwn(store,'departmentChallengeTargets'))return store;
+ // 原型已有的2026年演示金额迁入配置，之后以用户保存值为准。
+ const samples={research:900,purchase:3800,warehouse:200,risk:350,shipping:260,planning:48,quality:360,user:560,product:410};
+ const departmentChallengeTargets=Object.fromEntries(Object.entries(samples).map(([id,amount])=>[
+  cecRecordKey(id,2026),{challengeCents:amount*1000000}
+ ]));
+ return {...store,departmentChallengeTargets};
+}
+function cecChallengeTargetCell(department,year){
+ return cecStore.departmentChallengeTargets?.[cecRecordKey(department,year)]||{challengeCents:null};
+}
+function cecChallengeSummary(departments,year){
+ const ids=[...new Set(departments)];
+ const known=ids.map(id=>cecChallengeTargetCell(id,year).challengeCents).filter(Number.isFinite);
+ return {challenge:known.length?known.reduce((sum,amount)=>sum+amount,0):null,challengeComplete:ids.length>0&&known.length===ids.length};
+}

@@ -19,12 +19,11 @@ function pcArchiveReviewTotals(records){
  const reviewed=linked+missing.length;
  return {archive:msRatio(linked,reviewed),reviewed,missing};
 }
-function pcPersonnelArchiveData(roster,chain,range){
- const {rows,summary}=pcPersonnelSampleData(roster,chain,range,pcPersonnelSamples.system);
- const scope=new Set(rows.map(row=>JSON.stringify([row.name,row.chain])));
- const records=pcArchiveReviewSamples.filter(([name,category,date])=>scope.has(JSON.stringify([name,category]))&&pcWithin(date,range.start,range.end));
- for(const row of rows)Object.assign(row,pcArchiveReviewTotals(records.filter(([name,category])=>name===row.name&&category===row.chain)));
- return {rows,summary:{...summary,...pcArchiveReviewTotals(records)}};
+function pcPersonnelArchiveSummary(roster,chain,range){
+ const scope=new Map(roster.map(person=>[person.name,person.chains]));
+ const records=pcArchiveReviewSamples.filter(([name,category,date])=>scope.get(name)?.includes(category)&&pcWithin(date,range.start,range.end));
+ const sampleSummary=chain===null?pcPersonnelSampleSummary(roster,range,pcPersonnelSamples.system):{};
+ return {name:'汇总',chain:chain===null?'全部':chains[chain],...sampleSummary,...pcArchiveReviewTotals(records)};
 }
 
 const pcArchiveBackground=new Map(),pcArchiveOverlay=$('#overlay');
@@ -40,7 +39,7 @@ function pcOpenArchiveReview({name,chain,reviewed,missing},range){
  const rows=missing.map(row=>({...row,project:projectById.get(row.id).name}));
  if(pcArchiveOverlay.hidden){
   const board=$('#department-view.product-center-view');
-  const offscreenCandidates=board.querySelectorAll(':scope > .section,#riskrail [data-rp-board]');
+  const offscreenCandidates=[...board.querySelectorAll(':scope > .section,#riskrail [data-rp-board]')];
   dashboardMeasureOffscreen(offscreenCandidates,pcArchiveBackground)();
  }
  openModal('未关联产品档案的项目',`<article class="nsp-unsold-drawer pc-archive-drawer">

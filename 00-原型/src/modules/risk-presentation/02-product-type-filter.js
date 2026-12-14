@@ -9,7 +9,7 @@ function rpReturnProductTypeControl(kind){
  // 统计完整入榜记录，保留当前平台/季品，忽略新老品自身选择，与查看全部口径一致。
  const rows=rpRowsForPlatform(kind,rpCardPlatform(kind)),filters=rpCardProductFilters(kind);
  return '<div class="rp-return-type-tags" role="radiogroup" aria-label="'+esc(rpTitles[kind]+'新老品')+'">'+rpReturnTypeChoices.map(({value,label})=>{
-  const count=rows.filter(row=>pfMatches(row,{...filters,productType:value})).length;
+  const count=rows.filter(row=>rpMatchesProduct(row,{...filters,productType:value})).length;
   return '<button type="button" class="rp-platform-tag" role="radio" aria-checked="'+(rpCardProductTypes[kind]===value)+'" tabindex="'+(rpCardProductTypes[kind]===value?'0':'-1')+'" data-rp-product-type="'+value+'" data-rp-product-type-kind="'+kind+'"'+(kind===6?' data-rp-return-type="'+value+'"':'')+' aria-label="'+esc(label+'，'+count+'条入榜记录')+'">'+label+'<b class="rp-platform-count">'+count+'</b></button>';
  }).join('')+'</div>';
 }

@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 export async function verifyInventorySeasonFilter(page){
- const root=page.locator('#inventory'),control=root.locator('>.sectionhead .ip-season-filter'),tabs=control.locator('.ip-season-tabs');
+ const root=page.locator('#inventory'),filters=root.locator('>.ip-inventory-filters'),tabs=filters.locator('.ip-season-filter');
  const get=()=>page.evaluate(()=>inventoryControlAudit()),initial=await get();
  await root.locator('[data-ip-stale-metric="units"]').click();
  const rows=await page.evaluate(()=>inventoryStaleAnalysisAudit().snapshots.at(-1).rows);
  const seasons=new Map(rows.map(row=>[row.spuId,row.season]));
- assert.equal(await control.locator('select[multiple][hidden]').count(),1,'保留公共季品多选取值协议');
- assert.equal(await control.locator('.pf-multi').count(),0,'取消下拉面板');
- assert.deepEqual(await tabs.locator('button').allTextContents(),['全部','夏季品','冬季品','四季品']);
+ assert.equal(await tabs.locator('select[multiple][hidden]').count(),1,'保留公共季品多选取值协议');
+ assert.equal(await tabs.locator('.pf-multi').count(),0,'季品使用平铺筛选');
+ assert.deepEqual(await tabs.locator('button').evaluateAll(nodes=>nodes.map(node=>node.firstChild.textContent)),['全部','夏季品','冬季品','四季品']);
+ assert.equal(await tabs.locator('[data-ip-season="all"] span').innerText(),String(initial.records.length));
  assert.equal(await tabs.locator('[data-ip-season="all"]').getAttribute('aria-pressed'),'true');
- assert(await control.evaluate(e=>{const h=e.parentElement.querySelector('h2').getBoundingClientRect(),b=e.getBoundingClientRect();return b.left>h.right&&Math.abs((b.top+b.bottom)-(h.top+h.bottom))<5}),'标题右侧对齐');
+ assert(await filters.evaluate(row=>{
+  const box=row.getBoundingClientRect(),header=row.parentElement.querySelector('.sectionhead').getBoundingClientRect(),cards=row.nextElementSibling.getBoundingClientRect();
+  return header.bottom<=box.top&&box.bottom<=cards.top;
+ }),'季品与链群位于标题栏和指标卡片之间');
  const category=root.locator('.ip-group-panel[data-ip-dimension="category"]');
  await category.locator('[data-rp-sort="staleUnits"]').click();
  const choose=async value=>{await tabs.locator('[data-ip-season="'+value+'"]').click()};
@@ -37,14 +41,15 @@ export async function verifyInventorySeasonFilter(page){
  await choose('夏季品');await verify(['夏季品']);
  await choose('冬季品');await verify(['夏季品','冬季品']);
  await choose('夏季品');await verify(['冬季品']);
- await choose('all');await verify([]);assert.equal(await tabs.locator('[aria-pressed="true"]').innerText(),'全部');
+ await choose('all');await verify([]);assert.equal(await tabs.locator('[aria-pressed="true"]').getAttribute('data-ip-season'),'all');
  await choose('四季品');await verify(['四季品']);
  await root.locator('>.sectionhead [data-ip-time-mode="quarter"]').click();assert.deepEqual((await get()).season,['四季品'],'切换期间保留季品');
  for(const width of [1920,1024,390]){
   await page.setViewportSize({width,height:1080});
   assert(await tabs.evaluate(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1}),'季品标签不越界 '+width);
+  assert(await filters.evaluate(row=>Math.abs(row.getBoundingClientRect().left-row.nextElementSibling.getBoundingClientRect().left)<=1),'筛选区与卡片左对齐 '+width);
   assert(await root.locator('>.sectionhead').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'标题和时间控件不溢出 '+width);
-  if(width!==1024)await control.screenshot({path:'outputs/inventory-season-tabs-'+width+'.png'});
+  if(width!==1024)await tabs.screenshot({path:'outputs/inventory-season-tabs-'+width+'.png'});
  }
  await page.setViewportSize({width:1920,height:1080});await choose('all');
  await tabs.locator('[data-ip-season="all"]').focus();await page.keyboard.press('End');await page.keyboard.press('Enter');assert.deepEqual((await get()).season,['四季品'],'分段标签支持键盘选择');await choose('all');

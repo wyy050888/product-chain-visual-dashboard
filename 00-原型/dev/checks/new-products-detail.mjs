@@ -35,10 +35,11 @@ export async function verifyNewProductSeries(page){
  assert((await page.locator('#dialogbody').innerText()).includes(series.members[1].name),'选择第二个 SPU 打开对应详情');
  await page.locator('#close').click();
  await input.fill('');
- await page.locator('#newtop [data-nsp-assessment-entry]').click();
+ await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();
  const assessment=page.locator('[data-nsp-assessment-table]');
  assert.deepEqual((await assessment.locator('th').allTextContents()).slice(0,2),['SPU系列','产品简称']);
- assert.equal((await assessment.locator('th').allTextContents()).at(-2),'项目类型');
+ assert.deepEqual((await assessment.locator('th').allTextContents()).slice(-4),['上市季度','主销渠道','渠道供价','操作']);
+ assert(await assessment.locator('tbody tr').first().locator('td:first-child [data-project-type]').isVisible(),'项目类型随 SPU 系列展示');
  assert.equal((await page.evaluate(()=>dashboardNewProductAssessmentSnapshot())).rows.filter(row=>row.seriesId===series.seriesId).length,1);
  await page.locator('[data-nsp-assess-search]').fill(series.members[1].name);
  const assessmentRow=assessment.locator('tbody tr').filter({hasText:series.members[1].name});
@@ -80,6 +81,7 @@ export async function verifyNewProductDetail(page){
  await page.locator('.up-detail').waitFor({state:'visible'});
  const detail=page.locator('.up-detail'),summary=detail.locator('.up-ai-summary');
  assert.equal(await detail.locator('[data-up-product-grade],.up-grade-trend').count(),0,'新品详情和业绩页隐藏规模等级');
+ assert.equal(await page.locator('#new .new-product-badge,.up-hero .new-product-badge').count(),0,'新品专项及其详情不加角标');
  assert.doesNotMatch(await summary.innerText(),/[SABC]级|评级|升降级|一次挽救|淘汰评估/);
  const productId=await detail.getAttribute('data-up-spu');
  const diagnosis=await page.evaluate(id=>aiResultHistoryAudit().streams['product|'+id].revisions.at(-1).payload,productId);

@@ -34,6 +34,17 @@ export async function diagnosisRebuild(page){
   assert.equal(await root.locator('[data-gd-action="evidence"]').count(),0,'不恢复旧独立依据入口');
   assert.equal(await root.locator('[data-gd-part="closure"]').count(),0);
  }
+ await root.locator('[data-gd-part="resource"]').click();
+ const other=root.locator('[data-gd-other-departments]'),otherMenu=root.locator('#gd-ledger-other-menu');
+ const departments=['发货部','计划管理部','订单管理部'];
+ for(const name of departments){
+  await other.click();
+  assert.deepEqual(await otherMenu.locator('[data-gd-department]').evaluateAll(buttons=>buttons.map(button=>button.dataset.gdDepartment)),departments);
+  await otherMenu.locator(`[data-gd-department="${name}"]`).click();
+  assert.equal((await audit()).state.filters['resource/omission'].department,name);
+  assert(await other.evaluate(button=>button.classList.contains('active')));
+ }
+ await root.locator('.gd-department-filter [data-gd-department="all"]').click();
  await root.locator('[data-gd-part="execution"]').click();
  assert(await root.getByRole('table',{name:'部门周报下载表'}).isVisible());
  const data=await audit();

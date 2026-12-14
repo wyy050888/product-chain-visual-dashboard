@@ -10,7 +10,7 @@ async function cecReadSplitFile(file,kind){
 function cecSplitSheet(sheet,expected,errors){
  const at=Math.max(0,sheet.rows.findIndex(row=>expected.includes(cecFileHeader(row[0]))));
  const original=sheet.rows[at]||[],headers=original.map(cecFileHeader),headerRow=original.sourceRow||at+1;
- const valid=headers.length===expected.length&&new Set(headers).size===headers.length&&expected.every(field=>headers.includes(field));
+ const valid=new Set(headers).size===headers.length&&headers.every(field=>expected.includes(field))&&expected.every(field=>headers.includes(field));
  if(!valid)errors.push({row:sheet.name+'!'+headerRow,field:'表头',message:'表头不匹配，请使用本Tab的最新模板；不要删改或重复列'});
  const rows=sheet.rows.slice(at+1).filter(row=>!String(row[0]||'').startsWith('【示例】')).map((row,index)=>({sourceRow:row.sourceRow||index+at+2,raw:row,values:valid?expected.map(field=>row[headers.indexOf(field)]??''):[...row]}));
  return {name:sheet.name,headers,headerRow,valid,rows};
@@ -55,28 +55,37 @@ function cecValidateSplitActual(input){
 }
 function cecValidateSplitTarget(input){
  const errors=[],entries=[],groups=[],seen=new Set(),next=cecCopy(cecStore);
+ const challengeIndex=cecTargetFileHeaders.indexOf(cecTargetChallengeHeader);
+ const regularIndexes=cecTargetFileHeaders.map((_,index)=>index).slice(2).filter(index=>index!==challengeIndex);
  for(const sheet of input.sheets){
   const group=cecSplitSheet(sheet,cecTargetFileHeaders,errors);groups.push(group);
   if(sheet.name!=='部门目标')errors.push({row:sheet.name+'!1',message:'目标值文件只允许“部门目标”Sheet'});
   group.rows=group.rows.filter(row=>(group.valid?row.values.slice(2):row.values).some(cecImportHasContent));
   if(!group.valid)continue;
   for(const row of group.rows){
-   const key=sheet.name+'!'+row.sourceRow,start=errors.length,amounts=[],formulaErrors=new Set();
+   const key=sheet.name+'!'+row.sourceRow,start=errors.length,formulaErrors=new Set();
    const fail=(field,message)=>errors.push({row:key,field,message});
    const values=row.values.map((raw,index)=>cecImportValue(raw,cecTargetFileHeaders[index],(field,message)=>{formulaErrors.add(field);fail(field,message)}));
    const department=cecDepartmentByName(values[0]),year=values[1];
    if(!department&&!formulaErrors.has('责任部门'))fail('责任部门','部门不存在或未填写');
    if(!formulaErrors.has('年度')&&(!/^\d{4}$/.test(year)||!dashboardYears(4).includes(+year)))fail('年度','年度超出可配置范围');
-   if(row.raw.length>cecTargetFileHeaders.length)fail('数据列','数据列数多于表头');
-   for(let i=2;i<15;i++){
-    const field=cecTargetFileHeaders[i];if(formulaErrors.has(field))continue;
-    try{const cents=cecAmount(values[i],true);if(cents===null)fail(field,'必填，明确为零请填0');amounts.push(cents)}catch(error){fail(field,error.message)}
-   }
+   if(row.raw.length>group.headers.length)fail('数据列','数据列数多于表头');
+   const readAmount=index=>{
+    const field=cecTargetFileHeaders[index];if(formulaErrors.has(field))return null;
+    try{const cents=cecAmount(values[index],true);if(cents===null)fail(field,'必填，明确为零请填0');return cents}
+    catch(error){fail(field,error.message);return null}
+   };
+   const amounts=regularIndexes.some(index=>values[index]||formulaErrors.has(cecTargetFileHeaders[index]))
+    ?regularIndexes.map(readAmount):[];
+   const challengeCents=readAmount(challengeIndex);
    if(errors.length!==start)continue;
-   if(amounts[0]!==amounts.slice(1).reduce((sum,value)=>sum+value,0))fail('年度目标（元）','须等于12个月目标合计，不自动分摊');
+   if(amounts.length&&amounts[0]!==amounts.slice(1).reduce((sum,value)=>sum+value,0))fail('年度目标（元）','须等于12个月目标合计，不自动分摊');
    const identity=department.id+'|'+year;if(seen.has(identity))fail('责任部门','同一部门同一年度重复');seen.add(identity);
    if(errors.length!==start)continue;
-   amounts.slice(1).forEach((targetCents,i)=>next.departmentTargets[cecRecordKey(department.id,cecMonth(year,i+1))]={targetCents});entries.push({department:department.id,year});
+   amounts.slice(1).forEach((targetCents,i)=>next.departmentTargets[cecRecordKey(department.id,cecMonth(year,i+1))]={targetCents});
+   next.departmentChallengeTargets??={};
+   next.departmentChallengeTargets[identity]={challengeCents};
+   entries.push({department:department.id,year});
   }
  }
  const count=groups.reduce((sum,group)=>sum+group.rows.length,0);

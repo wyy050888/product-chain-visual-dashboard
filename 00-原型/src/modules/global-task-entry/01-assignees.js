@@ -3,9 +3,9 @@
 function gdTaskPersonEmpty(value){return !String(value??'').trim()||['-','/','—','--','无'].includes(String(value).trim())}
 function gdTaskPersonNames(value){return [...new Set((Array.isArray(value)?value:String(value??'').split(/[、,，;；\n]+/)).map(name=>String(name).trim()).filter(name=>!gdTaskPersonEmpty(name)))]}
 function gdTaskPeople(){
- const people=new Map(aiAssignees.filter(([name])=>!gdTaskPersonEmpty(name)).map(([name])=>[name,{name,department:upTodoPersonDepartment(name)}]));
+ const people=new Map(aiAssignees.filter(([name])=>!gdTaskPersonEmpty(name)).map(([name])=>[name,{name,department:gdNormalizeDepartment(upTodoPersonDepartment(name))}]));
  for(const row of gdLedgerSampleRows)for(const value of [row[3],row[9],row[10]])for(const name of gdTaskPersonNames(value))if(!people.has(name))people.set(name,{name,department:''});
- for(const row of gdLedgerSampleRows)for(const name of gdTaskPersonNames(row[9]))people.get(name).department=row[11];
+ for(const row of gdLedgerSampleRows)for(const name of gdTaskPersonNames(row[9]))people.get(name).department=gdNormalizeDepartment(row[11]);
  return [...people.values()];
 }
 function gdTaskOwnerNames(value){

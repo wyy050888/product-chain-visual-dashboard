@@ -14,10 +14,11 @@
 #pp-ai .pp-analysis-ledger .pp-risk-detail-table th:last-child,#pp-ai .pp-analysis-ledger .pp-risk-detail-table td:last-child{position:sticky;right:0;z-index:3;border-left:1px solid #e5ecf7}
 #pp-ai .pp-analysis-ledger .pp-risk-detail-table th:first-child,#pp-ai .pp-analysis-ledger .pp-risk-detail-table th:last-child{z-index:4;background:#f5f8fc}
 #pp-ai .pp-analysis-ledger .pp-product{display:flex;gap:12px;align-items:center;text-align:left;max-width:100%;width:100%;padding:0;border:0;background:transparent;font:inherit;cursor:pointer}
-#pp-ai .pp-analysis-ledger .pp-product img,#pp-ai .pp-analysis-ledger .pp-placeholder{width:56px;height:56px;object-fit:contain;border:1px solid #e1e9f5;border-radius:5px;flex:none}
+#pp-ai .pp-analysis-ledger .pp-product>:is(img,.pp-placeholder){width:56px;height:56px;object-fit:contain;border:1px solid #e1e9f5;border-radius:5px;flex:none}
 #pp-ai .pp-analysis-ledger .pp-placeholder{display:grid;place-items:center;background:#f8faff;color:#91a2bb}
 #pp-ai .pp-analysis-ledger .pp-product>span:last-child{flex:1;min-width:0}
 #pp-ai .pp-analysis-ledger .pp-product b{display:block;color:#304b6e;font-size:14px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+#pp-ai .pp-analysis-ledger .pp-product-title>b{display:inline}
 #pp-ai .pp-analysis-ledger .pp-product small{display:block;font-size:12px;line-height:1.5;margin-top:5px;color:#8b9ab0}
 #pp-ai .pp-analysis-ledger .pp-plan-dates{display:flex;flex-direction:column;gap:6px}
 #pp-ai .pp-analysis-ledger .pp-plan-dates small{font-size:11px;margin:0;white-space:nowrap}

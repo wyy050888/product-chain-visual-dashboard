@@ -24,37 +24,70 @@ function rpViolationField(field,platform){
  return rpViolationMetricAllowed(field.key,platform)?field:{...field,value:'--',sortValue:null,tone:'rp-quality-gray',target:'',targetTone:'',hint:''};
 }
 function rpQualityMoney(yuan){return pfMoneyYuan(yuan).replace(/元$/,'')}
+function rpQualitySummaryDetail(actual,year,target){
+ const separator='<span class="rp-quality-summary-slash" aria-hidden="true"> / </span>';
+ const labels=[],values=[];
+ if(actual!==null){
+  labels.push('<span>次数</span>');
+  values.push(`<span data-rp-summary-count>${actual}</span>`);
+ }
+ if(target!==null){
+  labels.push(`<span>${String(year).slice(-2)}年目标</span>`);
+  values.push(`<span data-rp-summary-target>${target}</span>`);
+ }
+ return `<dd class="rp-quality-summary-detail">
+  <span class="rp-quality-summary-detail-label">${labels.join(separator)}</span>
+  <span class="rp-quality-summary-detail-values">${values.join(separator)}</span>
+ </dd>`;
+}
 // 汇总使用同一期间和产品筛选下的全平台SPU行。
 function rpQualitySummaryMarkup(rows){
- const totals={fine:0,frozen:0,offShelf:0,dropCount:0};
+ const totals={fine:0,frozen:0,fineCount:0,frozenCount:0,offShelf:0,dropCount:0};
  for(const {monthly} of rows){
+  const [frozenCount,fineCount,offShelf,dropCount]=qfViolationCounts(monthly);
   totals.fine+=monthly.fine;
   totals.frozen+=monthly.frozen;
-  totals.offShelf+=monthly.offShelf;
-  totals.dropCount+=monthly.dropCount;
+  totals.fineCount+=fineCount;
+  totals.frozenCount+=frozenCount;
+  totals.offShelf+=offShelf;
+  totals.dropCount+=dropCount;
  }
  const money=value=>'¥'+fmt(value,Number.isInteger(value)?0:2);
  const count=(value,unit)=>`${fmt(value)} <span class="rp-quality-summary-unit">${unit}</span>`;
+ const times=value=>count(value,'次');
+ const violationCount=totals.fineCount+totals.frozenCount+totals.offShelf+totals.dropCount;
  const metrics=[
-  ['products','违规产品',rows.length,value=>count(value,'个')],
-  ['fine','平台罚款',totals.fine,money],
-  ['frozen','资金冻结',totals.frozen,money],
-  ['offShelf','链接下架',totals.offShelf,value=>count(value,'次')],
-  ['drop','链接掉权',totals.dropCount,value=>count(value,'次')]
+  {key:'violations',label:'总违规次数',value:violationCount,format:times},
+  {key:'products',label:'总违规产品',value:rows.length,format:value=>count(value,'个')},
+  {key:'fine',label:'平台罚款',value:totals.fine,format:money,actualCount:totals.fineCount},
+  {key:'frozen',label:'资金冻结',value:totals.frozen,format:money,actualCount:totals.frozenCount},
+  {key:'offShelf',label:'链接下架',value:totals.offShelf,format:times},
+  {key:'drop',label:'链接掉权',value:totals.dropCount,format:times}
  ];
- const periodLabel=periodShortText(periodFor('risk')).replace('近30天','近30日').replace('当日','所选期间');
- return `<div class="rp-quality-summary"><div class="rp-quality-summary-period"><span>${esc(periodLabel)}</span> <strong>全平台合计（品质违规）</strong></div><dl class="rp-quality-summary-metrics" aria-label="${esc(periodLabel)}全平台品质违规汇总">${metrics.map(([key,label,value,format])=>{
-  const tone=value===0?'muted':key==='products'?'total':'risk';
-  return `<div class="rp-quality-summary-metric" data-rp-summary="${key}" data-tone="${tone}"><dt>${label}</dt><dd>${format(value)}</dd></div>`;
- }).join('')}</dl></div>`;
+ const period=periodFor('risk'),targetYear=Number(upWindow(period).end.slice(0,4));
+ const periodLabel=periodShortText(period).replace('当日','所选期间');
+ const heading=`<div class="rp-quality-summary-period"><strong>全平台合计（品质违规）</strong> <span>${esc(periodLabel)}</span></div>`;
+ const summaryLabel=`${esc(periodLabel)}全平台品质违规汇总`;
+ const items=metrics.map(({key,label,value,format,actualCount})=>{
+  const tone=value===0?'muted':['violations','products'].includes(key)?'total':'risk';
+  const hasTarget=qcViolationTargetFields.some(([metric])=>metric===key);
+  const targetCount=hasTarget?qcAnnualViolationTarget(targetYear,key):null;
+  const target=hasTarget?(targetCount===null?'—':times(targetCount)):null;
+  const actual=actualCount===undefined?null:times(actualCount);
+  const primary=`<dd class="rp-quality-summary-value"${hasTarget&&actual===null?' data-rp-summary-count':''}>${format(value)}</dd>`;
+  const details=actual===null&&!hasTarget?'':rpQualitySummaryDetail(actual,targetYear,target);
+  return `<div class="rp-quality-summary-metric" data-rp-summary="${key}" data-tone="${tone}"><dt>${label}</dt>${primary}${details}</div>`;
+ }).join('');
+ return `<div class="rp-quality-summary"><div class="rp-quality-summary-header">${heading}${rpBoardControlSlot(0)}</div><dl class="rp-quality-summary-metrics" aria-label="${summaryLabel}">${items}</dl></div>`;
 }
 // 原因未分类的事件仅进入全部口径，不能默认归为品质原因。
-function rpQualitySelectEvents(monthly,qualityOnly=true){
- return (monthly.allEvents||monthly.events||[]).filter(e=>['罚款','资金冻结','下架','掉权'].includes(e.type)&&(!qualityOnly||e.reasonType==='quality'));
+function rpQualitySelectEvents(monthly,qualityOnly=true,excludeReviewed=true){
+ return (monthly.allEvents||monthly.events||[]).filter(e=>['罚款','资金冻结','下架','掉权'].includes(e.type)
+  &&(!qualityOnly||e.reasonType==='quality')&&(!excludeReviewed||!e.reviewKey||!rpViolationIsReviewed(e)));
 }
-function rpQualityEvents(record,start,end,qualityOnly=true){
+function rpQualityEvents(record,start,end,qualityOnly=true,excludeReviewed=true){
  const product=upProduct(upIdentity(record)),observation=record.platform==='all'||Array.isArray(record.platform)?qfViolationObservation(product,record.platform,start,end):qrObservation(product,record.platform,start,end);
- return rpQualitySelectEvents(observation.monthly,qualityOnly);
+ return rpQualitySelectEvents(observation.monthly,qualityOnly,excludeReviewed);
 }
 // 常规经营环比色；进线率与差评率另按风险方向判断。
 function rpQualityChangeValue(current,previous){
@@ -103,16 +136,24 @@ function rpQualityReturnRule(actual,target,kind='return'){
  return {tone:'rp-quality-'+(tone==='green'?'normal':tone),targetTone:'rp-quality-'+tone,target:'偏差 '+(gap>epsilon?'+':'')+upPercent(Math.abs(gap)<=epsilon?0:gap)};
 }
 function rpQualityAmountTone(value){return 'rp-quality-'+(Number.isFinite(value)&&value>0?'red':'gray')}
-function rpQualityProductFields(record){
- const identity=pfIdentity(record),tags=[];
+// 风险榜的角标、属性和筛选共用当前新品池，SKU 按 SPU 判定。
+function rpRankingIdentity(record){
+ const identity=pfIdentity(record);
+ if(identity.isNew!==true||!record.spuId)return identity;
+ const product=rpProduct(record);
+ if(product)identity.isNew=product.actualLaunch<=DATA_CUTOFF&&upUsesNewProductAssessment(product,DATA_CUTOFF,'risk');
+ return identity;
+}
+function rpQualityProductFields(record,identity=rpRankingIdentity(record)){
+ const tags=[];
  if(identity.isNew===true)tags.push({kind:'new',label:'新品'});
  else if(identity.isNew===false)tags.push({kind:'old',label:'老品'});
  if(identity.clearance===true)tags.push({kind:'clearance',label:'清仓品'});
  return [rpField('season','季品',identity.attribute||'—'),{...rpField('productType','属性',tags.map(t=>t.label).join('、')||'—'),tags}];
 }
-function rpQualityFields(record,fields,current,previous,qualityOnly=true,violationPlatform='all'){
+function rpQualityFields(record,fields,current,previous,qualityOnly=true,violationPlatform='all',excludeReviewed=true){
  fields.push(...rpQualityProductFields(record));
- const events=rpPlatformViolationEvents(rpQualitySelectEvents(record.monthly,qualityOnly),violationPlatform,record.platform),earlier=rpPlatformViolationEvents(rpQualityEvents(record,previous.start,previous.end,qualityOnly),violationPlatform,record.platform);
+ const events=rpPlatformViolationEvents(rpQualitySelectEvents(record.monthly,qualityOnly,excludeReviewed),violationPlatform,record.platform),earlier=rpPlatformViolationEvents(rpQualityEvents(record,previous.start,previous.end,qualityOnly,excludeReviewed),violationPlatform,record.platform);
  const fine=events.filter(e=>e.type==='罚款'),frozen=events.filter(e=>e.type==='资金冻结');
  const fineAmount=fine.reduce((sum,e)=>sum+(Number(e.amount)||0),0),frozenAmount=frozen.reduce((sum,e)=>sum+(Number(e.amount)||0),0),scope=qualityOnly?'品质原因':'全部原因';
  const patch=(key,props)=>{const field=fields.find(f=>f.key===key);if(field)Object.assign(field,props)};
@@ -160,7 +201,7 @@ function rpQualityCardColumns(){
 }
 function rpQualityCardEntry(record,index){
  const fields=rpFields(0,record,rpQualityCardKeys,rpCardPlatform(0));
- return '<article class="rp-entry rp-quality-entry" data-rp-kind="0" data-rp-row="0:'+record.id+'"><div class="rp-entry-main"><header><span class="rank">'+String(index+1).padStart(2,'0')+'</span>'+rpIdentityMarkup(0,record,false,true)+'</header><div class="rp-quality-values">'+fields.map(f=>'<div class="rp-quality-metric" data-rp-field="'+f.key+'" aria-label="'+esc(f.name)+'"><span class="rp-quality-mobile-label">'+esc(f.name)+'</span><strong class="'+esc(f.tone)+'">'+numberSignalMain(f)+'</strong><small class="'+esc(f.targetTone||'')+'">'+rpTargetText(f)+'</small></div>').join('')+'</div></div></article>';
+ return '<article class="rp-entry rp-quality-entry" data-rp-kind="0" data-rp-row="0:'+record.id+'"><div class="rp-entry-main"><header><span class="rank">'+String(index+1).padStart(2,'0')+'</span>'+rpIdentityMarkup(0,record)+'</header><div class="rp-quality-values">'+fields.map(f=>'<div class="rp-quality-metric" data-rp-field="'+f.key+'" aria-label="'+esc(f.name)+'"><span class="rp-quality-mobile-label">'+esc(f.name)+'</span><strong class="'+esc(f.tone)+'">'+numberSignalMain(f)+'</strong><small class="'+esc(f.targetTone||'')+'">'+rpTargetText(f)+'</small></div>').join('')+'</div></div></article>';
 }
 
 // 进线与评价口径分别展示，避免把销量误作差评率的分母。

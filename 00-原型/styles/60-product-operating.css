@@ -22,7 +22,6 @@
 #dialogbody .up-platform-performance .rp-sort-header{width:100%;justify-content:flex-end}
 /* 净销量问号占用独立行内宽度，避免越过表头及列宽拖拽区。 */
 #dialogbody .up-platform-performance th:has(>.net-sales-help) .rp-sort-header{width:calc(100% - 19px)}
-#dialogbody .up-platform-performance th:first-child .rp-sort-header{justify-content:flex-start}
 #dialogbody .up-grade-trend{margin:24px 0;padding-top:24px;border-top:1px solid #edf1f7;min-width:0}
 #dialogbody .up-grade-trend>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 #dialogbody .up-grade-trend h3{display:flex;align-items:center;gap:10px;margin:0;font-size:14px}

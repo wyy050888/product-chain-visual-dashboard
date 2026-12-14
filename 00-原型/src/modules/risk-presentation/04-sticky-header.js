@@ -33,5 +33,8 @@ function rpStickListHeader(host){
 
 // 返回父层复用原节点，重新接上已在离开时清理的滚动监听。
 $('#dialogbody').addEventListener('drawer:restored',()=>{
- const host=$('#dialogbody .rp-list-table');if(host)rpStickListHeader(host);
+ const host=$('#dialogbody .rp-list-table');
+ if(!host)return;
+ if(host.dataset.violationReviewRevision!==undefined&&Number(host.dataset.violationReviewRevision)!==rpViolationReviewRevision)host.upRefresh?.();
+ else rpStickListHeader(host);
 });

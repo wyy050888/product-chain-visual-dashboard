@@ -27,22 +27,32 @@ sbRules=function(){return rpCardRuleSummary(1)};
 
 // 事件按所属平台的可用类型取数；缺失类型不参与入榜、排序与金额合计。
 const rpMonthlyBeforeConfirmed=qrbMonthly;
-qrbMonthly=function(...args){
- const original=rpMonthlyBeforeConfirmed(...args),platform=args[1],raw=qfPreviousMonthly(...args);
+// 同一份月度事实的处罚归类和链接聚合只做一次，沿用原缓存的失效时机。
+const rpConfirmedMonthly=new WeakMap();
+qrbMonthly=function(product,platform,end,start){
+ const raw=qfPreviousMonthly(product,platform,end,start),cached=rpConfirmedMonthly.get(raw);
+ const productKey=product.id+'|'+product.spuId+'|'+(product.actualLaunch||'');
+ if(cached?.productKey===productKey&&cached.reviewRevision===rpViolationReviewRevision)return cached.result;
+ const original=rpMonthlyBeforeConfirmed(product,platform,end,start);
  const dropped=raw.events.filter(e=>e.type==='掉权');
  const {returnHit}=qrbQualityDecision(original.current,original.previous);
  // 进线判定保留供指标展示，产品违规榜仅由四类品质处罚入榜。
  const contactHit=qrbContactDecision(original.current.contactRate,original.previous.contactRate,{orders:original.current.orders,returnDelta:periodRateGrowth(original.current.returnRate,original.previous.returnRate)}).hit;
- const events=rpPlatformViolationEvents([...original.events,...dropped],platform,platform);
+ const qualityEvents=rpPlatformViolationEvents([...original.events,...dropped],platform,platform);
+ const additionalEvents=rpPlatformViolationEvents(qrbNonQualityEvents(product,platform,original.start,original.end),platform,platform);
+ const identified=rpIdentifyViolationEvents([...qualityEvents,...additionalEvents],'product',product.spuId,platform);
+ const events=rpQualitySelectEvents({allEvents:identified});
  const amount=type=>events.filter(e=>e.type===type).reduce((sum,e)=>sum+(Number(e.amount)||0),0);
  const fine=amount('罚款'),frozen=amount('资金冻结'),offShelf=events.filter(e=>e.type==='下架').length,dropCount=events.filter(e=>e.type==='掉权').length;
  // 保留旧五指标下标供详情复用；退货率不再触发入榜。
  const hits=[events.some(event=>event.type==='罚款'),events.some(event=>event.type==='资金冻结'),offShelf+dropCount>0,false,contactHit];
  const risks=qfViolationRisks({events});
- const linked=qrbViolationLinkFacts(args[0],platform,events,original.end);
- const allEvents=rpPlatformViolationEvents([...events,...qrbNonQualityEvents(args[0],platform,original.start,original.end)],platform,platform).sort((a,b)=>a.date.localeCompare(b.date));
+ const linked=qrbViolationLinkFacts(product,platform,events,original.end);
+ const allEvents=identified.sort((a,b)=>a.date.localeCompare(b.date));
  const result={...original,supported:true,returnHit,contactHit,fine,frozen,offShelf,events,allEvents,dropCount,hits,risks,relatedLinks:linked.links,relatedLinkGsv30Cents:linked.gsvCents,penaltyHit:hits.slice(0,3).some(Boolean)};
- return {...result,priority:qfViolationSortFacts({monthly:result}).priority};
+ result.priority=qfViolationSortFacts({monthly:result}).priority;
+ rpConfirmedMonthly.set(raw,{productKey,reviewRevision:rpViolationReviewRevision,result});
+ return result;
 };
 sbPanel=function(s){
  const score=sbScoreRisk(s),period=rpShopReturnPeriod(s.end||bounds().cutoff);

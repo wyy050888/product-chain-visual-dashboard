@@ -34,7 +34,7 @@ export async function yearPicker(page){
  await panel().locator('[data-ui-year-value="2025"]').click();assert.equal(await risk.inputValue(),'2025');
  assert.match(await trigger(risk).innerText(),/2025/);
  await trigger(risk).focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('End');await page.keyboard.press('Enter');assert.equal(await risk.inputValue(),String(Math.max(...options)));
- await page.locator('a[href="#new"]').click();await page.locator('[data-nsp-assessment-entry]').click();
+ await page.locator('a[href="#new"]').click();await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();
  const assessment=page.locator('[data-nsp-assess-year]');await trigger(assessment).click();
  assert(await page.locator('#dialog').isVisible());await page.keyboard.press('Escape');assert(await page.locator('#dialog').isVisible(),'Esc 只关闭年份面板');
  await trigger(assessment).click();await panel().locator('[data-ui-year-value="2025"]').click();assert.equal(await assessment.inputValue(),'2025','重绘后的考核年份与数据联动');

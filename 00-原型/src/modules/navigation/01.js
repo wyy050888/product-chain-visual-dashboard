@@ -10,12 +10,14 @@ const navigationActions=document.createElement('div');navigationActions.classNam
 
 
 const jumpNavigation=$('.jumpnav'),jumpLinks=[...jumpNavigation.querySelectorAll('a')];
+const jumpSections=jumpLinks.map(link=>document.getElementById(link.hash.slice(1))).filter(Boolean);
 function measureNavigation(){
- const top=navigationToolbar.getBoundingClientRect().bottom+20;let current=moduleIds[0];
- for(const id of moduleIds){if($('#'+id).getBoundingClientRect().top<=top+1)current=id;else break}
+ if(dpState.view!=='director'||smActiveRoute)return;
+ const top=navigationToolbar.getBoundingClientRect().bottom+20;let current=jumpSections[0]?.id;
+ for(const section of jumpSections){if(section.hidden)continue;if(section.getBoundingClientRect().top<=top+1)current=section.id;else break}
  // 末模块不足一屏时，页面到底也无法把标题滚到导航下；此时仍应选中末模块。
- const last=$('#'+moduleIds.at(-1));
- if(!last.hidden&&scrollY+innerHeight>=document.documentElement.scrollHeight-1&&last.getBoundingClientRect().top<innerHeight)current=last.id;
+ const last=jumpSections.at(-1);
+ if(last&&!last.hidden&&scrollY+innerHeight>=document.documentElement.scrollHeight-1&&last.getBoundingClientRect().top<innerHeight)current=last.id;
  // 先完成几何读取，再修改选中样式，避免同次导航更新内强制重新布局。
  const selected=jumpLinks.find(link=>link.hash==='#'+current),a=selected?.getBoundingClientRect(),n=jumpNavigation.getBoundingClientRect();
  const nextScroll=a&&(a.left<n.left||a.right>n.right)?jumpNavigation.scrollLeft+a.left-n.left-12:null;
@@ -27,7 +29,7 @@ function measureNavigation(){
  }
  if(nextScroll!==null)jumpNavigation.scrollLeft=nextScroll;};
 }
-function updateNavigation(){measureNavigation()()}
+function updateNavigation(){measureNavigation()?.()}
 // 全局Tab直接到达目标模块；保留原生锚点历史及修饰键打开链接的行为。
 jumpNavigation.addEventListener('click',event=>{
  const link=event.target.closest('a');
@@ -40,6 +42,7 @@ jumpNavigation.addEventListener('click',event=>{
 function queueNavigation(){dashboardQueueLayout(jumpNavigation,measureNavigation)}
 window.addEventListener('scroll',queueNavigation,{passive:true});
 function measureNavigationOffset(){
+ if(dpState.view!=='director'||smActiveRoute)return;
  const offset=(navigationToolbar.offsetHeight+$('.head').offsetHeight+18)+'px';
  if(document.documentElement.style.getPropertyValue('--dashboard-anchor-offset')!==offset)return ()=>document.documentElement.style.setProperty('--dashboard-anchor-offset',offset);
 }

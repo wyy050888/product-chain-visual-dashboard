@@ -1,4 +1,4 @@
-// 销售明细共用字段格式；公司与链群按分区纵向展示，兼容原部门入口。
+// 销售明细共用字段格式，兼容原部门入口。
 function msDeltaContent(label,value,tone=''){
  return '<span class="ms-delta-label">'+esc(label)+'</span> <span class="'+tone+'">'+esc(value)+'</span>';
 }
@@ -10,14 +10,17 @@ function msScaleProgress(r){
 function msScaleCell(r,rowspan=1){
  return '<td class="ms-scale-cell" rowspan="'+rowspan+'"><div class="ms-scale-main"><strong class="'+msTone(r.scaleDeviation)+'">'+msPercent(r.scaleRate)+'</strong>'+msScaleProgress(r)+'</div><small>'+msDeltaContent('偏差',msDeviation(r.scaleDeviation),msTone(r.scaleDeviation))+'</small></td>';
 }
+function msGsvPair(r){
+ return '<div class="ms-gsv-pair"><strong class="ms-gsv-actual">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(msMoney(r.target))+'</strong></div>';
+}
 function msGsvCell(r,rowspan=1){
- return '<td class="ms-gsv-cell" rowspan="'+rowspan+'"><div class="ms-gsv-pair"><strong class="ms-gsv-actual">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(msMoney(r.target))+'</strong></div><small>'+msDeltaContent('差额',msMoney(r.gap,true),msTone(r.gsvDeviation))+'</small></td>';
+ return '<td class="ms-gsv-cell" rowspan="'+rowspan+'">'+msGsvPair(r)+'<small>'+msDeltaContent('差额',msMoney(r.gap,true),msTone(r.gsvDeviation))+'</small></td>';
 }
 function msMarginCell(r,rowspan=1){
  return '<td class="ms-margin-cell" rowspan="'+rowspan+'"><div class="ms-margin-pair"><strong class="ms-margin-actual">'+esc(msPercent(r.actualMargin))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-margin-target">'+esc(msPercent(r.targetMargin))+'</strong></div><small>'+msDeltaContent('差额',msDeviation(r.marginGap),msTone(r.marginGap))+'</small></td>';
 }
 function msSalesMetricHeaders(period){
- const label=msPeriodText(period);
+ const label=period?msPeriodText(period):'';
  return [label+'实际 / 目标GSV',label+'实际 / 目标利润率','规模达成'];
 }
 function msTable(head,body,label,kind){
@@ -37,7 +40,7 @@ function msPlatformLabel(name){
  const logo=drawerPlatformLogos[name];
  return logo?'<span class="ms-platform-label"><img src="assets/platform-logos/'+logo+'.png" width="32" height="32" alt="" aria-hidden="true" decoding="async"><span>'+esc(name)+'</span></span>':esc(name);
 }
-function msBreakdownTable(data,view,name){
+function msBreakdownTable(data,view,name,{period,heading}={}){
  const facts=new Map(data.map(row=>[row.name,row]));
  const names=view==='brand'?msVisibleBrands:msChannels;
  const rows=names.map(name=>{
@@ -45,9 +48,10 @@ function msBreakdownTable(data,view,name){
   if(!r)return '<tr><th scope="row">'+(view==='platform'?msPlatformLabel(name):msBrandLabel(name))+'</th><td colspan="3" class="muted">暂无数据</td></tr>';
   return '<tr><th scope="row">'+(view==='platform'?msPlatformLabel(name):msBrandLabel(name))+'</th>'+msGsvCell(r)+msMarginCell(r)+msScaleCell(r)+'</tr>';
  }).join('');
- return msTable([view==='brand'?'品牌':'平台',...msSalesMetricHeaders()],rows,name+' · '+(view==='brand'?'品牌':'平台')+'明细','ms-detail-table');
+ const dimension=view==='brand'?'品牌':'平台';
+ return msTable([heading??dimension,...msSalesMetricHeaders(period)],rows,name+' · '+dimension+'明细','ms-detail-table');
 }
-siTable=function(index,view){return '<section class="ms-detail-panel" data-ms-breakdown-view="'+view+'" id="si-panel-'+index+'" role="tabpanel" aria-labelledby="si-tab-'+index+'-'+view+'">'+msBreakdownTable(msBreakdown(index,view).map(row=>msFacts(row)),view,index<0?'公司整体':chains[index])+'</section>'};
+siTable=function(index,view){return '<section class="ms-detail-panel" data-ms-breakdown-view="'+view+'" id="si-panel-'+index+'" role="tabpanel" aria-labelledby="si-tab-'+index+'-'+view+'">'+msBreakdownTable(msBreakdown(index,view).map(row=>msFacts(row)),view,index<0?'公司整体':chains[index],{period:periodFor('sales')})+'</section>'};
 siCardDetails=function(index){
  const view=siView,name=index<0?'公司整体':chains[index];
  return '<div class="ms-detail-header"><h3>'+esc(name)+' · 经营明细</h3><div class="si-switch" role="tablist" aria-label="销售明细维度">'+[['brand','分品牌'],['platform','分平台']].map(([key,label])=>'<button type="button" role="tab" id="si-tab-'+index+'-'+key+'" data-si-toggle="'+index+'" data-si-mode="'+key+'" aria-controls="si-panel-'+index+'" aria-selected="'+(view===key)+'" tabindex="'+(view===key?0:-1)+'">'+label+'</button>').join('')+'</div></div>'+siTable(index,view);
@@ -57,7 +61,7 @@ renderSales=function(){
  if(dpState.view==='department'&&!pcIsActive())return msLegacyRender();
  withPeriod('sales',()=>{
   salesDimension='chain';
-  const chain=pcChain();if(chain!==null)msScope=chain;
+  const chain=pcChain();
   const sections=msSalesSections();
   const root=$('#sales');root.classList.add('ms-section');
   const title=root.querySelector('.sectionhead .titlegroup');
@@ -65,7 +69,7 @@ renderSales=function(){
   let progressLabel=title.querySelector('.ms-time-progress');
   if(!progressLabel){progressLabel=document.createElement('span');progressLabel.className='ms-time-progress';title.append(progressLabel)}
   progressLabel.textContent='时间进度 '+msPercent(msProgress());
-  msRenderSections(sections);
+  msRenderSections(chain===null?sections:sections.filter(section=>section.index===chain));
   root.querySelector('.twocol').hidden=true;$('#sales-dimension-tabs').hidden=true;
   root.querySelector('.sectionhead .note')?.setAttribute('hidden','');
   root.querySelector('.sales-actions')?.setAttribute('hidden','');

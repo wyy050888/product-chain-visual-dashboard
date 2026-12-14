@@ -13,7 +13,6 @@ function salesMonth(chain,month,year){
 function sales(){const p=periodFor(),b=bounds(p),ms=months(p);return baseSales.map((s,i)=>{const annual=Math.round(s.annual*(p.year===2025?.92:1)),targets=allocate(annual,Array(12).fill(1)),sale=ms.reduce((n,m)=>n+salesMonth(i,m,p.year),0),profit=ms.reduce((n,m)=>n+salesMonth(i,m,p.year)*(s.profit+(m-9)*.08),0)/sale;return {...s,name:chains[i],sku:Math.round(s.sku*snapshotFactor(p)),sale,target:targets.slice(b.first-1,b.last).reduce((a,b)=>a+b,0),profit,annual,ytd:months(p,true).reduce((n,m)=>n+salesMonth(i,m,p.year),0)}})}
 function lifeMonth(i,m,p=periodFor()){const full=[80,120,110,140,60,50,40,30][i],target=allocate(full,Array(12).fill(1))[m-1],ratio=[.84,.95,.96,1.04,.88,.9,.74,.97][i];return{target,actual:Math.max(0,Math.round(target*(ratio+(m%3-1)*.07)*(p.year===2025?.92:1)*(p.year===2026&&m===9?.6:1)))}}
 function lifeData(i){const p=periodFor(),b=bounds(p),ms=months(p);return{target:Array.from({length:b.last-b.first+1},(_,j)=>lifeMonth(i,b.first+j,p).target).reduce((a,b)=>a+b,0),actual:ms.reduce((n,m)=>n+lifeMonth(i,m,p).actual,0),yearTarget:[80,120,110,140,60,50,40,30][i],yearActual:months(p,true).reduce((n,m)=>n+lifeMonth(i,m,p).actual,0)}}
-function renderLife(){const annual=periodFor().mode==='year';$('#lifecards').innerHTML=lifeNames.map((n,i)=>{const d=lifeData(i);return `<button class="lifecard ${i===lifeIndex?'active':''}" data-life="${i}"><h3>${n}</h3><strong class="num ${status(d.actual/d.target*100)}">${fmt(d.actual/d.target*100)}<span class="unit">%</span></strong><p>${word()} ${d.actual} / ${d.target}</p><div class="track"><i style="width:${Math.min(100,d.actual/d.target*100)}%"></i></div><p>${annual?'数据差额 '+(d.actual-d.target):'年度累计 '+d.yearActual+' / '+d.yearTarget}</p></button>`}).join('');$('#lifetitle').textContent=lifeNames[lifeIndex];const d=lifeData(lifeIndex),labels=lifeView==='summary'?['公司整体']:lifeView==='chain'?chains:channels,w=labels.map(()=>1),a=allocate(d.actual,w),t=allocate(d.target,w),ya=allocate(d.yearActual,w),yt=allocate(d.yearTarget,w);$('#lifetable').innerHTML=table(['业务维度',word()+'目标',word()+'实际完成',word()+'完成率',word()+'数据差额',...(annual?[]:['年度目标','年度累计完成','年度完成率'])],labels.map((n,i)=>[n,t[i],a[i],t[i]?badge(a[i]/t[i]*100):'无目标',a[i]-t[i],...(annual?[]:[yt[i],ya[i],fmt(ya[i]/yt[i]*100,1)+'%'])]));}
 function supplierData(){const p=periodFor(),b=bounds(p);return [0,1].map(i=>{const target=i?60:35,ts=allocate(target,Array(12).fill(1)),acts=ts.map((t,j)=>Math.max(0,t-((j+i)%4===0?1:0)-(p.year===2026&&j===8?1:0)));const actual=months(p).reduce((n,m)=>n+acts[m-1],0),yearActual=months(p,true).reduce((n,m)=>n+acts[m-1],0),pool=(i?30:34)+yearActual,active=Math.round(pool*(i?.48:.7));return{tier:i?'物料供应商':'整机供应商',reserve:pool-active,active,q:actual,qt:ts.slice(b.first-1,b.last).reduce((a,b)=>a+b,0),y:yearActual,yt:target}})}
 function inventoryRows(){
  const p=periodFor(),ms=months(p),f=snapshotFactor(p),b=bounds(p),amounts=[892,766,320,275],nums=[12600,9800,5200,4600],stales=[122,215,38,46];
@@ -31,7 +30,7 @@ function renderAI(){const a=prepareAI(),items=[['全链路高风险卡点',a.red
 function renderAll(ids=moduleIds){ids.forEach(renderModule);renderTimeControls()}
 
 function bindRender(id,fn){return (...args)=>withPeriod(id,()=>{const result=fn(...args);decorateModule(id);return result})}
-renderRisks=bindRender('risk',renderRisks);renderAI=bindRender('ai',renderAI);renderSales=bindRender('sales',renderSales);renderProjects=bindRender('projects',renderProjects);renderLife=bindRender('lifecycle',renderLife);renderNew=bindRender('new',renderNew);renderMatrix=bindRender('matrix',renderMatrix);renderSuppliers=bindRender('suppliers',renderSuppliers);renderCost=bindRender('cost',renderCost);
+renderRisks=bindRender('risk',renderRisks);renderAI=bindRender('ai',renderAI);renderSales=bindRender('sales',renderSales);renderProjects=bindRender('projects',renderProjects);renderNew=bindRender('new',renderNew);renderMatrix=bindRender('matrix',renderMatrix);renderSuppliers=bindRender('suppliers',renderSuppliers);renderCost=bindRender('cost',renderCost);
 function bindDetail(id,fn){return (...args)=>withPeriod(typeof id==='function'?id(...args):id,()=>fn(...args))}
 openRisk=bindDetail('risk',openRisk);riskDetail=bindDetail('risk',riskDetail);salesDetail=bindDetail('sales',salesDetail);
 const rawOpenAI=openAI;openAI=bindDetail('ai',(...args)=>{prepareAI();return rawOpenAI(...args)});
@@ -59,7 +58,7 @@ function showTimeRules(){openModal('时间筛选与统计口径',`<div class="no
  ['项目进度','选择在管项目截止日','包含跨期未完项目；延期按截止日计算；不按月份重复累加项目数。'],
  ['生命周期','统计完成时间范围','目标、实际、完成率及差额随周期联动；月／季视图另保留年度累计。'],
  ['新品专项','周期经营＋截止日新品池','上线计划按周期统计；新品资格按截止日≤120天判断，商品销售额仅累计本周期且不早于上架。'],
- ['关键产品','选择经营回看截止日','沿用截止日前30天销售额与利润率，不改变ABCD分层阈值；非所选年度销售总额。'],
+ [moduleNames.matrix,'选择经营回看截止日','沿用截止日前30天销售额与利润率，不改变ABCD分层阈值；非所选年度销售总额。'],
  ['库存','最新库存及期间指标','库存和呆滞取最新有效记录；周转率、交付及时率按所选期间统计；翻新按请购单交付完成日期筛选，周期从报价完结至交付完成。'],
  ['供应链采购','期末供应商池＋周期新增','数量取截止日存量；新增按审核通过时间累计；储备转合作不重复新增。'],
  ['降本增效','财务确认时间范围','周期目标、财务已确认金额、完成率、差额；年度视图合并重复年度卡片。']])}</div><p class="note" style="margin-top:14px">未结束周期的实际值截至最新数据日，目标保留完整周期目标。抽屉继承来源模块时间，展示统计开始和数据截止。</p>`)}

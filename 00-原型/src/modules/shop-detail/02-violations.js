@@ -8,7 +8,8 @@ function sdViolationDetail(m,event){
   appealDeadline:'—',appeal:'待核实',advice:event.reasonType==='quality'?'按记录中的违规对象和品质原因核对，提交整改结果':'按记录中的违规对象、原因和状态核对，回填处理结果'};
 }
 function sdViolationMetrics(m,state){
- const c=rpShopPeriodFacts(m.shop,state.start,state.end,state.violationQualityOnly!==false),range=riskRange(state.start,state.end),p=rpShopPeriodFacts(m.shop,range.previousStart,range.previousEnd,state.violationQualityOnly!==false);
+ const qualityOnly=state.violationQualityOnly!==false,excludeReviewed=state.violationExcludeReviewed!==false;
+ const c=rpShopPeriodFacts(m.shop,state.start,state.end,qualityOnly,excludeReviewed),range=riskRange(state.start,state.end),p=rpShopPeriodFacts(m.shop,range.previousStart,range.previousEnd,qualityOnly,excludeReviewed);
  return ['violations',...rpShopMetricKeys(m.shop.channel)].map(key=>{
   if(key==='problemSpus')return rpShopProblemField(m.shop,state.end,range.previousEnd);
   const name=key==='violations'?'违规次数':sdEventNames[key];
@@ -27,15 +28,31 @@ function sdMountViolations(root,m,state){
  const host=root.querySelector('[data-up-panel="violations"]');state.violationType||='all';
  if(!rpShopMetricAllowed(state.violationType,m.shop.channel))state.violationType='all';
  const metrics=sdViolationMetrics(m,state),types=rpShopMetricKeys(m.shop.channel).filter(key=>key!=='problemSpus').map(key=>[key,sdEventNames[key]]);
- host.innerHTML=`<div class="sd-violation-stats" style="--sd-violation-metrics:${metrics.length}">${metrics.map(upQualityMetric).join('')}</div><div class="sd-violation-filters"><input type="search" placeholder="搜索违规对象 / 编号 / 原因" aria-label="搜索店铺违规" value="${esc(state.violationQuery||'')}"><div>${[['all','全部'],...types].map(([key,label])=>`<button class="btn small ${state.violationType===key?'active':''}" data-sd-type="${key}" aria-pressed="${state.violationType===key}">${label}</button>`).join('')}</div><label class="up-violation-quality-check"><input type="checkbox" data-sd-violation-quality ${state.violationQualityOnly!==false?'checked':''}>展示品质违规统计</label></div><div class="up-table" data-sd-violation-table></div><div data-sd-violation-pager></div>${sdPddLinkDetails(m.shop,state.end)}`;
+ host.innerHTML=`<div class="sd-violation-stats" style="--sd-violation-metrics:${metrics.length}">${metrics.map(upQualityMetric).join('')}</div><div class="sd-violation-filters"><input type="search" placeholder="搜索违规对象 / 编号 / 原因" aria-label="搜索店铺违规" value="${esc(state.violationQuery||'')}"><div>${[['all','全部'],...types].map(([key,label])=>`<button class="btn small ${state.violationType===key?'active':''}" data-sd-type="${key}" aria-pressed="${state.violationType===key}">${label}</button>`).join('')}</div>${rpViolationDetailChecks('sd',state)}</div><div class="up-table" data-sd-violation-table></div><div data-sd-violation-pager></div>${sdPddLinkDetails(m.shop,state.end)}`;
+ const grid=host.querySelector('[data-sd-violation-table]'),pager=host.querySelector('[data-sd-violation-pager]');
+ const columns=upViolationColumns[m.shop.channel],headers=[...columns.map(([label])=>label),...rpViolationReviewHeaders];
  const fill=()=>{
-  const q=(state.violationQuery||'').trim().toLowerCase(),columns=upViolationColumns[m.shop.channel];
-  const rows=m.events.filter(e=>(state.violationQualityOnly===false||e.reasonType==='quality')&&(state.violationType==='all'||e.type===state.violationType)&&(!q||[e.object,e.objectId,e.id,e.reason].join(' ').toLowerCase().includes(q)));
-  upMountTable(host.querySelector('[data-sd-violation-table]'),host.querySelector('[data-sd-violation-pager]'),columns.map(([label])=>label),rows.map(e=>{const d=sdViolationDetail(m,e);return columns.map(([,key])=>key==='shop'?upViolationShopCell(d):`<span class="sd-violation-cell">${esc(d[key]??'—')}</span>`)}),'当前筛选下暂无违规条目');
-  if(!rows.length)host.querySelector('[data-sd-violation-table]').innerHTML=table(columns.map(([label])=>label),[]).replace(/<tbody>[\s\S]*?<\/tbody>/,'<tbody></tbody>')+'<div class="up-empty">当前筛选下暂无违规条目</div>';
+  const q=(state.violationQuery||'').trim().toLowerCase();
+  const rows=m.events.filter(e=>(state.violationQualityOnly===false||e.reasonType==='quality')
+   &&(state.violationExcludeReviewed===false||!rpViolationIsReviewed(e))
+   &&(state.violationType==='all'||e.type===state.violationType)
+   &&(!q||[e.object,e.objectId,e.id,e.reason].join(' ').toLowerCase().includes(q)));
+  const cells=rows.map(event=>{
+   const detail=sdViolationDetail(m,event);
+   return [...columns.map(([,key])=>{
+    if(key==='shop')return upViolationShopCell(detail);
+    if(key==='object')return upViolationObjectCell(event.object,event.objectId);
+    return `<span class="sd-violation-cell">${esc(detail[key]??'—')}</span>`;
+   }),...rpViolationReviewCells(event)];
+  });
+  upMountTable(grid,pager,headers,cells,'当前筛选下暂无违规条目');
+  if(!rows.length)grid.insertAdjacentHTML('afterbegin',table(headers,[]).replace(/<tbody>[\s\S]*?<\/tbody>/,'<tbody></tbody>'));
  };
+ const refresh=()=>{host.querySelector('.sd-violation-stats').innerHTML=sdViolationMetrics(m,state).map(upQualityMetric).join('');fill()};
  host.querySelector('input[type=search]').oninput=e=>{state.violationQuery=e.target.value;fill()};
- host.querySelector('[data-sd-violation-quality]').onchange=e=>{state.violationQualityOnly=e.target.checked;host.querySelector('.sd-violation-stats').innerHTML=sdViolationMetrics(m,state).map(upQualityMetric).join('');fill()};
+ host.querySelector('[data-sd-violation-quality]').onchange=e=>{state.violationQualityOnly=e.target.checked;refresh()};
+ host.querySelector('[data-sd-violation-exclude-reviewed]').onchange=e=>{state.violationExcludeReviewed=e.target.checked;refresh()};
+ rpMountViolationReview(grid,refresh,1);
  for(const button of host.querySelectorAll('[data-sd-type]'))button.onclick=()=>{state.violationType=button.dataset.sdType;sdMountViolations(root,m,state)};
  fill();
 }

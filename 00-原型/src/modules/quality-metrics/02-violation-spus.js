@@ -12,12 +12,13 @@ function qfViolationObservation(product,platform,start,end,observations=null){
   target:rpLossReturnTarget(upIdentity(product),platform,start,end)};
  return copyFactRecord(base,{key:product.id+':-1',platform,monthly,risks,penalty:monthly.penaltyHit,offShelf:offShelf>0});
 }
-function qfViolationSpuRows(platform,start,end){
+function qfViolationSpuRows(platform,start,end,excludeReviewed=true){
  return qrCatalog().flatMap(product=>{
   const observations=qrPlatforms.map(channel=>qrObservation(product,channel,start,end));
-  const events=observations.flatMap(row=>row.monthly.events),risks=qfViolationRisks({events});
+  const eventsFor=row=>excludeReviewed?row.monthly.events:(row.monthly.allEvents||row.monthly.events);
+  const events=observations.flatMap(eventsFor),risks=qfViolationRisks({events});
   if(!risks.length)return [];
-  const violatedPlatforms=observations.filter(row=>qfViolationRisks(row.monthly).length).map(row=>row.platform);
+  const violatedPlatforms=observations.filter(row=>qfViolationRisks({events:eventsFor(row)}).length).map(row=>row.platform);
   if(platform!=='all'&&!(Array.isArray(platform)?platform.some(channel=>violatedPlatforms.includes(channel)):violatedPlatforms.includes(platform)))return [];
   const record=qfViolationObservation(product,platform,start,end,observations);
   const gsv30=upSummary(upIdentity(product),shiftDate(end,-29),end,'all').gsvCents;
@@ -26,9 +27,9 @@ function qfViolationSpuRows(platform,start,end){
  }).sort(qfViolationCompare);
 }
 // 抽屉按SPU×平台列明细；沿用产品榜顺序，各行经营/处罚事实独立取本平台。
-function qfViolationPlatformRows(platform,start,end){
+function qfViolationPlatformRows(platform,start,end,excludeReviewed=true){
  const products=new Map(qrCatalog().map(product=>[String(product.id),product]));
- return qfViolationSpuRows(platform,start,end).flatMap(record=>{
+ return qfViolationSpuRows(platform,start,end,excludeReviewed).flatMap(record=>{
   const product=products.get(record.key.split(':')[0]);
   return qrPlatforms.filter(channel=>record.violatedPlatforms.includes(channel)&&pfIncludes(platform,channel))
    .map(channel=>qrObservation(product,channel,start,end));

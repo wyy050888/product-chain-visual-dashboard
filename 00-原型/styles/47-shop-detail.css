@@ -21,7 +21,8 @@
 .sd-violation-filters{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px}.sd-violation-filters>div{display:flex;flex-wrap:wrap;gap:8px}
 .sd-violation-filters>.ui-search-field,.up-violation-filters>.ui-search-field{width:270px;max-width:100%}
 .sd-violation-filters .active{background:#edf5ff;color:#1677ff;border-color:#91bfff}
-.sd-detail [data-sd-violation-table] table{min-width:1400px}.sd-detail [data-sd-violation-table] td{line-height:1.7;vertical-align:top}
+#dialog #dialogbody [data-sd-violation-table]>table:not(.ui-table-widths){min-width:1400px!important;max-width:none!important;table-layout:auto!important}
+.sd-detail [data-sd-violation-table] td{line-height:1.7;vertical-align:top}
 .sd-violation-cell{white-space:pre-line;overflow-wrap:anywhere;min-width:85px;max-width:230px}
 @media(max-width:700px){#dialogbody .sd-operating-overview{grid-template-columns:1fr}.sd-detail .sd-violation-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.sd-detail .up-hero>div{min-width:0}}
 

@@ -64,13 +64,14 @@ function gdAnalysisRows(data,part=gdState.part,tab=gdState.tabs[part]){
 }
 
 function gdAnalysisDepartments(row){
+ if(gdTabs.resource.some(([kind])=>kind===row.kind))return [...new Set([...gdRowDepartments(row),...(row.departments||[]),row.department].map(gdNormalizeDepartment).filter(Boolean))];
  if(qcIsActive()&&row.participants?.length===0&&row.departments)return row.departments;
  return row.participants?gdRowDepartments(row):[...new Set([...(row.departments||[]),row.department,...(row.sources||[]).map(s=>s.department)].filter(Boolean))];
 }
 function gdAnalysisMatches(row,filter,ignore=''){
  if(row.task?.gdLedger)return gdLedgerMatches(row.task,filter,ignore);
  const category=row.kind==='report-analysis'||ignore==='category'||!filter.category||filter.category==='all'||(row.categories||[]).includes(filter.category);
- const department=ignore==='department'||filter.department==='all'||gdAnalysisDepartments(row).includes(filter.department);
+ const department=ignore==='department'||filter.department==='all'||gdAnalysisDepartments(row).includes(gdTabs.resource.some(([kind])=>kind===row.kind)?gdNormalizeDepartment(filter.department):filter.department);
  const priority=row.kind==='key-work'||ignore==='priority'||filter.priority==='all'||upTodoPriorityKey(row.task?.priority||row.priority)===filter.priority;
  const status=!row.task||ignore==='status'||pfIncludes(filter.status,row.task.status);
  const type=ignore==='reportType'||filter.reportType==='all'||row.type===filter.reportType;

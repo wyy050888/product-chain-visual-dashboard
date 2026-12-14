@@ -1,11 +1,13 @@
 // 季度成功只使用当季数据；首次成功后退出后续季度考核，跨年未成功继续滚动。
 const nspSuccessCache=boundedCache(1024);
-function nspSuccessPeriod(period=periodFor('new')){
- const range=bounds(period),year=Number(range.cutoff.slice(0,4)),quarter=Math.ceil(Number(range.cutoff.slice(5,7))/3);
- const annual=period.mode==='year',month=annual?1:(quarter-1)*3+1;
- const start=period.mode==='quarter'?range.start:annual?range.start:year+'-'+String(month).padStart(2,'0')+'-01';
- return {annual,start,end:range.cutoff,key:annual?String(period.year):start.slice(0,4)+'-Q'+Math.ceil(Number(start.slice(5,7))/3),
-  label:annual?String(period.year).slice(-2)+'年':'Q'+Math.ceil(Number(start.slice(5,7))/3),target:brcNumber('new.successRate')};
+function nspSuccessPeriod(period=periodFor('new'),annual=period.mode==='year'){
+ const range=bounds(period);
+ // 显式选择的考核期以期初为准，跨粒度概览卡按同一个统计截止日定位。
+ const reference=period.mode===(annual?'year':'quarter')?range.start:range.cutoff;
+ const year=Number(reference.slice(0,4)),quarter=Math.ceil(Number(reference.slice(5,7))/3);
+ const month=annual?1:(quarter-1)*3+1,start=year+'-'+String(month).padStart(2,'0')+'-01';
+ return {annual,start,end:range.cutoff,key:annual?String(year):year+'-Q'+quarter,
+  label:annual?String(year).slice(-2)+'年':'Q'+quarter,target:brcNumber('new.successRate')};
 }
 // 年度目标只按上市日至年末的自然天数折算；查询截止日不缩短目标周期。
 function nspAnnualGsvPeriod(launch,periodStart){
@@ -86,9 +88,13 @@ function nspSuccessFact(product,period){
   periodKey:period.key,firstSuccess:first,facts:facts?{gsvCents:facts.gsvCents,profitCents:facts.profitCents,sales:facts.sales,returned:facts.returned,profitRate:facts.profitRate,returnRate:facts.returnRate}:null};
 }
 function nspSuccessSummary(rows,period=nspSuccessPeriod()){
- const pool=[...new Map(rows.filter(p=>p.successAssessment.included).map(p=>[p.seriesId||p.spuId,p])).values()];
- const success=pool.filter(p=>p.successAssessment.success).length,total=pool.length;
- return {...period,success,total,carried:pool.filter(p=>p.successAssessment.carried).length,rate:total?success/total*100:null};
+ const pool=new Map();
+ for(const row of rows){
+  const fact=row.successAssessment.periodKey===period.key?row.successAssessment:nspSuccessFact(row,period);
+  if(fact.included)pool.set(row.seriesId||row.spuId,fact);
+ }
+ const facts=[...pool.values()],success=facts.filter(fact=>fact.success).length,total=facts.length;
+ return {...period,success,total,carried:facts.filter(fact=>fact.carried).length,rate:total?success/total*100:null};
 }
 function nspSuccessfulQuarters(product,cutoff=DATA_CUTOFF){
  const first=nspFirstQuarterSuccess(product,cutoff);return first?[first.quarter]:[];

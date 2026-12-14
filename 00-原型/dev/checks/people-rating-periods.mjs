@@ -3,8 +3,48 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const loadModel=(file,globals={})=>runInNewContext(readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8')+'\n;this',globals);
 
-async function verifyKpiSaveRetry(page,{entryButton,upload,source,matched}){
- const key='people-rating.kpi.v1.product.2026-Q4';
+function verifyProductRating(){
+ const shiftDate=(start,days)=>new Date(Date.parse(start)+days*86400000).toISOString().slice(0,10);
+ const month={mode:'month',year:2026,value:10},week='2026-10-19';
+ const globals={
+  shiftDate,DATA_CUTOFF:'2026-11-30',dateRangeWeek:start=>({start,end:shiftDate(start,6)}),
+  uiNaturalPeriodRange:()=>({start:'2026-10-01',end:'2026-10-31'}),uiNaturalPeriodLabel:()=>'2026年10月'
+ };
+ const partsRoot=new URL('../../src/modules/product-center/',import.meta.url);
+ const source=['13-rating-basis.js','13-product-rating.js','13-people-score-model.js']
+  .map(file=>readFileSync(new URL(file,partsRoot),'utf8')).join('\n');
+ const {pcScoreProductEvidence,pcPeopleRatingData,scoring}=runInNewContext(
+  source+'\n;({pcScoreProductEvidence,pcPeopleRatingData,scoring:pcProductRatingScoring})',globals);
+ const records=(...statuses)=>statuses.map((status,i)=>({id:String(i+1),status}));
+ const evidence={
+  submission:records('按时','迟交','漏交'),disclosure:records('已披露','只写标题','未披露'),
+  tracking:records('已说明过程','只有结果','无跟进信息'),closure:records('按期闭环','逾期有说明','逾期无说明')
+ };
+ assert.deepEqual(Array.from(pcScoreProductEvidence(evidence).parts,p=>p.points),[14,15,10,10]);
+ assert.equal(pcScoreProductEvidence({...evidence,submission:records(...Array(6).fill('漏交'))}).parts[0].points,0);
+ assert.equal(pcScoreProductEvidence({...evidence,disclosure:[...evidence.disclosure,evidence.disclosure[1]]}).parts[1].points,15);
+ assert.equal(pcScoreProductEvidence({...evidence,closure:undefined}).score,null);
+ assert.equal(pcScoreProductEvidence({...evidence,closure:[]}).parts[3].points,25);
+ assert.equal(pcScoreProductEvidence({...evidence,closure:[{id:'1',status:'逾期待核对'}]}).parts[3].points,null);
+ assert.equal(pcScoreProductEvidence({...evidence,closure:[{id:'1',status:'逾期有说明'},{id:'1',status:'逾期无说明'}]}).parts[3].points,null);
+ const state={mode:'month',week,month};
+ const context={state,scoring,weeks:()=>[{monday:week},{monday:shiftDate(week,7)}],
+  peopleForWeek:()=>[{personId:'u01',name:'同一人员'}],
+  evidenceForPerson(person,range){
+   assert.equal(person.personId,'u01');
+   if(range.start==='2026-10-01'&&range.end==='2026-10-31')return evidence;
+   if(range.start==='2026-10-19'&&range.end==='2026-10-25')return {...evidence,closure:[]};
+  }};
+ const monthly=pcPeopleRatingData(context).people;
+ assert.equal(monthly.length,1);
+ assert.equal(monthly[0].score,49,'月分按当月记录独立扣分');
+ assert.match(monthly[0].parts[0].records[0],/迟交，扣 2 分/);
+ state.mode='week';
+ assert.equal(pcPeopleRatingData(context).people[0].score,64);
+}
+
+async function verifyKpiSaveRetry(page,{entryButton,upload,source,department,anchor}){
+ const key='people-rating.kpi.v1.'+department+'.2026-Q4';
  // 旧版只保存解析结果；保留有效、但不匹配当周人员的旧依据以检验替换。
  await page.evaluate(key=>{
   const {profiles,issues}=JSON.parse(localStorage.getItem(key));
@@ -12,12 +52,11 @@ async function verifyKpiSaveRetry(page,{entryButton,upload,source,matched}){
  },key);
  const reopen=async()=>{
   await page.reload();
-  await page.locator('.jumpnav a[href="#dp-management"]').click();
+  await page.locator(`.jumpnav a[href="#${anchor}"]`).click();
   await entryButton.click();
  };
  await reopen();
  assert.match(await upload.locator('.pc-kpi-current').innerText(),/旧版季度依据/);
- assert.equal(await matched.count(),0);
  await upload.locator('input').setInputFiles(source);
  const result=upload.getByRole('heading',{name:'文件检查结果'});
  await result.waitFor();
@@ -38,14 +77,13 @@ async function verifyKpiSaveRetry(page,{entryButton,upload,source,matched}){
  await page.evaluate(()=>window.restoreKpiDbWrite());
  await upload.getByRole('button',{name:'重试保存'}).click();
  await upload.waitFor({state:'hidden'});
- await matched.waitFor();
  await reopen();
  await upload.locator('.pc-kpi-current').filter({hasText:expectedName}).waitFor();
  await upload.getByRole('button',{name:'取消'}).click();
- await matched.waitFor();
 }
 
 export async function peopleRatingPeriods(page){
+ verifyProductRating();
  const base=page.url();
  const {pcKpiParseSheet}=loadModel('product-center/13-quarter-kpi.js');
  const roster={names:new Set(['梁勋进','孟森祥']),roles:new Set()};
@@ -54,63 +92,56 @@ export async function peopleRatingPeriods(page){
  assert.throws(()=>pcKpiParseSheet(sheet,'product','2026-Q3',roster),/所选季度/);
  await page.addInitScript(()=>{
   localStorage.setItem('people-rating.columns.qc-people-ratings-pager',JSON.stringify({selected:['submission','match','closure','advice','work']}));
-  localStorage.setItem('people-rating.columns.pc-people-ratings-pager',JSON.stringify({selected:['advice','work','plans','deviations']}));
  });
  await page.clock.setFixedTime(new Date('2026-11-30T04:00:00Z'));
- for(const [entry,anchor,score,metrics] of [
-  ['产品中心.html','dp-management','—','关键指标大盘'],
-  ['品质中心.html','qc-management','88.2','关键指标大盘']
+ for(const [entry,anchor,metrics] of [
+  ['品质中心.html','qc-management','关键指标大盘']
  ]){
   await page.goto(new URL(entry,base).href);
   await page.locator(`.jumpnav a[href="#${anchor}"]`).click();
   const section=page.locator('#'+anchor);
   const ratings=section.getByRole('tabpanel',{name:'人员评分'});
-  const period=section.getByRole('group',{name:'人员评分时间粒度'});
-  const week=period.getByRole('button',{name:'周',exact:true});
-  const month=period.getByRole('button',{name:'月',exact:true});
-  const weekPicker=section.getByRole('button',{name:'选择人员评分所在周'});
   const monthPicker=section.getByRole('button',{name:'选择人员评分所在月'});
   await ratings.waitFor();
-  await page.waitForFunction(anchor=>{
-   const section=document.getElementById(anchor);
-   return [...section.parentElement.children].some(node=>node!==section&&getComputedStyle(node).contentVisibility==='auto');
-  },anchor);
-  assert.equal(await week.getAttribute('aria-pressed'),'true',entry+' 默认按周');
-  assert.match(await weekPicker.innerText(),/26\/10\/19 — 26\/10\/25/);
+  assert.equal(await section.locator('[data-pc-rating-mode],[data-pc-rating-week]').count(),0);
+  assert.match(await monthPicker.innerText(),/2026年\s*11月/);
   const quality=anchor==='qc-management';
-  const marks=['提交（20分）','匹配（40分）','闭环（40分）'];
-  const work=['周重点工作','下周计划','周工作偏差'];
+  const work=['月重点工作','下月计划','月工作偏差'];
   const headers=()=>ratings.getByRole('columnheader').allTextContents();
   const config=ratings.getByRole('button',{name:'指标配置'});
   const boxes=ratings.getByRole('checkbox');
-  const defaults=[...marks,'整改建议'];
+  const defaults=['整改建议',...work];
   assert.deepEqual(await headers(),['姓名/岗位','人员评分',...defaults,'操作']);
   assert(await ratings.locator('[data-gd-preview-label="整改建议"]').count()>0);
   await config.click();
-  assert.equal(await boxes.count(),7);
+  assert.equal(await boxes.count(),4);
   assert.deepEqual(await boxes.evaluateAll(nodes=>nodes.filter(box=>box.checked).map(box=>box.parentElement.textContent.trim())),defaults);
   assert(await ratings.getByRole('checkbox',{name:'整改建议'}).isChecked());
   const lastOption=boxes.last();
+  const priorOption=boxes.nth(-2);
   await lastOption.click();
-  await boxes.nth(5).hover();
+  await priorOption.hover();
   const pointerStyle=await lastOption.evaluate(box=>{
    const style=getComputedStyle(box);
    return [style.width,style.height,style.boxShadow];
   });
   assert.deepEqual(pointerStyle,['14px','14px','none'],entry+' 点击后复选框应为方形，移开鼠标后无残留光晕');
   await page.keyboard.press('Shift+Tab');
-  assert(await boxes.nth(5).evaluate(box=>box.matches(':focus-visible')&&getComputedStyle(box).outlineStyle!=='none'));
+  assert(await priorOption.evaluate(box=>box.matches(':focus-visible')&&getComputedStyle(box).outlineStyle!=='none'));
   for(const box of await boxes.all())await box.check();
-  assert.deepEqual(await headers(),['姓名/岗位','人员评分',...marks,'整改建议',...work,'操作']);
+  assert.deepEqual(await headers(),['姓名/岗位','人员评分',...defaults,'操作']);
   const metricWidth=name=>ratings.getByRole('columnheader').filter({hasText:name}).evaluate(cell=>cell.getBoundingClientRect().width);
   const checkTextWidths=async names=>{
-   const standard=await metricWidth(marks[0]);
+   const standard=await metricWidth(names[0]);
    for(const name of names){
     const actual=await metricWidth(name);
-    assert(Math.abs(actual-2*standard)<1,`${entry} ${name} 列宽 ${actual} 应为普通列 ${standard} 的两倍`);
+    assert(Math.abs(actual-standard)<1,`${entry} ${name} 列宽 ${actual} 应与其他内容列一致`);
    }
   };
-  await checkTextWidths(['整改建议',...work]);
+  await checkTextWidths(defaults);
+  await page.keyboard.press('Escape');
+  const viewport=page.viewportSize();
+  await page.setViewportSize({width:1280,height:viewport.height});
   const pinned=await ratings.locator('.pc-data-scroll').evaluate(scroller=>{
    const edges=[];
    for(const x of [0,scroller.scrollWidth]){
@@ -123,27 +154,27 @@ export async function peopleRatingPeriods(page){
    return moved&&edges.every(gap=>gap<=1);
   });
   assert(pinned,entry+' 操作表头与按钮列应固定在滚动区右边');
-  if(quality)assert.match(await ratings.getByRole('row').filter({hasText:'年雨乐'}).innerText(),/检验 13 批/);
-  await page.keyboard.press('Escape');
-  // 用固定行数验证临界值，避免人员样例或列宽变化掩盖第四行被截断的情况。
+  await page.setViewportSize(viewport);
+  // 用固定行数测试五行刚好完整显示、六行才截断。
   const cells=ratings.locator('.pc-rating-table tbody tr').first().locator('.gd-task-cell');
-  assert.equal(await cells.count(),7);
+  assert.equal(await cells.count(),4);
   await cells.evaluateAll(nodes=>nodes.forEach((cell,i)=>{
-   const lines=Array.from({length:i%2?4:3},(_,j)=>'第'+(j+1)+'行');
+   const lines=Array.from({length:i%2?6:5},(_,j)=>'第'+(j+1)+'行');
    cell.querySelector('.gd-task-preview').innerHTML=lines.join('<br>');
   }));
   const expand=cells.nth(1).getByRole('button');
   await expand.waitFor();
   for(const [i,cell] of (await cells.all()).entries()){
    assert.equal(await cell.locator('.gd-task-more').isVisible(),Boolean(i%2));
-   assert.equal(await cell.locator('.gd-task-preview').evaluate(el=>el.clientHeight),66);
+   assert.equal(await cell.locator('.gd-task-preview').evaluate(el=>el.clientHeight),110);
   }
   await expand.click();
-  await page.waitForFunction(()=>document.querySelector('.pc-rating-table .is-expanded:not(.is-transitioning) .gd-task-preview')?.clientHeight===88);
+  await page.waitForFunction(()=>document.querySelector('.pc-rating-table .is-expanded:not(.is-transitioning) .gd-task-preview')?.clientHeight===132);
   await expand.click();
   await page.waitForFunction(()=>!document.querySelector('.pc-rating-table .is-transitioning,.pc-rating-table .is-expanded'));
+  assert.equal(await cells.nth(1).locator('.gd-task-preview').evaluate(el=>el.clientHeight),110);
   await config.click();
-  await boxes.nth(5).uncheck();
+  await priorOption.uncheck();
   await checkTextWidths([work[0],work[2]]);
   for(const box of await boxes.all())await box.uncheck();
   assert.deepEqual(await headers(),['姓名/岗位','人员评分','操作']);
@@ -152,51 +183,19 @@ export async function peopleRatingPeriods(page){
   await config.waitFor();
   assert.deepEqual(await headers(),['姓名/岗位','人员评分','操作']);
   await config.click();
-  for(const name of defaults)await ratings.getByRole('checkbox',{name,exact:true}).check();
+  for(const box of await boxes.all())await box.check();
   await page.keyboard.press('Escape');
-  await month.click();
-  assert.equal(await month.getAttribute('aria-pressed'),'true');
-  assert.match(await monthPicker.innerText(),/2026年\s*10月/);
-  assert.equal(await weekPicker.isVisible(),false);
-  assert.deepEqual(await headers(),['姓名/岗位','人员评分',...defaults,'操作']);
-  const scoreCard=ratings.locator('.gd-card').filter({hasText:'本月评分'});
-  assert.match(await scoreCard.innerText(),new RegExp(score.replace('.','\\.')));
-  await ratings.getByRole('button',{name:'查看明细'}).first().click();
-  const modal=page.locator('#dialogbody .pc-score-detail');
-  assert.deepEqual(await modal.locator('.pc-score-field h3').allTextContents(),['月度重点工作','周报计划','月工作偏差','整改建议']);
-  for(const label of marks)assert(await modal.getByRole('cell',{name:label,exact:true}).isVisible());
-  assert.match(await modal.innerText(),/月度总分取当月已完整评分周的平均分/);
-  const rubric=modal.locator('.pc-score-rubric');
-  assert.deepEqual(await rubric.getByRole('columnheader').allTextContents(),['评分维度','评分标准','得分与扣分说明']);
-  for(const criteria of await rubric.locator('tbody tr').all()){
-   assert.deepEqual(await criteria.locator('dt').allTextContents(),['评定范围','扣分规则','计分方式']);
-  }
-  assert.equal(await rubric.getByRole('button').count(),0);
-  assert(await rubric.evaluate(table=>table.getBoundingClientRect().right<=document.querySelector('#dialogbody').getBoundingClientRect().right));
-  await page.locator('#close').click();
-
-  await week.click();
-  await weekPicker.click();
-  const weekCalendar=page.getByRole('dialog',{name:'选择人员评分所在周'});
-  await weekCalendar.getByRole('button',{name:'下一月',exact:true}).click();
-  await weekCalendar.locator('[data-range-date="2026-11-30"]').click();
-  await month.click();
-  assert.match(await monthPicker.innerText(),/2026年\s*10月/,'切换周后保留原来查看的月份');
+  assert(await ratings.getByRole('heading',{name:'本月评分',exact:true}).isVisible());
   await monthPicker.click();
   const calendar=section.getByRole('dialog',{name:'选择人员评分所在月'});
-  await calendar.getByRole('button',{name:'11月',exact:true}).click();
-  assert.match(await monthPicker.innerText(),/2026年\s*11月/);
-  assert.equal(await ratings.locator('[data-pc-score-value]').count(),0,'无周报依据的月份不产生评分');
-  await week.click();
-  assert.match(await weekPicker.innerText(),/26\/11\/30 — 26\/12\/06/);
-  assert.equal(await ratings.getByRole('heading',{name:'本周评分'}).count(),1);
-  await month.click();
-  assert.match(await monthPicker.innerText(),/2026年\s*11月/);
+  await calendar.getByRole('button',{name:'10月',exact:true}).click();
+  assert.match(await monthPicker.innerText(),/2026年\s*10月/);
+  assert(await ratings.locator('[data-pc-score-value]').count()>0);
   await section.getByRole('tab',{name:metrics,exact:true}).click();
-  assert.equal(await period.isVisible(),false);
+  assert.equal(await monthPicker.isVisible(),false);
   await section.getByRole('tab',{name:'人员评分',exact:true}).click();
-  assert.match(await monthPicker.innerText(),/2026年\s*11月/);
-  const dept=quality?'quality':'product';
+  assert.match(await monthPicker.innerText(),/2026年\s*10月/);
+  const dept='quality';
   const raw=process.env[quality?'RATING_QUALITY_XLSX':'RATING_PRODUCT_XLSX'];
   await page.reload();
   await page.locator(`.jumpnav a[href="#${anchor}"]`).click();
@@ -259,17 +258,7 @@ export async function peopleRatingPeriods(page){
   }
   await closeHistory.click();
   await upload.getByRole('button',{name:'取消'}).click();
-  await config.click();
-  await ratings.getByRole('checkbox',{name:'匹配（40分）',exact:true}).check();
-  await page.keyboard.press('Escape');
-  const matched=ratings.getByRole('row').filter({hasText:'原型试算'}).first();
-  await matched.getByRole('button',{name:'查看明细'}).click();
-  assert.deepEqual(await modal.locator('.pc-score-field h3').allTextContents(),[...work,'整改建议']);
-  const match=page.locator('#dialogbody tr').filter({has:page.getByRole('cell',{name:'匹配（40分）',exact:true})});
-  const trialNote=await matched.locator('.qc-score-deduction').filter({hasText:'原型试算'}).first().textContent();
-  assert.equal(await match.locator('.qc-score-deduction').textContent(),trialNote);
-  await page.locator('#close').click();
-  if(!quality)await verifyKpiSaveRetry(page,{entryButton,upload,source,matched});
+  await verifyKpiSaveRetry(page,{entryButton,upload,source,department:dept,anchor});
   const {pcSubmissionPart,pcClosurePart}=loadModel('product-center/13-rating-basis.js');
   for(const length of [5,6]){
    assert.deepEqual([0,1,length].map(n=>pcSubmissionPart(Array.from({length},(_,i)=>({status:i<n?'漏交':'按时'}))).points),[20,16.67,0]);

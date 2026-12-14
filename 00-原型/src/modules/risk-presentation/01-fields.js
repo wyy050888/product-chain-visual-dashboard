@@ -14,13 +14,13 @@ function rpShopType(r){return r.shopCategory||shcRules.pending}
 function rpShopTypes(platform){return shcRules.options(platform)}
 function rpShopTypeOptions(platform){const types=rpShopTypes(platform);if(!types.includes(rpState.shopType))rpState.shopType='all';return ['all',...types].map(t=>`<option value="${t}" ${t===rpState.shopType?'selected':''}>${t==='all'?'全部店铺类型':t}</option>`).join('')}
 function rpProduct(r){const p=upIdentity(r);return p?upProduct(p):null}
-function rpFieldMap(k,r,qualityOnly=true,violationPlatform='all'){
+function rpFieldMap(k,r,qualityOnly=true,violationPlatform='all',excludeReviewed=true){
   if([3,4].includes(k)&&r.skuId)return rpStockFields(k,r,null,null);
   const w=upWindow(),p=upIdentity(r),platform=k===0?r.platform:[6,8].includes(k)?r.channel:r.metricPlatform||'all';
   const s=p?upSummary(p,w.start,w.end,platform):null;
   const comparison=riskRange(w.start,w.end),prev=p?upSummary(p,comparison.previousStart,comparison.previousEnd,platform):null;
   const raw={},rows=[],put=(...args)=>rows.push(rpField(...args));
-  if(k===1)return rpShopFields(r,qualityOnly);
+  if(k===1)return rpShopFields(r,qualityOnly,excludeReviewed);
   if(k===2)return rpLossFields(r,s,prev);
   if(k===6)return rpReturnFields(r,s,prev);
   if(k===8)return rpDeviationFields(r,s,prev);
@@ -58,7 +58,7 @@ function rpFieldMap(k,r,qualityOnly=true,violationPlatform='all'){
     for(const [key,label] of upTotalStockParts)put(key,label,stockQuantity(stock[key]),'',upBalanceRules[key]);put('price','财务价',pfMoneyYuan(stock.financePriceCents/100)+'/件');put('sales15','近15天销量',formatSalesQuantity(recent.sales,'件'));put('attribute','产品属性',r.attribute);put('age','最大库龄','待接入','','未提供真实批次及库龄，不用低动销天数代替库龄。');put('causes','命中风险',k===3?r.reasons.map(irReasonText).join('、'):'动销产品可售天数'+brcDescribe('stock.slowDays')+'','');
   }
   const fields=rows.map(f=>({...f,sortValue:raw[f.key],...(k===6&&['returnGrowth','receivedGrowth','contactGrowth'].includes(f.key)?{tone:rpComparisonTone(raw[f.key]),hint:f.hint+rpComparisonRuleText()}:{})}));
-  return k===0?rpQualityFields(r,fields,s,prev,qualityOnly,violationPlatform):fields;
+  return k===0?rpQualityFields(r,fields,s,prev,qualityOnly,violationPlatform,excludeReviewed):fields;
 }
 function rpFields(k,r,keys,violationPlatform='all'){const fields=rpFieldMap(k,r,true,violationPlatform);return keys.map(key=>fields.find(f=>f.key===key)).filter(Boolean)}
 function rpCauses(k,r){return k===3?r.reasons.map(irReasonText):k===4?[brcResultText('stock-stagnant-warning')]:k===2?[(r.metricPlatform&&r.metricPlatform!=='all'?r.metricPlatform:'全公司')+'测算净利为负']:r.risks||[]}

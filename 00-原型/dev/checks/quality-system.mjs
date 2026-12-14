@@ -3,10 +3,12 @@ export async function qualitySystem(page){
  await page.clock.setFixedTime(new Date('2026-12-04T04:00:00Z'));
  await page.goto(new URL('品质中心.html#qc-board-system',page.url()).href);
  const board=page.locator('#qc-board-system'),staff=board.locator('#qc-management'),audit=board.locator('#qc-system-audit'),periodPeer=board.locator('#qc-system-training');
- const tabs=staff.getByRole('tablist',{name:'人员管理'}).getByRole('tab'),risk=board.locator('#risk');
+ const tabs=staff.getByRole('tablist',{name:'部门管理'}).getByRole('tab'),risk=board.locator('#risk');
  const riskDate=(kind,scope=risk)=>scope.locator(`[data-rp-board-date="${kind}"]`);
  const riskMonth=kind=>riskDate(kind).locator('[data-drawer-time-value]');
  await tabs.first().waitFor();
+ assert.equal(await staff.locator('.sectionhead h2').innerText(),'部门管理');
+ assert.equal(await page.locator('.qc-navigation-toolbar a[href="#qc-management"]').innerText(),'部门管理');
  const starts=()=>board.locator('[data-system-section] [data-period-start]').evaluateAll(triggers=>triggers.map(trigger=>trigger.dataset.periodStart));
  const assertPeriod=async(mode,start)=>{
   assert.deepEqual(await starts(),Array(4).fill(start));
@@ -25,7 +27,7 @@ export async function qualitySystem(page){
  assert.deepEqual(await risk.locator('[data-rp-board] .rhead h3').allTextContents(),['产品违规榜','店铺违规榜']);
  assert.equal(await risk.locator('.sectionhead [data-lb-mode]').count(),0);
  for(const kind of [0,1]){
-  assert.deepEqual(await riskDate(kind).locator('[data-drawer-time-mode],[data-drawer-time-day]').allTextContents(),['日','月','季','年']);
+  assert.deepEqual(await riskDate(kind).locator('[data-drawer-time-mode],[data-drawer-time-day]').allTextContents(),['近30日','月','季','年']);
   assert.equal(await riskDate(kind).locator('[data-drawer-time-day]').getAttribute('aria-pressed'),'true');
  }
  await riskDate(0).locator('[data-drawer-time-mode="month"]').click();
@@ -57,9 +59,8 @@ export async function qualitySystem(page){
  const trainingCardValues=()=>periodPeer.locator('.qc-cost-summary dd').evaluateAll(cells=>cells.map(cell=>cell.firstChild.textContent.trim()));
  assert.deepEqual(await trainingCardValues(),['6 / 5','4','66.7%','5','89.3%','88%']);
  await pickMonth(staff.locator('[data-pc-rating-month]'),11);
- await staff.locator('[data-pc-rating-mode="week"]').click();
- await pickWeek(staff.locator('[data-pc-rating-week]'),'2026-11-23');
- await assertPeriod('week','2026-11-23');
+ await assertPeriod('month','2026-11-01');
+ assert.equal(await staff.locator('[data-pc-rating-week],[data-pc-rating-mode]').count(),0);
  assert.deepEqual(await Promise.all([riskMonth(0).inputValue(),riskMonth(1).inputValue()]),['10','11']);
  assert.deepEqual(await tabs.allTextContents(),['人员评分','关键指标大盘','人员周报']);
  assert.equal(await staff.locator('.lb-card,.lb-chart,[data-lb-search]').count(),0);
@@ -79,20 +80,14 @@ export async function qualitySystem(page){
  await sourceHelp.nth(3).focus();
  assert.deepEqual(await page.locator('#metric-tooltip li h5').allTextContents(),['培训总次数','参训覆盖率','考核通过率']);
  await page.keyboard.press('Escape');
- assert.match(await staff.locator('[data-pc-rating-week]').innerText(),/26\/11\/23/);
- await staff.locator('[data-pc-rating-mode="month"]').click();
- await assertPeriod('month','2026-11-01');
+ assert.equal(await staff.locator('[data-pc-rating-month] [data-period-month-value]').inputValue(),'11');
  await pickMonth(staff.locator('[data-pc-rating-month]'),10);
  await assertPeriod('month','2026-10-01');
- await staff.locator('[data-pc-rating-mode="week"]').click();
- await pickWeek(staff.locator('[data-pc-rating-week]'),'2026-10-19');
- await assertPeriod('week','2026-10-19');
  assert.match(await staff.locator('#qc-people-ratings').innerText(),/冯一丹/);
  assert.doesNotMatch(await staff.locator('#qc-people-ratings').innerText(),/尹延红|魏涛/);
  await tabs.nth(1).click();
  const metricTrigger=staff.locator('[data-qc-period-picker] [data-lb-period-trigger]');
- assert.equal(await metricTrigger.getAttribute('data-period-start'),'2026-10-19');
- await staff.locator('[data-qc-period-picker] [data-lb-mode="month"]').click();
+ assert.equal(await staff.locator('[data-qc-period-picker] [data-period-month-value]').inputValue(),'10');
  await pickMonth(staff.locator('[data-qc-period-picker]'),11);
  await assertPeriod('month','2026-11-01');
  await staff.locator('[data-qc-period-picker] [data-lb-mode="week"]').click();
@@ -231,7 +226,7 @@ export async function qualitySystem(page){
  await pickWeek(staff.locator('[data-qc-weekly-week]'),'2026-11-23');
  await assertPeriod('week','2026-11-23');
  await tabs.first().click();
- assert.match(await staff.locator('[data-pc-rating-week]').innerText(),/26\/11\/23/);
+ assert.equal(await staff.locator('[data-pc-rating-month] [data-period-month-value]').inputValue(),'11');
  const docs=board.locator('#qc-system-docs'),standards=board.locator('#qc-system-standards'),training=board.locator('#qc-system-training');
  await docs.locator('[data-lb-mode="month"]').click();
  await pickMonth(docs,12);

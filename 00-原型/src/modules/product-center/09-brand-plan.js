@@ -30,8 +30,8 @@ function pcLifecycleTableRow(row,annual,chain,brand){
  }
  for(const [column,scope] of [[2,'period'],[5,'year']]){
   if(column>=cells.length||brand==='')continue;
-  const label=cells[column];
-  cells[column]=`<button type="button" class="life-completed-number" data-life-completed="${scope}" data-life-dimension="${chain===null?'summary':'chain'}" data-life-row="${chain??0}"${brand?` data-life-brand="${esc(brand)}"`:''} aria-label="查看${esc(row.name)}${scope==='year'?'年度累计':'本期'}完成，${label}项">${label}<span aria-hidden="true"> ›</span></button>`;
+  const actual=scope==='year'?row.yearActual:row.actual;
+  cells[column]=`<button type="button" class="life-completed-number" data-life-completed="${scope}" data-life-dimension="${chain===null?'summary':'chain'}" data-life-row="${chain??0}"${brand?` data-life-brand="${esc(brand)}"`:''} aria-label="查看${esc(row.name)}${scope==='year'?'年度累计':'本期'}完成，${fmt(actual)}个">${cells[column]}<span aria-hidden="true"> ›</span></button>`;
  }
  return cells.map(value=>`<td>${value}</td>`).join('');
 }

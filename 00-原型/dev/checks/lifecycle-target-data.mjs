@@ -45,22 +45,26 @@ export async function lifecycleTargetData(page){
    names.push(brand);groups.set(key,names);
   }
   assert.equal(groups.size,36);
+  assert.deepEqual([...groups.keys()].filter(key=>key.startsWith('环境/品质')),['环境/品质普通整改目标','环境/品质专项整改目标']);
   for(const [key,names] of groups)assert.deepEqual(names,key.endsWith('研发创新规划')?['']:['',...defaults]);
   const group=data.filter(row=>row.values[1]==='环境'&&row.values[2]==='自研上品计划');
   const parent=group.find(row=>!row.values[3]),brand=group.find(row=>row.values[3]==='创维');
+  const ordinary=data.find(row=>row.values[1]==='环境'&&row.values[2]==='品质普通整改目标'&&!row.values[3]);
+  const special=data.find(row=>row.values[1]==='环境'&&row.values[2]==='品质专项整改目标'&&!row.values[3]);
   assert.equal(brand.row,parent.row+1+defaults.indexOf('创维'));
 
   await open();
   assert.deepEqual(await download('[data-lt-template]'),workbook,'页面与导入弹窗提供同一份模板');
   await upload(workbook,'空模板.xlsx');await submit();await feedback.waitFor();
   assert.equal((await audit()).saved.years[2026].values[0][0][3],18);
-  await upload(editImportWorkbookCells(workbook,{['H'+parent.row]:30,['H'+brand.row]:39}),'混合目标.xlsx');
+  await upload(editImportWorkbookCells(workbook,{['H'+parent.row]:30,['H'+brand.row]:39,['H'+ordinary.row]:30,['H'+special.row]:60}),'混合目标.xlsx');
   await submit();await dialog.waitFor({state:'hidden'});
   const saved=(await audit()).saved;
   assert.equal(saved.years[2026].values[0][0][3],30);
   assert.deepEqual(saved.years[2026].brandValues[0]['创维'][0],[8,9,9,39]);
-  assert.equal(saved.history[0].rows,2);
-  assert.match(await page.locator('#toast').textContent(),/共 2 条/,'预填的空白行不计入导入成功数');
+  assert.deepEqual(saved.years[2026].values[0].slice(5,7).map(row=>row[3]),[30,60]);
+  assert.equal(saved.history[0].rows,4);
+  assert.match(await page.locator('#toast').textContent(),/共 4 条/,'预填的空白行不计入导入成功数');
   assert.deepEqual((await audit()).sourceActuals,actuals);
 
   await open();

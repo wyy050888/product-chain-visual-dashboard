@@ -13,11 +13,20 @@ function showQualityEntry(){
  qcMountWorkspace();
 }
 function initializeDashboardEntry(){
- for(const entry of dashboardPages){
+ const procurementFile=dashboardPages.find(entry=>entry.view==='procurement').file;
+ if(/^#(?:plan-shipping$|procurement$|pb-)/.test(location.hash)){
+  location.replace(procurementFile+location.search+location.hash);
+  return;
+ }
+ for(const entry of [...dashboardPages,{menu:6,file:procurementFile+'#plan-shipping'}]){
   if(entry.retired)continue;
   const button=dpNavButtons[entry.menu];
   button.disabled=false;button.removeAttribute('title');
-  button.onclick=()=>location.assign(entry.file);
+  button.onclick=()=>{
+   const url=new URL(entry.file,location.href);
+   if(ipPreviewAccountId!==null)url.searchParams.set('dashboard-account',ipPreviewAccountId);
+   location.assign(url.href);
+  };
  }
  const destination=dashboardEntryDestination();
  if(smPages.has(destination))smShowPage(destination);

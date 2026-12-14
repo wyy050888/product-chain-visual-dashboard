@@ -36,6 +36,8 @@ function kpmFilterRows(rows,grade=true,change=true,filters=kpmFilters){
 
 }
 let kpmSelectedGrade='all',kpmSelectedOperating=null;
+function kpmGradeSelected(level,operating){return kpmSelectedGrade===level&&(operating?kpmSelectedOperating===level:!kpmSelectedOperating)}
+function kpmChangeSelected(key){return kpmSelectedChange===key&&kpmSelectedGrade==='all'}
 function kpmValue(p,key){return ({sales:p.facts.gsvCents,profit:p.facts.profitRate,units:p.facts.netSales,
  returns:p.facts.returnRate,received:p.facts.receivedRate,unreceived:upUnreceivedRate(p.facts),total:p.stock?.totalUnits,
  warehouse:p.stock?.warehouse,coverage:p.stock?.coverage15,days:p.days,guidePrice:p.guidePriceCents})[key]}

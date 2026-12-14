@@ -1,0 +1,33 @@
+
+  /* 极速版：关闭长页面平滑滚动，避免每次菜单定位持续占用主线程。 */
+  html,
+  body {
+    scroll-behavior: auto !important;
+  }
+
+  /* 浏览器仅绘制视口附近的采购模块，离屏模块保留稳定占位高度。 */
+  #purchasing-view.pb-view > .dp-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 760px;
+  }
+
+  #purchasing-view.pb-view > .dp-section.pb-module-current,
+  #purchasing-view.pb-view > .dp-section:focus-within {
+    content-visibility: visible;
+  }
+
+  #purchasing-view .pb-content,
+  #purchasing-view .pm-integrated-module,
+  #purchasing-view .pm-contract-matrix-wrap {
+    min-width: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #purchasing-view *,
+    #purchasing-view *::before,
+    #purchasing-view *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }

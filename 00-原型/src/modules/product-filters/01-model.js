@@ -7,7 +7,7 @@ function pfIdentity(record){
   isNew:typeof record.isNew==='boolean'?record.isNew:cohort==='new'?true:cohort==='old'?false:null,
   clearance:typeof record.clearance==='boolean'?record.clearance:typeof source?.clearance==='boolean'?source.clearance:null};
 }
-function pfMatches(record,filters){const p=pfIdentity(record);return ['brand','chain','attribute','productType'].every(key=>{
+function pfMatches(record,filters,p=pfIdentity(record)){return ['brand','chain','attribute','productType'].every(key=>{
  const value=filters[key]??'all';if(!pfSelected(value).length)return true;
  if(key==='productType')return pfSelected(value).some(v=>v==='new'?p.isNew===true:v==='old'?p.isNew===false:v==='clearance'?p.clearance===true:false);
  return pfSelected(value).some(v=>key==='chain'&&pfCategories.includes(v)?p.category===v:String(p[key])===v);

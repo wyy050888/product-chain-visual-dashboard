@@ -37,7 +37,8 @@
       "file": "采购部.html",
       "view": "procurement",
       "title": "采购部看板",
-      "retired": true
+      "menu": 5,
+      "template": "src/operations/entry.html"
     }
   ],
   "scripts": [
@@ -52,6 +53,10 @@
     {
       "file": "src/modules/performance/02-layout.js",
       "module": "跨模块布局测量与写入批处理"
+    },
+    {
+      "file": "src/modules/performance/03-view-state.js",
+      "module": "看板视图及弹层状态"
     },
     {
       "file": "src/modules/period/00-rate-growth.js",
@@ -541,6 +546,10 @@
       "module": "库存总览扩展指标"
     },
     {
+      "file": "src/modules/inventory-period/02-chain-scope.js",
+      "module": "库存链群取数权限与筛选"
+    },
+    {
       "file": "src/modules/inventory-period/02-season-filter.js",
       "module": "库存季品范围筛选"
     },
@@ -759,6 +768,10 @@
     {
       "file": "src/modules/loss-performance/02-detail.js",
       "module": "亏损详情渠道分析"
+    },
+    {
+      "file": "src/modules/date-range/00-day-label.js",
+      "module": "看板与抽屉日范围显示"
     },
     {
       "file": "src/modules/date-range/01-model.js",
@@ -1134,6 +1147,10 @@
       "module": "六榜字段与分层展示"
     },
     {
+      "file": "src/modules/risk-presentation/01-violation-review.js",
+      "module": "违规排查与复核"
+    },
+    {
       "file": "src/modules/risk-presentation/01-quality.js",
       "module": "品质榜试版字段与卡片"
     },
@@ -1444,6 +1461,10 @@
       "module": "自然期间与日历控件"
     },
     {
+      "file": "src/modules/project-panorama/00-sales-channels.js",
+      "module": "项目销售渠道图标"
+    },
+    {
       "file": "src/modules/project-panorama/00-samples.js",
       "module": "项目风险演示台账"
     },
@@ -1648,6 +1669,10 @@
     {
       "file": "src/modules/key-products/20-sidebar.js",
       "module": "关键产品价格分布与经营概览布局"
+    },
+    {
+      "file": "src/modules/key-products/35-product-statistics.js",
+      "module": "产品管理SPU和SKU统计"
     },
     {
       "file": "src/modules/key-products/21-ai-followup-model.js",
@@ -2320,6 +2345,10 @@
       "module": "人员评分三项依据"
     },
     {
+      "file": "src/modules/product-center/13-product-rating.js",
+      "module": "产品中心人员评分四项标准"
+    },
+    {
       "file": "src/modules/product-center/14-quarter-kpi-upload.js",
       "module": "人员绩效表上传"
     },
@@ -2346,6 +2375,18 @@
     {
       "file": "src/modules/product-center/18-archive-review.js",
       "module": "产品中心封样评审汇总与未关联档案抽屉"
+    },
+    {
+      "file": "src/modules/product-center/19-people-metric-cards.js",
+      "module": "产品中心员工指标卡片与团队汇总"
+    },
+    {
+      "file": "src/modules/product-center/20-people-project-metrics.js",
+      "module": "产品中心人员项目指标统计"
+    },
+    {
+      "file": "src/modules/product-center/21-people-december-samples.js",
+      "module": "产品中心员工卡片十二月演示数据"
     },
     {
       "file": "src/modules/product-center/08-metrics-view.js",
@@ -2572,6 +2613,18 @@
       "module": "品质整改项目成本收益演示台账"
     },
     {
+      "file": "src/modules/quality-center/04-correction-targets.js",
+      "module": "品质整改目标存储与期间换算"
+    },
+    {
+      "file": "src/modules/quality-center/04-violation-targets.js",
+      "module": "品质违规年度目标存储"
+    },
+    {
+      "file": "src/modules/quality-center/04-correction-targets-editor.js",
+      "module": "系统管理品质目标配置"
+    },
+    {
       "file": "src/modules/quality-center/05-correction-trend.js",
       "module": "品质整改项目近十二个月趋势图"
     },
@@ -2664,11 +2717,65 @@
       "module": "失败文件原格式下载与重传"
     },
     {
+      "file": "src/modules/people-rating/00-monthly-example.js",
+      "module": "人员月度评分演示数据"
+    },
+    {
+      "file": "src/modules/people-rating/01-model.js",
+      "module": "总看板人员月评分数据"
+    },
+    {
+      "file": "src/modules/people-rating/02-view.js",
+      "module": "总看板人员月评分榜单与明细"
+    },
+    {
+      "file": "src/modules/people-rating/03-monthly-drawer.js",
+      "module": "共用人员月度评分明细抽屉"
+    },
+    {
+      "file": "src/modules/procurement-settings/01-storage.js",
+      "module": "采购配置存储"
+    },
+    {
+      "file": "src/operations/data/calendar.js",
+      "module": "工作日历数据"
+    },
+    {
+      "file": "src/operations/data/turnover.js",
+      "module": "库存周转率目标数据"
+    },
+    {
+      "file": "src/modules/procurement-settings/02-target-editor.js",
+      "module": "采购目标自动保存与变更记录"
+    },
+    {
+      "file": "src/modules/procurement-settings/03-fee-targets.js",
+      "module": "费率目标"
+    },
+    {
+      "file": "src/modules/procurement-settings/04-turnover-targets.js",
+      "module": "库存周转率目标"
+    },
+    {
+      "file": "src/modules/procurement-settings/05-selection-targets.js",
+      "module": "自选品目标"
+    },
+    {
+      "file": "src/modules/procurement-settings/06-work-calendar.js",
+      "module": "工作日历维护"
+    },
+    {
       "file": "src/modules/startup/02-render.js",
       "module": "统一首屏渲染"
     }
   ],
   "styles": [
+    {
+      "file": "styles/procurement-targets.css"
+    },
+    {
+      "file": "styles/work-calendar.css"
+    },
     {
       "file": "styles/01-rules.css",
       "originalLines": [
@@ -3096,6 +3203,10 @@
       "module": "统一上传区与居中导入弹窗"
     },
     {
+      "file": "styles/total-people-ratings.css",
+      "module": "总看板人员月评分"
+    },
+    {
       "file": "styles/98-risk-board-period.css",
       "module": "风险各榜独立日期布局"
     },
@@ -3299,6 +3410,7 @@
     "assets/platform-logos/tmall.png",
     "assets/platform-logos/jd.png",
     "assets/platform-logos/pinduoduo.png",
+    "assets/platform-logos/amazon.png",
     "assets/risk-decorations/quality.svg",
     "assets/risk-decorations/shop.svg",
     "assets/risk-decorations/loss.svg",

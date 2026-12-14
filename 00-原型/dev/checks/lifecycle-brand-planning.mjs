@@ -52,11 +52,11 @@ export async function lifecycleBrandPlanning(page){
  assert.deepEqual(await brands.evaluateAll(rows=>[...new Set(rows.map(row=>row.dataset.chain))]),['0','1','3']);
  await toggle.click();
  for(const stage of [0,1,2,3,4,5,7]){
-  await card(stage).click();
+  await card(stage).locator('h3').click();
   const reconciled=await table.locator('tbody tr').evaluateAll(rows=>{
    let parent=null;
    const groups=[];
-   const number=cell=>Number(cell.querySelector('button')?.firstChild.textContent.replaceAll(',','')??cell.textContent.replaceAll(',',''));
+   const number=cell=>Number((cell.querySelector('button')||cell).firstChild.textContent.replaceAll(',',''));
    for(const row of rows){
     if(row.hasAttribute('data-life-summary'))continue;
     if(!row.hasAttribute('data-pc-life-brand-row')){
@@ -78,7 +78,7 @@ export async function lifecycleBrandPlanning(page){
  assert.doesNotMatch(await page.locator('#toast').innerText(),/链群 = /);
  await card(0).click();
  await page.locator('#lt-chain-tabs [data-lt-chain="all"]').click();
- assert.equal(await brand.locator('td').nth(1).innerText(),'3','品牌月目标沿用季度拆月');
+ assert.equal(await brand.locator('td').nth(1).innerText(),'3个','品牌月目标沿用季度拆月');
  await brand.getByRole('button').first().click();
  assert.match(await page.locator('#toast').innerText(),/链群 = 环境[\s\S]*品牌 = 创维/);
  await toggle.click();
@@ -121,9 +121,9 @@ export async function lifecycleBrandPlanning(page){
  await page.goto(url);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await toggle.click();
- assert.equal(await brand.locator('td').nth(1).innerText(),'13');
+ assert.equal(await brand.locator('td').nth(1).innerText(),'13个');
  const added=table.locator('[data-pc-life-brand-row][data-chain="2"][data-brand="新增品牌"]');
- assert.equal(await added.locator('td').nth(1).innerText(),'4','新增品牌在看板的对应链群显示目标');
+ assert.equal(await added.locator('td').nth(1).innerText(),'4个','新增品牌在看板的对应链群显示目标');
  await setProductCenterRole(page,'owner');
  assert.deepEqual(await brands.evaluateAll(rows=>[...new Set(rows.map(row=>row.dataset.chain))]),['2']);
 }

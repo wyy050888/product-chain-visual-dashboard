@@ -22,8 +22,14 @@ function drawerSnapshot(){
  background.classList.add('drawer-parent-preview');background.style.width=dialog.getBoundingClientRect().width+'px';
  // Shadow DOM 隔离背景中的 ID、表单与选择器，原业务只能访问当前层。
  const shadow=preview.attachShadow({mode:'closed'});
- // 构建阶段打包已加载的样式；此处不发起样式请求，不出现无样式背景。
- const styles=document.createElement('style');styles.textContent=drawerPreviewCss;shadow.append(styles,background);
+ // 共用已加载的样式资源；等样式生效后恢复背景滚动位置。
+ const styles=$('#dashboard-styles').cloneNode();styles.removeAttribute('id');
+ background.style.visibility='hidden';
+ styles.addEventListener('load',()=>{
+  background.querySelector('.dialogbody').scrollTop=scroll;
+  background.style.removeProperty('visibility');
+ },{once:true});
+ shadow.append(styles,background);
  $('#overlay').insertBefore(preview,dialog);
  const frame={preview,body:drawerDetach(body),actions:drawerDetach($('#dialogactions')),tabs:drawerDetach(drawerNav),
   bodyAttrs:drawerAttributes(body),dialogAttrs:drawerAttributes(dialog),navAttrs:drawerAttributes(drawerNav),
@@ -31,8 +37,6 @@ function drawerSnapshot(){
   scroll,focus,modalModule,modalData,modalHeaders,
   detail:qrDetailState?{...qrDetailState}:null,quality:{...qrState},risk:{...rfState},shop:{...brState},returns:{...rrState}};
  drawerFrames.push(frame);
- // 保留快照中的长列表滚动位置，背景展示为当前浏览位置。
- background.querySelector('.dialogbody').scrollTop=frame.scroll;
 }
 function drawerUpdateDepth(){
  const dialog=$('#dialog');dialog.dataset.drawerDepth=drawerFrames.length;

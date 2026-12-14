@@ -23,6 +23,8 @@ export async function qualityPqe(page){
  await open('pqe');
  assert.equal(await page.locator('#toast').innerText(),'以环境类-王志振模拟PQE看板。');
  const panel=page.locator('#qc-board-pqe');
+ assert.equal(await page.locator('.qc-navigation-toolbar a[href="#qc-management"]').innerText(),'部门管理');
+ assert.equal(await panel.locator('#qc-management .sectionhead h2').innerText(),'部门管理');
  assert.equal(await panel.locator('.section:not([hidden])').count(),7);
  assert.equal(await page.locator('#quality-department .jumpnav').getByRole('link',{name:'降本增效',exact:true}).count(),0);
  assert.deepEqual(await panel.locator('[data-rp-board]').evaluateAll(nodes=>nodes.map(n=>+n.dataset.rpBoard).sort()),[0,1,6,8]);

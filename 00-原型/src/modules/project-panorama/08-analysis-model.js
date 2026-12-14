@@ -16,7 +16,7 @@ const ppRootFamilies=[
 const ppAnalysisRiskLights=['红灯','黄灯','绿灯'];
 function ppAnalysisRows(rows=ppRows()){
  // 灯色筛选不隐藏部门风险分析；其他查询条件继续生效。
- return ppFiltered(ppScope(rows),{...ppState,light:[],link:null,blockerDepartment:'全部',allowedRiskLights:ppAnalysisRiskLights,includeClosedRisks:true});
+ return ppFiltered(ppScope(rows),{...ppState,light:[],link:null,allowedRiskLights:ppAnalysisRiskLights,includeClosedRisks:true});
 }
 function ppAnalysisRowsForDepartments(rows,allowed){
  return rows.map(project=>({...project,ledger:project.ledger.flatMap(risk=>{

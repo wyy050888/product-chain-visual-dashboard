@@ -41,9 +41,9 @@ function ipMeasureStaleTrend(plot){
  const markup=ipStaleTrendSvg(ipStaleAnalysisModel().trend,plot.clientWidth,plot.clientHeight);
  return ()=>dashboardRenderMarkup(plot,markup);
 }
-function ipRenderStaleAnalysis(){
+function ipRenderStaleAnalysis(chains){
  const host=$('#inventory-stale-analysis');if(!host)return;
- const model=ipStaleAnalysisModel();
+ const model=ipStaleAnalysisModel(chains);
  host.innerHTML=ipStaleDistributionPanel(model)+ipStaleTrendPanel(model);
  if(!host.dataset.ipStaleMetricBound){host.dataset.ipStaleMetricBound='true';host.addEventListener('click',event=>{
   const button=event.target.closest('[data-ip-stale-metric]'),next=button?.dataset.ipStaleMetric;if(!['valueCents','units'].includes(next)||next===ipStaleDistributionMetric)return;

@@ -13,9 +13,26 @@ function qrbQualityDecision(current,previous,supported=true){
  const hit=brcResultMatch('quality-risk',metrics);
  return {hit,returnHit:hit&&supported&&brcResultMatch('quality-return',metrics),contactHit:hit&&brcResultKeyActive('quality-risk','quality.contactDelta')&&brcMatch('quality.contactDelta',contactDelta,metrics)};
 }
-function qrbMonthData(p,platform,start,end){const raw=qrbRawObservation(p,platform,start,end),profile=(p.id+qrPlatforms.indexOf(platform))%6,lowSample=profile===4&&p.id%2===0;
- const points=raw.points.map(d=>{const dateMonth=+d.date.slice(5,7),dailyFactor=profile===0||profile===2?1+((dateMonth-1)%3)*.5:1;const orders=lowSample?2:d.orders,sales=lowSample?3:d.sales,returned=lowSample?Math.min(sales,Math.round(d.returnRate/100*sales)):Math.min(sales,Math.round(d.returned*(profile<3&&d.date>='2026-10-01'?1.8:1))),contacts=Math.min(sales,Math.round((lowSample?d.contacts/d.sales*sales:d.contacts)*dailyFactor));const received=Math.min(returned,Math.round(returned*(.62+((p.id+qrPlatforms.indexOf(platform)+Number(d.date.slice(8)))%5)*.06)));return{...d,orders,sales,returned,received,contacts,...qrbContactSplit(contacts,p.id+qrPlatforms.indexOf(platform)+Number(d.date.slice(8)))}});
- return {points,reviews:raw.reviews,bad:raw.bad,badRate:raw.badRate,orders:qrSum(points,'orders'),sales:qrSum(points,'sales'),returned:qrSum(points,'returned'),received:qrSum(points,'received'),receivedRate:qrRate(qrSum(points,'received'),qrSum(points,'sales')),contacts:qrSum(points,'contacts'),qualityContacts:qrSum(points,'qualityContacts'),experienceContacts:qrSum(points,'experienceContacts'),contactRate:qrSum(points,'sales')?qrSum(points,'contacts')/qrSum(points,'sales')*100:null,qualityContactRate:qrSum(points,'sales')?qrSum(points,'qualityContacts')/qrSum(points,'sales')*100:null,experienceContactRate:qrSum(points,'sales')?qrSum(points,'experienceContacts')/qrSum(points,'sales')*100:null,returnRate:qrRate(qrSum(points,'returned'),qrSum(points,'sales'))};
+function qrbMonthData(p,platform,start,end){
+ const raw=qrbRawObservation(p,platform,start,end),seed=p.id+qrPlatforms.indexOf(platform);
+ const profile=seed%6,lowSample=profile===4&&p.id%2===0;
+ const totals={orders:0,sales:0,returned:0,received:0,contacts:0,qualityContacts:0,experienceContacts:0};
+ const fields=Object.keys(totals);
+ const points=raw.points.map(day=>{
+  const month=+day.date.slice(5,7),dailyFactor=profile===0||profile===2?1+((month-1)%3)*.5:1;
+  const orders=lowSample?2:day.orders,sales=lowSample?3:day.sales,dateSeed=seed+Number(day.date.slice(8));
+  const returned=Math.min(sales,Math.round(lowSample?day.returnRate/100*sales:day.returned*(profile<3&&day.date>='2026-10-01'?1.8:1)));
+  const contacts=Math.min(sales,Math.round((lowSample?day.contacts/day.sales*sales:day.contacts)*dailyFactor));
+  const received=Math.min(returned,Math.round(returned*(.62+(dateSeed%5)*.06)));
+  const point={...day,orders,sales,returned,received,contacts,...qrbContactSplit(contacts,dateSeed)};
+  for(const field of fields)totals[field]+=point[field];
+  return point;
+ });
+ const {orders,sales,returned,received,contacts,qualityContacts,experienceContacts}=totals;
+ const contactRate=count=>sales?qrRate(count,sales):null;
+ return {points,reviews:raw.reviews,bad:raw.bad,badRate:raw.badRate,orders,sales,returned,received,
+  receivedRate:qrRate(received,sales),contacts,qualityContacts,experienceContacts,
+  contactRate:contactRate(contacts),qualityContactRate:contactRate(qualityContacts),experienceContactRate:contactRate(experienceContacts),returnRate:qrRate(returned,sales)};
 }
 function qrbMonthly(p,platform,end,start=riskRange().start){
  const target=qrbTarget(p,platform),key=(p.spuId||p.model)+'|'+platform+'|'+start+'|'+end+'|'+target;
@@ -40,7 +57,15 @@ function qrbMetric(o,key,tone=''){
 }
 function qrbRules(){return '按产品SPU×渠道/平台独立判定。总进线率＝本期品质问题与体验问题进线工单数之和÷本期销售数；环比增长率＝（本期比率－上期比率）÷上期比率×100%。上期为0或任一期缺失时显示—。进线率环比增长率'+brcDescribe('quality.contactDelta')+'作为组内进线条件。本期截至所选结束日期，上期取紧邻的等长区间。抖音、京东、天猫、拼多多：每个SPU、每个平台可独立设置目标退货率；当期'+brcResultText('quality-risk')+'触发品质预警；总退货率＝退货件数÷销售件数。上述四个平台本期发生至少1次资金冻结、下架、掉权或罚款直接红灯。快手、视频号执行进线环比规则，退货和处罚阈值尚未配置，不套用其他平台阈值。已收退货率＝消费者签收后退货件数÷同期销售件数；高差评按差评率≥8%标识，仅展示风险类型，不单独入榜。P1表示已发生平台处罚事件，类型包括平台处罚、资金冻结、链接下架、掉权；其他类型为高退货、高差评。当前业务明细、处罚事件和默认目标均为演示数据，目标配置仅保存至当前浏览器。'}
 qrWindow=function(){const {start,end}=riskRange();return{start,end}};
-qrObservation=function(p,platform,start,end){const raw=qrbRawObservation(p,platform,start,end,false),monthly=qrbMonthly(p,platform,end,start);return copyFactRecord(raw,monthly.current,{monthly,badRate:monthly.current.badRate,risks:monthly.risks,penalty:monthly.penaltyHit,offShelf:monthly.events.some(e=>e.type==='下架'),platformCause:monthly.penaltyHit?'本期发生平台处罚，直接红灯':monthly.risks.length?'已触发本期品质预警规则，需核实业务凭证':'当前未命中已配置预警规则',score:(monthly.penaltyHit?1000:0)+(monthly.returnHit?100:0)+(monthly.contactHit?50:0)+monthly.current.returnRate})};
+qrObservation=function(p,platform,start,end){
+ const row=qrbRawObservation(p,platform,start,end,false),monthly=qrbMonthly(p,platform,end,start);
+ // 保留 points 的惰性读取，风险榜和诊断只取汇总时无需展开逐日趋势。
+ Object.defineProperties(row,Object.getOwnPropertyDescriptors(monthly.current));
+ return Object.assign(row,{monthly,risks:monthly.risks,penalty:monthly.penaltyHit,
+  offShelf:monthly.events.some(event=>event.type==='下架'),
+  platformCause:monthly.penaltyHit?'本期发生平台处罚，直接红灯':monthly.risks.length?'已触发本期品质预警规则，需核实业务凭证':'当前未命中已配置预警规则',
+  score:(monthly.penaltyHit?1000:0)+(monthly.returnHit?100:0)+(monthly.contactHit?50:0)+monthly.current.returnRate});
+};
 qrRows=function(platform=qrState.platform,start=qrWindow().start,end=qrWindow().end){return qrCatalog().flatMap(p=>(platform==='all'?qrPlatforms:[platform]).map(c=>{const o=qrObservation(p,c,start,end);return{...o,...o.monthly.current}})).filter(o=>o.risks.length).sort((a,b)=>b.score-a.score||a.id-b.id||qrPlatforms.indexOf(a.platform)-qrPlatforms.indexOf(b.platform))};
 function qrbRiskTypes(o){const m=o.monthly,types=[];if(m.events.some(e=>e.type==='罚款'||e.type==='平台处罚'))types.push('平台处罚');if(m.events.some(e=>e.type==='资金冻结'))types.push('资金冻结');if(m.events.some(e=>e.type==='下架'))types.push('链接下架');if(m.events.some(e=>e.type==='掉权'))types.push('掉权');if(m.returnHit)types.push('高退货');if(o.badRate>=8)types.push('高差评');return types;}
 qrPenaltyLevel=function(o){const types=qrbRiskTypes(o);return {label:(o.monthly.penaltyHit?'P1 · ':'')+(types.join('、')||'—'),color:types.length?'red':'neutral'}};

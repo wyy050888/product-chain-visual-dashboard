@@ -17,7 +17,7 @@ function gdApplyPeriod(period){
  const range=uiNaturalPeriodRange(period,DATA_CUTOFF);
  if(!range||range.end<aiCoverageStart)return false;
  upCalendarClose?.(false);gdState.period={...period};
- if(period.mode==='day')Object.assign(gdDayRange,range);
+ if(period.mode==='day')Object.assign(gdDayRange,range,{dayPreset:period.dayPreset});
  gdRefreshFilters(true);return true;
 }
 function gdChangePeriod(field,value){
@@ -48,7 +48,7 @@ function gdBusinessSources(){
   source('new','新品专项',[['纳入考核',newData.success.total+'个'],['成功',newData.success.success+'个']],newData.rows),
   source('projects','项目进度',[['进行中',projectRows.filter(p=>p.projectState==='进行中').length+'个'],['红灯项目',projectRows.filter(p=>p.status==='红灯').length+'个']],projectRows),
   source('lifecycle','产品全生命周期',[['业务规划',life.length+'类'],['本期完成',life.reduce((n,r)=>n+r.actual,0)+'项']],life),
-  source('matrix','关键产品',[['产品数',key.length+'个'],['高销低利',key.filter(p=>p.level==='A').length+'个']],key),
+  source('matrix',moduleNames.matrix,[['产品数',key.length+'个'],['高销低利',key.filter(p=>p.level==='A').length+'个']],key),
   source('inventory','库存管控',[['我司可售库存',fmt(stock.reduce((n,p)=>n+p.warehouse,0))],['呆滞库存金额',formatStockValue(stock.reduce((n,p)=>n+p.staleValueCents,0))]],stock,{start:DATA_CUTOFF,end:DATA_CUTOFF}),
   source('suppliers','供应链采购',[['自研寻源项目',suppliers.length+'个'],['准入不足',suppliers.filter(r=>r.stats.admitted<stStandards(+DATA_CUTOFF.slice(0,4)).projectAdmitted).length+'个']],suppliers,{start:supplyRange.start,end:supplyRange.cutoff}),
   source('cost','降本增效',[['目标降本',gdMoney(cost.target)],['实际降本',gdMoney(cost.actual)],['达成率',gdPercent(cost.rate)]],ccRows(periodFor('cost')))

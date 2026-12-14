@@ -31,7 +31,7 @@ function readWeeklyReports(){
 // 仍按原manifest次序拼接共享闭包；开发工具复用同一个构建器。
 export function buildPrototype({quiet=false}={}){
  const started=performance.now(),manifest=JSON.parse(read('manifest.json'));
- const previewStyles=manifest.styles.map(item=>read(item.file)).join('\n');
+ const stylesheet=manifest.styles.map(item=>read(item.file)).join('\n');
  const weeklyReports=readWeeklyReports();
  // 本地文件模式同样可以从岗位原模板导出，模板只维护一份。
  const qualityWeeklyTemplates=Object.fromEntries(['pqm','pqe','lab','system'].map(role=>[
@@ -39,8 +39,7 @@ export function buildPrototype({quiet=false}={}){
  ]));
  const weeklyReportBundle='window.dashboardWeeklyReportFiles = '+JSON.stringify(weeklyReports)+';\n';
  const weeklyReportIndex=Object.fromEntries(Object.entries(weeklyReports).map(([week,files])=>[week,Object.keys(files)]));
- const app=read('src/runtime/open.js')+'const drawerPreviewCss = '+JSON.stringify(previewStyles)+';\n'
-  +'const dashboardPages = '+JSON.stringify(manifest.pages)+';\n'
+ const app=read('src/runtime/open.js')+'const dashboardPages = '+JSON.stringify(manifest.pages)+';\n'
   +'const dashboardAiPrompts = '+JSON.stringify(readPrototypeAiPrompts())+';\n'
   +'const dashboardWeeklyReports = '+JSON.stringify(weeklyReportIndex)+';\n'
   +'const qcWeeklyTemplateBytes = '+JSON.stringify(qualityWeeklyTemplates)+';\n'
@@ -48,7 +47,7 @@ export function buildPrototype({quiet=false}={}){
   +manifest.scripts.map(item=>read(item.file)).join('')+read('src/runtime/close.js');
  new vm.Script(app,{filename:'assets/app.js'});
  for(const file of manifest.images)if(!fs.existsSync(path.join(root,file)))throw new Error('图片缺失：'+file);
- const styles=manifest.styles.map(item=>'<link rel="stylesheet" href="'+item.file+'?v='+version(read(item.file))+'">').join('\n');
+ const styles='<link id="dashboard-styles" rel="stylesheet" href="styles/dashboard.css?v='+version(stylesheet)+'">';
  const bootScript=read('src/boot/loading.js');
  new vm.Script(bootScript,{filename:'src/boot/loading.js'});
  const bootHead='<style>'+read('src/boot/loading.css')+'</style><script>'+bootScript+'</script>';
@@ -57,8 +56,16 @@ export function buildPrototype({quiet=false}={}){
  for(const marker of ['<!-- DASHBOARD_STYLES -->','<!-- DASHBOARD_SCRIPT -->','<!-- DASHBOARD_BOOT_HEAD -->','<!-- DASHBOARD_BOOT_BODY -->'])if(page.split(marker).length!==2)throw new Error('页面模板标记异常：'+marker);
  page=page.replace('<!-- DASHBOARD_BOOT_HEAD -->',bootHead).replace('<!-- DASHBOARD_BOOT_BODY -->',bootBody).replace('<!-- DASHBOARD_STYLES -->',styles)
   .replace('<!-- DASHBOARD_SCRIPT -->','<script defer src="assets/app.js?v='+version(app)+'"></script>');
- let written=writeIfChanged('assets/app.js',app)+writeIfChanged('assets/weekly-reports.js',weeklyReportBundle);
+ let written=writeIfChanged('assets/app.js',app)+writeIfChanged('assets/weekly-reports.js',weeklyReportBundle)
+  +writeIfChanged('styles/dashboard.css',stylesheet);
  for(const entry of manifest.pages){
+  if(entry.template){
+   // 两张看板共享导入的运行环境，单独组装，避免把它加载到其他部门。
+   const html=read(entry.template).replace(/<!-- include:([\w./-]+) -->/g,(_,file)=>read(path.join(path.dirname(entry.template),file)));
+   for(const [,js] of html.matchAll(/<script(?: id="[^"]+")?>([\s\S]*?)<\/script>/g))new vm.Script(js,{filename:entry.file});
+   written+=writeIfChanged(entry.file,html);
+   continue;
+  }
   if(entry.retired){written+=writeIfChanged(entry.file,'');continue;}
   const html=page.replace('data-dashboard-view="director"','data-dashboard-view="'+entry.view+'"')
    .replace('<!-- DASHBOARD_BOOT_TITLE -->','正在加载'+(entry.view==='director'?'产品链看板':entry.title))

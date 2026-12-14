@@ -2,7 +2,7 @@
 
 // Product department shares director components, with independent UI state.
 const dxModuleOrder=['risk','ai','management','sales','new','projects','lifecycle','matrix','inventory'];
-const dxModuleTitles={risk:'产品中心高危预警榜单 TOP6',ai:'产品中心AI 全局智能诊断',management:'产品部全局管理'};
+const dxModuleTitles={risk:'产品中心高危预警榜单 TOP6',ai:'产品中心AI 全局智能诊断'};
 dpModules.sort((a,b)=>dxModuleOrder.indexOf(a[0])-dxModuleOrder.indexOf(b[0]));
 for(const m of dpModules)if(dxModuleTitles[m[0]])m[1]=m[2]=dxModuleTitles[m[0]];
 let dxSalesIndex=0;

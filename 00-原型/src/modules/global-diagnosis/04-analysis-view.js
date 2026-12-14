@@ -33,11 +33,25 @@ function gdFilterGroup(label,field,options,base,filter){
  const attribute=field.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
  return `<div class="gd-tag-filter gd-${field}-filter"><span>${label}</span><div class="gd-filter-options" role="group" aria-label="${label}">${options.map(([key,text])=>`<button type="button" data-gd-${attribute}="${esc(key)}" aria-pressed="${chosen(key)}" class="gd-filter-option ${chosen(key)?'active':''}"><span class="gd-filter-label">${field==='priority'&&key!=='all'?gdPriority({priority:key}):esc(text)}</span>${key==='all'?'':`<span class="gd-filter-count">${count(key)}</span>`}</button>`).join('')}</div></div>`;
 }
+function gdOtherDepartmentOptions(part=gdState.part){
+ if(qcIsActive()||pcIsActive())return [];
+ if(part==='resource')return gdAdditionalDepartments;
+ return part==='tasks'?gdLedgerValues('department').filter(name=>!upTodoDepartments.includes(name)):[];
+}
+function gdDepartmentFilter(label,base,filter,others){
+ const departments=gdFilterGroup(label,'department',[['all','全部'],...upTodoDepartments.map(name=>[name,name])],base,filter);
+ if(!others.length)return departments;
+ const otherCount=base.filter(row=>gdAnalysisMatches(row,{...filter,department:'all'})&&
+  (row.task?.gdLedger?[row.department]:gdAnalysisDepartments(row)).some(name=>others.includes(name))).length;
+ return `<div class="gd-ledger-departments">${departments}
+  <button type="button" class="gd-filter-option gd-ledger-other ${others.includes(filter.department)?'active':''}" data-gd-other-departments aria-haspopup="dialog" aria-expanded="false" aria-controls="gd-ledger-other-menu"><span class="gd-filter-label">其他</span><span class="gd-filter-count">${otherCount}</span><i class="gd-ledger-other-arrow" aria-hidden="true"></i></button>
+  <div id="gd-ledger-other-menu" class="gd-ledger-other-menu" role="dialog" popover="auto" aria-label="其他部门">${gdFilterGroup('其他部门','department',others.map(name=>[name,name]),base,filter)}</div></div>`;
+}
 function gdTableControls(data){
  const part=gdState.part,filter=gdTableFilters(),base=gdAnalysisRows(data),work=part==='resource';
  if(part==='tasks')return gdLedgerControls(data,base,filter);
  const placeholder='搜索业务对象 / 问题描述 / 行动建议 / '+(work?'涉及人员':'负责人');
- const department=gdFilterGroup('责任部门','department',[['all','全部'],...upTodoDepartments.map(d=>[d,d])],base,filter);
+ const department=gdDepartmentFilter('责任部门',base,filter,gdOtherDepartmentOptions(part));
  const priority=work?gdFilterGroup('优先级','priority',[['all','全部'],...Object.keys(upTodoPriorities).map(p=>[p,p])],base,filter):'';
  const category=gdFilterGroup('链群','category',[['all','全部'],...pfCategories.map(value=>[value,value])],base,filter);
  const projectType=part==='coordination'&&gdState.tabs[part]==='project'
@@ -70,6 +84,7 @@ function gdRender({reuseData=false}={}){
   gdState.pages.execution=page;
   const visibleWeeks=weeks.slice((page-1)*size,page*size);
   dashboardRenderMarkup($('#ai-inline-details'),`<div class="gd-panel">${gdWeeklyReportTable(visibleWeeks)}<div class="gd-pagination" id="${pagerId}">${listPager(weeks.length,page,size)}</div></div>`);
+  gdBindLedgerDepartments(section);
   const pager=$('#'+pagerId);
   bindListPager(pager,next=>{
    gdState.pages.execution=next;
@@ -90,9 +105,6 @@ renderInlineAI=function(){if((dpState.view==='director'||pcIsActive()||qcIsActiv
 renderAI=renderInlineAI;
 
 function gdLedgerControls(data,base,filter){
- const fixed=['产品中心','项目部','品质中心','研发中心','采购部'],others=qcIsActive()||pcIsActive()?[]:gdLedgerValues('department').filter(d=>!fixed.includes(d));
- const departments=gdFilterGroup('所属部门','department',[['all','全部'],...fixed.map(d=>[d,d])],base,filter);
- const otherCount=base.filter(row=>others.includes(row.department)&&gdAnalysisMatches(row,{...filter,department:'all'})).length;
- const otherActive=others.includes(filter.department),other=others.length?'<button type="button" class="gd-filter-option gd-ledger-other '+(otherActive?'active':'')+'" data-gd-other-departments aria-haspopup="dialog" aria-expanded="false" aria-controls="gd-ledger-other-menu"><span class="gd-filter-label">其他</span><span class="gd-filter-count">'+otherCount+'</span><i class="gd-ledger-other-arrow" aria-hidden="true"></i></button><div id="gd-ledger-other-menu" class="gd-ledger-other-menu" role="dialog" popover="auto" aria-label="其他部门">'+gdFilterGroup('其他部门','department',others.map(d=>[d,d]),base,filter)+'</div>':'';
- return `<div class="gd-filters gd-redesigned-filters gd-task-filters"><div class="gd-filter-toolbar">${gdScopeTabs(data)}<div class="gd-filter-search"><label class="ui-search-field"><input type="search" data-gd-search aria-label="搜索任务类型、任务、目标/交付物、最新进展、提需人、责任人、第二负责人" placeholder="搜索任务类型 / 任务 / 目标/交付物 / 最新进展 / 责任人" value="${esc(filter.query)}"></label></div>${gdTaskDueFilterMarkup()}${gdTaskManagementMarkup()}</div><div class="gd-filter-groups gd-panel-navigation">${gdFilterGroup('链群','category',[['all','全部'],...gdLedgerChains.map(d=>[d,d])],base,filter)}<div class="gd-ledger-departments">${departments}${other}</div>${gdFilterGroup('优先级','priority',[['all','全部'],...Object.entries(upTodoPriorities)],base,filter)}</div></div>`;
+ const departments=gdDepartmentFilter('所属部门',base,filter,gdOtherDepartmentOptions('tasks'));
+ return `<div class="gd-filters gd-redesigned-filters gd-task-filters"><div class="gd-filter-toolbar">${gdScopeTabs(data)}<div class="gd-filter-search"><label class="ui-search-field"><input type="search" data-gd-search aria-label="搜索任务类型、任务、目标/交付物、最新进展、提需人、责任人、第二负责人" placeholder="搜索任务类型 / 任务 / 目标/交付物 / 最新进展 / 责任人" value="${esc(filter.query)}"></label></div>${gdTaskDueFilterMarkup()}${gdTaskManagementMarkup()}</div><div class="gd-filter-groups gd-panel-navigation">${gdFilterGroup('链群','category',[['all','全部'],...gdLedgerChains.map(d=>[d,d])],base,filter)}${departments}${gdFilterGroup('优先级','priority',[['all','全部'],...Object.entries(upTodoPriorities)],base,filter)}</div></div>`;
 }

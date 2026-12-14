@@ -78,6 +78,16 @@
       ],
       "sha256": "b4f29e73875ca7d6aa5d1bfcfdb2aa5893cd3602a4f3fd873c59acf1d49cbe53",
       "note": "Official asset pixels preserved; ICO largest image converted to PNG without redrawing."
+    },
+    {
+      "key": "amazon",
+      "name": "亚马逊",
+      "page": "https://www.amazon.com/",
+      "asset": "https://images-na.ssl-images-amazon.com/images/G/01/anywhere/a_smile_196x196._CB368246573_.png",
+      "file": "assets/platform-logos/amazon.png",
+      "size": [196, 196],
+      "sha256": "8ed7c6656577431a7908ca1cfe48bc78265c98c10461a33f8a3af38b6b7e9b32",
+      "note": "Official site icon used for the project channel 亚马逊&其他跨境."
     }
   ]
 }

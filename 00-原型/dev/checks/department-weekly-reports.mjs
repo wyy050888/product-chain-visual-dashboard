@@ -6,11 +6,11 @@ export async function departmentWeeklyReports(page){
  await page.clock.setFixedTime(new Date('2026-11-14T04:00:00Z'));
  await page.reload();
  const root=page.locator('#ai'),card=root.locator('[data-gd-part="execution"]');
- const columns=['产品链','产品中心','品质中心','研发中心','项目部','采购部','发货部','计划部'];
+ const columns=['产品链','产品中心','品质中心','研发中心','项目部','采购部','发货部','计划管理部','订单管理部'];
  await card.click();
  const table=root.getByRole('table',{name:'部门周报下载表'});
  assert.equal(await card.locator('h3').innerText(),'部门诊断');
- assert.equal(await card.locator('.gd-card-number').innerText(),'8');
+ assert.equal(await card.locator('.gd-card-number').innerText(),'7');
  assert.equal(await card.locator('.gd-card-stats').innerText(),'已生成第43周（10/19-10/25）周报');
  assert.deepEqual(await table.getByRole('columnheader').allTextContents(),['统计周',...columns]);
  assert.equal(await root.getByRole('tablist').count(),0);
@@ -46,7 +46,7 @@ export async function departmentWeeklyReports(page){
  assert.equal(await week42.getByRole('button').count(),0);
  const initialUrl=page.url();
  const samples=weeklyReportSampleFiles();
- for(const [index,scope] of columns.entries()){
+ for(const [index,scope] of columns.slice(0,-2).entries()){
   const button=week43.getByRole('cell').nth(index).getByRole('button');
   assert.equal(await button.innerText(),'下载周报');
   const [download]=await Promise.all([page.waitForEvent('download'),button.click()]);
@@ -58,6 +58,8 @@ export async function departmentWeeklyReports(page){
   assert.equal(report.subarray(0,5).toString(),'%PDF-');
   assert(report.equals(await readFile(samples.get(filename))),'下载文件与交付的 PDF 一致');
  }
+ assert.deepEqual((await week43.getByRole('cell').allTextContents()).slice(-2),['未生成','未生成']);
+ assert.equal(await week43.getByRole('button').count(),columns.length-2);
  assert.equal(page.url(),initialUrl,'下载不跳转原型');
  await page.setViewportSize({width:390,height:900});
  const scroller=table.locator('..');

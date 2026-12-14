@@ -38,7 +38,7 @@ export async function newAssessmentMatrix(page){
  const cell=(quarter,chain='all',pool='all')=>page.locator('[data-nsp-assess-matrix="'+quarter+'"][data-nsp-assess-chain="'+chain+'"][data-nsp-assess-pool="'+pool+'"]').first();
  await reload('2026-10-27');
  const outer=await page.evaluate(()=>({period:dashboardNewProductsSnapshot().period,filters:dashboardNewProductsSnapshot().filters}));
- await page.locator('#newtop [data-nsp-assessment-entry]').click();let data=await audit();
+ await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();let data=await audit();
  assert.equal(await page.locator('[data-nsp-assess-quarter],.nsp-assessment-notice').count(),0,'移除季度下拉与说明条');assert(await page.locator('#drawer-tabs').isHidden(),'结果筛选移到明细旁');
  assert.deepEqual(await page.locator('.nsp-quarter-group').allTextContents(),['Q1','Q2','Q3','Q4']);assert.equal(data.period.value,4);
  assert.equal(await page.locator('.nsp-assessment-matrix thead button,.nsp-assessment-matrix thead a').count(),0,'季度标题仅展示，数字保留交互');
@@ -100,6 +100,6 @@ export async function newAssessmentMatrix(page){
  await page.locator('[data-nsp-assess-kind="quarter"]').click();assert.equal((await audit()).period.value,4);
  await page.locator('[data-nsp-assess-year]').selectOption('2025');assert.equal((await audit()).period.year,2025);assert.equal(await page.locator('.nsp-quarter-group').count(),4);
  await page.locator('#close').click();const after=await page.evaluate(()=>({period:dashboardNewProductsSnapshot().period,filters:dashboardNewProductsSnapshot().filters}));assert.deepEqual(after,outer,'抽屉不回写外侧期间和筛选');
- await reload('2027-01-15');await page.locator('#newtop [data-nsp-assessment-entry]').click();data=await audit();assert.equal(data.matrix.periods.filter(p=>p.available).length,1);assert.equal(await page.locator('[data-nsp-assess-matrix="2"],[data-nsp-assess-matrix="3"],[data-nsp-assess-matrix="4"]').count(),0,'未来季度没有可点击数字');assert.equal(await page.locator('.nsp-matrix-future').count(),15);
+ await reload('2027-01-15');await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();data=await audit();assert.equal(data.matrix.periods.filter(p=>p.available).length,1);assert.equal(await page.locator('[data-nsp-assess-matrix="2"],[data-nsp-assess-matrix="3"],[data-nsp-assess-matrix="4"]').count(),0,'未来季度没有可点击数字');assert.equal(await page.locator('.nsp-matrix-future').count(),15);
  console.log('通过：四季同时展示、数字联动、链群与结果筛选、年度去重、跨年/未来季度、详情返回、五档布局');
 }

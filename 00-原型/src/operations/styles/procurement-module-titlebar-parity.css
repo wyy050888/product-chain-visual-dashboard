@@ -1,0 +1,57 @@
+
+  /* 部门管理、供应链采购、自选品管理：复用项目进度模块的大标题栏基线。 */
+  #purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section,
+  #plan-shipping #ps-department-management {
+    overflow: visible;
+    border-color: #e0e7f0;
+    border-radius: 9px;
+    box-shadow: 0 2px 6px rgba(37, 68, 99, .016);
+  }
+  #purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section { padding: 18px; }
+  #purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section > .sectionhead {
+    position: sticky;
+    top: 60px;
+    z-index: 30;
+    margin: -18px -18px 16px;
+  }
+  :is(#purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section, #plan-shipping #ps-department-management) > .sectionhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    min-height: 54px;
+    padding: 12px 18px;
+    border-bottom: 1px solid #e7edf4;
+    border-radius: 9px 9px 0 0;
+    background: linear-gradient(105deg, #f7faff, #fff 80%);
+  }
+  #plan-shipping #ps-department-management > .sectionhead { position: static; margin: 0; }
+  #plan-shipping #ps-department-score { padding: 16px 18px 18px; }
+  :is(#purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section, #plan-shipping #ps-department-management) > .sectionhead > .titlegroup {
+    gap: 10px;
+    min-width: max-content;
+  }
+  :is(#purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section, #plan-shipping #ps-department-management) > .sectionhead > .titlegroup::before {
+    content: "";
+    display: block;
+    flex: 0 0 4px;
+    width: 4px;
+    height: 19px;
+    border-radius: 3px;
+    background: var(--blue, #1677ff);
+  }
+  :is(#purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section, #plan-shipping #ps-department-management) > .sectionhead h2 {
+    color: #203650;
+    font-size: var(--type-module, 20px);
+    font-weight: var(--weight-heading, 600);
+    line-height: 1.4;
+  }
+  @media (max-width: 1024px) {
+    :is(#purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section, #plan-shipping #ps-department-management) > .sectionhead {
+      flex-wrap: wrap;
+      min-height: 54px;
+    }
+    :is(#purchasing-view.pb-view > :is(#pb-management, #pb-suppliers, #pb-selection).dp-section, #plan-shipping #ps-department-management) > .sectionhead > .dp-period {
+      margin-left: auto;
+    }
+  }

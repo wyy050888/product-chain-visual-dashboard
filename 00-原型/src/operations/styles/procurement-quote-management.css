@@ -1,0 +1,374 @@
+
+  #pb-management .pm-quote-management-view {
+    min-width: 0;
+    color: var(--ink, #24334b);
+  }
+  #pb-management .pm-quote-management-view .pm-quote-summary-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 28px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--color-primary, #1677ff);
+    font: inherit;
+    cursor: pointer;
+  }
+  #pb-management .pm-quote-management-view .pm-quote-summary-count:is(:hover, :focus-visible) {
+    background: #e7f0ff;
+    text-decoration: underline;
+  }
+  #pb-management .pm-quote-management-view .pm-quote-summary-count:focus-visible {
+    outline: 2px solid var(--color-primary, #1677ff);
+    outline-offset: 1px;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > .pm-quote-context-in-tabs {
+    display: flex;
+    flex: 0 1 auto;
+    align-self: center;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #pb-management { --pm-date-field-height: 34px; }
+  #pb-management .pb-risk-chain-group > button {
+    height: var(--pm-date-field-height);
+    min-height: var(--pm-date-field-height);
+  }
+  #pb-management .pb-risk-chain-group > button {
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+  #pb-management .pm-quote-period-in-tabs button:focus-visible,
+  #pb-management .pm-quote-period-in-tabs select:focus-visible,
+  #pb-management .pm-quote-filter-control:focus-within,
+  #pb-management .pm-quote-project-type:focus-visible,
+  #pb-management .pm-quote-filter-reset:focus-visible,
+  :is(#pb-management, #dialog) .pm-quote-sort:focus-visible {
+    outline: 3px solid rgba(22, 119, 255, .08);
+    outline-offset: 1px;
+  }
+  #pb-management .pm-quote-filterbar {
+    margin-bottom: 12px;
+  }
+  #pb-management .pm-quote-project-types,
+  #pb-management .pm-quote-filter-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #pb-management .pm-quote-project-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid #dce5f1;
+    border-radius: 5px;
+    background: #fff;
+    color: #34455f;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  #pb-management .pm-quote-project-type:hover {
+    border-color: #91caff;
+    color: #1677ff;
+  }
+  #pb-management .pm-quote-project-type.is-selected,
+  #pb-management .pm-quote-project-type[aria-pressed="true"] {
+    border-color: #91caff;
+    background: #edf5ff;
+    color: #1677ff;
+    font-weight: 500;
+  }
+  #pb-management .pm-quote-project-type b {
+    min-width: 18px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #f1f4f8;
+    color: #8390a5;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  #pb-management .pm-quote-project-type.is-selected b,
+  #pb-management .pm-quote-project-type[aria-pressed="true"] b {
+    background: #d9eaff;
+    color: #1677ff;
+  }
+  #pb-management .pm-quote-filter-control {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    border: 1px solid #dce5f1;
+    border-radius: 6px;
+    background: #fff;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  #pb-management .pm-quote-filter-control:hover {
+    border-color: #a8bfdf;
+  }
+  #pb-management .pm-quote-filter-control:focus-within {
+    border-color: #1677ff;
+    box-shadow: 0 0 0 3px rgba(22, 119, 255, .07);
+  }
+  #pb-management .pm-quote-filter-control > span {
+    flex: 0 0 auto;
+    padding-left: 10px;
+    color: #34455f;
+    font-size: 13px;
+  }
+  #pb-management .pm-quote-filter-control select,
+  #pb-management .pm-quote-filter-control input {
+    height: 34px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #34455f;
+    font: inherit;
+    font-size: 13px;
+  }
+  #pb-management .pm-quote-filter-control select {
+    min-width: 124px;
+    padding: 0 30px 0 10px;
+  }
+  #pb-management .pm-quote-filter-reset {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: #1677ff;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table {
+    min-width: 1630px;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 11px 12px;
+    background: #f5f8fc;
+    color: #74839a;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+  :is(#pb-management, #dialog) .pm-quote-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  :is(#pb-management, #dialog) .pm-quote-sort:hover {
+    color: #1677ff;
+  }
+  :is(#pb-management, #dialog) .pm-quote-sort svg {
+    width: 10px;
+    height: 14px;
+    overflow: visible;
+  }
+  :is(#pb-management, #dialog) .pm-quote-sort path {
+    fill: #b8c2d1;
+    transition: fill 150ms ease;
+  }
+  :is(#pb-management, #dialog) .pm-quote-sort[data-direction="asc"] .pm-quote-sort-up,
+  :is(#pb-management, #dialog) .pm-quote-sort[data-direction="desc"] .pm-quote-sort-down {
+    fill: #1677ff;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #edf1f7;
+    background: #fff;
+    color: #273e5a;
+    font-size: 13px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table tbody tr:hover td {
+    background: #f8fbff;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table th:first-child,
+  :is(#pb-management, #dialog) .pm-quote-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    min-width: 265px;
+    border-right: 1px solid #edf1f7;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table th:first-child {
+    z-index: 4;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table .pm-quote-rejection-count {
+    text-align: center;
+  }
+  :is(#pb-management, #dialog) .pm-quote-table td.pm-quote-rejection-count,
+  :is(#pb-management, #dialog) .pm-quote-table td:nth-child(n+8):nth-child(-n+11) {
+    font-variant-numeric: tabular-nums;
+  }
+  :is(#pb-management, #dialog) .pm-quote-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  :is(#pb-management, #dialog) .pm-quote-product img {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    border: 1px solid #e5eaf2;
+    border-radius: 6px;
+    background: #f7f9fc;
+    object-fit: contain;
+  }
+  :is(#pb-management, #dialog) .pm-quote-product span {
+    display: block;
+    min-width: 0;
+  }
+  :is(#pb-management, #dialog) .pm-quote-product b {
+    display: block;
+    max-width: 188px;
+    overflow: hidden;
+    color: #203650;
+    font-size: 13px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :is(#pb-management, #dialog) .pm-quote-product small {
+    display: block;
+    max-width: 188px;
+    margin-top: 2px;
+    overflow: hidden;
+    color: #8390a5;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :is(#pb-management, #dialog) .pm-quote-delay {
+    color: #e56570;
+    font-weight: 500;
+  }
+  :is(#pb-management, #dialog) .pm-quote-view {
+    min-height: 30px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: #1677ff;
+    font: inherit;
+    cursor: pointer;
+  }
+  :is(#pb-management, #dialog) .pm-quote-view:hover {
+    color: #0958d9;
+  }
+  :is(#pb-management, #dialog) .pm-quote-empty {
+    padding: 42px 20px;
+    color: #8390a5;
+    font-size: 13px;
+    text-align: center;
+  }
+  #dialog.drawer.pm-quote-detail-dialog {
+    inset: 0 0 0 auto;
+    width: min(720px, 92vw);
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  #dialog.pm-quote-detail-dialog .dialogbody {
+    padding: 18px 20px 24px;
+    overflow: auto;
+  }
+  #dialog.pm-quote-detail-dialog > .dialogfoot {
+    display: none;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 14px;
+    border: 1px solid #e7edf5;
+    border-radius: 9px;
+    background: #f8fbff;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-product img {
+    width: 64px;
+    height: 64px;
+    border: 1px solid #e5eaf2;
+    border-radius: 7px;
+    background: #fff;
+    object-fit: contain;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-product h3 {
+    margin: 0 0 5px;
+    color: #203650;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-product p {
+    margin: 0;
+    color: #8390a5;
+    font-size: 12px;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-grid div {
+    min-height: 72px;
+    padding: 12px 14px;
+    border: 1px solid #e7edf5;
+    border-radius: 8px;
+    background: #fff;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-grid span {
+    display: block;
+    margin-bottom: 6px;
+    color: #8390a5;
+    font-size: 12px;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-grid strong {
+    color: #273e5a;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #dialog.pm-quote-detail-dialog .pm-quote-detail-grid strong.is-delayed {
+    color: #e56570;
+  }
+  @media (max-width: 768px) {
+    #dialog.drawer.pm-quote-detail-dialog {
+      width: 100%;
+    }
+    #dialog.pm-quote-detail-dialog .pm-quote-detail-grid {
+      grid-template-columns: 1fr;
+    }
+  }

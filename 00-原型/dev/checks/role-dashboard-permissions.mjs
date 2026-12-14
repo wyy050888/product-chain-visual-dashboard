@@ -81,6 +81,7 @@ export async function roleDashboardPermissions(page){
   assert(treeLayout,'展开箭头、勾选框和名称按树形层级排列');
  };
  await assertBoardRows(directorTotal);
+ assert(await directorTotal.locator('[data-rm-module="key-products"]').getByRole('checkbox',{name:'产品管理可见',exact:true}).isVisible());
  const directorDepartment=directorTotal.getByRole('button',{name:'总看板 · 重点工作清单部门',exact:true});
  const directorScope=directorTotal.getByRole('combobox',{name:'总看板 · 重点工作清单链群',exact:true});
  assert.equal(await pickerText(directorDepartment),'全部');
@@ -104,6 +105,7 @@ export async function roleDashboardPermissions(page){
  await directorEditor.getByRole('tab',{name:'产品中心',exact:true}).click();
  const directorProduct=directorEditor.getByRole('tabpanel',{name:'产品中心',exact:true});
  await assertBoardRows(directorProduct);
+ assert(await directorProduct.locator('[data-rm-module="key-products"]').getByRole('checkbox',{name:'产品管理可见',exact:true}).isVisible());
  assert.equal(await directorProduct.locator('[data-rm-dept-editor] [data-rm-picker]').count(),3);
  for(const module of ['重点工作清单','工作偏差预警','任务清单']){
   const department=directorProduct.getByRole('button',{name:`产品中心 · ${module}部门`,exact:true});
@@ -113,16 +115,22 @@ export async function roleDashboardPermissions(page){
  assert(await directorProduct.getByRole('checkbox',{name:'部门诊断可见',exact:true}).isChecked());
  const directorProductReportDept=directorProduct.getByRole('button',{name:'产品中心 · 部门诊断部门',exact:true});
  assert.equal(await pickerText(directorProductReportDept),'产品中心');
- assert.equal(await pickerText(directorProduct.getByRole('button',{name:'产品中心 · 降本增效部门',exact:true})),'全部');
+ assert.equal(await directorProduct.locator('[data-rm-module="cost"]').count(),0);
  const directorProductProgress=directorProduct.getByRole('combobox',{name:'产品中心 · 项目进度链群',exact:true});
  const directorProductRisk=directorProduct.getByRole('button',{name:'产品中心 · 部门风险根因分析部门',exact:true});
  assert.equal(await directorProductProgress.inputValue(),'full');
  assert.equal(await pickerText(directorProductRisk),'产品中心');
  const directorRating=directorProduct.getByRole('checkbox',{name:'人员评分可见',exact:true});
- assert(await directorRating.isChecked());
+ assert.equal(await directorRating.count(),0);
  const permissionTabs=directorEditor.getByRole('tablist',{name:'产品链看板',exact:true});
  assert.deepEqual(await permissionTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>tab.getAttribute('aria-label'))),
-  ['总看板','产品中心','品质中心','采购部','供应链中心']);
+  ['总看板','产品中心','品质中心','采购部','供应链中心','项目部','研发中心']);
+ for(const name of ['总看板','产品中心','项目部','研发中心']){
+  await permissionTabs.getByRole('tab',{name,exact:true}).click();
+  const field=directorEditor.getByRole('combobox',{name:`${name} · 库存管控链群`,exact:true});
+  assert.equal(await field.inputValue(),'full');
+  assert.deepEqual(await field.locator('option').allTextContents(),['全部','按用户关联链群']);
+ }
  await permissionTabs.getByRole('tab',{name:'采购部',exact:true}).click();
  const directorBuyer=directorEditor.getByRole('tabpanel',{name:'采购部',exact:true});
  assert.equal(await pickerText(directorBuyer.getByRole('button',{name:'采购部 · 重点工作清单部门',exact:true})),'采购部');
@@ -139,6 +147,8 @@ export async function roleDashboardPermissions(page){
   const {total,product}=roles.find(role=>role.code==='director').dashboards;
   delete total.departments.cost;
   total.scopes.cost='full';
+  product.scopes.cost='full';
+  product.departments.cost={product:'full'};
   product.scopes.rating='personnel';
   for(const board of [total,product]){
    board.reports=board.reportScope;
@@ -159,6 +169,9 @@ export async function roleDashboardPermissions(page){
   owner.total.scopes.violation='full';
   owner.product.modules.push('rating');
   owner.product.scopes.rating='none';
+  owner.product.modules.push('cost');
+  owner.product.scopes.cost='full';
+  owner.product.departments.cost={product:'full'};
   owner.product.modules.push('sourcing');
   owner.product.scopes.sourcing='chain';
   delete owner.product.reportScope;
@@ -173,7 +186,7 @@ export async function roleDashboardPermissions(page){
  assert(await directorProgress.isDisabled());
  assert.equal(await pickerText(directorRisk),'品质中心');
  await directorEditor.getByRole('tab',{name:'产品中心',exact:true}).click();
- assert(await directorRating.isChecked());
+ assert.equal(await directorRating.count(),0);
  assert.equal(await pickerText(directorProductReportDept),'产品中心');
  assert.equal(await directorProductProgress.inputValue(),'chain');
  assert.equal(await pickerText(directorProductRisk),'请选择部门');
@@ -191,6 +204,9 @@ export async function roleDashboardPermissions(page){
   {code:'director',total:true,product:[],scopes:[]},
   {code:'chain-owner',total:false,product:[],scopes:[]}
  ],'清理产品中心的旧采购授权，总看板授权按原配置读取');
+ const savingsGrants=await page.evaluate(()=>JSON.parse(localStorage.getItem('pc-system-roles-v1')).map(({dashboards:{product}})=>
+  product.modules.includes('cost')||Object.hasOwn(product.scopes,'cost')||Object.hasOwn(product.departments,'cost')));
+ assert.deepEqual(savingsGrants,[false,false],'保存角色时清理产品中心旧降本授权');
  assert.equal(await owner.getByRole('switch',{name:'链主状态'}).getAttribute('aria-checked'),'true');
  await owner.getByRole('button',{name:'更多',exact:true}).click();
  await owner.getByRole('button',{name:'数据权限',exact:true}).click();
@@ -253,7 +269,7 @@ export async function roleDashboardPermissions(page){
  await assertStickyToolbar(dialog);
  const total=dialog.locator('[data-rm-board="total"]'),product=dialog.locator('[data-rm-board="product"]');
  assert.equal(await total.locator('tbody > tr:not([data-rm-parent])').count(),10);
- assert.equal(await product.locator('tbody > tr:not([data-rm-parent])').count(),10);
+ assert.equal(await product.locator('tbody > tr:not([data-rm-parent])').count(),9);
  assert.equal(await total.locator('[data-rm-module="suppliers"],[data-rm-parent="suppliers"]').count(),5);
  assert.equal(await product.locator('[data-rm-module="suppliers"],[data-rm-parent="suppliers"]').count(),0);
  assert.equal(await total.locator('[data-rm-parent="risk"]').count(),7);
@@ -443,8 +459,7 @@ export async function roleDashboardPermissions(page){
  assert.equal(await productRiskGroup.getAttribute('aria-expanded'),'false');
  await productRiskGroup.press('Enter');
  assert(await productViolation.isVisible());
- assert.equal(await pickerText(product.getByRole('button',{name:'产品中心 · 降本增效部门',exact:true})),'请选择部门');
- assert.equal(await product.locator('[data-rm-module="cost"] [data-rm-picker-option]:checked').count(),0);
+ assert.equal(await product.locator('[data-rm-module="cost"]').count(),0);
  const productWorkDepartment=product.getByRole('button',{name:'产品中心 · 重点工作清单部门',exact:true});
  const productWorkOptions=product.getByRole('group',{name:'产品中心 · 重点工作清单部门选项',exact:true});
  assert.equal(await pickerText(productWorkDepartment),'产品中心');
@@ -466,8 +481,7 @@ export async function roleDashboardPermissions(page){
  await productReportOptions.getByRole('checkbox',{name:'品质中心',exact:true}).check();
  await productReportDept.click();
  assert.equal(await pickerText(productReportDept),'产品中心、品质中心');
- assert.equal(await peopleRatingToggle.isChecked(),false);
- await peopleRatingToggle.check();
+ assert.equal(await peopleRatingToggle.count(),0);
  const productProgress=product.getByRole('combobox',{name:'产品中心 · 项目进度链群',exact:true});
  await productProgress.selectOption('full');
  const productRisk=product.getByRole('button',{name:'产品中心 · 部门风险根因分析部门',exact:true});
@@ -485,7 +499,6 @@ export async function roleDashboardPermissions(page){
  assert(await product.getByRole('checkbox',{name:'显示下钻',exact:true}).isDisabled());
  await lifecycleToggle.check();
  await lifecycle.selectOption('chain');
- await peopleRatingToggle.uncheck();
  const buyerTab=dialog.getByRole('tab',{name:'采购部',exact:true});
  const buyer=dialog.getByRole('tabpanel',{name:'采购部',exact:true});
  await buyerTab.click();
@@ -542,8 +555,7 @@ export async function roleDashboardPermissions(page){
  assert.equal(await pickerText(productReportDept),'产品中心、品质中心');
  assert.equal(await pickerText(productWorkDepartment),'采购部');
  assert.equal(await pickerText(product.getByRole('button',{name:'产品中心 · 工作偏差预警部门',exact:true})),'产品中心');
- assert.equal(await peopleRatingToggle.isChecked(),false);
- await peopleRatingToggle.check();
+ assert.equal(await peopleRatingToggle.count(),0);
  assert.equal(await pickerText(productRisk),'采购部');
  assert.equal(await productProgress.inputValue(),'full');
  await productReport.uncheck();

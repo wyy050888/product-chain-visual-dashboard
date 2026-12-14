@@ -16,15 +16,12 @@ document.addEventListener('click',e=>{
  const {kpmSummarySelect,kpmGrade,kpmOperating}=button.dataset;
  const operating=kpmOperating||(kpmSummarySelect==='operating'?button.value:'');
  const grade=kpmGrade||(kpmSummarySelect==='grade'?button.value:'');
- const summary=button.closest('.kpm-grade-summary'),scrollLeft=summary?.scrollLeft;
  if(operating){kpmSelectedOperating=kpmSelectedOperating===operating?null:operating;kpmSelectedGrade=kpmSelectedOperating?operating:'all';kpmSelectedChange='all';}
  else if(grade){kpmSelectedGrade=kpmSelectedGrade===grade&&!kpmSelectedOperating?'all':grade;kpmSelectedOperating=null;kpmSelectedChange='all';}
  else rpSortCycle(kpmSort,button.dataset.kpmSort,kpmDefaultSort);
- kpmPage.value=1;kpmRender();
- if(summary){
-  summary.scrollLeft=scrollLeft;
-  summary.querySelector(`[data-kpm-summary-select="${kpmSummarySelect}"][value="${button.value}"]`)?.focus({preventScroll:true});
- }else if(kpmGrade)$('#matrix.kpm-main [data-kpm-grade="'+kpmGrade+'"]')?.focus({preventScroll:true});
+ kpmPage.value=1;
+ if(operating||grade)kpmRenderGradeSelection();
+ else kpmRender();
 });
 document.addEventListener('keydown',e=>{
  if(!e.target.matches('#matrix.kpm-main circle[data-kpm-detail]')||!['Enter',' '].includes(e.key))return;

@@ -10,7 +10,7 @@ function rpStockCardColumns(kind){
 }
 function rpStockCardEntry(kind,record,index){
  const fields=rpFields(kind,record,rpStockCardKeys[kind]);
- return '<article class="rp-entry rp-quality-entry rp-stock-entry" data-rp-kind="'+kind+'" data-rp-row="'+kind+':'+record.id+'"><div class="rp-entry-main"><header><span class="rank">'+String(index+1).padStart(2,'0')+'</span>'+rpIdentityMarkup(kind,record,false,true)+'</header><div class="rp-quality-values rp-stock-values rp-stock-values-'+kind+'">'+fields.map(field=>{
+ return '<article class="rp-entry rp-quality-entry rp-stock-entry" data-rp-kind="'+kind+'" data-rp-row="'+kind+':'+record.id+'"><div class="rp-entry-main"><header><span class="rank">'+String(index+1).padStart(2,'0')+'</span>'+rpIdentityMarkup(kind,record)+'</header><div class="rp-quality-values rp-stock-values rp-stock-values-'+kind+'">'+fields.map(field=>{
   const f={...field,noNumericSignal:field.noNumericSignal||(kind===3&&['sellableCoverage15','totalCoverage15'].includes(field.key)),target:field.cardTarget??field.target,targetTone:field.cardTargetTone??field.targetTone};
   const name=kind===4?rpStagnantMetricLabels[f.key]?.[0]??f.name:f.name;
   const help=kind===4?rpStagnantMetricHelp(f.key):'';

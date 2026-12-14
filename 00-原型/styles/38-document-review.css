@@ -70,6 +70,13 @@
 @media(max-width:600px){#sales .ms-pane-header,#sales .ms-detail-header{padding:0 12px}#sales .ms-detail-header{height:auto;min-height:60px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}#sales .ms-detail-header .si-switch{width:150px}}
 /* 产品详情继续复用目标/达成同行布局。 */
 .rp-platform-mark{width:16px;height:16px;vertical-align:middle;object-fit:contain}
+.project-channel-logos{--project-channel-size:16px;display:inline-flex;align-items:center;flex-wrap:wrap;min-width:var(--project-channel-size);gap:3px}
+.project-channel-logo{display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:var(--project-channel-size);height:var(--project-channel-size)}
+.project-channel-logo img{display:block;width:100%;height:100%;margin:0;object-fit:contain}
+.project-channel-wordmark{width:28px;padding-inline:2px;border-radius:3px;color:#fff;font-size:10px;font-weight:700;line-height:1;white-space:nowrap}
+.project-channel-wordmark[data-channel-style="interest"]{background:#33285f}
+.project-channel-wordmark[data-channel-style="offline"]{background:#a35b26}
+.project-channel-wordmark[data-channel-style="tk"]{width:var(--project-channel-size);background:#0b0b0b;font-size:9px}
 .rp-identity b.rp-platform-name{display:flex;align-items:center;gap:5px}.rp-platform-name>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.rp-platform-name>.rp-platform-mark{flex:none;margin:0}
 @media(max-width:600px){.pf-attribute{max-width:100%;width:100%}.pf-attribute-menu{width:min(400px,calc(100vw - 64px))}.pf-attribute-row{grid-template-columns:80px 1fr}.ms-common-help{margin-left:0}}
 

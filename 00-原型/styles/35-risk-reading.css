@@ -1,13 +1,13 @@
 /* 看板视觉层：统一页面层级；风险条目中的名称和值始终保持相邻。 */
-body:has(.page > #risk) {background:radial-gradient(ellipse at 0 0,#e9f1fb 0,transparent 45%),linear-gradient(120deg,#f2f5fa,#f6f8fb 60%,#eef5f7)}
+body.dashboard-risk-home {background:radial-gradient(ellipse at 0 0,#e9f1fb 0,transparent 45%),linear-gradient(120deg,#f2f5fa,#f6f8fb 60%,#eef5f7)}
 .page {padding-top:0;--module-header-background:linear-gradient(105deg,#f7faff,#fff 80%)}
 .head.portal-header {background:#f0f5ff;border-bottom-color:#d5e1f4;box-shadow:0 1px 8px #20355005}
 .page>.jumpnav {background:#ffffffde;border:1px solid #e2e8f1;border-radius:8px;padding:8px 10px;box-shadow:0 2px 6px #26436604}
 .page>.jumpnav a {font-size:13px;color:#63748a;border-radius:5px}
 .page>.jumpnav a.active {background:#eaf2ff;color:#1767de}
 .page>.section {padding:18px;border:1px solid #e0e7f0;border-radius:9px;background:#fff;box-shadow:0 2px 6px #25446304;margin-bottom:18px}
-.page>.section>.sectionhead,.page>.section:has(>.module-timebar[hidden])>.sectionhead {min-height:54px;margin:-18px -18px 16px;padding:12px 18px;background:var(--module-header-background);border-bottom:1px solid #e7edf4;border-radius:9px 9px 0 0}
-.page>.section>.sectionhead h2 {font-size:18px;line-height:26px;color:#203650}
+:is(.page>.section,.pc-personnel-header)>.sectionhead,.page>.section:has(>.module-timebar[hidden])>.sectionhead {min-height:54px;margin:-18px -18px 16px;padding:12px 18px;background:var(--module-header-background);border-bottom:1px solid #e7edf4;border-radius:9px 9px 0 0}
+:is(.page>.section,.pc-personnel-header)>.sectionhead h2 {font-size:18px;line-height:26px;color:#203650}
 /* 标题旁说明不展示；保留节点供各模块刷新数据时使用。 */
 .page>.section>.sectionhead .titlegroup>.sub {display:none}
 .page>#risk {padding:18px;border:1px solid #e0e7f0;border-radius:9px;background:#fff;box-shadow:0 2px 6px #25446304}
@@ -37,7 +37,7 @@ body:has(.page > #risk) {background:radial-gradient(ellipse at 0 0,#e9f1fb 0,tra
 #riskrail .rp-entry:first-child> .rp-entry-main>header>.rank {color:#345e93;font-weight:700}
 #riskrail .rp-entry-main .rp-identity {flex:1;min-width:0;gap:8px}
 #riskrail .rp-entry-main .risk-thumb {width:40px;height:40px;border-radius:5px;border-color:#e9edf3}
-#riskrail .rp-entry-main .rp-identity b {font-size:13px;font-weight:600;line-height:18px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+#riskrail .rp-entry-main .rp-identity b {font-size:13px;line-height:18px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
 #riskrail .rp-entry-main .rp-identity b.rp-platform-name {display:flex;align-items:center;gap:8px}
 #riskrail .rp-entry-main .rp-platform-mark {width:16px;height:16px;flex:none}
 #riskrail .rp-entry-main .rp-identity small {font-size:11px;line-height:14px;color:#8a97aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -84,7 +84,7 @@ body:has(.page > #risk) {background:radial-gradient(ellipse at 0 0,#e9f1fb 0,tra
 @media(max-width:900px) {#riskrail {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px) {
  .page>.section,.page>#risk {padding:14px}
- .page>.section>.sectionhead,.page>.section:has(>.module-timebar[hidden])>.sectionhead,.page>#risk>.sectionhead {margin:-14px -14px 12px;padding:10px 14px}
+ :is(.page>.section,.pc-personnel-header)>.sectionhead,.page>.section:has(>.module-timebar[hidden])>.sectionhead,.page>#risk>.sectionhead {margin:-14px -14px 12px;padding:10px 14px}
  #risk>.sectionhead {align-items:flex-start;flex-wrap:wrap}
  #riskrail .riskcard {padding:10px 10px 4px}
  #riskrail .rhead h3 {font-size:15px}

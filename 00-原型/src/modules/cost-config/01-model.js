@@ -1,4 +1,4 @@
-// 实际按部门＋细项＋月份保存，目标独立按部门＋月份保存；金额统一以分计。
+// 实际按部门＋细项＋月份、常规目标按部门＋月份、挑战目标按部门＋年度保存，金额统一以分计。
 const cecKey='cost-efficiency-config-v1',cecCopy=value=>JSON.parse(JSON.stringify(value));
 const cecBase={items:cecCopy(ccItems),ledger:cecCopy(ccLedger)};
 const cecState={tab:'actual',mode:'month',year:+dashboardToday().slice(0,4),month:+dashboardToday().slice(5,7),department:'',category:'',query:'',page:1};
@@ -51,7 +51,7 @@ function cecMigrate(saved){
 }
 let cecStore={version:3,metrics:{},months:{}};
 try{cecStore=cecMigrate(JSON.parse(localStorage.getItem(cecKey)||'null'))}catch(_){/* 缓存损坏时保留参考台账。 */}
-cecStore=cecMigrateDepartmentTargets(cecStore);
+cecStore=cecMigrateChallengeTargets(cecMigrateDepartmentTargets(cecStore));
 const cecDirectoryUpgrade=cecUpgradeDepartmentDirectory(cecBase,cecStore);
 cecBase.items=cecDirectoryUpgrade.items;cecBase.ledger=cecDirectoryUpgrade.ledger;cecStore=cecDirectoryUpgrade.store;
 function cecCell(id,month){return {...cecSeedCell(id,month),...cecStore.months[cecRecordKey(id,month)]}}
@@ -74,7 +74,7 @@ function cecApplyStore(){
 }
 function cecCommit(next){
  const saved=cecCopy(next),stamp=cecTime();
- for(const collection of ['metrics','months','departmentTargets'])for(const [key,value]of Object.entries(saved[collection]||{})){
+ for(const collection of ['metrics','months','departmentTargets','departmentChallengeTargets'])for(const [key,value]of Object.entries(saved[collection]||{})){
   if(JSON.stringify(value)!==JSON.stringify(cecStore[collection]?.[key]))Object.assign(value,{actor:'管理员',updatedAt:stamp});
  }
  for(const detail of saved.details||[])if(!(cecStore.details||[]).some(row=>row.id===detail.id))Object.assign(detail,{actor:'管理员',updatedAt:stamp});

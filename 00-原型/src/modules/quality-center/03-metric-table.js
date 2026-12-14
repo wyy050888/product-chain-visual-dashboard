@@ -26,9 +26,8 @@ function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
  return ` <button type="button" class="metric-help" aria-label="${esc(name)}" data-preserve-terms data-metric-rule-title="${esc(heading)}" data-qc-rule="${rule.items?esc(JSON.stringify(rule.items)):''}" data-metric-emphasis="${esc(rule.emphasis??emphasis)}" data-metric-rule="${esc(rule.summary??rule)}"${link}></button>`;
 }
 function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
- const riskHelp=pcProjectRiskHelp(...range);
  const ruleButton=(group,label)=>{
-  if(group.projectRiskKey)return ppHelp(label,riskHelp[group.projectRiskKey]);
+  if(group.projectRiskKey)return ppHelp(label,qcPqmProjectRiskHelp(group.projectRiskKey,range));
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };
  const singleHeading=group=>group.columns.length===1&&group.columns[0]===group.label;

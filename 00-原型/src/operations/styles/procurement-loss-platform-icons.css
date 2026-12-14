@@ -1,0 +1,15 @@
+
+  /* 与退货榜平台筛选统一使用 16px 平台标识，按钮表示选中状态。 */
+  :is(#riskrail, #pb-loss-riskrail)
+    [data-rp-platform-menu="2"]
+    [data-rp-platform-option]
+    .rp-platform-mark {
+    display: block;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }

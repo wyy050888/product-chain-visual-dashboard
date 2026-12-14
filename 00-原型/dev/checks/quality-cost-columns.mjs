@@ -59,6 +59,9 @@ export async function qualityCostColumns(page){
  await page.keyboard.press('Escape');
  await sourceTip.waitFor({state:'hidden'});
  const grid=page.locator('#qc-cost-details table'),host=grid.locator('..');
+ const firstProduct=grid.locator('tbody .qc-cost-product-name').first();
+ assert.equal(await firstProduct.innerText(),'康佳破壁豆浆机0801S');
+ assert.deepEqual(await grid.locator('tbody tr').first().locator('.qc-cost-product-name + .project-channel-logos [role="img"]').evaluateAll(marks=>marks.map(mark=>mark.getAttribute('aria-label'))),['兴趣电商','天猫']);
  const columns=await grid.locator('thead th').allTextContents();
  const statusIndex=columns.indexOf('整改状态'),gainIndex=columns.indexOf('实际盈亏');
  assert.equal(columns[1],'整改完成月份');
@@ -69,11 +72,12 @@ export async function qualityCostColumns(page){
   const delta=price.nextElementSibling;
   return [price.textContent,delta.textContent,delta.getBoundingClientRect().top>price.getBoundingClientRect().top];
  }));
- assert.deepEqual(rowAmounts[0],['56.00 → 57.00 元','增加 1.00元',true]);
+ assert.deepEqual(rowAmounts[0],['56.00 → 56.00 元','持平',true]);
+ assert.equal(await grid.locator('tbody tr').first().locator('td').nth(columns.indexOf('总投入')).innerText(),'0.00 元');
  for(const [pair,delta,isSecondLine] of rowAmounts){
   assert.match(pair,/^[\d,.]+ → [\d,.]+ 元$/);
   const [before,after]=pair.split(' → ').map(amount);
-  assert.equal(delta,`增加 ${(after-before).toFixed(2)}元`);
+  assert.equal(delta,after===before?'持平':`增加 ${(after-before).toFixed(2)}元`);
   assert(isSecondLine);
  }
  const figures=await grid.evaluate((table,statusIndex)=>{
@@ -149,7 +153,7 @@ export async function qualityCostColumns(page){
  for(const type of ['新品普通整改','新品专项整改','老品普通整改','老品专项整改']){
   await page.locator('[data-qc-cost-type="'+type+'"]').evaluate(button=>button.click());
   const [count]=await verifyCounts(section);
-  const pics=grid.locator('td:first-child img');
+  const pics=grid.locator('.qc-cost-product>img');
   const labels=await grid.locator('.qc-cost-product small').allTextContents();
   assert.equal(labels.length,count);
   assert.deepEqual(new Set(labels),new Set([type]));
@@ -161,6 +165,18 @@ export async function qualityCostColumns(page){
   await page.setViewportSize({width,height:918});
   await verifyAmountFonts(grid);
   await page.waitForFunction(expected=>Math.abs(document.querySelector('#qc-cost-details th').getBoundingClientRect().width-expected)<=1,width>600?300:176);
+  const layouts=await grid.locator('.qc-cost-product-name').evaluateAll(names=>names.map(name=>{
+   const cell=name.closest('td').getBoundingClientRect(),range=document.createRange();
+   range.selectNodeContents(name);
+   const nameBoxes=[...range.getClientRects()];
+   const marks=[...(name.nextElementSibling?.querySelectorAll('.project-channel-logo')??[])];
+   return marks.length>0&&marks.every(mark=>{
+    const r=mark.getBoundingClientRect();
+    return r.height===16&&r.left>=cell.left&&r.right<=cell.right&&nameBoxes.every(box=>
+     r.left>=box.right||r.right<=box.left||r.top>=box.bottom||r.bottom<=box.top);
+   });
+  }));
+  assert(layouts.length>0&&layouts.every(Boolean),'销售渠道图标统一为 16px 高，与产品名分开且留在同一列');
   for(const fraction of [0,0.5,1]){
    const anchored=await host.evaluate((e,f)=>{
     e.scrollLeft=(e.scrollWidth-e.clientWidth)*f;

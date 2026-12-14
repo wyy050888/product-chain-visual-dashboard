@@ -1,5 +1,14 @@
 // 同帧先测量、后写入；按测量函数和宿主去重，避免各模块交替读写强制重排。
 const dashboardLayoutJobs=new Map();let dashboardLayoutFrame=0;
+// 同一批变更只处理最外层容器。沿父链查找，避免每个节点和全部候选逐对比较。
+function dashboardChangedRoots(scopes,visit){
+ for(const node of scopes){
+  if(!node.isConnected)continue;
+  let parent=node.parentNode;
+  while(parent&&!scopes.has(parent))parent=parent.parentNode;
+  if(!parent)visit(node);
+ }
+}
 function dashboardQueueLayout(target,measure){
  let targets=dashboardLayoutJobs.get(measure);
  if(!targets){targets=new Set();dashboardLayoutJobs.set(measure,targets)}

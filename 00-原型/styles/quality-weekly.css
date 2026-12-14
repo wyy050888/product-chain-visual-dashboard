@@ -2,15 +2,16 @@
 .qc-workspace .qc-weekly-person-toolbar{
  margin-bottom:14px;
 }
-.qc-weekly-person-tabs{
+:is(.qc-weekly-person-tabs,.pc-metric-person-tabs){
  display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px;max-width:100%;border-radius:7px;background:#f3f6fa;
 }
-.qc-weekly-person-tabs button{
+.qc-weekly-person-tabs button,.pc-metric-person-tabs a{
  min-height:30px;padding:0 14px;border:0;border-radius:5px;background:transparent;color:#53677f;font:inherit;cursor:pointer;
 }
-.qc-weekly-person-tabs button:hover{background:#e8eef7;color:#284769}
-.qc-weekly-person-tabs button[aria-selected="true"]{background:#fff;color:#155ec5;font-weight:600;box-shadow:0 1px 3px #19395826}
-.qc-weekly-person-tabs button:focus-visible{outline:2px solid #1677ff;outline-offset:-2px}
+.pc-metric-person-tabs a{display:inline-flex;align-items:center;text-decoration:none}
+:is(.qc-weekly-person-tabs button,.pc-metric-person-tabs a):hover{background:#e8eef7;color:#284769}
+:is(.qc-weekly-person-tabs button[aria-selected="true"],.pc-metric-person-tabs a[aria-current="location"]){background:#fff;color:#155ec5;font-weight:600;box-shadow:0 1px 3px #19395826}
+:is(.qc-weekly-person-tabs button,.pc-metric-person-tabs a):focus-visible{outline:2px solid #1677ff;outline-offset:-2px}
 .qc-weekly-actions{display:flex;align-items:center;gap:16px}
 .qc-weekly-empty{display:grid;place-items:center;min-height:145px;border:1px dashed #d8e2ef;border-radius:7px;background:#fcfdff;color:#687b93}
 .qc-weekly-empty strong{font-size:14px;font-weight:500}

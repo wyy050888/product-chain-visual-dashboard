@@ -1,8 +1,8 @@
 // 任务字段统一校验；登记日期不使用导入时间。
 const gdLedgerChains=[...filterCatalog.chains,'无'];
-const gdLedgerDepartments=['采购部','产品链','项目部','产品中心','订单履约部','发货部','风控中心','计划管理部','品质中心','研发中心','用户中心'];
+const gdLedgerDepartments=['采购部','产品链','项目部','产品中心','订单管理部','发货部','风控中心','计划管理部','品质中心','研发中心','用户中心'];
 function gdLedgerDepartment(value,strict=true){
- const text=String(value??'').trim(),name=text==='计划部'?'计划管理部':text;
+ const name=gdNormalizeDepartment(value);
  if(strict&&!gdLedgerDepartments.includes(name))throw Error(name?'所属部门请选择列表中的部门':'所属部门必填');return name;
 }
 function gdLedgerChain(value,strict=false){

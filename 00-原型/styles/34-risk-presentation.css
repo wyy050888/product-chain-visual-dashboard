@@ -96,7 +96,7 @@
  #dialogbody .up-metrics,#dialogbody .rp-compact-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
  #dialogbody .up-metric {padding:9px 11px;min-height:62px}#dialogbody .up-metric strong {font-size:14px}
  #dialogbody :is(#qr-list-table,#rf-list-table).rp-list-table :is(th,td):nth-child(2) {min-width:200px!important;width:200px;position:static}
- #dialogbody :is(#qr-list-table,#rf-list-table,.pc-risk-list).rp-list-table :is(th,td):last-child {position:static}
+ #dialogbody :is(#qr-list-table,#rf-list-table,.pc-risk-list:not([data-pc-risk-list="initiation"])).rp-list-table :is(th,td):last-child {position:static}
  #dialogbody .rp-list-tools [data-rp-reset] {margin-left:0}
  #product-image-viewer .rp-image-canvas {width:calc(100vw - 32px);height:80dvh}
 }

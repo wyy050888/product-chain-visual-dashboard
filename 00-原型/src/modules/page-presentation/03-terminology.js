@@ -4,7 +4,7 @@ const presentationTermSkip='script,style,input,textarea,[contenteditable="true"]
 const presentationTermAttrs=['title','aria-label','aria-valuetext','placeholder','alt','data-label'];
 const presentationTermSelector=presentationTermAttrs.map(attr=>'['+attr+']').join(',');
 function presentationTermText(value){
- return String(value).replaceAll('上线','上市').replaceAll('整机供应商','一级供应商').replace(/(?<!核心)物料供应商/g,'二级供应商')
+ return String(value).replace(/项目上线日期|上线/g,term=>term==='上线'?'上市':term).replaceAll('整机供应商','一级供应商').replace(/(?<!核心)物料供应商/g,'二级供应商')
   .replaceAll('渠道/平台','平台').replaceAll('平台/渠道','平台')
   .replace(/销售渠道|淘客渠道|抖音渠道指导价|渠道/g,term=>term==='渠道'?'平台':term);
 }

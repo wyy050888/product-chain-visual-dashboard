@@ -9,7 +9,8 @@ const cecDetailSchemas=[
  ['用户中心','总节约成本（元）',['月份','降本类型','T+供应商名称/发货仓','产品名称（SPU）','SPU码','总节约成本（元）','备注'],['产品名称（SPU）','SPU码']],
  ['风控中心','实际降本或增收（元）',['月份','降本类型','项目名称','事项负责人','启动日期','计划完成日期','项目状态','基准成本（元）','实际成本或回款（元）','实际降本或增收（元）'],['项目名称']]
 ].map(([name,amount,headers,required])=>({name,amount,headers,required:['月份','降本类型',amount,...required]}));
-const cecTargetFileHeaders=['责任部门','年度','年度目标（元）',...Array.from({length:12},(_,i)=>(i+1)+'月（元）')];
+const cecTargetChallengeHeader='年度挑战目标（元）';
+const cecTargetFileHeaders=['责任部门','年度','年度目标（元）',cecTargetChallengeHeader,...Array.from({length:12},(_,i)=>(i+1)+'月（元）')];
 const cecDerivedFields=new Set(['出厂价降本额（元）','品牌费降本额（元）','单台降本额（元）','单台累计降本率','降本单价（元）']);
 const cecText=value=>String(value??'').normalize('NFKC').trim();
 const cecFileHeader=value=>String(value??'').trim().replace(/^[*＊]\s*/,'').replace(/（(?:YYYY\/MM\/DD|YYYY\/MM|填报目标时必填)）$/,'').replace(/^(\d{1,2})月$/,'$1月（元）');
@@ -32,5 +33,7 @@ function cecImportValue(raw,field,fail){
 }
 const cecImportModule=kind=>kind==='target'?'降本目标值':'降本实际值';
 function cecDownloadSplitTemplate(kind=cecState.tab){
- const name=kind==='target'?'降本目标值导入模板.xlsx':'降本实际值导入模板.xlsx',link=document.createElement('a');link.href='assets/templates/'+name;link.download=name;document.body.append(link);link.click();link.remove();
+ const target=kind==='target',name=target?'降本目标值导入模板.xlsx':'降本实际值导入模板.xlsx',link=document.createElement('a');
+ link.href='assets/templates/'+(target?'cost-efficiency/':'')+name;link.download=name;
+ document.body.append(link);link.click();link.remove();
 }

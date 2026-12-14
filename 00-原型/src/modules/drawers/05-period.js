@@ -3,8 +3,8 @@ function drawerWithPeriod(period,run,scope='risk'){
  const prior=localPeriods[scope];localPeriods[scope]=period;
  try{return withPeriod(scope,run)}finally{if(prior)localPeriods[scope]=prior;else delete localPeriods[scope]}
 }
-function drawerPeriodFromRange(range){return {mode:'day',year:+range.end.slice(0,4),value:+range.end.slice(5,7),start:range.start,end:range.end}}
-function drawerMountPeriod(host,initial,onChange,triggerId,scope='risk',initialDayRange=upWindow(initial)){
+function drawerPeriodFromRange(range){return {mode:'day',year:+range.end.slice(0,4),value:+range.end.slice(5,7),...periodDayRange(range)}}
+function drawerMountPeriod(host,initial,onChange,triggerId,scope='risk',initialDayRange=initial.mode==='day'?periodDayRange(initial):upWindow(initial)){
  let period={...initial},dayRange=initialDayRange;
  function render(){
   host.innerHTML=drawerWithPeriod(period,()=>periodControls(scope),scope)
@@ -14,7 +14,7 @@ function drawerMountPeriod(host,initial,onChange,triggerId,scope='risk',initialD
   host.querySelector('.period-segment').setAttribute('aria-label','抽屉时间粒度');
   const picker=host.querySelector('.period-picker');picker.onclick=handleClick;picker.onchange=handleChange;
   const trigger=host.querySelector('.risk-date-trigger');
-  if(trigger){trigger.setAttribute('aria-label','选择抽屉日期');trigger.onclick=()=>upOpenCalendar(trigger,dayRange,(start,end)=>{dayRange={start,end};apply(drawerPeriodFromRange(dayRange))})}
+  if(trigger){trigger.setAttribute('aria-label','选择抽屉日期');trigger.onclick=()=>upOpenCalendar(trigger,dayRange,(start,end,dayPreset)=>{dayRange={start,end,dayPreset};apply(drawerPeriodFromRange(dayRange))})}
  }
  function apply(next){upCalendarClose?.(false);period=next;render();onChange({...period},upWindow(period))}
  function handleClick(e){

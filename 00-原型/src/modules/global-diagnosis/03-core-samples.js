@@ -29,7 +29,7 @@ function gdExtraCoreSamples(context,records){
   const object=isProject?{key:'project|'+facts.id,name:facts.name,type:'project',projectId:facts.id,category:facts.category}:{key:'product|'+facts.spuId,name:facts.name,type:'product',spuId:facts.spuId};
   const id='work-core-'+spec.key;
   const fact={id:id+'-fact',objectKey:object.key,objectName:object.name,date:DATA_CUTOFF,
-   source:(isProject?'项目进度':'关键产品')+'\n'+facts.name+'\n'+DATA_CUTOFF,
+   source:(isProject?'项目进度':moduleNames.matrix)+'\n'+facts.name+'\n'+DATA_CUTOFF,
    content:isProject?`项目状态：${facts.projectState}\n预警：${facts.status}\n原计划上线日期：${facts.plan}\n延期：${facts.delay}天`:`产品分级：${facts.level}\n当前利润率：${gdPercent(facts.profit)}\n当前GSV：${gdMoney(facts.facts.gsvCents)}`};
   const sources=[fact];
   if(isProject&&facts.report)sources.push({id:id+'-report',objectKey:object.key,objectName:object.name,date:DATA_CUTOFF,

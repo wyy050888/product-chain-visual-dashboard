@@ -6,6 +6,10 @@
   "qualityDecember":{"file":"./checks/quality-december.mjs","export":"qualityDecember"},
   "qualityLab":{"file":"./checks/quality-lab.mjs","export":"qualityLab"},
   "qualityCostColumns": {"file":"./checks/quality-cost-columns.mjs","export":"qualityCostColumns"},
+  "qualityCorrectionTargets": {"file":"./checks/quality-correction-targets.mjs","export":"qualityCorrectionTargets"},
+  "qualityViolationTargets": {"file":"./checks/quality-violation-targets.mjs","export":"qualityViolationTargets"},
+  "violationReview": {"file":"./checks/violation-review.mjs","export":"violationReview"},
+  "monthlyPeopleRatings": {"file":"./checks/monthly-people-ratings.mjs","export":"monthlyPeopleRatings"},
   "productQualityOwners": {"file":"./checks/product-quality-owners.mjs","export":"productQualityOwners"},
   "productStartup": {
     "file": "./checks/product-startup.mjs",
@@ -318,6 +322,10 @@
     "file": "./checks/key-products-sidebar.mjs",
     "export": "keyProductSidebar"
   },
+  "keyProductStatistics": {
+    "file": "./checks/key-product-statistics.mjs",
+    "export": "keyProductStatistics"
+  },
   "newProductPrices": {
     "file": "./checks/new-products-price.mjs",
     "export": "newProductPrices"
@@ -416,6 +424,10 @@
   "inventoryControl": {
     "file": "./checks/inventory-control.mjs",
     "export": "inventoryControl"
+  },
+  "inventoryChainPermissions": {
+    "file": "./checks/inventory-chain-permissions.mjs",
+    "export": "inventoryChainPermissions"
   },
   "shopFilters": {
     "file": "./checks/shop-filters.mjs",
@@ -668,6 +680,7 @@
     "export": "keyProductMonthlyPolicy"
   },
   "productCenterChainFilter": {"file":"./checks/product-center-chain-filter.mjs","export":"productCenterChainFilter"},
+  "productCenterPeopleMetrics": {"file":"./checks/product-center-people-metrics.mjs","export":"productCenterPeopleMetrics"},
   "productCenter": {
     "file": "./checks/product-center.mjs",
     "export": "productCenter"
@@ -676,6 +689,11 @@
     "file": "./checks/people-rating-periods.mjs",
     "export": "peopleRatingPeriods"
   },
+  "totalPeopleRatings": {
+    "file": "./checks/total-people-ratings.mjs",
+    "export": "totalPeopleRatings"
+  },
+  "operationsSwitch":{"file":"./checks/operations-switch.mjs","export":"operationsSwitch"},
   "pageEntries": {
     "file": "./checks/page-entries.mjs",
     "export": "pageEntries"

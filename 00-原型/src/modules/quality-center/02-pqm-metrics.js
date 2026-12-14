@@ -112,4 +112,14 @@ function qcPqmRiskValues(person,projects,range){
  return values;
 }
 
+function qcPqmProjectRiskHelp(key,[start,end]){
+ const shortDate=date=>date.slice(2).replaceAll('-','/');
+ const dates=`${shortDate(start)}-${shortDate(end)}`;
+ return {
+  lights:`统计截至 ${end.slice(5).replaceAll('-','/')} 23:59:59 仍在进行的红灯项目数。黄灯、绿灯项目同理。`,
+  newLights:`统计 ${dates} 新增的红灯 / 黄灯风险数`,
+  closedLights:`统计 ${dates} 闭环的红灯 / 黄灯风险数`
+ }[key];
+}
+
 const qcPqmMetrics={groups:qcPqmGroups,values:qcPqmValues};

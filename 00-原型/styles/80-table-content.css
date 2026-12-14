@@ -9,7 +9,7 @@
 table :is(th,td){font-size:var(--table-body-size)!important;line-height:1.6;font-variant-numeric:tabular-nums}
 table th{font-weight:500}
 /* 单元格主文案和数量使用同一字号；独立的图标、帮助按钮维持原规格。 */
-table :is(th,td) :is(span,div,p,a,button,label,dl,dt,dd,b,strong,em,time,code,input,select,textarea):not(:where(.ai-logo,.ai-logo *,.metric-help,.metric-help *,.rp-sort-arrows,.risk-thumb,.pp-traffic-label)){
+table :is(th,td) :is(span,div,p,a,button,label,dl,dt,dd,b,strong,em,time,code,input,select,textarea):not(:where(.ai-logo,.ai-logo *,.metric-help,.metric-help *,.rp-sort-arrows,.risk-thumb,.pp-traffic-label,.project-channel-wordmark)){
  font-size:var(--table-body-size)!important;
 }
 /* 编码、环比、偏差、单位和解释文字属于辅助层，不跟随主数字变大。 */

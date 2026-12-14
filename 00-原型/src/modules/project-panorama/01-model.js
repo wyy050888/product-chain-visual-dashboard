@@ -11,8 +11,9 @@ const ppProjectStates=['进行中','已完成','已暂停/取消','未开始'];
 const ppDepartments=['产品中心','品质中心','研发中心','采购部'];
 const ppRiskLights=['红灯','黄灯'];
 const ppProjectLights=['红灯','黄灯','绿灯'];
+const ppProjectGrades=['S','A','B','C'];
 const ppCorrectionTypes=['新品普通整改','新品专项整改','老品普通整改','老品专项整改'];
-const ppState={category:[],type:[],correction:[],projectState:['进行中'],brand:[],light:[],riskLight:[],stage:[],department:[],query:'',plan:null,actual:null,started:null,page:1,distribution:'type',blockerDepartment:'全部',riskDepartment:'全部',link:null,sort:{key:'plan',direction:'asc'}};
+const ppState={category:[],type:[],correction:[],grade:'',projectState:['进行中'],brand:[],light:[],riskLight:[],stage:[],department:[],query:'',plan:null,actual:null,started:null,page:1,distribution:'type',blockerDepartment:'',riskDepartment:'全部',link:null,sort:{key:'plan',direction:'asc'}};
 function ppProjectChains(){return pfCategories}
 function ppUsesChainOnly(){return qcOnPqmBoard()||qcOnPqeBoard()}
 const ppValues=value=>[...new Set((Array.isArray(value)?value:[value]).filter(v=>v!=null&&v!==''&&v!=='—'))];
@@ -29,15 +30,27 @@ const ppMatchesLight=(p,values)=>!values.length||values.includes(p.status);
 const ppDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value:null;
 function ppProjectType(type){return ({'自研':'自研开发','自选':'自选开发','创新研发':'研发创新','创新项目':'研发创新'})[type]||type}
 function ppProjectLight(source){return ppNormalizeProjectLight(source.status)||null}
+function ppNormalizeProductGrade(value){
+ const grade=String(value??'').trim().toUpperCase().replace(/级$/,'');
+ return ppProjectGrades.includes(grade)?grade:null;
+}
 function ppAdapt(source,cutoff){
  source=ppSampleQuotes(ppSampleSchedule(source));
+ const sampleChannels=source.reference&&ppSampleProjectChannels[source.sourceKey];
+ if(sampleChannels&&projectSalesChannelValue(source)==null){
+  source={...source,salesChannels:sampleChannels,sampleFields:[...source.sampleFields,'salesChannels']};
+ }
+ const recordedGrade=ppNormalizeProductGrade(source.productGrade)
+  ||ppNormalizeProductGrade(source.developmentGrade??source['研发等级']);
+ const sampleGrade=recordedGrade?null:ppSampleProductGrade(source);
+ if(sampleGrade)source.sampleFields.push('productGrade');
  const type=ppProjectType(source.type);
  const ledger=(Array.isArray(source.riskLedger)?source.riskLedger:ppSampleLedger(source)).filter(r=>!r.recordedAt||r.recordedAt.slice(0,10)<=cutoff).map(r=>ppRiskFields({...r,department:Array.isArray(r.department)?ppDepartmentValues(r.department):r.department==null?r.department:filterCatalog.normalizeDepartment(r.department),...(ppDate(r.closedAt)&&r.closedAt>cutoff?{status:'待整改'}:{}),taskNames:ppValues(r.taskNames).filter(name=>typeof name==='string')},cutoff));
  const stages=ppValues(String(source.stage||'').split(/[,，、]/)).filter(s=>(ppStages[type]||[]).includes(s));
  const actual=ppDate(source.actual)&&source.actual<=cutoff?source.actual:null,plan=ppDate(source.plan);
  const revised=ppDate(source.revisedPlan),revisedPlan=revised&&(!plan||revised>plan)?revised:null;
  const delay=plan&&(actual||source.projectState!=='已完成')?Math.max(0,Math.round((Date.parse(actual||cutoff)-Date.parse(plan))/86400000)):null;
- return {...source,type,status:ppProjectLight(source),category:pfCategory(source),stages,ledger,actual,delay,revisedPlan,
+ return {...source,type,productGrade:recordedGrade||sampleGrade,status:ppProjectLight(source),category:pfCategory(source),stages,ledger,actual,delay,revisedPlan,
   departments:ppValues(ledger.filter(r=>r.status!=='已闭环').flatMap(r=>ppValues(r.department))).filter(d=>ppDepartments.includes(d)),
   responsible:ppValues(ledger.map(r=>r.owner))};
 }
@@ -47,7 +60,7 @@ function ppRows(p=periodFor()){const cutoff=bounds(p).cutoff;return ppSourceRows
 // 日期限定当前项目范围，顶部概览和下方列表共同遵守；灯色联动仍不改变分母。
 // 多选其他项目类型时，整改子类型仅约束品质整改项目。
 function ppMatchesProjectScope(p,state){
- return pfIncludes(state.category,p.category)&&pfIncludes(state.type,p.type)&&
+ return pfIncludes(state.category,p.category)&&pfIncludes(state.type,p.type)&&(!state.grade||p.productGrade===state.grade)&&
   (p.type!=='品质整改'||!state.type.includes('品质整改')||pfIncludes(state.correction||[],p.correctionType));
 }
 function ppScope(rows,state=ppState){return rows.filter(p=>ppMatchesProjectScope(p,state)&&pfIncludes(state.projectState,p.projectState)&&ppMatchesDates(p,state))}
@@ -71,19 +84,31 @@ function ppMatchesRisk(project,state){
 const ppBlockerTaskCache=new WeakMap();
 const ppMissingTaskValues=new Set(['','—','-','--','未填写','待补充']);
 function ppBlockerTasks(project){
- if(!ppBlockerTaskCache.has(project))ppBlockerTaskCache.set(project,projectRedBlockerTasks(project).flatMap(({stage,task})=>{
+ if(!ppRiskLights.includes(project.status))return [];
+ if(!ppBlockerTaskCache.has(project))ppBlockerTaskCache.set(project,projectBlockerTasks(project,project.status).flatMap(({stage,task})=>{
   const owner=String(task.owner??'').trim(),department=filterCatalog.normalizeDepartment(task.dept);
   return ppMissingTaskValues.has(owner)||ppMissingTaskValues.has(department)?[]:[{stage:stage.name,task:task.name,owner,department}];
  }));
  return ppBlockerTaskCache.get(project);
 }
-function ppMatchesBlockerDepartment(project,department){
- return !department||department==='全部'||ppBlockerTasks(project).some(task=>task.department===department);
+function ppBlockerDepartmentCounts(projects,dimension='type'){
+ const departments=new Map(),groups=new Set(dimension==='type'?Object.keys(ppStages):ppProjectChains());
+ for(const project of projects){
+  const group=project[dimension];
+  if(!groups.has(group))continue;
+  for(const department of new Set(ppBlockerTasks(project).map(task=>task.department))){
+   if(!departments.has(department))departments.set(department,{total:0,groups:new Map()});
+   const entry=departments.get(department);
+   if(!entry.groups.has(group))entry.groups.set(group,{'红灯':0,'黄灯':0});
+   entry.groups.get(group)[project.status]++;
+   entry.total++;
+  }
+ }
+ return departments;
 }
 function ppFiltered(rows,s=ppState){
  const q=s.query.trim().toLowerCase();
  return rows.filter(p=>pfIncludes(s.brand,p.brand)&&ppMatchesLight(p,s.light)&&(!s.stage.length||s.stage.some(path=>path.type===p.type&&p.stages.includes(path.stage)))&&ppMatchesRisk(p,s)
-  &&ppMatchesBlockerDepartment(p,s.blockerDepartment)
   &&(!q||[p.name,...ppSelectedRisks(p,s).flatMap(r=>[r.rootCause||r.description,r.owner])].some(value=>String(value||'').toLowerCase().includes(q)))
   &&ppMatchesDates(p,s)&&ppLinked(p,s.link))
   .sort((a,b)=>ppCompareProjects(a,b,s.sort));

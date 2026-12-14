@@ -14,15 +14,17 @@ function kpmRenderChangeCondition(){
  if(condition)condition.innerHTML=rule?'<button type="button" class="kpm-change-condition" data-kpm-clear-change aria-label="清除异动条件：'+esc(rule.label)+'">异动：'+esc(rule.label)+'<span aria-hidden="true">×</span></button>':'';
 }
 // 仅保留一个异动条件；从概览进入时定位到主表，并把焦点放在可操作条件上。
-function kpmSelectChangeFilter(key,{reveal=false}={}){
+function kpmSelectChangeFilter(key,{reveal=false,focus=reveal}={}){
  if(!kpmChangeSignals.some(rule=>rule.key===key))return;
  if(['up','down'].includes(key)){kpmSelectedGrade='all';kpmSelectedOperating=null;}
- kpmSelectedChange=key;kpmPage.value=1;kpmRender();
+ kpmSelectedChange=key;kpmPage.value=1;kpmRenderGradeSelection();
  if(reveal)$('#matrix .matrixlist')?.scrollIntoView({block:'start',behavior:'auto'});
- const control=$('#matrix [data-kpm-summary-change="'+key+'"]')||$('#matrix [data-kpm-clear-change]');
- control?.focus({preventScroll:true});
+ if(focus){
+  const control=$('#matrix [data-kpm-summary-change="'+key+'"]')||$('#matrix [data-kpm-clear-change]');
+  control?.focus({preventScroll:true});
+ }
 }
 
 document.addEventListener('click',e=>{
- if(e.target.closest('#matrix.kpm-main [data-kpm-clear-change]'))return kpmSelectChangeFilter('up');
+ if(e.target.closest('#matrix.kpm-main [data-kpm-clear-change]'))return kpmSelectChangeFilter('up',{focus:true});
 });

@@ -30,7 +30,7 @@ ppProjectChains=function(){
  const board=rmBoards.find(board=>board.id==='product');
  const item=rmDashboardItems(board).find(item=>item.id==='projects');
  // 原型链主沿用环境链群的产品经理样例，显示范围由角色和链群配置决定。
- const account={id:'product-center:张晓阳',name:'张晓阳'};
+ const account=ipPreviewProductOwner;
  const assignedRole=role.users?.length?role:{...role,users:[account.id]};
  const [membership]=smChainAccessRows(account,board,item,[assignedRole],smReadChainMemberships().groups);
  return pfCategories.filter(chain=>chain==='个护&健康'

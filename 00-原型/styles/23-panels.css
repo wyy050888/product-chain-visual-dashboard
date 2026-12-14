@@ -1,7 +1,7 @@
 /* 分区、表格与弹窗布局，维持全部判断指标外显。 */
 /* 原生模态与业务遮罩共用页面锁；按实际开层状态生效，最后一层关闭后自动释放。 */
 html { scrollbar-gutter:stable; }
-html:has(dialog:modal),html:has(#overlay:not([hidden])) { overflow:hidden; overscroll-behavior:none; }
+html.dashboard-modal-open { overflow:hidden; overscroll-behavior:none; }
 .page .section { border-color:#e4eaf3; border-radius:10px; margin-bottom:18px; padding:22px; }
 .page .sectionhead { gap:14px; margin-bottom:20px; }
 .page .sectionhead h2 { font-size:20px; letter-spacing:0; line-height:1.4; }

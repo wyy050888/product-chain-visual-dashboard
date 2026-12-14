@@ -1,11 +1,12 @@
 function nspUnsoldKpi(count){
  return `<div class="newmetric nsp-unsold-kpi">
   <span>已提货未销售</span>
-  <strong class="num"><button type="button" data-nsp-unsold aria-haspopup="dialog" aria-label="已提货未销售 ${count} 个，查看明细">${count}</button><span class="unit"> 个</span></strong>
+  <strong class="num">${count}<span class="unit">个</span></strong>
+  <div class="nsp-kpi-details"><button type="button" class="nsp-kpi-link" data-nsp-unsold aria-haspopup="dialog" aria-label="已提货未销售，查看明细">查看明细</button></div>
  </div>`;
 }
 
-const nspUnsoldProductionDateLabel='项目上市日期';
+const nspUnsoldProductionDateLabel='项目上线日期';
 
 function nspUnsoldProjectHelp(label){
  const sourceField=label===nspUnsoldProductionDateLabel?'实际量产日期':label;

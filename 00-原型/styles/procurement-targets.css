@@ -1,0 +1,92 @@
+#selection-target-page .selection-target-actions { margin-bottom: 16px; }
+  #selection-target-import-dialog [data-selection-import-confirm]:disabled { opacity: .55; cursor: not-allowed; }
+  #lt-system #selection-target-page > .lt-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 56px;
+    height: auto;
+    gap: 8px 16px;
+    padding-block: 10px;
+  }
+  #selection-target-page .selection-target-period {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+  #selection-target-page .selection-target-period select {
+    min-height: 34px;
+    min-width: 82px;
+  }
+  #selection-target-page .selection-target-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-table, 7px);
+  }
+  #selection-target-page .selection-target-table {
+    min-width: 640px;
+  }
+  #selection-target-page .selection-target-table :is(th, td) {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  #selection-target-page .selection-target-table th[scope="row"] {
+    color: var(--ink);
+    background: transparent;
+    font-size: inherit;
+    font-weight: 500;
+  }
+  #selection-target-page .selection-target-table tbody tr:last-child :is(th, td) {
+    border-bottom: 0;
+  }
+  #selection-target-page .selection-target-table .lt-target-input {
+    text-align: right;
+  }
+  .lt-target-autosave:has(> :not([hidden]):not(:empty)) { margin-top: 16px; }
+  .lt-target-autosave p {
+    margin: 0;
+    font-size: var(--type-data, 13px);
+    color: var(--muted);
+  }
+  .lt-target-autosave [role="alert"] { color: var(--red); }
+:is(#fee-target-page .fee-target-table-wrap, #turnover-target-page .turnover-target-table-wrap) {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-table, 7px);
+  }
+
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) :is(th, td) {
+    padding: 10px clamp(9px, 2vw, 16px);
+  }
+
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) th:is([scope="row"], [scope="rowgroup"]) {
+    color: var(--ink);
+    background: transparent;
+    font-size: inherit;
+    font-weight: 500;
+  }
+
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) tbody:not(:last-of-type) > tr:last-child > td { border-bottom: 1px solid #e8eef7; }
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) tbody:last-of-type > tr:last-child > :is(th, td) { border-bottom: 0; }
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) :is(th, td):nth-last-child(2),
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) .lt-target-input { text-align: right; }
+  :is(#fee-target-page .fee-target-table, #turnover-target-page .turnover-target-table) .lt-target-input { width: clamp(80px, 24vw, 112px); }
+
+  :is(#fee-target-page .fee-target-table, #selection-target-page .selection-target-table, #turnover-target-page .turnover-target-table) .procurement-target-action {
+    width: 104px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  #turnover-target-page .turnover-target-table th:first-child { width: clamp(88px, 27%, 300px); }
+  #turnover-target-page .turnover-target-table :is(th, td):nth-child(2) { text-align: left; }
+  .procurement-target-history-dialog { width: min(780px, calc(100vw - 24px)); }
+  .procurement-target-history-scope { margin: 0 0 12px; color: var(--color-muted, #8390a5); }
+  .procurement-target-history-dialog .ui-history-table { max-height: min(52dvh, 420px); }
+  .procurement-target-history-dialog .ui-history-table table { min-width: 540px; }
+  .procurement-target-history-dialog .ui-history-table :is(th, td):not([colspan]):nth-last-child(-n+2) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .procurement-target-history-dialog > footer { min-height: auto; padding-block: 12px; }
+  .procurement-target-history-dialog .list-pagination { margin: 0; }

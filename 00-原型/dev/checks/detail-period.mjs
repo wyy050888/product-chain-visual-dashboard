@@ -38,6 +38,17 @@ export async function detailPeriod(page){
  await page.evaluate(()=>{const b=document.createElement('button');b.dataset.riskitem='1,4';document.body.append(b);b.click();b.remove()});await checkDetail(true);await close();
  for(const kind of [0,1]){
   await page.locator('#riskrail [data-risk="'+kind+'"]').click();
+  const rankingDay=page.locator('#dialogsub [data-drawer-time-day]'),detailDay=period.locator('[data-drawer-time-day]');
+  assert.equal(await rankingDay.textContent(),'近30日');
+  const dates=await page.evaluate(k=>riskBoardPeriodAudit().find(row=>row.kind===k).range,kind);
+  await page.locator('#dialogsub .risk-date-trigger').click();
+  for(const date of [dates.start,dates.end])await page.locator('#up-date-popover [data-range-date="'+date+'"]:not(.outside)').click();
+  assert.equal(await rankingDay.textContent(),'日','手选相同区间也要区分快捷项');
+  await page.locator('#dialogbody button').filter({hasText:'查看详情'}).first().click();
+  assert.equal(await detailDay.textContent(),'日','子详情继承自定义日期');
+  await period.locator('.risk-date-trigger').click();await page.locator('#up-date-popover [data-range-preset="30"]').click();
+  assert.equal(await detailDay.textContent(),'近30日');
+  await page.locator('.drawer-back').click();assert.equal(await rankingDay.textContent(),'日','详情日期不回写父榜单');
   await page.locator('#dialogsub [data-drawer-time-mode="month"]').click();await page.locator('#dialogsub [data-drawer-time-value]').selectOption('9');
   const parent=await page.locator('#dialogbody').getAttribute('data-ranking-period');
   await page.locator('#dialogbody button').filter({hasText:'查看详情'}).first().click();await checkDetail(kind===1);

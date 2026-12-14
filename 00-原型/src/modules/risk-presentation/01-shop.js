@@ -74,12 +74,13 @@ function rpShopCoreFacts(shop,end=riskRange().end){
   .sort((a,b)=>b.gsvCents-a.gsvCents||a.product.spuCode.localeCompare(b.product.spuCode));
  return {start,end:cutoff,products,available:rows.some(row=>Number.isFinite(row.gsvCents))};
 }
-function rpShopPeriodEvents(shop,start,end,qualityOnly=true){
+function rpShopPeriodEvents(shop,start,end,qualityOnly=true,excludeReviewed=true){
  const period=riskShopPeriod(shop,riskRange(start,end));
  const allEvents=period.events.map(e=>({...e,type:'fine',reasonType:'quality'}));
+ const sourceFrozen=shop.sourceFrozenAmount??shop.frozenAmount;
  // 冻结按期间事件金额展示，不冒充实时余额；新增三类事件是稳定日期的演示样例。
  for(let month=start.slice(0,7);month<=end.slice(0,7);month=riskMonthShift(month,1)){
-  for(const [type,hit,day,amount] of [['frozen',shop.frozenAmount>0,6,shop.frozenAmount],['offShelf',shop.id%3===0,8,0],['drop',shop.id%3===1,9,0]]){
+  for(const [type,hit,day,amount] of [['frozen',sourceFrozen>0,6,sourceFrozen],['offShelf',shop.id%3===0,8,0],['drop',shop.id%3===1,9,0]]){
    const date=month+'-'+String(day).padStart(2,'0');
    if(hit&&date>=start&&date<=end&&date<=DATA_CUTOFF)allEvents.push({type,date,amount,source:'demo',reasonType:'quality'});
   }
@@ -90,19 +91,20 @@ function rpShopPeriodEvents(shop,start,end,qualityOnly=true){
    if(date>=start&&date<=end&&date<=DATA_CUTOFF)allEvents.push({type:'limited',date,amount:0,source:'demo',reasonType:'quality'});
   }
  }
- const events=[...allEvents,...sampleShopNonQualityEvents(shop,start,end)].filter(e=>!qualityOnly||e.reasonType==='quality');
- return events.filter(event=>rpShopMetricAllowed(event.type,shop.channel||'all'));
+ const events=rpIdentifyViolationEvents([...allEvents,...sampleShopNonQualityEvents(shop,start,end)],'shop',shop.shopId,shop.channel);
+ return events.filter(event=>rpShopMetricAllowed(event.type,shop.channel||'all')
+  &&(!qualityOnly||event.reasonType==='quality')&&(!excludeReviewed||!rpViolationIsReviewed(event)));
 }
-function rpShopPeriodFacts(shop,start,end,qualityOnly=true){
- const period=riskShopPeriod(shop,riskRange(start,end)),events=rpShopPeriodEvents(shop,start,end,qualityOnly);
+function rpShopPeriodFacts(shop,start,end,qualityOnly=true,excludeReviewed=true){
+ const period=riskShopPeriod(shop,riskRange(start,end)),events=rpShopPeriodEvents(shop,start,end,qualityOnly,excludeReviewed);
  const salesRows=sampleShopSpuSales(shop,start,end);
  const count=type=>events.filter(e=>e.type===type).length;
  const amount=type=>events.filter(e=>e.type===type).reduce((sum,e)=>sum+e.amount,0);
  return {gsv:period.gsv*10000,netSales:salesRows.reduce((sum,d)=>sum+d.sales-d.returned,0),violations:events.length,
   fine:amount('fine'),frozen:amount('frozen'),fineCount:count('fine'),frozenCount:count('frozen'),offShelf:count('offShelf'),drop:count('drop'),limited:count('limited')};
 }
-function rpShopFields(shop,qualityOnly=true){
- const w=riskRange(),now=rpShopPeriodFacts(shop,w.start,w.end,qualityOnly),before=rpShopPeriodFacts(shop,w.previousStart,w.previousEnd,qualityOnly),fields=[];
+function rpShopFields(shop,qualityOnly=true,excludeReviewed=true){
+ const w=riskRange(),now=rpShopPeriodFacts(shop,w.start,w.end,qualityOnly,excludeReviewed),before=rpShopPeriodFacts(shop,w.previousStart,w.previousEnd,qualityOnly,excludeReviewed),fields=[];
  const add=(key,name,value,raw,tone='',target='',targetTone='',hint='')=>fields.push({...rpField(key,name,value,tone,hint,target),sortValue:raw,targetTone});
  const comparison='上期取紧邻的等长区间；';
  const core=rpShopCoreFacts(shop,w.end);

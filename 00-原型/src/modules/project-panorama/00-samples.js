@@ -12,6 +12,21 @@ const ppScheduleExamples={
  'XM-009':['2026-10-12',null,'黄灯'],
  'XM-010':['2026-10-04','2026-10-13','红灯']
 };
+// 项目渠道演示值仅用于列出的样例项目，真实渠道字段优先。
+const ppSampleProjectChannels={
+ 'XM-001':['兴趣电商'],'XM-003':['天猫'],'XM-004':['拼多多'],'XM-005':['兴趣电商'],'XM-007':['京东'],
+ 'XM-008':['TK'],'XM-009':['亚马逊&其他跨境'],
+ 'XM-015':['兴趣电商','天猫'],'XM-016':['天猫'],'XM-017':['京东'],
+ 'XM-028':['拼多多'],'XM-029':['兴趣电商'],'XM-030':['线下渠道'],'XM-032':['TK']
+};
+function ppSampleProductGrade(source){
+ if(source.isDemo&&source.sourceKey==='DEMO-PQE-FAN')return 'A';
+ if(!source.reference||!Number.isSafeInteger(source.id)||source.id<0)return null;
+ // 固定两条黄灯样例，便于核对 S、A 分项。
+ if(source.sourceKey==='XM-004')return 'A';
+ if(source.sourceKey==='XM-009')return 'S';
+ return ppProjectGrades[source.id%ppProjectGrades.length];
+}
 function ppSampleSchedule(source){
  if(!source.reference||source.projectState!=='进行中'||ppDate(source.actual)||source.sampleSchedule)return source;
  const example=ppScheduleExamples[source.sourceKey],latest=ppLatestPlan(source);

@@ -29,7 +29,7 @@ export async function verifyDateShortcuts(page){
   // 运行设备可在美国；快捷日仍以北京时间为准。
   await page.clock.setFixedTime(new Date('2026-10-18T16:01:00Z'));await page.goto(url,{timeout:30000,waitUntil:'domcontentloaded'});
   const expected={today:['2026-10-19','2026-10-19'],yesterday:['2026-10-18','2026-10-18'],week:['2026-10-19','2026-10-19'],month:['2026-10-01','2026-10-19'],year:['2026-01-01','2026-10-19'],lastweek:['2026-10-12','2026-10-18'],lastmonth:['2026-09-01','2026-09-30']};
-  const root=page.locator('#risk-date-trigger'),calendar=page.locator('#risk-date-popover');
+  const root=page.locator('#rp-board-date-0'),calendar=page.locator('#up-date-popover');
   for(const [key,[start,end]] of Object.entries(expected)){
    await root.click();assert.equal(await calendar.locator('[data-range-preset]').count(),10);
    await calendar.locator('[data-range-preset="'+key+'"]').click();
@@ -38,6 +38,7 @@ export async function verifyDateShortcuts(page){
   const aiTrigger=page.locator('#gd-date-trigger'),aiCalendar=page.locator('#up-date-popover');
   for(const key of ['today','yesterday','week','month','year']){
    await aiTrigger.click();await aiCalendar.locator('[data-range-preset="'+key+'"]').click();
+   assert.equal(await page.locator('[data-gd-mode="day"]').textContent(),'日');
    const [start,end]=expected[key];assert.deepEqual((await page.evaluate(()=>window.globalDiagnosisAudit())).range,{start,end},'总诊断快捷项 '+key+' 不被覆盖起点截断');
   }
   // 日历已打开时跨午夜，不刷新页面，今日/昨日/本年都重新取日。
@@ -53,7 +54,8 @@ export async function verifyDateShortcuts(page){
   // 后台默认年月、年份枚举随当前年更新，而非停留在2026年10月。
   await page.goto(url+'#system-cost-efficiency',{timeout:30000,waitUntil:'domcontentloaded'});await page.reload({timeout:30000,waitUntil:'domcontentloaded'});
   assert.equal(await page.locator('#cec-time [data-cec-time-year]').inputValue(),'2027');
-  assert.equal(await page.locator('#cec-time [data-cec-time-value]').inputValue(),'1');
+  assert.equal(await page.locator('#cec-time [data-cec-time-mode="month"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#cec-time [data-cec-time-value]').count(),0,'月度配置按整年展示');
   await page.goto(url+'#system-lifecycle-targets',{timeout:30000,waitUntil:'domcontentloaded'});await page.reload({timeout:30000,waitUntil:'domcontentloaded'});await page.locator('#lt-target-page').waitFor({state:'visible'});assert.equal(await page.locator('#lt-year').inputValue(),'2027');
   console.log('通过：全部日期快捷项、周边界、闰日、北京时间与常驻页面跨午夜、后台默认年月');
  }finally{await page.clock.setFixedTime(realNow);await page.goto(url,{timeout:30000,waitUntil:'domcontentloaded'})}

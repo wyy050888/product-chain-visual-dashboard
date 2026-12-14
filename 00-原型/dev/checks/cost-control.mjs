@@ -3,7 +3,7 @@ import {verifyCostCategories} from './cost-categories.mjs';
 import {verifyCostDataStates} from './cost-data-states.mjs';
 import {verifyCostTaskTypes} from './cost-task-types.mjs';
 import {verifyCostSaving} from './cost-saving.mjs';
-import {verifyCostCardProgress} from './cost-card-progress.mjs';
+import {verifyCostCards} from './cost-cards.mjs';
 import assert from 'node:assert/strict';
 function verifyLedger(audit){
  const {period,ledger,metrics,totals,rows}=audit,cutoff=audit.cutoff,anchor=period.mode==='month'?period.value:period.mode==='quarter'?period.value*3:12;
@@ -29,20 +29,21 @@ export async function costControl(page){
  const supplements=initial.ledger.filter(row=>row.confirmations.some(event=>event.id.startsWith('DEMO-SUPPLEMENT-')));
  assert(supplements.length>0&&supplements.every(row=>!row.actualMissing&&row.confirmations.every(event=>event.date<=initial.cutoff)),'补充样例均已确认且不进入未来日期');
  const future=await page.evaluate(()=>window.costControlAudit({year:2026,mode:'month',value:11}));assert(future.rows.every(row=>row.values.month.actual===null),'未来月份实际仍为缺失');
-await verifyCostCardProgress(page);assert.equal(initial.departments.length,9);assert(initial.totals.year.target>0);
+ await verifyCostCards(page);assert.equal(initial.departments.length,9);assert(initial.totals.year.target>0);
  assert.deepEqual(await root.locator('[data-cc-card] h3').allTextContents(),['10月降本','Q4降本','26年降本']);
- assert.equal(await root.locator('#costtable tbody tr').count(),9);assert.equal(await root.locator('#costtable th').count(),11);
- assert.equal(await root.locator('#costtable tfoot').count(),0);assert.equal(await root.locator('#costtable .cc-money-unit').count(),81);assert(await root.locator('#costtable .cc-money-unit').evaluateAll(nodes=>nodes.every(node=>['元','万元'].includes(node.textContent)&&getComputedStyle(node).display==='inline'&&getComputedStyle(node).color===getComputedStyle(node.parentElement).color)));
+ assert.equal(await root.locator('#costtable tbody tr').count(),9);assert.equal(await root.locator('#costtable th').count(),9);
+ assert(await root.locator('#costtable tbody tr').evaluateAll(rows=>rows.every(row=>row.cells.length===9&&!row.querySelector('[data-cc-value$="-rate"]'))),'数据行与表头对齐');
+ assert.equal(await root.locator('#costtable tfoot').count(),0);assert.equal(await root.locator('#costtable .cc-money-unit').count(),90);assert(await root.locator('#costtable .cc-money-unit').evaluateAll(nodes=>nodes.every(node=>['元','万元'].includes(node.textContent)&&getComputedStyle(node).display==='inline'&&getComputedStyle(node).color===getComputedStyle(node.parentElement).color)));
  assert.equal(await root.locator('.metric-help,[title],[data-metric-rule]').count(),0);
  assert.equal(await root.locator('#costopportunity,#costcallout,.callout').count(),0,'AI建议条与入口已移除');
  assert.equal(await page.evaluate(()=>typeof ccOpenOpportunity),'undefined','清单抽屉实现不再加载');
  await verifyCostSaving(page);
  await verifyCostHeaderSort(page);
  const monthly=initial.totals.month.actual;
- await period.locator('[data-time-value]').selectOption('9');initial=await audit();verifyLedger(initial);await verifyCostCardProgress(page);assert.notEqual(initial.totals.month.actual,monthly);
- await period.locator('[data-time-mode="quarter"]').click();assert.deepEqual(await root.locator('[data-cc-card] h3').allTextContents(),['Q3降本','26年降本']);assert.equal(await root.locator('#costtable th').count(),8);verifyLedger(await audit());await verifyCostCardProgress(page);
- await period.locator('[data-time-mode="year"]').click();assert.equal(await root.locator('[data-cc-card]').count(),1);assert.equal(await root.locator('#costtable th').count(),5);verifyLedger(await audit());await verifyCostCardProgress(page);
- await period.locator('[data-time-year]').selectOption('2025');verifyLedger(await audit());await verifyCostCardProgress(page);assert((await audit()).totals.year.actual>0);
+ await period.locator('[data-time-value]').selectOption('9');initial=await audit();verifyLedger(initial);await verifyCostCards(page);assert.notEqual(initial.totals.month.actual,monthly);
+ await period.locator('[data-time-mode="quarter"]').click();assert.deepEqual(await root.locator('[data-cc-card] h3').allTextContents(),['Q3降本','26年降本']);assert.equal(await root.locator('#costtable th').count(),7);verifyLedger(await audit());await verifyCostCards(page);
+ await period.locator('[data-time-mode="year"]').click();assert.equal(await root.locator('[data-cc-card]').count(),1);assert.equal(await root.locator('#costtable th').count(),5);verifyLedger(await audit());await verifyCostCards(page);
+ await period.locator('[data-time-year]').selectOption('2025');verifyLedger(await audit());await verifyCostCards(page);assert((await audit()).totals.year.actual>0);
  await period.locator('[data-time-year]').selectOption('2026');await period.locator('[data-time-mode="month"]').click();await period.locator('[data-time-value]').selectOption('9');
  // 每个部门一个tab；只保留截图指标，每个指标一行，无事项或第二层查看。
  assert.equal(initial.metrics.length,29);

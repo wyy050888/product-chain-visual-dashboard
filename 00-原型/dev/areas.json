@@ -552,6 +552,10 @@
       "src/modules/product-center/17-project-system-snapshot.js",
       "src/modules/product-center/15-project-managers.js",
       "src/modules/product-center/08-metrics-view.js",
+      "src/modules/product-center/18-archive-review.js",
+      "src/modules/product-center/19-people-metric-cards.js",
+      "src/modules/product-center/20-people-project-metrics.js",
+      "src/modules/product-center/21-people-december-samples.js",
       "src/modules/product-center/09-brand-plan.js",
       "src/modules/product-center/10-risk-model.js",
       "src/modules/product-center/11-risk-view.js"
@@ -564,7 +568,7 @@
       "styles/89-risk-board-groups.css"
     ],
     "checks": [
-      "productCenterChainFilter","departmentDiagnosisFilters","productCenter",
+      "productCenterChainFilter","departmentDiagnosisFilters","productCenter","productCenterPeopleMetrics",
       "peopleRatingPeriods",
       "lifecycleBrandPlanning"
     ]
@@ -634,7 +638,8 @@
       "build.mjs"
     ],
     "checks": [
-      "pageEntries"
+      "pageEntries",
+      "operationsSwitch"
     ]
   },
   "todoRowHeight": {
@@ -1301,6 +1306,7 @@
       "根因分析"
     ],
     "sources": [
+      "src/modules/project-panorama/00-sales-channels.js",
       "src/modules/project-panorama/00-samples.js",
       "src/modules/project-panorama/01-model.js",
       "src/modules/project-panorama/02-overview.js",
@@ -1585,6 +1591,7 @@
       "src/modules/inventory-period/01.js",
       "src/modules/inventory-period/02-rules.js",
       "src/modules/inventory-period/02-summary-help.js",
+      "src/modules/inventory-period/02-chain-scope.js",
       "src/modules/inventory-period/02-season-filter.js",
       "src/modules/inventory-period/03-view.js",
       "src/modules/inventory-period/02-overview.js",
@@ -1623,7 +1630,8 @@
       "inventoryStaleAnalysis",
       "inventoryStagnantTop",
       "inventoryBrandShares",
-      "inventoryControl"
+      "inventoryControl",
+      "inventoryChainPermissions"
     ],
     "manual": [
       "当前库存与交付、翻新数据来自本地样例台账，未连接实时库存接口。"
@@ -2048,6 +2056,21 @@
       "keyProductPrice"
     ]
   },
+  "totalPeopleRatings": {
+    "label": "总看板人员月评分、双榜与明细",
+    "sources": [
+      "src/modules/people-rating/01-model.js",
+      "src/modules/people-rating/02-view.js",
+      "src/modules/product-center/13-people-score-model.js"
+    ],
+    "styles": [
+      "styles/total-people-ratings.css"
+    ],
+    "checks": [
+      "totalPeopleRatings",
+      "smoke"
+    ]
+  },
   "newProductPrices": {
     "label": "新品价格带筛选与分布",
     "sources": [
@@ -2058,16 +2081,18 @@
     ]
   },
   "keyProductSidebar": {
-    "label": "关键产品价格带、预警卡片及指导价",
+    "label": "产品统计、关键产品价格带、预警卡片及指导价",
     "sources": [
       "src/modules/key-products/20-sidebar.js",
+      "src/modules/key-products/35-product-statistics.js",
       "src/data/product-guide-prices.js"
     ],
     "styles": [
       "styles/75-key-product-sidebar.css"
     ],
     "checks": [
-      "keyProductSidebar"
+      "keyProductSidebar",
+      "keyProductStatistics"
     ]
   },
   "drawerSummary": {
@@ -3369,6 +3394,14 @@
       "reportMakeup",
       "diagnosisRebuild"
     ]
+  },
+  "qualityCorrectionTargets": {
+    "label": "品质整改与违规年度目标",
+    "keywords": ["品质目标", "违规目标", "整改目标", "整改总投入目标", "整改盈亏目标"],
+    "sources": ["src/modules/quality-center/04-correction-targets.js", "src/modules/quality-center/04-violation-targets.js", "src/modules/quality-center/04-correction-targets-editor.js", "src/modules/quality-center/05-correction-view.js", "src/modules/risk-presentation/01-quality.js", "src/modules/system-management/01-shell.js"],
+    "styles": ["styles/quality-center.css", "styles/98-risk-board-period.css"],
+    "checks": ["qualityCorrectionTargets", "qualityViolationTargets", "qualityCostColumns", "systemMenuStructure"],
+    "manual": ["年度目标保存在当前浏览器，未接入正式配置服务。"]
   },
   "qualityDirector": {
     "label": "品质中心总监与岗位看板",

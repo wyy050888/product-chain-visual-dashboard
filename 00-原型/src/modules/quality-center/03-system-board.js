@@ -83,9 +83,9 @@ function qcSysBoardAccess(grants){
 }
 function qcOnSystemBoard(){return qcIsActive()&&qcAccess.systemBoard===true}
 
-function qcSysShopViolationRows(platform){
+function qcSysShopViolationRows(platform,excludeReviewed=true){
  const {start,end}=riskRange();
  return sbAllShops().filter(shop=>pfIncludes(platform,shop.channel))
-  .map(shop=>({shop,violations:rpShopPeriodEvents(shop,start,end,true).length}))
+  .map(shop=>({shop,violations:rpShopPeriodEvents(shop,start,end,true,excludeReviewed).length}))
   .filter(row=>row.violations>0).sort((a,b)=>b.violations-a.violations).map(row=>row.shop);
 }

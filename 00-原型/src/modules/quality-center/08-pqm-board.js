@@ -24,7 +24,7 @@ function qcPqmAccess(grants){
 // 保留总监已选的链群，避免切换岗位时沿用不相交的筛选而显示空表。
 function qcEnterPqmFilters(){
  const select=$('#newchain'),previous={newChain:pfControlValue(select),matrix:kpmFilters.category};
- const projects={category:[],type:[],correction:[],stage:[],department:[],blockerDepartment:'全部',
+ const projects={category:[],type:[],correction:[],grade:'',stage:[],department:[],blockerDepartment:'',
   riskDepartment:'全部',distribution:'category',link:null};
  const previousProjects=Object.fromEntries(Object.keys(projects).map(key=>[key,ppState[key]]));
  const riskKinds=[0,6,8],risk=riskKinds.map(kind=>rpCardChains[kind]);

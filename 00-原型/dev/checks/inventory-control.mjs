@@ -45,9 +45,29 @@ export async function inventoryControl(page){
  await verifyInventoryTurnPeriodHelp(page);
  await verifyInventoryGroupSort(page);
  await verifyInventorySeasonFilter(page);
+ const chains=page.locator('#inventory .ip-chain-filter');
+ assert.deepEqual(await chains.locator('[data-ip-chain]').evaluateAll(nodes=>nodes.map(node=>node.dataset.ipChain)),['all','环境','清洁','厨电','个护&健康']);
+ await chains.locator('[data-ip-chain="环境"]').click();
+ await chains.locator('[data-ip-chain="厨电"]').click();
+ const filtered=await audit();
+ const selected=initial.stockRecords.filter(row=>[1,2].includes(row.chain));
+ assert.deepEqual(filtered.stockRecords.map(row=>row.spuId),selected.map(row=>row.spuId));
+ assert.equal(filtered.balance.totalUnits,selected.reduce((sum,row)=>sum+row.totalUnits,0));
+ const stale=await page.evaluate(()=>inventoryStaleAnalysisAudit());
+ const selectedIds=new Set(selected.map(row=>row.spuId));
+ assert(filtered.stagnantTop.rows.every(row=>selectedIds.has(row.spuId)));
+ assert.equal(stale.distribution.totalUnits,filtered.balance.totalUnits);
+ assert.equal(stale.trend.at(-1).totalValueCents,filtered.balance.goodsValueCents);
+ await page.locator('#inventory [data-ip-season="四季品"]').click();
+ const intersection=(await audit()).records;
+ const seasons=new Map(stale.snapshots.at(-1).rows.map(row=>[row.spuId,row.season]));
+ assert(intersection.length&&intersection.every(row=>seasons.get(row.spuId)==='四季品'&&selectedIds.has(row.spuId)));
+ await page.locator('#inventory [data-ip-season="all"]').click();
+ await chains.locator('[data-ip-chain="all"]').click();
  for(const width of [1366,1024,390]){
   await page.setViewportSize({width,height:1080});
   assert(await page.locator('#inventory').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1}));
+  assert(await chains.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   for(const panel of await panels.all())assert(await panel.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1}));
  }
  await page.setViewportSize({width:1920,height:1080});

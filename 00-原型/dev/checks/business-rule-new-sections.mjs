@@ -22,7 +22,7 @@ export async function businessRuleNewSections(page){
   actual=await runtime();assert.equal(actual.grade650,baseRuntime.grade650);assert.equal(actual.aiGrade650,baseRuntime.aiGrade650);assert.equal(actual.aiPrompt,baseRuntime.aiPrompt);
   await page.locator('[data-brc-field="new.deliveryDays"]').fill('21');
   await page.evaluate(()=>location.hash='#new');
-  const timely=page.locator('[data-nsp-static-metric="ontime"]');
+  const timely=page.locator('[data-nsp-delivery-mode="quarter"]');
   assert.match(await timely.innerText(),/新品上市及时率/);
   const help=timely.locator('.metric-help');await help.hover();
   const tip=page.locator('#metric-tooltip');await tip.waitFor({state:'visible'});

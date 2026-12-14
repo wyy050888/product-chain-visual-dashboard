@@ -32,11 +32,13 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
   const page=()=>quality?qrState.listPage:rfState.page,setPage=n=>{if(quality)qrState.listPage=n;else rfState.page=n};
   const sortState=()=>{const scope='spu';return sorts[scope]||(sorts[scope]=rpRankingDefaultSort(k))};
   function fill(){return rpWithListPeriod(()=>{
-   const rows=rpFilterRows(k,scopeRows?rpListRows(k).filter(r=>scopeRows.some(s=>s.id===r.id)):rpListRows(k),filters);
+   let candidates=rpListRows(k,filters.excludeReviewed);
+   if(scopeRows)candidates=candidates.filter(r=>scopeRows.some(s=>s.id===r.id));
+   const rows=rpFilterRows(k,candidates,filters);
    const keys=rpColumnKeys(k),hasRisk=false;
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
-   const fieldsByRow=new Map(),fieldsFor=r=>{if(!fieldsByRow.has(r))fieldsByRow.set(r,rpFieldMap(k,r,filters.qualityOnly,k===0?r.platform:'all'));return fieldsByRow.get(r)};
+   const fieldsByRow=new Map(),fieldsFor=r=>{if(!fieldsByRow.has(r))fieldsByRow.set(r,rpFieldMap(k,r,filters.qualityOnly,k===0?r.platform:'all',filters.excludeReviewed));return fieldsByRow.get(r)};
    const data=k===4&&state.key==='age'?ipSortByAgeBand(rows,state.direction):rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
    setPage(Math.min(Math.max(1,page()),Math.max(1,Math.ceil(data.length/listPageSize('rp-list-'+k,20)))));
    const metricHeader=key=>{
@@ -47,7 +49,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    };
    const headers=['序号',k===1?'店铺信息':[3,4].includes(k)?'SKU信息':'SPU信息',...keys.map(metricHeader),...(hasRisk?[[1,3,4].includes(k)?'命中风险':'命中风险 / 优先级']:[]),'操作'];
    const offset=(page()-1)*listPageSize('rp-list-'+k,20);
-   host.innerHTML=data.length?table(headers,data.slice(offset,offset+listPageSize('rp-list-'+k,20)).map((r,i)=>{const fields=fieldsFor(r);return[offset+i+1,rpIdentityMarkup(k,r,true),...keys.map(key=>key==='category'?esc(pfIdentity(r).category||'—'):rpListCell(fields.find(f=>f.key===key),false)),...(hasRisk?[rpRiskCell(k,r)]:[]),`<button type="button" class="link" ${rpDetailAttr(k,r)}>查看详情</button>`]}),'rp-data-table'):`<div class="empty">当前筛选下暂无风险记录</div>`;
+   host.innerHTML=data.length?table(headers,data.slice(offset,offset+listPageSize('rp-list-'+k,20)).map((r,i)=>{const fields=fieldsFor(r);return[offset+i+1,rpIdentityMarkup(k,r,'ranking'),...keys.map(key=>key==='category'?esc(pfIdentity(r).category||'—'):rpListCell(fields.find(f=>f.key===key),false)),...(hasRisk?[rpRiskCell(k,r)]:[]),`<button type="button" class="link" ${rpDetailAttr(k,r)}>查看详情</button>`]}),'rp-data-table'):`<div class="empty">当前筛选下暂无风险记录</div>`;
    const rankingTable=host.querySelector('table');
    if(rankingTable){
     const wideIdentity=[0,1,2,6,8].includes(k)&&matchMedia('(min-width: 1101px)').matches;
@@ -72,6 +74,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    host.onclick=e=>{const sort=e.target.closest('[data-rp-sort]');if(sort){const key=sort.dataset.rpSort;rpSortCycle(sortState(),key,rpRankingDefaultSort(k).key?rpRankingDefaultSort(k):null);setPage(1);fill();host.querySelector('[data-rp-sort="'+key+'"]')?.focus({preventScroll:true});return}};
    rpStickListHeader(host);
    host.upRefresh=fill;host.dataset.upRevision=upRuleRevision;if(k===1)host.dataset.shcRevision=shcRevision;
+   if(k===0||k===1)host.dataset.violationReviewRevision=rpViolationReviewRevision;
   })}
   if(hasPlatformFilter)$('#'+platformId).onchange=e=>{if(quality)qrState.listPlatform=rpPlatformValue(e.target);else rfState.listPlatforms[k]=rpPlatformValue(e.target);if(k===1){
    const current=$('#dialogbody [data-rp-filter="shopCategory"]')?.closest('.pf-attribute');
@@ -83,12 +86,12 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
   if(k===1){$('#rp-shop-type-config').onclick=shcOpenFromRanking;$('#rp-core-link-config').onclick=()=>smNavigate(klcRoute)}
   fill();if(!scopeRows)riskRankingAttach(k);uiArrangeBusinessFilters($('#dialogbody'));pfMultiMount($('#dialogbody'));
   const setPeriod=()=>{$('#dialogbody').dataset.rankingPeriod=JSON.stringify(rpListState.period)};setPeriod();
-  const changePeriod=period=>{rpListState.period=period;if(!period.comparisonMode&&period.mode==='day')(rpListState.dayRanges||={})[k]={start:period.start,end:period.end};setPeriod();setPage(1);fill()};
+  const changePeriod=period=>{rpListState.period=period;if(!period.comparisonMode&&period.mode==='day')(rpListState.dayRanges||={})[k]=periodDayRange(period);setPeriod();setPage(1);fill()};
   if([3,4].includes(k))$('#dialogsub').replaceChildren();
   else if([6,8].includes(k))rpMountReturnPeriod($('#dialogsub'),rpListState.period,changePeriod,k);
   else{
    const priorDay=rpListState.period.mode==='day'?rpListState.period:rpListState.dayRanges?.[k]||rpBoardDayRanges[rpBoardDateKey(k)]||rpDefaultBoardPeriod(k);
-   (rpListState.dayRanges||={})[k]={start:priorDay.start,end:priorDay.end};
+   (rpListState.dayRanges||={})[k]=periodDayRange(priorDay);
    drawerMountPeriod($('#dialogsub'),rpListState.period,changePeriod,'ranking-date-trigger','risk',priorDay);
   }
  });

@@ -105,13 +105,17 @@ const presentationObserver = new MutationObserver(records => {
     // 列宽手柄、列组及提示层是装饰器产物，不重新触发业务区域的全量文案扫描。
     if (content.length && content.every(node => node.nodeType === 1 && node.matches('.metric-help,.metric-tooltip,.ui-column-handle,colgroup,col,[role="tooltip"],.ui-year-field'))) continue;
     // 新挂载的弹层或后台只整理新增子树，避免每次打开都重扫整张看板。
-    if(record.target===document.body&&content.length&&content.every(node=>node.nodeType===1)){for(const node of content)scopes.add(node);continue;}
+    if(record.target===document.body||record.target.matches?.('main.page')){
+      for(const node of content)if(node.nodeType===1&&!node.matches('style,script,link'))scopes.add(node);
+      continue;
+    }
+    if(!content.length||record.target.matches?.('style,script'))continue;
     // 榜单标题口径依赖整卡数据，其他内容只整理被更新的容器。
     const scope = record.target.closest?.('#riskrail .riskcard') || record.target;
     if (scope.querySelectorAll) scopes.add(scope);
   }
   if (activeMetricHelp && !activeMetricHelp.isConnected) hideMetricTooltip();
-  for (const scope of scopes)if(scope.isConnected&&![...scopes].some(parent=>parent!==scope&&parent.contains(scope)))cleanPresentation(scope);
+  dashboardChangedRoots(scopes,cleanPresentation);
 });
 presentationObserver.observe(document.body, { childList: true, subtree: true });
 cleanPresentation(document.body);

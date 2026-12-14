@@ -19,12 +19,36 @@ function kpmTableMetrics(p){
  ];
 }
 function kpmTable(rows){
+ if(!rows.length)return '<div class="kpm-empty">暂无符合条件的产品，请调整搜索或筛选</div>';
  const headers=['SPU信息','等级变动',kpmHeader('guidePrice','指导价'),kpmHeader('sales','GSV'),kpmHeader('units','销量'),kpmHeader('profit','利润率'),
   kpmHeader('returns','总退'),kpmHeader('received','已收退'),kpmHeader('unreceived','未收退'),kpmHeader('warehouse','我司可售库存'),kpmHeader('total','总库存'),kpmHeader('days','上线时长'),'品质','操作'];
- return rows.length?table(headers,rows.map(p=>[
-  titleProduct(p,{showBrand:false,gradeMarkup:kpmGradeBadge(p)}),kpmChangeMarkup(p),...kpmTableMetrics(p),Number.isFinite(p.days)?fmt(p.days)+'天':'—',
-  esc(upQualityOwners([p])),`<button type="button" class="link" data-kpm-detail="${p.spuId}">查看</button>`
- ])):'<div class="kpm-empty">暂无符合条件的产品，请调整搜索或筛选</div>';
+ const period=periodFor('matrix'),{start,end}=upMainSalesRange(upWindow(period),period.mode==='year');
+ const platforms=upChannels(kpmBusinessPlatforms());
+ return table(headers,rows.map(p=>{
+  const identity=upIdentity(p),main=upMainSalesChannel(platforms.map(platform=>upSummary(identity,start,end,platform)));
+  const logo=main?`<span class="kpm-primary-channel" data-kpm-primary-channel="${esc(main.platform)}">${rpPlatformMark(main.platform)}</span>`:'';
+  // 标签组和前面的不换行空格一起跟随名称末尾。
+  const badges=`<span class="kpm-name-tail">&nbsp;<span class="kpm-name-badges">${logo}${kpmGradeBadge(p)}</span></span>`;
+  return [titleProduct(p,{showBrand:false,gradeMarkup:badges}),kpmChangeMarkup(p),...kpmTableMetrics(p),
+   Number.isFinite(p.days)?fmt(p.days)+'天':'—',esc(upQualityOwners([p])),`<button type="button" class="link" data-kpm-detail="${p.spuId}">查看</button>`];
+ }));
+}
+
+function kpmRenderTable(host,rows,preserveHeader){
+ const markup=kpmTable(rows),body=preserveHeader&&rows.length&&host.querySelector('tbody');
+ if(body){
+  const template=document.createElement('template');template.innerHTML=markup;
+  body.replaceWith(template.content.querySelector('tbody'));
+  kpmFitTableViewport(host);dashboardQueueLayout(host,dashboardMeasureResetScroll);
+  return;
+ }
+ host.innerHTML=markup;kpmObserveTableViewport(host);
+ // 这三项只保留排序，使用公共无提示标记防止重绘后自动补回问号。
+ for(const key of ['sales','units','profit'])host.querySelector('[data-kpm-sort="'+key+'"]')?.closest('th').setAttribute('data-up-basic','true');
+ for(const button of host.querySelectorAll('th [data-kpm-sort]')){
+  const active=button.dataset.kpmSort===kpmSort.key;
+  button.closest('th').setAttribute('aria-sort',active?(kpmSort.direction==='asc'?'ascending':'descending'):'none');
+ }
 }
 
 // 数据区显示六行半；按真实第七行中点测量，兼容列宽及名称换行。

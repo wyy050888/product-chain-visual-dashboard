@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fileURLToPath} from 'node:url';
+import {setProductCenterRole} from './product-center-role-fixture.mjs';
 const fixedBrands=['苏泊尔','美的','创维','海尔','康佳'];
 const platforms=['抖音','快手','视频号','天猫','京东','拼多多'];
 const scope=(page,index)=>page.locator('[data-ms-section="'+index+'"]');
@@ -9,52 +9,55 @@ export async function salesCards(page){
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await page.locator('a[href="#sales"]').click();
  const snapshot=()=>page.evaluate(()=>dashboardSalesReviewSnapshot());
- assert.equal(await page.locator('.ms-scope-section').count(),5);
- assert.equal(await page.locator('#sales [data-ms-scope],#sales [data-si-toggle],#sales [role="tabpanel"],#sales .ms-pane-note,#sales .ms-table-note').count(),0,'不再选择链群或切换品牌平台，也不保留三处说明');
+ const scopes=page.locator('#salescards .ms-scope-section:visible');
+ assert.equal(await page.locator('#salescards [role="tab"]').count(),0);
  async function verifySections(){
-  const data=await snapshot();assert.deepEqual(await page.locator('.ms-scope-heading h3').allTextContents(),['公司整体',...data.chains.map(row=>row.name)]);
+  const data=await snapshot();
+  assert.deepEqual(await scopes.locator('h3').allTextContents(),data.sections.map(({summary})=>summary.name));
+  assert.match(await page.locator('#sales .sectionhead .ms-time-progress').innerText(),/^时间进度 /);
   for(const section of data.sections){
    const host=scope(page,section.index),summary=section.summary;
-   assert.equal(await host.locator('.ms-scope-icon[aria-hidden="true"]').count(),1,'公司与链群使用统一装饰图标');
+   const art=host.locator('.ms-scope-heading > .ms-scope-art[aria-hidden="true"]');
+   assert.equal(await art.locator(section.index<0?'.ms-company-scope-glyph i':'svg[fill="none"]').count(),1);
+   assert.deepEqual(await host.locator('[data-ms-group="gsv"] .ms-delta-label').allTextContents(),['差额'],'GSV 只展示差额');
+   assert.doesNotMatch(await host.locator('[data-ms-group="scale"]').innerText(),/时间进度/,'卡片内不重复展示时间进度');
+   assert.deepEqual(await host.locator('[data-ms-group="scale"] .ms-delta-label').allTextContents(),['偏差']);
+   assert.equal(await host.getByText('其他品牌',{exact:true}).count(),0);
    assert.equal(await host.locator('.ms-platform-label>img').count(),6,'六个平台复用现有图标');
    assert.equal(await host.locator('.ms-brand-label>img').count(),5,'五品牌均展示独立Logo');
    await host.locator('.ms-brand-label>img,.ms-platform-label>img').evaluateAll(nodes=>Promise.all(nodes.map(img=>img.decode())));
-   assert(await host.locator('.ms-brand-label>img').evaluateAll(nodes=>nodes.length===5&&nodes.every(img=>img.naturalWidth>=128&&img.naturalWidth===img.naturalHeight&&img.getBoundingClientRect().width===32&&getComputedStyle(img).objectFit==='contain')),'五品牌使用原生方形素材，统一32px宽且保持原比例');
-   assert(await host.locator('.ms-brand-label>img,.ms-platform-label>img').evaluateAll(nodes=>nodes.every(img=>img.naturalWidth>0&&img.getBoundingClientRect().height===32)),'两侧图标加载成功且放大至32px高');
+   assert(await host.locator('.ms-brand-label>img').evaluateAll(nodes=>nodes.length===5&&nodes.every(img=>img.naturalWidth>=128&&img.naturalWidth===img.naturalHeight&&img.getBoundingClientRect().width===28&&getComputedStyle(img).objectFit==='contain')),'五品牌使用原生方形素材并保持原比例');
+   assert(await host.locator('.ms-brand-label>img,.ms-platform-label>img').evaluateAll(nodes=>nodes.every(img=>img.naturalWidth>0&&img.getBoundingClientRect().height===28)),'两侧图标加载成功且保持等高');
    assert(await host.locator('.ms-brand-label,.ms-platform-label').evaluateAll(nodes=>nodes.every(node=>{const img=node.querySelector('img').getBoundingClientRect(),text=node.querySelector('span').getBoundingClientRect();return text.left>=img.right+7&&Math.abs(text.top+text.height/2-img.top-img.height/2)<1&&node.scrollWidth<=node.clientWidth+1})),'图标名称垂直居中且不重叠');
-   const level=await host.evaluate(node=>{const style=s=>getComputedStyle(node.querySelector(s));const actual=style('.ms-gsv-actual'),target=style('.ms-gsv-target');return {actualWeight:+actual.fontWeight,targetWeight:+target.fontWeight,actualColor:actual.color,targetColor:target.color,targetCard:parseFloat(style('[data-ms-metric="target"] strong').fontSize),actualCard:parseFloat(style('[data-ms-metric="sale"] strong').fontSize),scale:parseFloat(style('[data-ms-metric="scaleRate"] strong').fontSize)}});
-   assert(level.actualWeight>level.targetWeight&&level.actualColor!==level.targetColor,'表格实际和目标层级区分');assert(level.actualCard>level.targetCard&&level.scale>level.actualCard,'卡片实际值与规模达成率层级');
+   const level=await host.evaluate(node=>{const style=s=>getComputedStyle(node.querySelector(s));const actual=style('.ms-gsv-actual'),target=style('.ms-gsv-target');return {actualWeight:+actual.fontWeight,targetWeight:+target.fontWeight,actualColor:actual.color,targetColor:target.color,targetCard:parseFloat(style('[data-ms-metric="target"]').fontSize),actualCard:parseFloat(style('[data-ms-metric="sale"]').fontSize),scale:parseFloat(style('[data-ms-metric="scaleRate"]').fontSize)}});
+   assert(level.actualWeight>level.targetWeight&&level.actualColor!==level.targetColor,'表格实际和目标层级区分');assert(level.actualCard>level.targetCard&&level.scale>=level.actualCard,'卡片实际值与规模达成率层级');
    assert.deepEqual([...new Set(await host.locator('.ms-gsv-cell .ms-delta-label').allTextContents())],['差额'],'保留差额表达');
-   assert.deepEqual(await host.locator('.ms-scope-label').allTextContents(),['GSV','目标GSV','利润率','目标利润率','规模达成率','SKU总数']);
-   assert.deepEqual(await host.locator('.ms-summary-card').evaluateAll(nodes=>nodes.map(node=>[...node.querySelectorAll('[data-ms-metric]')].map(metric=>metric.dataset.msMetric))),[['sale','target'],['actualMargin','targetMargin'],['scaleRate'],['sku']],'同组指标归入同一卡片');
+   assert.deepEqual(await host.locator('.ms-scope-label').allTextContents(),['实际 / 目标 GSV','实际 / 目标利润率','规模达成率','SKU 总数']);
+   assert.deepEqual(await host.locator('.ms-summary-group').evaluateAll(nodes=>nodes.map(node=>[...node.querySelectorAll('[data-ms-metric]')].map(metric=>metric.dataset.msMetric))),[['sale','target'],['actualMargin','targetMargin'],['scaleRate'],['sku']],'指标按业务分组');
    for(const key of ['sale','target','actualMargin','targetMargin','scaleRate','sku'])assert.equal(Number(await host.locator('[data-ms-metric="'+key+'"]').getAttribute('data-value')),summary[key],'指标卡与原汇总同源 '+summary.name+'/'+key);
-   const progress=host.locator('.ms-summary-scale [role="progressbar"]');
+   const progress=host.locator('[data-ms-group="scale"] [role="progressbar"]');
    assert.equal(Number(await progress.getAttribute('aria-valuenow')),summary.scaleRate,'卡片保留规模达成进度');
    assert.match(await progress.getAttribute('aria-valuetext'),/时间进度.*规模达成.*偏差/);
    assert(Math.abs(await progress.locator('.ms-time-marker').evaluate(node=>parseFloat(node.style.left))-summary.progress)<.0001,'时间进度标记与当前期间一致');
    assert(await progress.evaluate(node=>node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>=5),'规模进度条实际可见');
    for(const view of ['brand','platform']){
     const table=host.locator('[data-ms-breakdown-view="'+view+'"]'),names=view==='brand'?fixedBrands:platforms;
-    const p=data.period,prefix=p.mode==='year'?String(p.year).slice(-2)+'年':p.mode==='quarter'?'Q'+p.value:p.value+'月';
     for(const key of ['sale','target','gross','targetGross','sku'])assert(Math.abs(section[view].reduce((sum,row)=>sum+row[key],0)-summary[key])<.001,'分组汇总守恒 '+summary.name+'/'+view+'/'+key);
     if(view==='brand'&&section.index>=0){
-     const other=section.brand.filter(row=>!fixedBrands.includes(row.name)).reduce((sum,row)=>sum+row.sale,0);
-     const expected=[...fixedBrands.map(name=>({name,sale:section.brand.find(row=>row.name===name)?.sale||0})),...(other?[{name:'其他品牌',sale:other}]:[])];
-     assert.equal(await table.locator('h4').innerText(),'分品牌');
-     assert.equal(await table.locator('.ms-detail-table').count(),0,'链群分品牌使用环形图');
-     assert.equal(await table.locator('.ms-brand-share-center').innerText(),'GSV占比');
-     assert.deepEqual(await table.locator('[role="columnheader"]').allTextContents(),['品牌',prefix+' GSV','占比']);
-     assert.equal(await table.locator('[data-ms-brand-arc]').count(),expected.filter(row=>row.sale>0).length);
-     const legend=await table.locator('[data-ms-brand-share]').evaluateAll(nodes=>nodes.map(node=>({name:node.dataset.msBrandShare,sale:Number(node.dataset.value),share:Number(node.dataset.share)})));
-     assert.deepEqual(legend.map(row=>row.name),expected.map(row=>row.name),'固定品牌之外只展示其他品牌合计');
-     for(const [index,row] of legend.entries()){
-      assert(Math.abs(row.sale-expected[index].sale)<.001);
-      assert(Math.abs(row.share-expected[index].sale/summary.sale*100)<1e-8);
+     const expected=fixedBrands.map(name=>section.brand.find(row=>row.name===name));
+     assert.deepEqual(await table.locator('thead th').allTextContents(),['分品牌','实际 / 目标GSV','GSV占比','利润率']);
+     assert.deepEqual(await table.locator('tbody th').allTextContents(),expected.map(row=>row.name));
+     for(const [index,row] of expected.entries()){
+      const item=table.locator('tbody tr').nth(index);
+      for(const key of ['sale','target'])assert(Math.abs(money(await item.locator('.ms-gsv-'+(key==='sale'?'actual':'target')).innerText())-row[key])<.051);
+      const share=row.sale/summary.sale*100;
+      assert.equal(await item.locator('.ms-brand-share-value').innerText(),share.toFixed(1)+'%');
+      assert(Math.abs(await item.locator('.ms-brand-share-bar i').evaluate(node=>parseFloat(node.style.width))-share)<.001,'占比条宽度与百分比一致');
+      assert.equal(await item.locator('.ms-margin-actual').innerText(),(row.gross/row.sale*100).toFixed(1)+'%');
      }
-     assert(Math.abs(legend.reduce((sum,row)=>sum+row.share,0)-100)<1e-8);
      continue;
     }
-    assert.deepEqual(await table.locator('thead th').allTextContents(),[view==='brand'?'品牌':'平台',prefix+'实际 / 目标GSV',prefix+'实际 / 目标利润率','规模达成'],'三组指标表头跟随期间');
+    assert.deepEqual(await table.locator('thead th').allTextContents(),[view==='brand'?'分品牌':'分平台','实际 / 目标GSV','实际 / 目标利润率','规模达成'],'维度标题并入表头，字段使用固定名称');
     assert.deepEqual(await table.locator('tbody th').allTextContents(),names,'固定品牌及六平台同时展示');
     const shown=await table.locator('tbody tr').evaluateAll(nodes=>nodes.map(node=>({name:node.querySelector('th').textContent,sale:node.querySelector('.ms-gsv-actual').textContent,target:node.querySelector('.ms-gsv-target').textContent,gap:node.querySelector('.ms-gsv-cell>small span:last-child').textContent,margin:node.querySelector('.ms-margin-actual').textContent,targetMargin:node.querySelector('.ms-margin-target').textContent,marginGap:node.querySelector('td:nth-child(3)>small span:last-child').textContent,scale:node.querySelector('.ms-scale-main>strong').textContent,deviation:node.querySelector('.ms-scale-cell>small span:last-child').textContent,progress:Number(node.querySelector('.ms-scale-main [role="progressbar"]').getAttribute('aria-valuenow')),marker:parseFloat(node.querySelector('.ms-scale-main .ms-time-marker').style.left)})));
     for(const item of shown){
@@ -98,73 +101,82 @@ export async function salesCards(page){
 
   await verifySections();
  }
- const ring=scope(page,0).locator('.ms-brand-share-ring'),tip=page.locator('#metric-tooltip');
- await ring.scrollIntoViewIfNeeded();
- for(const arc of [ring.locator('[data-ms-brand-arc]').first(),ring.locator('[data-ms-brand-arc]').last()]){
-  const brand=await arc.getAttribute('data-ms-brand-arc');
-  const point=await arc.evaluate(path=>{
-   const p=path.getPointAtLength(path.getTotalLength()/2).matrixTransform(path.getScreenCTM());
-   return {x:p.x,y:p.y};
-  });
-  await page.mouse.move(point.x,point.y);
-  await tip.waitFor({state:'visible'});
-  const legend=scope(page,0).locator('[data-ms-brand-share="'+brand+'"]');
-  const [, ,share]=await legend.locator('[role="cell"]').allTextContents();
-  const value=Number(await legend.getAttribute('data-value')).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  assert.equal(await tip.locator('.ip-share-tip-brand strong').textContent(),brand);
-  assert.deepEqual(await tip.locator('dt').allTextContents(),['26年 GSV','占比']);
-  assert.deepEqual(await tip.locator('dd b').allTextContents(),[value,share]);
-  assert.equal(await tip.locator('dd small').textContent(),'万元');
-  assert.equal(await tip.evaluate(node=>getComputedStyle(node).borderRadius),'10px');
- }
- await page.keyboard.press('Escape');
  const scroll=page.locator('.ms-sections-host');
  await page.locator('#time-sales [data-time-mode="quarter"]').click();
  assert.equal(await scroll.evaluate(node=>node.scrollTop),0,'不生成区域纵向滚动');
  await page.locator('#time-sales [data-time-value]').selectOption('3');
  assert.equal((await snapshot()).company.gap,1346);
- assert.match(await scope(page,-1).locator('[data-ms-metric="sale"] small').innerText(),/1346/);
- for(const width of [1920,1440,1280,1024,800,600,390,320]){
-  await page.setViewportSize({width,height:1080});await scroll.evaluate(node=>node.scrollTop=0);
-  const layout=await scroll.evaluate(node=>({overflow:node.scrollWidth-node.clientWidth,scrollable:node.scrollHeight>node.clientHeight,groups:[...node.querySelectorAll('.ms-scope-section')].map(section=>({top:section.offsetTop,bottom:section.offsetTop+section.offsetHeight,panels:[...section.querySelectorAll('.ms-scope-breakdown')].map(panel=>{const rect=panel.getBoundingClientRect();return{top:rect.top,left:rect.left,right:rect.right,bottom:rect.bottom}})}))}));
-  assert(layout.overflow<=2&&!layout.scrollable,'内容自然展开，不产生区域滚动 '+width);
-  assert(layout.groups.every((group,index)=>!index||group.top>=layout.groups[index-1].bottom),'公司及链群依次排列');
-  for(const group of layout.groups){if(width>1100)assert(Math.abs(group.panels[0].top-group.panels[1].top)<1&&group.panels[1].left>group.panels[0].right,'桌面双表并排');else assert(group.panels[1].top>=group.panels[0].bottom,'窄屏双表上下排列')}
-  for(const section of await page.locator('.ms-scope-section').all()){
-   const brand=section.locator('[data-ms-breakdown-view="brand"] :is(.ms-table-scroll,.ms-brand-share)'),platform=section.locator('[data-ms-breakdown-view="platform"] .ms-table-scroll');
-   const bounds=await Promise.all([brand.boundingBox(),platform.boundingBox()]);
-   if(width>1100){
-    assert(Math.abs(bounds[0].height-bounds[1].height)<1&&Math.abs(bounds[0].y-bounds[1].y)<1,'平台表与品牌表等高对齐');
-    if(await brand.getAttribute('data-ms-brand-total')!==null){
-     const fifthRowShare=await platform.evaluate(node=>{
-      const row=node.querySelector('tbody tr:nth-child(5)').getBoundingClientRect();
-      const visibleBottom=node.getBoundingClientRect().top+node.clientTop+node.clientHeight;
-      return (visibleBottom-row.top)/row.height;
+ assert.match(await scope(page,-1).locator('[data-ms-group="gsv"] small').innerText(),/1346/);
+ for(const width of [1920,1440,1280,1101,1024,800,600,390,320]){
+  await page.setViewportSize({width,height:1080});
+  assert(await scopes.evaluateAll(nodes=>nodes.length===5&&nodes.every((node,index)=>!index||node.getBoundingClientRect().top>nodes[index-1].getBoundingClientRect().bottom)),'五个范围上下平铺 '+width);
+  for(const index of [-1,3]){
+   const section=scope(page,index);
+   assert(await scroll.evaluate(node=>node.scrollWidth<=node.clientWidth+2&&node.scrollHeight<=node.clientHeight+1),'销售区域不产生溢出 '+width);
+   assert(await section.evaluate(node=>{
+    const band=node.querySelector('.ms-scope-overview'),tables=node.querySelector('.ms-scope-tables');
+    const bounds=node.getBoundingClientRect(),metrics=band.getBoundingClientRect(),details=tables.getBoundingClientRect();
+    const flush=Math.abs(metrics.bottom-details.top)<1&&Math.abs(metrics.width-details.width)<1&&Math.abs(details.width-node.clientWidth)<1&&Math.abs(details.bottom-bounds.bottom+1)<1;
+    const connected=[...node.querySelectorAll('.ms-summary-group,.ms-table-scroll')].every(part=>getComputedStyle(part).borderRadius==='0px');
+    return flush&&connected&&getComputedStyle(node).borderTopWidth==='1px';
+   }),'指标带和明细共用一张卡片 '+width);
+   if(width>=1440){
+    const positions=await section.evaluate(node=>{
+     const group=name=>node.querySelector('[data-ms-group="'+name+'"]');
+     const aligned=['gsv','margin','scale'].every(name=>{
+      const metric=group(name),value=metric.querySelector('.ms-scope-number').getBoundingClientRect();
+      const delta=metric.querySelector('.ms-scope-delta').getBoundingClientRect();
+      return delta.left>value.right&&delta.top>=value.top&&delta.bottom<=value.bottom;
      });
-     assert(bounds[0].height<400&&Math.abs(fifthRowShare-.5)<.15,'链群两侧压低，默认展示四个半平台 '+width+'px');
-    }
-    await platform.evaluate(node=>node.scrollTop=node.scrollHeight);
-    assert(await platform.evaluate(node=>node.scrollTop>0),'六平台支持表内滚动');
-    const visible=await platform.evaluate(node=>{const box=node.getBoundingClientRect(),head=node.querySelector('thead th').getBoundingClientRect(),last=node.querySelector('tbody tr:last-child').getBoundingClientRect();return{head:head.top-box.top,last:last.bottom-box.top,client:node.clientHeight}});
-    assert(Math.abs(visible.head-1)<1,'滚动时平台表头固定');
-    assert(visible.last<=visible.client+2,'滚动可完整查看第六个平台');
+     return {aligned,barWidth:group('scale').querySelector('.ms-progress').getBoundingClientRect().width};
+    });
+    assert(positions.aligned,'差额和规模偏差与对应数值同行 '+width);
+    if(width===1920)assert(positions.barWidth>=190,'宽屏规模达成进度条留足空间');
+   }
+   const brand=section.locator('[data-ms-breakdown-view="brand"] .ms-table-scroll');
+   const platform=section.locator('[data-ms-breakdown-view="platform"] .ms-table-scroll');
+   const [left,right]=await Promise.all([brand.boundingBox(),platform.boundingBox()]);
+   for(const table of [brand,platform]){
+    assert(await table.locator('tbody tr').evaluateAll(rows=>rows.every(row=>row.getBoundingClientRect().height>=72)),'两张明细表的行高至少为 72px');
+   }
+   if(width>1100){
+    assert(Math.abs(left.y-right.y)<1&&Math.abs(left.x+left.width-right.x)<=1.1,'桌面双表以一条分隔线衔接');
+    const [title,metrics]=await Promise.all([section.locator('.ms-scope-heading').boundingBox(),section.locator('.ms-scope-metrics').boundingBox()]);
+    assert(Math.abs(title.y-metrics.y)<1&&title.x+title.width<=metrics.x+1,'标题栏在指标左侧');
+    const initial=await platform.evaluate(node=>{
+     node.scrollTop=0;
+     const bottom=node.getBoundingClientRect().top+node.clientHeight;
+     const rows=[...node.querySelectorAll('tbody tr')].map(row=>row.getBoundingClientRect());
+     return {visible:rows.filter(row=>row.bottom<=bottom+1).length,sixthHidden:rows[5].top>=bottom-1};
+    });
+    assert.deepEqual(initial,{visible:5,sixthHidden:true},'右侧初始完整展示五个平台 '+width);
+    const end=await platform.evaluate(node=>{
+     node.scrollTop=node.scrollHeight;
+     const top=node.getBoundingClientRect().top,bottom=top+node.clientHeight;
+     const header=node.querySelector('thead th').getBoundingClientRect();
+     const last=node.querySelector('tbody tr:last-child').getBoundingClientRect();
+     return node.scrollTop>0&&Math.abs(header.top-top)<1&&last.bottom<=bottom+1&&last.top>=header.bottom;
+    });
+    assert(end,'平台表滚动后可完整查看第六个平台，表头保持可见');
     await platform.evaluate(node=>node.scrollTop=0);
-   }else assert(await platform.evaluate(node=>node.scrollHeight<=node.clientHeight+1),'窄屏上下布局自然显示六平台');
+   }else{
+    assert(right.y>=left.y+left.height,'窄屏双表上下排列');
+    assert(await platform.evaluate(node=>node.scrollHeight<=node.clientHeight+1),'窄屏平台表自然展开');
+   }
+   const clipped=await section.locator('.ms-summary-group,.ms-scope-number,.ms-scope-delta,.ms-gsv-pair,.ms-margin-pair,.ms-scale-main,.ms-brand-share-inline').evaluateAll(nodes=>nodes.filter(node=>node.scrollWidth>node.clientWidth+2).map(node=>({class:node.className,text:node.textContent,width:node.clientWidth,content:node.scrollWidth})));
+   assert.deepEqual(clipped,[],'数值、指标卡与进度条不挤压 '+width+'px / '+index);
   }
-  assert(await page.locator('.ms-scope-metric,.ms-summary-card').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+2)),'卡片内容不溢出 '+width);
-  assert(await page.locator('.ms-brand-share,.ms-brand-share-row').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+2)),'环形图及图例内容不溢出 '+width);
-  assert(await page.locator('#sales .ms-gsv-pair,#sales .ms-margin-pair,#sales .ms-scale-main').evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+2)),'合并数值与同行进度条不挤压 '+width);
-  await scope(page,3).locator('h3').evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
-  assert(await page.evaluate(()=>window.scrollY>0),'由页面滚动到最后一条链群');assert.equal(await scroll.evaluate(node=>node.scrollTop),0);
-  assert(await scroll.evaluate(node=>getComputedStyle(node).overflowY==='visible'),'区域不截断内容');
  }
- await page.setViewportSize({width:1920,height:1080});await scroll.evaluate(node=>node.scrollTop=0);
- await scope(page,-1).locator('.ms-scope-tables').screenshot({path:fileURLToPath(new URL('../../outputs/sales-aligned-tables-1920.png',import.meta.url))});
- await scope(page,-1).locator('.ms-scope-metrics').screenshot({path:fileURLToPath(new URL('../../outputs/sales-grouped-cards-1920.png',import.meta.url))});
- await page.locator('#sales').screenshot({path:fileURLToPath(new URL('../../outputs/sales-scroll-1920.png',import.meta.url))});
- await page.setViewportSize({width:390,height:1080});await scroll.evaluate(node=>node.scrollTop=0);
- await scope(page,-1).locator('.ms-scope-metrics').screenshot({path:fileURLToPath(new URL('../../outputs/sales-grouped-cards-390.png',import.meta.url))});
- await page.locator('#sales').screenshot({path:fileURLToPath(new URL('../../outputs/sales-scroll-390.png',import.meta.url))});
  await page.setViewportSize({width:1920,height:1080});assert(await page.locator('#overlay').isHidden());
- console.log('通过：四链群品牌环形图、期间表头与悬浮提示、其他品牌汇总、公司及平台表、宽窄屏布局');
+ await page.goto(new URL('产品中心.html',page.url()).href);
+ await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+ await page.locator('a[href="#dp-sales"]').click();
+ assert.equal(await scopes.count(),5,'产品中心复用五张销售卡片');
+ await setProductCenterRole(page,'owner');
+ await page.locator('a[href="#dp-sales"]').click();
+ assert.equal(await scopes.count(),1,'单链群角色直接展示授权范围');
+ assert.deepEqual(await page.locator('#sales [data-ms-section]').evaluateAll(nodes=>nodes.map(node=>node.dataset.msSection)),['2']);
+ assert.equal(await scope(page,2).locator('[data-ms-breakdown-view="platform"]').isVisible(),true);
+ assert.equal((await snapshot()).breakdown.index,2);
+ console.log('通过：五个范围上下平铺、单卡指标和双表、固定表头、品牌占比及宽窄屏');
 }

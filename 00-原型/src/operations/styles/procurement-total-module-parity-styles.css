@@ -1,0 +1,27 @@
+
+  #purchasing-view.pb-view > .dp-section.pb-total-parity {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  #purchasing-view.pb-view > .dp-section.pb-total-parity > :is(.sectionhead, .dp-range) {
+    display: none !important;
+  }
+  #purchasing-view.pb-view > .dp-section.pb-total-parity > .pb-content {
+    display: block !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  #purchasing-view.pb-view > .dp-section.pb-total-parity > .pb-content > .section {
+    width: 100%;
+    margin: 0 !important;
+  }
+  #pb-risk.pb-risk-board-enhanced .pb-risk-data-card:is(.is-supplier-introduction, .is-delivery-risk) .pb-risk-data-metric.is-danger strong,
+  #dialog.pb-supplier-risk-all-dialog:has([data-pb-supplier-risk-tab="1"][aria-selected="true"]) .pb-supplier-risk-dialog-table .pb-overdue {
+    color: var(--red, #b4233b);
+  }

@@ -2,11 +2,14 @@
 const ipStaleAgeBands=[{label:'60–90天',min:60,max:90},{label:'90–120天',min:90,max:120},{label:'120–150天',min:120,max:150},{label:'150–450天',min:150,max:450},{label:'450天及以上',min:450,max:Infinity}];
 function ipStaleAgeBand(age,bands=ipStaleAgeBands){return bands.find(item=>Number.isFinite(age)&&age>=item.min&&age<item.max)}
 function ipStaleSeasonRows(){return filterCatalog.seasons.map((label,index)=>({label,index,units:0,valueCents:0}))}
-function ipSnapshotRows(snapshot,selection=ipSeasonSelection){return(snapshot?.rows||[]).filter(row=>pfIncludes(selection,row.season))}
-function ipStaleDistribution(snapshot,selection=ipSeasonSelection){
+function ipSnapshotChain(row){return row.chain??ipSnapshotChains.get(row.spuId)}
+function ipSnapshotRows(snapshot,selection,chains=null){
+ return (snapshot?.rows||[]).filter(row=>pfIncludes(selection,row.season)&&(chains===null||chains.includes(ipSnapshotChain(row))));
+}
+function ipStaleDistribution(snapshot,selection=ipSeasonSelection,chains=null){
  const seasons=ipStaleSeasonRows(),bands=ipStaleAgeBands.map(band=>({...band,seasons:ipStaleSeasonRows(),units:0,valueCents:0})),other={units:0,valueCents:0,seasons:ipStaleSeasonRows()},unknown={units:0,valueCents:0,seasons:ipStaleSeasonRows()};
  let units=0,valueCents=0,totalUnits=0,totalValueCents=0;
- for(const row of ipSnapshotRows(snapshot,selection)){
+ for(const row of ipSnapshotRows(snapshot,selection,chains)){
   totalUnits+=row.totalUnits;totalValueCents+=row.totalValueCents;
   units+=row.staleUnits;valueCents+=row.staleValueCents;
   const season=seasons.find(item=>item.label===row.season);season.units+=row.staleUnits;season.valueCents+=row.staleValueCents;
@@ -32,16 +35,20 @@ function ipStaleTrendPeriods(mode,end){
  }
  return periods;
 }
-function ipStaleTrend(snapshots,mode,end,selection=ipSeasonSelection){
+function ipStaleTrend(snapshots,mode,end,selection=ipSeasonSelection,chains=null){
  return ipStaleTrendPeriods(mode,end).map(period=>{
   const snapshot=snapshots.filter(item=>item.date>=period.start&&item.date<=period.end).sort((a,b)=>b.date.localeCompare(a.date)||Number(b.scope===ipTotalStockScope)-Number(a.scope===ipTotalStockScope))[0];
-  if(!snapshot)return {...period,date:null,totalValueCents:null,staleValueCents:null,ratio:null};
-  const rows=ipSnapshotRows(snapshot,selection),totalValueCents=targetSum(rows.map(row=>row.totalValueCents)),staleValueCents=targetSum(rows.map(row=>row.staleValueCents));
+  const missingChain=chains!==null&&snapshot?.rows.some(row=>pfIncludes(selection,row.season)&&!ipSnapshotChain(row));
+  if(!snapshot||chains?.length===0||missingChain)return {...period,date:null,totalValueCents:null,staleValueCents:null,ratio:null};
+  const rows=ipSnapshotRows(snapshot,selection,chains),totalValueCents=targetSum(rows.map(row=>row.totalValueCents)),staleValueCents=targetSum(rows.map(row=>row.staleValueCents));
   return {...period,date:snapshot.date,scope:snapshot.scope,totalValueCents,staleValueCents,ratio:totalValueCents>0?staleValueCents/totalValueCents*100:null};
  });
 }
-function ipStaleAnalysisModel(){
+function ipStaleAnalysisModel(chains=ipEffectiveChains(ipInventoryAccess())){
  const latest=ipStaleSnapshots.filter(item=>item.date<=DATA_CUTOFF&&item.scope===ipTotalStockScope).sort((a,b)=>b.date.localeCompare(a.date))[0];
- return {distribution:ipStaleDistribution(latest),trend:ipStaleTrend(ipStaleSnapshots,ipMetricPeriod.mode,bounds(ipMetricPeriod).cutoff),metrics:['units','valueCents'],mode:ipMetricPeriod.mode};
+ return {distribution:ipStaleDistribution(latest,ipSeasonSelection,chains),trend:ipStaleTrend(ipStaleSnapshots,ipMetricPeriod.mode,bounds(ipMetricPeriod).cutoff,ipSeasonSelection,chains),metrics:['units','valueCents'],mode:ipMetricPeriod.mode};
 }
-window.inventoryStaleAnalysisAudit=()=>JSON.parse(JSON.stringify({...ipStaleAnalysisModel(),snapshots:ipStaleSnapshots}));
+window.inventoryStaleAnalysisAudit=()=>{
+ const access=ipInventoryAccess(),snapshots=access.full?ipStaleSnapshots:ipStaleSnapshots.map(snapshot=>({...snapshot,rows:ipSnapshotRows(snapshot,'all',access.chains)}));
+ return JSON.parse(JSON.stringify({...ipStaleAnalysisModel(ipEffectiveChains(access)),snapshots}));
+};

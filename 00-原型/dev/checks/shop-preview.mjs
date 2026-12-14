@@ -12,8 +12,7 @@ function rules(){
  vm.runInContext(rangeSource.slice(0,rangeSource.indexOf('function riskLossPeriod')),ctx);
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/sample-reference/03-shop-sales.js',import.meta.url),'utf8'),ctx);
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/sample-reference/04-shop-events.js',import.meta.url),'utf8'),ctx);
- vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/01-quality.js',import.meta.url),'utf8'),ctx);
- vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/01-shop.js',import.meta.url),'utf8'),ctx);
+ for(const file of ['01-violation-review.js','01-quality.js','01-shop.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/'+file,import.meta.url),'utf8'),ctx);
  for(const [platform,red,normal] of [['抖音',4.6,4.8],['快手',4.4,4.7],['天猫',4.6,4.8],['京东',4.6,4.8]]){
   assert.equal(ctx.rpShopScoreTone(platform,red),platform==='天猫'?'rp-quality-yellow':'rp-quality-red');
   assert.equal(ctx.rpShopScoreTone(platform,(red+normal)/2),'rp-quality-yellow');

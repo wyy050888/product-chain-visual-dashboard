@@ -4,7 +4,14 @@ const rpExtraKeys={0:['returnTarget','sales','returned','receivedUnits','contact
   4:['warehouse','transit','factoryAvailable','unproducedOrders','unrefurbishedUnits','price','turn','age'],6:['returnTarget','sales','returned','receivedUnits','returnGap','contact','down','fineCount','fineAmount','previousReturn','previousReceived']};
 const rpListState={filters:{},sorts:{},period:null,periods:{},kind:null};
 // 库存抽屉不继承首页季品筛选；临时读取全量，立即还原首页状态。
-function rpListRows(k){const platform=[3,4].includes(k)?'all':k===0?qrState.listPlatform:(rfState.listPlatforms[k]||rpCardPlatform(k));if(k===0){const range=qrWindow();return qfViolationPlatformRows(platform,range.start,range.end)}if(![3,4].includes(k))return rpRowsForPlatform(k,platform);const previous=riskSeasonState[k];riskSeasonState[k]='all';try{return rpRowsForPlatform(k,platform)}finally{riskSeasonState[k]=previous}}
+function rpListRows(k,excludeReviewed=rpListState.filters[k]?.excludeReviewed!==false){
+ const platform=[3,4].includes(k)?'all':k===0?qrState.listPlatform:(rfState.listPlatforms[k]||rpCardPlatform(k));
+ if(k===0){const range=qrWindow();return qfViolationPlatformRows(platform,range.start,range.end,excludeReviewed)}
+ if(k===1&&!excludeReviewed)return qcOnSystemBoard()?qcSysShopViolationRows(platform,false):brShopRows(false).filter(row=>pfIncludes(platform,row.channel));
+ if(![3,4].includes(k))return rpRowsForPlatform(k,platform);
+ const previous=riskSeasonState[k];riskSeasonState[k]='all';
+ try{return rpRowsForPlatform(k,platform)}finally{riskSeasonState[k]=previous}
+}
 // 季品、类目保留筛选；销量仅展示去退后的netSales，原始sales保留供业务计算。
 function rpProductColumnKeys(keys){return keys.filter(key=>!['category','season','sales'].includes(key))}
 // 多平台对照固定保留掉权列；单行是否适用仍按所属平台判断。

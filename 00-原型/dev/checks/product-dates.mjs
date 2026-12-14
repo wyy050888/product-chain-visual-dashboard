@@ -8,12 +8,12 @@ export async function productDates(page){
  for(const id of ['new','matrix']){
   const scope=page.locator('#time-'+id),trigger=page.locator('#product-date-trigger-'+id),other=id==='new'?'matrix':'new';
   assert.deepEqual((await snapshot(id)).period,expected,'默认日模式近30天');
-  assert.deepEqual(await scope.locator('[data-time-mode]').allTextContents(),['日','月','季','年']);
+  assert.deepEqual(await scope.locator('[data-time-mode]').allTextContents(),['近30日','月','季','年']);
   assert.equal(await scope.locator('[data-time-mode="day"]').getAttribute('aria-pressed'),'true');
   assert.equal(await scope.locator('select').count(),0);assert.equal(await page.locator('#time-note-'+id).innerText(),'');
   assert.equal(await trigger.innerText(),shown(expected.start)+' — '+shown(expected.end));
   const appearance=el=>{const s=getComputedStyle(el);return [s.height,s.borderRadius,s.borderColor,s.backgroundColor,s.fontSize,s.display]};
-  assert.deepEqual(await trigger.evaluate(appearance),await page.locator('#risk-date-trigger').evaluate(appearance),'日期触发器与现有模块样式一致');
+  assert.deepEqual(await trigger.evaluate(appearance),await page.locator('#rp-board-date-0').evaluate(appearance),'日期触发器与现有模块样式一致');
   await scope.screenshot({path:'outputs/'+id+'-day-controls-1920.png'});
   await page.locator('a[href="#'+id+'"]').click();
   const otherPeriod=(await snapshot(other)).period,initial=(await snapshot(id)).rows;
@@ -22,6 +22,8 @@ export async function productDates(page){
   assert.equal(await picker.locator('[data-range-preset="30"]').getAttribute('aria-pressed'),'true');
   assert.equal(await picker.locator('[data-range-date]:not(:disabled)').evaluateAll(ns=>ns.some(n=>n.dataset.rangeDate>'2026-10-28')),false);
   await picker.locator('[data-range-preset="7"]').click();
+  const day=scope.locator('[data-time-mode="day"]');
+  assert.equal(await day.textContent(),'日');
   let selected=await snapshot(id);assert.equal(selected.period.start,'2026-10-22');assert.equal(selected.period.end,'2026-10-28');
   const amounts=rows=>rows.map(p=>id==='new'?p.current.gsvCents:p.facts.gsvCents).reduce((a,b)=>a+b,0);
   assert(amounts(selected.rows)<amounts(initial),'经营数据按所选日期汇总');
@@ -37,7 +39,14 @@ export async function productDates(page){
   if(id==='new')assert.equal((await snapshot(id)).success.label,'Q4','日筛选不改变季度考核口径');
   await trigger.click();await page.keyboard.press('Escape');assert.equal(await picker.count(),0);assert.equal(await trigger.getAttribute('aria-expanded'),'false');
   await trigger.click();await trigger.click();assert.equal(await picker.count(),0,'点击触发器可以收起');
-  await trigger.click();await picker.locator('[data-range-preset="30"]').click();assert.deepEqual((await snapshot(id)).period,expected);
+  await trigger.click();
+  for(const date of [expected.start,expected.end])await picker.locator('[data-range-date="'+date+'"]:not(.outside)').click();
+  assert.equal(await day.textContent(),'日','手选相同日期也应保留日标签');
+  await trigger.click();
+  assert.equal(await picker.locator('[data-range-preset="30"]').getAttribute('aria-pressed'),'false');
+  await picker.locator('[data-range-preset="30"]').click();
+  assert.equal(await day.textContent(),'近30日');
+  assert.deepEqual((await snapshot(id)).period,{...expected,dayPreset:'30'});
   for(const width of [1920,390,320]){
    await page.setViewportSize({width,height:1000});await trigger.scrollIntoViewIfNeeded();
    assert(await scope.evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1),'时间控件不超出视口 '+width);

@@ -7,7 +7,7 @@ function ipMetricMonths(start,end){
 function ipMetricMonth(month){
  const cached=ipMetricMonthCache.get(month);if(cached)return cached;
  const period={mode:'month',year:+month.slice(0,4),value:+month.slice(5,7)},range=bounds(period);
- const rows=ipWithMetricPeriod(period,()=>upWithRange({start:range.start,end:range.cutoff},()=>inventoryProductLedger()));
+ const rows=ipWithMetricPeriod(period,()=>upWithRange({start:range.start,end:range.cutoff},ipInventoryLedger));
  const days=aiFlowDayDiff(range.start,range.cutoff)+1;
  const result={...range,rows:new Map(rows.map(row=>{
   // 本地台账的本月累计交付按有效日整数分配，切换期间不改变已生成的日期事实。
@@ -23,7 +23,7 @@ function ipMetricRecords(records,period){
  const priorMonths=months.length?ipMetricMonths(earliestOrder,shiftDate(range.start.slice(0,7)+'-01',-1)).map(ipMetricMonth):[];
  const refurbMonths=priorMonths.concat(months);
  const key=range.start+'|'+range.cutoff;let costs=ipMetricCostCache.get(key);
- if(!costs){costs=new Map(upWithRange({start:range.start,end:range.cutoff},()=>inventoryProductLedger()).map(row=>[row.spuId,{cost:row.cost,avg:row.avg}]));ipMetricCostCache.set(key,costs)}
+ if(!costs){costs=new Map(upWithRange({start:range.start,end:range.cutoff},ipInventoryLedger).map(row=>[row.spuId,{cost:row.cost,avg:row.avg}]));ipMetricCostCache.set(key,costs)}
  return records.map(record=>{
   let deliveryOn=0,deliveryDue=0;
   for(const month of months){

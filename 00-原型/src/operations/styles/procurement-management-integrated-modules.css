@@ -1,0 +1,745 @@
+
+  #pb-management .pm-task-closure-help {
+    align-self: center;
+    margin-inline-start: calc(2px - var(--pm-process-tab-gap));
+  }
+
+  #pb-management .pm-task-closure-context {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+  #pb-management .pm-task-closure-context > .dp-period {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    margin-inline-start: 0;
+  }
+  @media (max-width: 1024px) {
+    #pb-management .pm-task-closure-context {
+      flex-basis: 100%;
+      margin-inline-start: 0;
+      padding-block: 4px;
+    }
+  }
+
+  :is(#pb-management, #ps-department-management, #dialog) .period-segment:has(+ .pm-week-range-trigger) {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding: 3px;
+  }
+  :is(#pb-management, #ps-department-management, #dialog) .period-segment:has(+ .pm-week-range-trigger) > button {
+    min-width: 34px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
+  }
+  :is(#pb-management, #ps-department-management, #dialog) .pm-week-range-trigger {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--pm-date-field-height, 34px);
+    min-height: var(--pm-date-field-height, 34px);
+    padding: 0 10px;
+    gap: 8px;
+    border: 1px solid #dbe3ef;
+    border-radius: 6px;
+    background: #fff;
+    color: #34455f;
+    font-size: var(--type-meta, 12px);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  :is(#pb-management, #ps-department-management, #dialog) .pm-week-range-trigger:hover { border-color: #a8bfdf; }
+  :is(#pb-management, #ps-department-management, #dialog) .pm-week-range-trigger:is(:focus-visible, [aria-expanded="true"]) {
+    border-color: var(--color-primary, #1677ff);
+    box-shadow: var(--focus-ring, 0 0 0 3px #1677ff12);
+  }
+
+  #pb-management :is(.pm-task-closure-view, .pm-personnel-cards-view) {
+    --pm-closure-edge: var(--color-border, #dce5f2);
+    --pm-closure-ink: var(--color-text-strong, #243c59);
+    --pm-closure-muted: var(--color-text-muted, #5f738d);
+    margin-top: 12px;
+    min-width: 0;
+    container: pm-closure / inline-size;
+  }
+
+  #pb-management :is(.pm-task-closure-view, .pm-personnel-cards-view) :is(.pm-closure-summary, .pm-closure-card) {
+    min-width: 0;
+    border: 1px solid var(--pm-closure-edge);
+    border-radius: var(--radius-card, 8px);
+  }
+
+  #pb-management .pm-closure-summary {
+    display: grid;
+    grid-template-columns: minmax(92px, .8fr) minmax(0, 5fr);
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #f2f7fe;
+  }
+
+  #pb-management .pm-closure-summary-heading {
+    padding-inline-start: 10px;
+    border-inline-start: 3px solid var(--color-primary, #1677ff);
+  }
+
+  #pb-management .pm-closure-summary-heading h3 {
+    margin: 0 0 3px;
+    color: var(--pm-closure-ink);
+    font-size: var(--type-card, 16px);
+    font-weight: 600;
+  }
+
+  #pb-management .pm-closure-summary-heading p {
+    margin: 0;
+    color: var(--pm-closure-muted);
+    font-size: var(--type-meta, 12px);
+  }
+
+  #pb-management .pm-closure-view-metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+  }
+
+  #pb-management .pm-closure-metric { min-width: 0; }
+  #pb-management .pm-closure-metric dt {
+    color: var(--pm-closure-muted);
+    font-size: var(--type-meta, 12px);
+    line-height: 1.35;
+  }
+
+  #pb-management .pm-closure-metric dd {
+    margin: 3px 0 0;
+    color: var(--pm-closure-ink);
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  #pb-management .pm-closure-rate dd { font-size: 23px; }
+
+  #pb-management :is(.pm-closure-view-metrics, .pm-closure-card-counts) > .pm-closure-metric {
+    padding-inline: 4px;
+    text-align: center;
+  }
+
+  #pb-management :is(.pm-closure-view-metrics, .pm-closure-card-counts) > .pm-closure-metric + .pm-closure-metric {
+    border-inline-start: 1px solid var(--pm-closure-edge);
+  }
+
+  #pb-management .pm-closure-people {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #pb-management .pm-closure-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface, #fff);
+    box-shadow: 0 2px 5px rgb(36 67 118 / 3%);
+    transition: border-color .16s ease, box-shadow .16s ease;
+  }
+
+  #pb-management .pm-closure-people .pm-closure-card:is(:hover, :focus-within) {
+    border-color: #b4cff7;
+    box-shadow: 0 3px 10px rgb(35 86 160 / 8%);
+  }
+
+  #pb-management .pm-closure-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f7faff;
+    border-bottom: 1px solid #e8eff8;
+    border-radius: 7px 7px 0 0;
+  }
+
+  #pb-management .pm-person-avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: #236bd8;
+    background: #e2efff;
+    box-shadow: inset 0 0 0 1px #d5e7ff;
+    font-size: var(--type-card, 16px);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  #pb-management .pm-person-profile {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px 12px;
+  }
+
+  #pb-management .pm-person-stacked {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  #pb-management .pm-closure-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 9px;
+    line-height: 1.35;
+  }
+
+  #pb-management .pm-closure-identity > span {
+    color: var(--pm-closure-ink);
+    font-size: var(--type-card, 16px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  #pb-management .pm-closure-identity .pm-project-person-role {
+    margin: 0;
+    padding-left: 9px;
+    border-left: 1px solid #d6e1f0;
+    color: var(--pm-closure-muted);
+    font-size: var(--type-meta, 12px);
+    line-height: 1.1;
+  }
+
+  #pb-management .pm-closure-chain {
+    display: flex;
+    gap: 6px;
+    color: var(--pm-closure-muted);
+    font-size: var(--type-meta, 12px);
+    line-height: 1.45;
+  }
+
+  #pb-management .pm-closure-chain > span:first-child {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px;
+    color: #6c819e;
+  }
+
+  #pb-management .pm-closure-chain svg {
+    width: 14px;
+    height: 14px;
+    color: #7395bf;
+  }
+
+  #pb-management .pm-closure-chain > span:last-child {
+    color: #475f7d;
+    overflow-wrap: anywhere;
+  }
+
+  #pb-management .pm-closure-card-rate {
+    flex: none;
+    margin: 0;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  #pb-management .pm-closure-card-rate dd {
+    margin-top: 1px;
+    font-size: 22px;
+  }
+
+  #pb-management .pm-closure-card-counts {
+    --pm-closure-edge: #e8edf5;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: auto 0 0;
+    padding: 13px 8px 14px;
+  }
+
+  #pb-management .pm-task-closure-view .pm-closure-card-counts > .pm-closure-metric {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #pb-management .pm-closure-card-counts dt {
+    flex: 1;
+    display: grid;
+    align-content: center;
+    text-wrap: balance;
+    line-height: 1.45;
+  }
+
+  #pb-management .pm-closure-card-counts dd {
+    margin-top: 5px;
+    font-size: var(--type-section, 18px);
+    line-height: 1.25;
+  }
+
+  #pb-management .pm-closure-card-counts .pm-personnel-metric-note {
+    font-size: var(--type-meta, 12px);
+    color: #6b7e98;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  #pb-management .pm-closure-card-counts button:is(:hover, :focus-visible) {
+    background-color: #edf5ff;
+  }
+
+  @container pm-closure (max-width: 395px) {
+    #pb-management .pm-closure-card-head { padding: 11px 12px; gap: 8px; }
+    #pb-management .pm-person-profile { flex-direction: column; align-items: flex-start; }
+    #pb-management .pm-person-avatar { width: 32px; height: 32px; }
+    #pb-management .pm-closure-card-rate dd { font-size: var(--type-secondary-kpi, 20px); }
+  }
+
+  @container pm-closure (max-width: 1080px) {
+    #pb-management .pm-closure-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container pm-closure (max-width: 720px) {
+    #pb-management .pm-closure-people { grid-template-columns: minmax(0, 1fr); }
+    #pb-management .pm-closure-summary { grid-template-columns: minmax(0, 1fr); }
+    #pb-management .pm-closure-view-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 0; }
+    #pb-management .pm-closure-view-metrics > .pm-closure-rate {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      grid-column: 1 / -1;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--pm-closure-edge);
+      border-inline-start: 0;
+    }
+    #pb-management .pm-closure-view-metrics > .pm-closure-rate dd { margin: 0; }
+  }
+
+  @container pm-closure (max-width: 395px) {
+    #pb-management :is(.pm-closure-view-metrics, .pm-closure-card-counts) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 8px;
+    }
+    #pb-management :is(.pm-closure-view-metrics, .pm-closure-card-counts) > .pm-closure-metric:nth-child(odd) { border-inline-start: 0; }
+  }
+
+  #pb-management .pm-personnel-cards-view .pm-closure-metric:not(.pm-closure-rate) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #pb-management .pm-personnel-metric-note {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  #pb-management .pm-personnel-cards-empty {
+    display: grid;
+    place-items: center;
+    min-height: 60px;
+    margin: 12px 0 0;
+    padding: 12px;
+    border: 1px solid var(--pm-closure-edge);
+    border-radius: var(--radius-card, 8px);
+    color: var(--pm-closure-muted);
+    font-size: var(--type-meta, 12px);
+  }
+
+  #pb-management [data-pm-personnel-view="contract"] .pm-closure-view-metrics {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+
+  #pb-management [data-pm-personnel-view="contract"] .pm-closure-card-counts {
+    row-gap: 10px;
+  }
+
+  #pb-management [data-pm-personnel-view="contract"] .pm-closure-card-counts > .pm-closure-metric:nth-child(4n + 1) {
+    border-inline-start: 0;
+  }
+
+  #pb-management .pm-personnel-cards-view .pm-contract-cell {
+    min-width: 28px;
+    min-height: 26px;
+    border-radius: var(--radius-control, 6px);
+  }
+
+  #pb-management .pm-personnel-cards-view .pm-contract-cell:focus-visible {
+    outline: 2px solid var(--color-primary, #1677ff);
+    outline-offset: 1px;
+  }
+
+  #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+
+  #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts > .pm-closure-metric {
+    grid-column: span 2;
+  }
+
+  #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts > .pm-closure-metric:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+
+  #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts > .pm-closure-metric:nth-child(3) {
+    border-inline-start: 0;
+  }
+
+  @container pm-closure (max-width: 1080px) {
+    #pb-management [data-pm-personnel-view="contract"] .pm-closure-view-metrics {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      row-gap: 9px;
+    }
+    #pb-management [data-pm-personnel-view="contract"] .pm-closure-view-metrics > .pm-closure-metric:nth-child(4n + 1) {
+      border-inline-start: 0;
+    }
+    #pb-management [data-pm-personnel-view="contract"] .pm-closure-view-metrics > .pm-closure-rate {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      grid-column: 1 / -1;
+      padding-top: 8px;
+      border-top: 1px solid var(--pm-closure-edge);
+    }
+    #pb-management [data-pm-personnel-view="contract"] .pm-closure-view-metrics > .pm-closure-rate dd { margin: 0; }
+  }
+
+  @container pm-closure (max-width: 720px) {
+    #pb-management [data-pm-personnel-view="project"] .pm-closure-view-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #pb-management [data-pm-personnel-view="project"] .pm-closure-view-metrics > .pm-closure-metric:nth-child(odd) {
+      border-inline-start: 0;
+    }
+    #pb-management [data-pm-personnel-view="project"] .pm-closure-view-metrics > .pm-closure-metric:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container pm-closure (max-width: 395px) {
+    #pb-management [data-pm-personnel-view="contract"] .pm-closure-view-metrics,
+    #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts > .pm-closure-metric:nth-child(n) {
+      grid-column: auto;
+    }
+    #pb-management [data-pm-personnel-view="project"] .pm-closure-card-counts > .pm-closure-metric:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* 供应链采购、自选品管理归入“部门管理 → 关键指标大盘”，不再作为一级模块展示。 */
+  #pb-management > .sectionhead > .titlegroup > .dp-number {
+    display: none !important;
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) {
+    flex: 1 1 auto;
+    align-self: stretch;
+    display: flex;
+    align-items: stretch;
+    gap: 24px;
+    min-width: 0;
+    margin: -12px auto -12px 2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs)::-webkit-scrollbar {
+    display: none;
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 54px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #60728a;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+    white-space: nowrap;
+    transition: color 150ms ease;
+  }
+  :is(#pb-management, #ps-department-management) > .sectionhead .pm-management-tabs > button:is([data-value="score"], [data-ps-department-management-tab="score"]) {
+    gap: 6px;
+  }
+  :is(#pb-management > .sectionhead > .pm-management-tabs, #ps-department-management) .pm-score-tab-icon {
+    --ai-mark-size: 18px;
+    margin: 0;
+    vertical-align: 0;
+    border-radius: 5px;
+  }
+  :is(#pb-management > .sectionhead > .pm-management-tabs, #ps-department-management) .pm-score-tab-label {
+    line-height: 20px;
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    bottom: 0;
+    left: 4px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--color-primary, #1677ff);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 150ms ease;
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button:hover {
+    background: transparent;
+    color: var(--color-primary, #1677ff);
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button.active,
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button[aria-selected="true"],
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button[aria-pressed="true"] {
+    background: transparent;
+    color: var(--color-primary, #1677ff);
+    font-weight: 600;
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button.active::after,
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button[aria-selected="true"]::after,
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button[aria-pressed="true"]::after {
+    transform: scaleX(1);
+  }
+  :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button:focus-visible {
+    outline: 2px solid var(--color-primary, #1677ff);
+    outline-offset: -4px;
+  }
+  #ps-department-management > .sectionhead > .ps-department-management-views {
+    display: flex;
+    flex: 1 1 auto;
+    align-self: stretch;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+  }
+  #ps-department-management .ps-department-management-views > .pm-management-tabs {
+    flex: 0 1 auto;
+    margin-inline-end: 0;
+  }
+  #ps-department-management [data-ps-department-metrics-help] { display: inline-flex; align-items: center; }
+  @media (max-width: 1024px) {
+    #ps-department-management > .sectionhead > .ps-department-management-views {
+      order: 3;
+      flex-basis: 100%;
+      border-top: 1px solid var(--color-divider, #edf1f7);
+    }
+    #ps-department-management .ps-department-management-views > .pm-management-tabs {
+      order: 0;
+      flex-basis: auto;
+      border-top: 0;
+    }
+  }
+  #pb-management > .sectionhead > .dp-period {
+    display: none !important;
+  }
+  #pb-management .pm-management-tabs-source {
+    display: none !important;
+  }
+  #purchasing-view > :is(#pb-suppliers, #pb-selection, #pb-suppliers-source, #pb-selection-source) {
+    display: none !important;
+  }
+  #pb-management .pm-integrated-module {
+    min-width: 0;
+    margin-top: 8px;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) {
+    --pm-process-tab-gap: 24px;
+    display: flex;
+    align-items: stretch;
+    gap: var(--pm-process-tab-gap);
+    min-height: 44px;
+    margin: 0 0 16px;
+    padding: 0;
+    border-bottom: 1px solid var(--color-divider, #edf1f7);
+    border-radius: 0;
+    background: transparent;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"])::-webkit-scrollbar {
+    display: none;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #60728a;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+    white-space: nowrap;
+    transition: color 150ms ease;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"]::after {
+    content: "";
+    position: absolute;
+    right: 4px;
+    bottom: -1px;
+    left: 4px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--color-primary, #1677ff);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 150ms ease;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"]:hover {
+    background: transparent;
+    color: var(--color-primary, #1677ff);
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"].active,
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"][aria-selected="true"],
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"][aria-pressed="true"] {
+    background: transparent;
+    color: var(--color-primary, #1677ff);
+    font-weight: 600;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"].active::after,
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"][aria-selected="true"]::after,
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"][aria-pressed="true"]::after {
+    transform: scaleX(1);
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > [data-pb-tab="process"]:focus-visible {
+    outline: 2px solid var(--color-primary, #1677ff);
+    outline-offset: -4px;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > #st-open-targets {
+    flex: 0 0 auto;
+    align-self: center;
+    margin-left: auto;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 28px;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > #st-open-targets[hidden] {
+    display: none;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > .pm-selection-period-in-tabs {
+    flex: 0 0 auto;
+    align-self: center;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > .pm-selection-context-in-tabs {
+    display: flex;
+    flex: 0 1 auto;
+    align-self: center;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #pb-management .pm-selection-context-in-tabs > .pm-selection-period-in-tabs {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  #pb-management .pm-integrated-section {
+    display: block !important;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #pb-management .pm-integrated-section > .sectionhead {
+    position: static;
+    z-index: auto;
+    justify-content: flex-end;
+    min-height: 36px;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #pb-management .pm-integrated-section > .sectionhead > .titlegroup {
+    display: none !important;
+  }
+  #pb-management .pm-integrated-module[data-pm-integrated-module="suppliers"]
+    .pm-integrated-section > .sectionhead > .dp-period {
+    display: none !important;
+  }
+  #pb-management .pm-integrated-module[data-pm-integrated-module="suppliers"]
+    .pm-integrated-section > .sectionhead {
+    display: none !important;
+  }
+  #pb-management .pm-integrated-section > .dp-range {
+    margin: 0 0 12px;
+  }
+  #pb-management .pm-integrated-module[data-pm-integrated-module="selection"]
+    .pm-integrated-section > .dp-range {
+    display: none !important;
+  }
+  #pb-management .pm-integrated-module[data-pm-integrated-module="selection"]
+    .pm-integrated-section > .sectionhead {
+    display: none !important;
+  }
+  #pb-management .pm-integrated-section > .pb-content,
+  #pb-management .pm-integrated-section > #suppliergrid {
+    min-width: 0;
+  }
+  @media (max-width: 1024px) {
+    :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) {
+      order: 3;
+      flex-basis: 100%;
+      min-height: 40px;
+      margin: 0;
+      gap: 20px;
+      border-top: 1px solid #edf1f7;
+    }
+    :is(#pb-management, #pb-cost-efficiency, #ps-department-management) > .sectionhead :is(.pm-management-tabs, .ce-module-tabs) > button {
+      min-height: 40px;
+    }
+    #pb-management .pm-integrated-section > .sectionhead {
+      flex-wrap: wrap;
+    }
+    #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) {
+      flex-wrap: wrap;
+    }
+    #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > #st-open-targets {
+      margin-left: auto;
+    }
+  }

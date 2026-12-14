@@ -63,6 +63,7 @@ export async function inventoryStagnantTop(page){
   assert.equal(helpRules.length,5);
   assert.equal(helpRules[3],'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓');
   assert.equal(await host.locator('.rp-product-tag').count(),0,'Top10移除属性列及新老品标签');
+  assert.equal(await host.locator('.new-product-badge').count(),0,'库存 Top10 不展示风险榜新品角标');
  }
  await verifyPresentation();await titleHelp.evaluate(node=>node.scrollIntoView({behavior:'instant',block:'center'}));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.mouse.move(0,0);await titleHelp.hover();await titleHelp.evaluate(node=>node.focus({preventScroll:true}));
  const tooltip=page.locator('#metric-tooltip');await tooltip.waitFor({state:'visible'});

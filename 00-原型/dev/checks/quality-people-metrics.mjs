@@ -242,7 +242,8 @@ async function verifyMetricTitles(panel){
    label,
    above:title.getBoundingClientRect().bottom<=grid.getBoundingClientRect().top,
    matching:title.textContent.trim()===label,
-   duplicate:[...grid.querySelectorAll('thead th')].some(cell=>cell.textContent.trim()===label)
+   duplicate:[...grid.querySelectorAll('thead th')].some(cell=>cell.textContent.trim()===label&&
+    (label!=='内审稽核'||!cell.matches('[scope="colgroup"][colspan="3"]')))
   };
  }));
  assert(titles.length&&titles.every(({above,matching,duplicate})=>above&&matching&&!duplicate),JSON.stringify(titles));
@@ -289,6 +290,11 @@ export async function qualityPeopleMetrics(page){
  await section.locator('[data-qc-people-view="metrics"]').click();
  const refresh=section.locator('.pc-people-toolbar').getByRole('button',{name:'刷新数据源',exact:true});
  assert(await refresh.isVisible());
+ await section.locator('[data-qc-metric-all]').click();
+ const populatedRoles=await section.locator('[data-qc-metric-panel]:visible:has(.qc-metrics-table)').evaluateAll(
+  panels=>panels.map(panel=>panel.dataset.qcMetricPanel).sort());
+ assert.deepEqual(populatedRoles,['lab','pqe','pqm','sqe','system'],'全部岗位应展示指标表');
+ await section.locator('[data-qc-metric="pqm"]').click();
  const scrolling=await section.evaluate(async host=>{
   const toolbar=host.querySelector('#qc-people-metrics .pc-people-toolbar');
   const head=host.querySelector('#qc-metric-pqm .qc-metrics-table thead');
@@ -533,8 +539,11 @@ export async function qualityPeopleMetrics(page){
  assert.equal(await wholeTip.getByRole('link',{name:'《整机供应商审核清单》'}).getAttribute('href'),'https://www.kdocs.cn/l/chpiY3OJgMdV');
  await wholeHelp.press('Escape');
  const componentAudit=sqe.getByRole('region',{name:'新供应商验厂（零部件）',exact:true});
- assert.equal(await componentAudit.locator('thead tr').count(),1);
- assert.deepEqual((await componentAudit.locator('thead th').allTextContents()).map(label=>label.trim()),['人员','链群','已审数','未审数','通过率']);
+ assert.equal(await componentAudit.locator('thead tr').count(),2);
+ const componentGroup=componentAudit.locator('thead th[scope="colgroup"]');
+ assert.equal((await componentGroup.innerText()).trim(),'供应商审核（零部件工厂）');
+ assert.equal(await componentGroup.getAttribute('colspan'),'3');
+ assert.deepEqual((await componentAudit.locator('thead tr:last-child th').allTextContents()).map(label=>label.trim()),['已审数','未审数','通过率']);
  const componentHelp=sqe.locator('.qc-metric-block-title').getByRole('button',{name:'查看新供应商验厂（零部件）指标口径',exact:true});
  await componentHelp.hover();
  await wholeTip.waitFor();
@@ -615,7 +624,11 @@ export async function qualityPeopleMetrics(page){
  const training=system.getByRole('group',{name:'品质培训汇总',exact:true});
  assert.deepEqual(await training.locator('h4').allTextContents(),['计划数 / 已培训','按时完成率']);
  const auditMetrics=['体系核查不符合项总量','不符合项整改关闭率','不符合项复发率'];
- assert.deepEqual(await system.getByRole('region',{name:'内审稽核',exact:true}).locator('thead th').allTextContents(),['人员',...auditMetrics]);
+ const audit=system.getByRole('region',{name:'内审稽核',exact:true});
+ assert.equal(await audit.locator('thead tr').count(),2);
+ assert.equal(await audit.locator('thead th[scope="colgroup"][colspan="3"]').innerText(),'内审稽核');
+ assert.equal(await audit.locator('thead .qc-fixed-person').getAttribute('rowspan'),'2');
+ assert.deepEqual(await audit.locator('thead tr:last-child th').allTextContents(),auditMetrics);
  assert.deepEqual(await system.getByRole('group',{name:'内审稽核汇总',exact:true}).locator('h4').allTextContents(),auditMetrics);
  const novemberSystem=['8 / 6','50%','4','2','1','0',
   '4','50%','25%','3 / 2','33.3%','5 / 4','60%'];

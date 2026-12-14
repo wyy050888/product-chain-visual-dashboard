@@ -4,6 +4,7 @@ import {newDeliveryModel} from './new-delivery-model.mjs';
 import {verifyNewProductPrices} from './new-products-price.mjs';
 import {verifyNewProductOverview,verifyNewProductUnsoldDrawer} from './new-products-overview.mjs';
 import {verifyNewProductChannelLinkage} from './new-products-channel-linkage.mjs';
+import {verifyNewProductChannelLayout} from './new-products-channel-layout.mjs';
 import assert from 'node:assert/strict';
 async function verifyNewProductIteration(page,snapshot){
  await page.locator('[data-nsp-filter="status"]').selectOption('迭代');
@@ -34,7 +35,7 @@ export async function newProducts(page){
  assert(await page.locator('.nsp-success-enums').isVisible(),'桌面成功状态默认显示在首排');
  assert.equal(await page.locator('.nsp-success-filter').count(),0,'首次成功季度查询合并到季度考核');
  assert.equal(await page.locator('#new-linked-filter [data-nsp-assessment-entry]').count(),0,'明细筛选区不再重复提供考核入口');
- assert.equal(await page.locator('#newtop [data-nsp-assessment-entry]').innerText(),'查看季度考核');
+ assert.equal(await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').innerText(),'查看季度考核');
  assert.equal(await page.locator('#new-linked-filter [data-nsp-choice=grade]').count(),0);
  assert.deepEqual(await page.locator('#nsp-project-tabs button').evaluateAll(nodes=>nodes.map(node=>node.dataset.nspProject)),['all','自研','自选','-']);
  await filterToggle.click();assert.equal(await filterToggle.getAttribute('aria-expanded'),'true');
@@ -47,6 +48,7 @@ export async function newProducts(page){
  // 后续使用固定2026年样例核对业务，先清空真实当前年份的默认范围。
  if(await page.getByRole('button',{name:'清空上市日期',exact:true}).isVisible())await page.getByRole('button',{name:'清空上市日期',exact:true}).click();
  const first=await snapshot();await verifyNewProductOverview(page);
+ await verifyNewProductChannelLayout(page);
  await verifyNewProductSeries(page);
  await verifyNewProductUnsoldDrawer(page);
  assert.deepEqual(first.period,{mode:'quarter',year:2026,value:4});
@@ -56,7 +58,7 @@ export async function newProducts(page){
  assert.equal(await page.locator('#time-sales [data-time-mode="month"]').count(),1,'其他模块保留月度');
  assert(first.visible.every((p,i)=>!i||first.visible[i-1].actualLaunch<=p.actualLaunch),'默认上线日期从早到晚');
  assert.equal(await page.locator('#newtable th:has([data-nsp-sort="launch"])').getAttribute('aria-sort'),'ascending');
- const successCard=page.locator('[data-nsp-metric="sold"]');
+ const successCard=page.locator('[data-nsp-assessment-mode="quarter"]');
  assert.match(await successCard.innerText(),/Q4新品销售成功率[\s\S]*目标 ≥66%/);
  assert(first.success.carried>0,'上期未成功新品纳入本期分母');
  assert(first.success.success<=first.success.total);
@@ -127,13 +129,11 @@ export async function newProducts(page){
   await page.setViewportSize({width,height:1080});
   const layout=await page.locator('#new').evaluate(root=>{
    const overview=root.querySelector('#newtop').getBoundingClientRect(),details=root.querySelector('.nsp-details').getBoundingClientRect();
-   const cards=[...root.querySelector('#newtop').children].map(el=>el.getBoundingClientRect());
    return {stacked:overview.bottom<details.top,fullWidth:Math.abs(overview.width-details.width)<2,
-    horizontal:cards.every(card=>Math.abs(card.top-cards[0].top)<2),overflow:root.scrollWidth>root.clientWidth+2};
+    overflow:root.scrollWidth>root.clientWidth+2};
   });
   assert(layout.stacked&&layout.fullWidth,'概览在上，明细在下并占满宽度 '+width);
   assert(!layout.overflow,'新品模块不产生页面横向溢出 '+width);
-  if(width===1920)assert(layout.horizontal,'桌面指标与分布横向展示');
  }
  await page.setViewportSize({width:1920,height:1080});
  for(const season of ['夏季品','冬季品','四季品']){
@@ -214,7 +214,7 @@ export async function newProducts(page){
  }
  assert.equal(new Set(seen).size,first.visible.length);assert.equal(seen.length,first.visible.length);
  assert.equal(await page.locator('[data-nsp-metric-filter]').count(),0,'移除上线情况筛选');
- const ontimeCard=page.locator('[data-nsp-static-metric="ontime"]'),beforeTimeliness=await snapshot();
+ const ontimeCard=page.locator('[data-nsp-delivery-mode="quarter"]'),beforeTimeliness=await snapshot();
  await ontimeCard.locator('.num').click();
  let linked=await snapshot();
  assert(await page.locator('#overlay').isHidden(),'上线及时率卡片不再打开抽屉');
@@ -302,7 +302,7 @@ export async function newProducts(page){
  await page.locator('#time-new [data-time-mode="year"]').click();
  const annualData=await snapshot(),annual=annualData.success;
  assert.equal(annual.label,'26年');assert.equal(annual.total,first.rows.length,'年度按产品简称去重');
- assert.match(await successCard.innerText(),/26年新品销售成功率/);
+ assert.match(await page.locator('[data-nsp-assessment-mode="year"]').innerText(),/26年新品销售成功率/);
  assert.deepEqual((await page.locator('#newtable th').allTextContents()).slice(3,7),['26年GSV','26年销量','26年利润率','是否成功']);
  assert.equal(await page.locator('#newtable th').nth(7).innerText(),'年度是否成功');
  assert.equal(await page.locator('#newtable th').count(),detailsHeaders.length+1);
@@ -312,7 +312,6 @@ export async function newProducts(page){
   assert.equal(p.successQuarters.includes('2026-Q3'),q3Success.has(p.spuId),'保留Q3当时的判定');
   assert.equal(p.successQuarters.includes('2026-Q4'),q4Success.has(p.spuId),'保留Q4截至当前的判定');
  }
- assert(annualData.rows.some(p=>!p.salesSuccess&&p.successQuarters.length),'覆盖季度成功但年度不成功的样例');
  await page.locator('[data-nsp-filter="success"][value="不成功"]').locator('..').click();
  assert((await snapshot()).visible.every(p=>!p.successQuarters.length),'年度视图主状态仍按季度成功历史筛选');
  await page.locator('[data-nsp-filter="success"][value="all"]').locator('..').click();

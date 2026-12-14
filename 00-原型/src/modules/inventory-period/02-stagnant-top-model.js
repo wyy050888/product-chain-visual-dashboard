@@ -11,11 +11,13 @@ function ipStagnantCompare(a,b){return rpStockNumericCompare(a,b,[['staleValueCe
 function ipSortByAgeBand(rows,direction){
  return rows.slice().sort((a,b)=>rpStockNumericCompare(a,b,[[ipStagnantBandOrder,direction==='asc'?1:-1],['staleAgeBandUnits',-1]]));
 }
-function ipStagnantTopModel(rows=rpStockSkuRows()){
- const eligible=ipSeasonLedger(rows).filter(ipStagnantEligible);
+function ipInventorySkuRows(){return pcUnscoped(rpStockSkuRows)}
+function ipStagnantTopModel(rows,chains=null){
+ const eligible=ipSeasonLedger(chains===null?rows:ipChainRows(rows,chains)).filter(ipStagnantEligible);
  const byChain=new Map(pfCategories.map(chain=>[chain,[]]));
  for(const row of eligible)byChain.get(pfIdentity(row).category)?.push(row);
- const selected=ipStagnantChain==='all'?eligible:byChain.get(ipStagnantChain)||[];
+ const activeChain=chains===null||chains.includes(ipStagnantChain)?ipStagnantChain:'all';
+ const selected=activeChain==='all'?eligible:byChain.get(activeChain)||[];
  const counts={all:eligible.length,...Object.fromEntries([...byChain].map(([chain,items])=>[chain,items.length]))};
- return {count:selected.length,rows:selected.sort(ipStagnantCompare).slice(0,10),counts};
+ return {count:selected.length,rows:selected.sort(ipStagnantCompare).slice(0,10),counts,activeChain};
 }

@@ -8,7 +8,7 @@ let kpmBusinessScope='all';
 function kpmBusinessPlatforms(){return kpmBusinessScopes[kpmBusinessScope].platforms}
 function kpmRenderBusinessSwitch(section){
  let control=section.querySelector('[data-kpm-scope-switch]');
- if(!control){control=document.createElement('div');control.className='kpm-scope-switch';control.dataset.kpmScopeSwitch='';control.setAttribute('role','group');control.setAttribute('aria-label','关键产品业务范围');section.querySelector('.sectionhead .titlegroup').after(control)}
+ if(!control){control=document.createElement('div');control.className='kpm-scope-switch';control.dataset.kpmScopeSwitch='';control.setAttribute('role','group');control.setAttribute('aria-label',moduleNames.matrix+'业务范围');section.querySelector('.sectionhead .titlegroup').after(control)}
  control.innerHTML=Object.entries(kpmBusinessScopes).map(([key,scope])=>`<button type="button" data-kpm-scope="${key}" aria-pressed="${key===kpmBusinessScope}">${scope.label}</button>`).join('');
 }
 document.addEventListener('click',event=>{

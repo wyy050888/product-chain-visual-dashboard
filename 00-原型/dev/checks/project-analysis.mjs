@@ -139,11 +139,26 @@ export async function projectAnalysis(page){
   assert(await cards.evaluateAll(els=>els.every(e=>e.scrollWidth<=e.clientWidth+1)));
   assert(await page.locator('#pp-ai').evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1));
   const checkAlignment=async()=>{
-   const geometry=await page.locator('#pp-analysis-panel').evaluate(el=>{const rect=s=>{const r=el.querySelector(s).getBoundingClientRect();return {left:r.left,bottom:r.bottom,top:r.top,height:r.height}};return {card:rect('.pp-analysis-card'),table:rect('.pp-analysis-ledger-scroll'),pages:rect('.pp-analysis-pages')}});
-   if(width>850){assert(Math.abs(geometry.card.bottom-geometry.table.bottom)<2,`表格与左卡底部对齐：${JSON.stringify(geometry)}`);assert(geometry.pages.top-geometry.table.bottom>=14,'分页与表格间隔至少14px');assert(Math.abs(geometry.pages.left-geometry.table.left)<2,'分页留在右栏下方')}
-   else assert(geometry.pages.top>=geometry.table.bottom,'单列分页排在表格下方');
+   const geometry=await page.locator('#pp-analysis-panel').evaluate(el=>{
+    const rect=selector=>el.querySelector(selector).getBoundingClientRect().toJSON();
+    return {card:rect('.pp-analysis-card'),ledger:rect('.pp-analysis-ledger'),table:rect('.pp-analysis-ledger-scroll'),pages:rect('.pp-analysis-pages')};
+   });
+   const {card,ledger,table,pages}=geometry;
+   assert(card.bottom<ledger.top&&Math.abs(card.left-ledger.left)<2&&Math.abs(card.width-ledger.width)<2,'根因排行和台账上下等宽');
+   assert(pages.top-table.bottom>=14&&Math.abs(pages.left-table.left)<2,'分页完整位于台账下方');
   };
   await checkAlignment();
+  const longCause=await page.locator('#pp-ai .pp-root-summary').first().evaluate(summary=>{
+   const original=summary.textContent,row=summary.closest('.pp-root-item'),content=summary.parentElement;
+   try{
+    summary.textContent='根因说明包含多项条件和完整影响。'.repeat(16)+'LongIdentifier'.repeat(24);
+    const rect=summary.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(summary);
+    return {offset:rect.left-content.getBoundingClientRect().left,lines:range.getClientRects().length,
+     fits:summary.scrollWidth<=summary.clientWidth+1&&row.scrollWidth<=row.clientWidth+1};
+   }finally{summary.textContent=original}
+  });
+  assert(longCause.lines>1&&longCause.fits,'长根因可正常换行，且不会撑宽排行');
+  if(width>850)assert(longCause.offset<=200,'第二列起点靠左，更多宽度留给根因说明');
   if(width>850){
    await page.locator('.pp-root-item').first().click();await checkAlignment();
    await page.locator('#pp-analysis-filters input[type="search"]').fill('不存在的台账');await checkAlignment();

@@ -2,14 +2,14 @@
 function kpmScopeGroup(rows,key,label,values,filters=kpmFilters,scope='main'){
  const fixed=key==='category'&&values.length===1;
  const selected=fixed?values:pfSelected(filters[key]),candidates=kpmFilterRows(rows,scope!=='zoom',false,{...filters,[key]:'all'});
- return `<div class="kpm-scope-group" role="group" aria-label="关键产品${label}筛选"><span class="kpm-scope-label">${label}</span>${[...(fixed?[]:[['all','全部']]),...values.map(value=>[value,value])].map(([value,text])=>{
+ return `<div class="kpm-scope-group" role="group" aria-label="${moduleNames.matrix}${label}筛选"><span class="kpm-scope-label">${label}</span>${[...(fixed?[]:[['all','全部']]),...values.map(value=>[value,value])].map(([value,text])=>{
   const active=value==='all'?!selected.length:selected.includes(value),count=value==='all'?candidates.length:candidates.filter(row=>row[key]===value).length;
   return `<button type="button" data-${scope==='zoom'?'kpm-zoom-scope':'kpm-scope'}-filter="${key}" data-kpm-scope-value="${esc(value)}" aria-pressed="${active}" class="${active?'active':''}">${esc(text)}<span>${count}</span></button>`;
  }).join('')}</div>`;
 }
 function kpmRenderScopeTabs(section,rows){
  let host=section.querySelector('.kpm-scope-tabs');
- if(!host){host=document.createElement('div');host.className='kpm-scope-tabs';host.setAttribute('role','group');host.setAttribute('aria-label','关键产品季品与链群筛选');section.querySelector('.matrixlayout').before(host)}
+ if(!host){host=document.createElement('div');host.className='kpm-scope-tabs';host.setAttribute('role','group');host.setAttribute('aria-label',moduleNames.matrix+'季品与链群筛选');section.querySelector('.matrixlayout').before(host)}
  host.innerHTML=kpmScopeGroup(rows,'season','季品',filterCatalog.seasons)+kpmScopeGroup(rows,'category','链群',pfCategories);
 }
 document.addEventListener('click',event=>{

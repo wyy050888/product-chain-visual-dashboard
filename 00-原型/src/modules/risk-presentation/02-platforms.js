@@ -23,7 +23,7 @@ function rpCardFacetTags(kind,field,choices,selection,attribute,label,single){
  const rows=rpRowsForPlatform(kind,rpCardPlatform(kind)),filters=rpCardProductFilters(kind);
  const fixed=field==='chain'&&choices.length===1;
  const buttons=(fixed?choices:['all',...choices]).map(value=>{
-  const count=rows.filter(row=>pfMatches(row,{...filters,[field]:value})).length;
+  const count=rows.filter(row=>rpMatchesProduct(row,{...filters,[field]:value})).length;
   return rpSeasonTagMarkup({value,label:value==='all'?'全部':value},count,fixed||pfOptionSelected(selection,value),attribute,single);
  }).join('');
  return `<div class="rp-season-tags" role="${single?'radiogroup':'group'}" aria-label="${esc(label)}">${buttons}</div>`;
@@ -55,7 +55,7 @@ document.addEventListener('click',event=>{
   const k=Number(chain.closest('[data-rp-chain-menu]').dataset.rpChainMenu),value=chain.dataset.rpChainOption;
   if(rpCardChains[k]!==value){
    rpCardChains[k]=value;renderRisks([k]);
-   rpFocusSeasonTag(document.querySelector(`#riskrail [data-rp-chain-menu="${k}"] [data-rp-chain-option="${value}"]`));
+   queueMicrotask(()=>rpFocusSeasonTag(document.querySelector(`#riskrail [data-rp-chain-menu="${k}"] [data-rp-chain-option="${value}"]`)));
   }
   return;
  }
@@ -64,7 +64,7 @@ document.addEventListener('click',event=>{
  if(rpCardSeasonSingle(Number(k))&&select.value===value)return;
  pfControlSet(select,rpCardSeasonSingle(Number(k))?value:pfToggleChoice(pfControlValue(select),value));
  select.dispatchEvent(new Event('change',{bubbles:true}));
- rpFocusSeasonTag(document.querySelector('#riskrail [data-rp-season-menu="'+k+'"] [data-rp-season-option="'+value+'"]'));
+ queueMicrotask(()=>rpFocusSeasonTag(document.querySelector('#riskrail [data-rp-season-menu="'+k+'"] [data-rp-season-option="'+value+'"]')));
 });
 document.addEventListener('keydown',event=>{
  const button=event.target.closest('#riskrail :is([data-rp-season-option],[data-rp-chain-option])');
@@ -125,7 +125,7 @@ function rpComputeRowsForPlatform(k,platform){
 }
 function rpCardRows(k,platform=rpCardPlatform(k)){
  const filters=rpCardProductFilters(k);
- return rpRowsForPlatform(k,platform).filter(row=>pfMatches(row,filters));
+ return rpRowsForPlatform(k,platform).filter(row=>rpMatchesProduct(row,filters));
 }
 document.addEventListener('change',e=>{
  const select=e.target.closest('#riskrail [data-rp-card-season]');

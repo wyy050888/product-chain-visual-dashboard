@@ -30,11 +30,27 @@ function nspAssessmentResultTabs(data){
  const total=data.rows.length,success=data.summary.success;
  return [['all','全部纳入',total],['success','成功',success],['failure','不成功',total-success]].map(([key,label,count])=>({key,label:label+' '+count}));
 }
-// 上市季度只取实际上市日期，独立于当前考核季度及滚入状态。
+// 上市季度取实际上市日期，独立于当前考核周期。
 function nspAssessmentLaunchQuarterTag(launch){
  if(!uiPeriodValidDate(launch))return '<span class="muted">—</span>';
  const year=launch.slice(0,4),quarter=Math.ceil(Number(launch.slice(5,7))/3);
- return '<span class="nsp-launch-quarter" data-launch-quarter="'+quarter+'" data-launch-year="'+year+'">'+year.slice(-2)+'/Q'+quarter+'</span>';
+ return `<span class="nsp-launch-quarter" data-launch-quarter="${quarter}" data-launch-year="${year}">${year.slice(-2)}/Q${quarter}</span>`;
+}
+function nspAssessmentDetailCells(product,assessment){
+ const {success,approval,facts}=product.successAssessment;
+ const status=success?(approval?'特批成功':'成功'):'不成功';
+ const statusTitle=approval?status+' · '+approval.reason:status;
+ const projectType=product.developmentType==='-'?'—':product.developmentType;
+ const identity=nspSpuCell(product,{
+  leading:`<span class="nsp-assessment-status" data-success="${success}" role="img" aria-label="${status}" title="${esc(statusTitle)}"></span>`,
+  nameSuffix:`<span class="nsp-assessment-project-type" data-project-type="${esc(projectType)}">${esc(projectType)}</span>`
+ });
+ const details=nspAssessmentSalesDetails(product,assessment);
+ const unitPrice=(cents,rule)=>Number.isFinite(cents)?`<span title="${rule}">${fmt(cents/100,2)}元</span>`:'—';
+ const channel=details?`<span class="nsp-assessment-channel" data-nsp-primary-channel="${esc(details.channel)}">${rpPlatformMark(details.channel)}</span>`:'—';
+ return [identity,esc(product.shortName),esc(product.actualLaunch||'—'),upMoney(facts.gsvCents),upPercent(facts.profitRate),upPercent(facts.returnRate),
+  unitPrice(details?.priceCents,'主销渠道成交金额 ÷ 成交销量'),nspAssessmentLaunchQuarterTag(product.actualLaunch),channel,
+  unitPrice(details?.supplyCents,'主销渠道销售成本 ÷ 去退后销量'),nspApprovalActions(product,assessment)];
 }
 const nspAssessmentPreviousProfile=drawerProfile;
 drawerProfile=function(body,title){

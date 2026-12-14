@@ -1,0 +1,86 @@
+
+  /* 主菜单是同页锚点导航：所有看板保持纵向可见，离屏模块延迟绘制。 */
+  #purchasing-view.pb-view > .dp-section[data-fast-main-panel="true"] {
+    display: block !important;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 760px;
+  }
+
+  #purchasing-view.pb-view > .dp-section[data-fast-main-panel="true"].pb-module-current,
+  #purchasing-view.pb-view > .dp-section[data-fast-main-panel="true"]:focus-within {
+    content-visibility: visible;
+  }
+
+  /* 旧观察器的 active 不再产生第二个高亮，唯一当前态由 is-current 表达。 */
+  #purchasing-view .pb-nav .dp-nav-links a.active:not(.is-current) {
+    color: #65738b !important;
+    background: transparent !important;
+    font-weight: 400 !important;
+  }
+
+  #purchasing-view .pb-nav .dp-nav-links a.active:not(.is-current)::after {
+    opacity: 0 !important;
+    transform: scaleX(0) !important;
+  }
+
+  /* 风险菜单同样是同页锚点导航，各类预警按纵向长页完整呈现。 */
+  #pb-risk[data-fast-risk-tabs="true"] .pb-risk-grid {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  #pb-risk[data-fast-risk-tabs="true"] .pb-risk-grid > .riskcard {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 0 18px !important;
+    grid-column: 1 / -1 !important;
+    display: block !important;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
+
+  #pb-risk[data-fast-risk-tabs="true"] .pb-risk-grid > .riskcard.fast-risk-active,
+  #pb-risk[data-fast-risk-tabs="true"] .pb-risk-grid > .riskcard:focus-within {
+    content-visibility: visible;
+  }
+
+  .head .nav button[data-preview-unavailable="true"] {
+    cursor: not-allowed;
+    opacity: .68;
+  }
+
+  .fast-preview-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 1400;
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 10px 18px;
+    border-radius: 8px;
+    background: #293351;
+    color: #fff;
+    box-shadow: 0 10px 32px rgba(32, 45, 72, .2);
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+
+  .fast-preview-toast[hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 800px) {
+    #purchasing-view.pb-view {
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: clip;
+    }
+
+    #purchasing-view :is(.tablewrap, .pp-analysis-ledger-scroll, .pm-contract-matrix-wrap) {
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+    }
+  }

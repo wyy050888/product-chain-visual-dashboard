@@ -60,10 +60,12 @@ function pcRiskInitiationNote(row){
 function pcRiskFields(key,row={},drawer=false){
  const field=(label,value,note='',tone='')=>({label,value,note,tone});
  const manager=drawer?[field('产品经理',row.manager)]:[];
+ const price=field('售价',row.prices?.join('/')||'—');
  if(key==='unsold')return [
+  {label:'已提货',markup:Number.isFinite(row.pickupDays)?`<span class="pc-risk-pickup-days">${row.pickupDays}天</span>`:'—'},
   field('我司可售库存',row.stock===undefined?'':fmt(row.stock)+' 件'),
   {label:nspUnsoldProductionDateLabel,value:pcRiskDate(row.actualProductionDate),help:nspUnsoldProjectHelp(nspUnsoldProductionDateLabel)},
-  {...field('销售渠道',row.salesChannel),preserveTerms:true},...manager,
+  price,...manager,
   ...(drawer?[field('首批请购单号',row.requisitionNo),{
    label:'首批单状态',markup:row.firstRequisitionStatus?nspRequisitionStatusTag(row.firstRequisitionStatus):'—'
   }]:[])
@@ -71,18 +73,18 @@ function pcRiskFields(key,row={},drawer=false){
  if(key==='initiation')return [
   field('预计立项日期',pcRiskDate(row.date),pcRiskInitiationNote(row),row.source==='wps'&&row.daysToTarget>=0?'orange':'pc-risk-initiation-delay'),
   field('目标上市日期',pcRiskDate(row.targetLaunchDate)),
-  {...field('销售渠道',row.channel),preserveTerms:true},
   field('提需人',row.requester),
-  {...field('产品经理',row.manager),help:ppHelp('产品经理','来源于运营提需池的产品经理，如需修改，请前往【系统管理-用户管理-链群配置】中配置链群相关的产品中心人员')}
+  {...field('产品经理',row.manager),help:ppHelp('产品经理','来源于运营提需池的产品经理，如需修改，请前往【系统管理-用户管理-链群配置】中配置链群相关的产品中心人员')},
+  field('来源',pcRiskSources[row.source])
  ];
  if(key==='delayed'){
-  const planned=field('计划上市日期',pcRiskDate(row.planned));
-  const date=field('延期上市日期',pcRiskDate(row.revised));
+  const planned=field('原定日期',pcRiskDate(row.planned));
+  const date=field('延期日期',pcRiskDate(row.revised));
   const delay={label:'延期天数',markup:ppDelayText(row)};
   return [
-   ...(drawer?[planned,date,delay]:[delay,date]),
-   {...field('销售渠道',row.channel),preserveTerms:true},...manager,
-   pcRiskTaskField('当前任务',row.blockers)
+   ...(drawer?[date,planned,delay]:[delay,date,planned]),
+   price,...manager,
+   ...(drawer?[pcRiskTaskField('当前任务',row.blockers)]:[])
   ];
  }
  const revisedDate=field('延期上市日期',drawer||row.revised?pcRiskDate(row.revised):'--');
@@ -93,7 +95,7 @@ function pcRiskFields(key,row={},drawer=false){
   field('计划上市日期',pcRiskDate(row.planned)),
   revisedDate,
   ...(drawer?[field('延期天数',row.delay>0?row.delay+' 天':'—')]:[]),
-  {...field('销售渠道',row.channel),preserveTerms:true},...manager,
+  price,...manager,
   ...(drawer?[pcRiskTaskField('当前任务',row.currentTask)]:[])
  ];
 }
@@ -108,13 +110,10 @@ function pcRiskAction(key,row,preview=false){
 }
 function pcRiskIdentity(key,row,preview=false){
  const projectType=pcProjectRiskTypes.get(row.projectType)??row.type;
- let sub;
- if(key==='initiation'){
-  const source=pcRiskSources[row.source];
-  sub=[projectType,row.category,row.brand,'来源：'+source].filter(Boolean).join(' | ');
- }
- else sub=[projectType,row.category,preview?row.manager:null].filter(Boolean).join(' | ');
- return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${preview?pcRiskAction(key,row,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
+ const detail=key==='initiation'?row.brand:preview&&row.manager;
+ const sub=[projectType,row.category,detail].filter(Boolean).join(' | ');
+ const channels=projectSalesChannelMarks(key==='unsold'?row.salesChannel:row.channel);
+ return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?pcRiskAction(key,row,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
 }
 const pcRiskDelayThreshold='≥ 90 天';
 function pcRiskCardNotice(key){
@@ -130,10 +129,10 @@ function pcRiskCardNotice(key){
   unsold:{
    pool:['截至统计日，首批请购单已交付部分或全部商品。','我司可售库存大于 0。','截至统计日，尚未产生首笔销售订单。'],
    exit:'产生首笔销售订单。',
-   sort:['我司可售库存从高到低。','库存相同时，按项目上市日期从早到晚，未填写日期的排在最后。']
+   sort:['我司可售库存从高到低。','库存相同时，按'+nspUnsoldProductionDateLabel+'从早到晚，未填写日期的排在最后。']
   },
   materials:{
-   pool:[projectTypes,inProgress,'距离预计上市还有 0～60 天，统计日当天上市算 0 天。有延期上市日期时按延期日期计算，否则按计划上市日期计算。'],
+   pool:[projectTypes,inProgress,`距离预计上市还有 0～${pcMaterialsWarningDays} 天，统计日当天上市算 0 天。有延期上市日期时按延期日期计算，否则按计划上市日期计算。`],
    exit:'「首批订单」或「改善品首批生产」任一任务已完成，项目即出榜。',
    sort:['距离预计上市的天数从少到多。','天数相同时，按延期天数从多到少。']
   },
@@ -153,10 +152,9 @@ function pcRiskMetricNote(field,keepSpace=false){
 function pcRiskMetricValue(field,wide){
  const value=field.markup??pcRiskText(field.value);
  const title=field.markup?'':` title="${value}"`;
- const preserve=field.preserveTerms?' data-preserve-terms':'';
  const note=pcRiskMetricNote(field,wide);
  const label=wide?'':`<span class="rp-quality-mobile-label">${esc(field.label)}${field.help||''}</span>`;
- return `<div class="rp-quality-metric"${wide?' role="cell"':''} aria-label="${esc(field.label)}">${label}<span class="rp-metric-text"${title}${preserve}>${value}</span>${note}</div>`;
+ return `<div class="rp-quality-metric"${wide?' role="cell"':''} aria-label="${esc(field.label)}">${label}<span class="rp-metric-text"${title}>${value}</span>${note}</div>`;
 }
 function pcRiskLaunchEntry(key,row,index,fields){
  const values=fields.map(field=>pcRiskMetricValue(field,false)).join('');
@@ -187,11 +185,10 @@ const pcRiskSearchFields={
  materials:[['name','产品名称'],['currentTask','当前任务']],
  initiation:[['name','产品名称'],['requester','提需人']]
 };
-function pcRiskListFilters(key,rows,group){
+function pcRiskListFilters(key,group){
  const channel=key==='unsold'?'salesChannel':'channel';
- const channels=[...new Set(rows.flatMap(row=>pcRiskFieldValues(row[channel])))];
  const filters=pcRiskGroupScopes(group);
- filters.push([channel,'销售渠道',channels]);
+ filters.push([channel,'销售渠道',projectSalesChannels]);
  if(key==='initiation'){
   const sources=Object.entries(pcRiskSources).map(([value,label])=>({value,label}));
   filters.push(['source','来源',sources]);
@@ -207,8 +204,8 @@ function pcRiskOpenList(key){
  riskRankingPages.set(kind,state);
  const headings=[key==='initiation'?'产品信息':'产品名称',...pcRiskFields(key,{},true).map(f=>f.help?`${f.label} ${f.help}`:f.label),'操作'];
  const fields=[...pcRiskSearchFields[key],['manager','产品经理']],placeholder=fields.map(([,label])=>label).join(' / ');
- const controls=pcRiskListFilters(key,rows,group).map(([field,label,values])=>rpFilterSelect(field,label,values,state.filters)).join('');
- riskRankingOpenModal(riskRankingTitle(),`<div class="rp-list-tools pc-risk-list-tools"><label class="rp-search-label"><input type="search" aria-label="搜索${esc(placeholder)}" placeholder="${esc(placeholder)}" value="${esc(state.query)}"></label>${controls}<button type="button" class="link" data-rp-reset>重置筛选</button></div><div class="rp-list-table pc-risk-list" data-pc-risk-list="${key}"></div><div class="pc-risk-pager"></div>`,true);
+ const controls=pcRiskListFilters(key,group).map(([field,label,values])=>rpFilterSelect(field,label,values,state.filters)).join('');
+ riskRankingOpenModal(riskRankingTitle(),`<div class="rp-list-tools pc-risk-list-tools" data-preserve-terms><label class="rp-search-label"><input type="search" aria-label="搜索${esc(placeholder)}" placeholder="${esc(placeholder)}" value="${esc(state.query)}"></label>${controls}<button type="button" class="link" data-rp-reset>重置筛选</button></div><div class="rp-list-table pc-risk-list" data-pc-risk-list="${key}"></div><div class="pc-risk-pager"></div>`,true);
  // 此处无日期控件，清除通用弹窗自动拼入的期间摘要。
  $('#dialogsub').replaceChildren();
  const root=$('#dialogbody'),search=root.querySelector('input'),host=root.querySelector('.rp-list-table'),pager=root.querySelector('.pc-risk-pager');
@@ -219,11 +216,7 @@ function pcRiskOpenList(key){
   const size=listPageSize(sizeKey);
   state.page=Math.min(state.page,Math.max(1,Math.ceil(filtered.length/size)));
   const offset=(state.page-1)*size;
-  const cells=field=>{
-   const value=field.markup??pcRiskText(field.value);
-   const content=field.preserveTerms?`<span data-preserve-terms>${value}</span>`:value;
-   return content+pcRiskMetricNote(field);
-  };
+  const cells=field=>(field.markup??pcRiskText(field.value))+pcRiskMetricNote(field);
   host.innerHTML=filtered.length?table(headings,filtered.slice(offset,offset+size).map(row=>[pcRiskIdentity(key,row),...pcRiskFields(key,row,true).map(cells),pcRiskAction(key,row)]),'rp-data-table'):'<div class="empty">当前筛选下暂无风险记录</div>';
   host.querySelector('table')?.setAttribute('data-column-fill','');
   rpStickListHeader(host);

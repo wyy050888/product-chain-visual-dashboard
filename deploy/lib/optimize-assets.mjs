@@ -12,8 +12,8 @@ const sizes = text => ({ raw: Buffer.byteLength(text), gzip: gzipSync(text).leng
 export async function optimizeAssets(root) {
   const entry = path.join(root, 'index.html');
   const html = fs.readFileSync(entry, 'utf8');
-  const links = [...html.matchAll(/<link\s+rel="stylesheet"\s+href="(styles\/[^"?]+)(?:\?[^\"]*)?"\s*\/?\s*>/g)];
-  if (!links.length) throw new Error('未找到待合并样式，停止发布');
+  const links = [...html.matchAll(/<link\s+(?:id="dashboard-styles"\s+)?rel="stylesheet"\s+href="(styles\/[^"?]+)(?:\?[^\"]*)?"\s*\/?\s*>/g)];
+  if (!links.length) throw new Error('未找到看板样式，停止发布');
   const css = links.map(([, file]) => {
     if (file.includes('..')) throw new Error('样式路径越界');
     return fs.readFileSync(path.join(root, file), 'utf8');
@@ -24,10 +24,8 @@ export async function optimizeAssets(root) {
   fs.writeFileSync(path.join(root, cssPath), cssResult.code);
 
   const original = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
-  const declaration = /const drawerPreviewCss = [^\r\n]*;\r?\n/;
-  if (!declaration.test(original)) throw new Error('抽屉样式声明已变化，停止发布');
-  // file:// 无法可靠读取外部样式表的 CSSOM；快照使用构建时压缩的文本，兼容直接打开。
-  const source = original.replace(declaration, () => 'const drawerPreviewCss = ' + JSON.stringify(cssResult.code) + ';\n');
+  // --from 指向旧构建时，旧抽屉仍读取内联样式。
+  const source = original.replace(/const drawerPreviewCss = [^\r\n]*;\r?\n/, () => 'const drawerPreviewCss = ' + JSON.stringify(cssResult.code) + ';\n');
   const result = await transform(source, { loader: 'js', minify: true, keepNames: true, treeShaking: false, charset: 'utf8', target: 'es2020', legalComments: 'none' });
   if (result.warnings.length) throw new Error(result.warnings.map(item => item.text).join('\n'));
   new vm.Script(result.code, { filename: 'release-app.js' });

@@ -48,7 +48,8 @@ const qcSqeMetrics={
     ['品牌方审核（整机工厂）',qcSqeFactoryReviewStates+'\n通过率 = '+qcSqeFactoryPassRate]
    ]}},
   {section:qcSqeWholeAuditSection,label:'品牌方审核（整机工厂）',columns:qcSqeAuditColumns,summaryLayout:'fillGroup',hideGroupHelp:true},
-  {label:'新供应商验厂（零部件）',columns:qcSqeAuditColumns,summaryLayout:'cardsByColumn',help:qcSqeFactoryAuditHelp('零部件')}
+  {section:'新供应商验厂（零部件）',label:'供应商审核（零部件工厂）',columns:qcSqeAuditColumns,summaryLayout:'cardsByColumn',hideGroupHelp:true,
+   sectionHelp:qcSqeFactoryAuditHelp('零部件')}
  ],
  values:qcSqeValues
 };

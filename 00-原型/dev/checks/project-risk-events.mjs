@@ -29,8 +29,19 @@ export async function projectRiskEvents(page){
  assert.doesNotMatch(calendar.uiPeriodMonthMarkup(2025,2,{start:null,end:null},null),/data-natural-day="2025-02-29"/);
  await page.locator('a[href="#projects"]').click();
  const eventChart=page.locator('#pp-overview .pp-events'),dateButton=eventChart.locator('[data-pp-event-period]'),picker=page.locator('#pp-event-date-popover');
+ const departmentOptions=eventChart.locator('.pp-card-head .pp-dept-options button[data-pp-event-department]');
+ assert.deepEqual(await departmentOptions.allTextContents(),['全部','产品中心','品质中心','研发中心','采购部']);
+ assert.equal(await eventChart.locator('.pp-card-tools [data-pp-event-period]').count(),1,'日期位于分组切换栏');
+ assert.equal(await departmentOptions.filter({hasText:'全部'}).getAttribute('aria-pressed'),'true');
  const snap=()=>page.evaluate(()=>projectRiskEventsAudit());
- assert.deepEqual(await page.locator('#pp-overview>.pp-card h3').allTextContents(),['进行中项目分布','未关闭风险数','新增与闭环风险']);
+ assert.deepEqual(await page.locator('#pp-overview>.pp-card h3').allTextContents(),['进行中项目分布','红黄灯项目数（按卡点部门）','未关闭风险数','新增与闭环风险']);
+ const blockerDepartment=name=>page.locator('[data-pp-blocker-department="'+name+'"]');
+ const productCenter=blockerDepartment('产品中心'),qualityCenter=blockerDepartment('品质中心');
+ assert.equal(await productCenter.getAttribute('aria-pressed'),'true','卡点项目表默认选中产品中心');
+ await qualityCenter.click();
+ assert.equal(await qualityCenter.getAttribute('aria-pressed'),'true');
+ await page.locator('[data-pp-reset]').click();
+ assert.equal(await productCenter.getAttribute('aria-pressed'),'true','重置后恢复产品中心');
  assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['项目类型','新增','闭环']);
  assert.equal(await eventChart.locator('.pp-track').count(),0);
  const verifyCounts=async(start,end,department,dimension)=>{
@@ -56,7 +67,7 @@ export async function projectRiskEvents(page){
   });
  });
  assert(usesRiskColors,'新增和闭环的红黄灯数字沿用未关闭风险数的颜色');
- const otherNodes=page.locator('.pp-distribution,.pp-departments,#pp-table-scroll');
+ const otherNodes=page.locator('.pp-distribution,.pp-blocker-departments,.pp-departments,#pp-table-scroll');
  await otherNodes.evaluateAll(nodes=>nodes.forEach(node=>node.eventProbe=true));
  await dateButton.click();assert.equal(await picker.locator('.risk-calendar-month').count(),2);
  assert(await picker.locator('[data-range-date="2026-10-11"]').first().isDisabled());
@@ -69,12 +80,15 @@ export async function projectRiskEvents(page){
  assert(await counts.evaluateAll(nodes=>nodes.every(node=>node.tagName==='SPAN'&&node.tabIndex===-1)),'风险数字仅作展示');
  await counts.filter({hasText:/^[1-9]\d*$/}).first().click();
  assert(await page.locator('#overlay').isHidden(),'点击风险数字不打开抽屉');
- await eventChart.locator('[data-pp-event-department]').selectOption('品质中心');
+ const quality=eventChart.locator('button[data-pp-event-department="品质中心"]');
+ await quality.press('Enter');
+ assert.equal(await quality.getAttribute('aria-pressed'),'true');
+ assert(await quality.evaluate(button=>button===document.activeElement),'切换部门后保留键盘焦点');
  await verifyCounts('2026-10-01','2026-10-05','品质中心','type');
  assert(await otherNodes.evaluateAll(nodes=>nodes.every(node=>node.eventProbe)),'日期和责任部门只更新风险事件表');
  await eventChart.locator('[data-pp-event-dimension=category]').click();
- assert.equal(await page.locator('#pp-overview .pp-tabs [aria-pressed="true"]').count(),3);
- for(const attribute of ['data-pp-distribution','data-pp-dept-dimension','data-pp-event-dimension'])assert.equal(await page.locator('['+attribute+'=category]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#pp-overview .pp-tabs [aria-pressed="true"]').count(),4);
+ for(const attribute of ['data-pp-distribution','data-pp-blocker-dimension','data-pp-dept-dimension','data-pp-event-dimension'])assert.equal(await page.locator('['+attribute+'=category]').getAttribute('aria-pressed'),'true');
  assert.deepEqual(await eventChart.locator('thead th').allTextContents(),['链群','新增','闭环']);
  await verifyCounts('2026-10-01','2026-10-05','品质中心','category');
  await page.locator('[data-pp-category-tab="清洁"]').click();
@@ -85,23 +99,38 @@ export async function projectRiskEvents(page){
  for(const width of [1920,1440,1280,1024,390,320]){
   await page.setViewportSize({width,height:1080});
   const cards=await page.locator('#pp-overview>.pp-card').evaluateAll(es=>es.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,overflow:el.scrollWidth-el.clientWidth}}));
-  assert.equal(cards.length,3);assert(cards.every(card=>card.overflow<=1&&card.right<=width+1),'概览不溢出 '+width);
-  const [first,second,events]=cards;
-  if(width>1200)assert(['width','top','bottom'].every(key=>Math.abs(first[key]-second[key])<1),'两张条形图等宽等高');
-  if(width>1360)assert(first.width>events.width*1.5&&Math.abs(first.top-events.top)<1,'窄表与两张宽图并排');
-  else assert(events.top>=second.bottom,'较窄屏幕的表格放在两图下方');
-  assert(await eventChart.locator('.pp-event-table-wrap').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'表格列完整显示 '+width);
-  assert(await eventChart.evaluate(chart=>{
-   const headings=[...chart.querySelectorAll('thead th')].slice(1);
-   const cells=[...chart.querySelectorAll('tbody tr:first-child [data-pp-event-count]')];
-   const textRight=node=>{
-    const text=document.createRange();
-    text.selectNodeContents(node.firstChild);
-    return text.getBoundingClientRect().right;
-   };
-   return headings.every((heading,i)=>Math.abs(textRight(heading)-textRight(cells[i].lastElementChild))<1);
-  }),'新增、闭环表头与数字右对齐 '+width);
+  assert.equal(cards.length,4);assert(cards.every(card=>card.overflow<=1&&card.right<=width+1),'概览不溢出 '+width);
+  const [first,blockers,risk,events]=cards;
+  if(width>760)assert(Math.abs(first.width-blockers.width)<1&&Math.abs(first.top-blockers.top)<1&&Math.abs(risk.top-events.top)<1&&risk.top>=blockers.bottom,'两组图表各占一行，左右等宽');
+  else assert(blockers.top>=first.bottom&&risk.top>=blockers.bottom&&events.top>=risk.bottom,'窄屏四个面板依次纵向展示');
+  const departmentLayout=await page.locator('.pp-blocker-departments .pp-dept-options').evaluate(options=>{
+   const buttons=[...options.children].map(button=>button.getBoundingClientRect());
+   const title=options.previousElementSibling.getBoundingClientRect(),row=options.getBoundingClientRect();
+   return {oneRow:buttons.every(button=>Math.abs(button.top-buttons[0].top)<1),
+    besideTitle:title.top<row.bottom&&row.top<title.bottom,allVisible:options.scrollWidth<=options.clientWidth+1};
+  });
+  assert(departmentLayout.oneRow,'卡点部门筛选保持单行 '+width);
+  if(width>=1280)assert(departmentLayout.allVisible,'部门筛选完整展示 '+width);
+  if(width>=1920)assert(departmentLayout.besideTitle,'宽屏部门筛选与标题同排 '+width);
+  const tables=page.locator('#pp-overview :is(.pp-blocker-table-wrap,.pp-event-table-wrap)');
+  assert(await tables.evaluateAll(wraps=>wraps.every(wrap=>{
+   const table=wrap.querySelector('table');
+   const headings=[...table.tHead.rows[0].cells],cells=[...table.tBodies[0].rows[0].cells];
+   const headStyle=getComputedStyle(headings[1]),bodyStyle=getComputedStyle(cells[1]);
+   return wrap.scrollWidth<=wrap.clientWidth+1&&getComputedStyle(wrap).borderTopWidth==='0px'&&
+    headStyle.backgroundColor==='rgba(0, 0, 0, 0)'&&bodyStyle.borderBottomColor==='rgb(232, 238, 247)'&&
+    getComputedStyle(cells[0]).textAlign==='left'&&[...headings.slice(1),...cells.slice(1)].every(cell=>getComputedStyle(cell).textAlign==='center');
+  })),'两张表透底、用细横线分行，数值居中且各列完整显示 '+width);
   assert(await dateButton.locator(':scope>span').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'所选范围完整显示 '+width);
+  assert(await eventChart.evaluate(chart=>{
+   const date=chart.querySelector('.pp-card-tools [data-pp-event-period]').getBoundingClientRect();
+   const tabs=chart.querySelector('.pp-card-tools .pp-tabs').getBoundingClientRect();
+   const option=chart.querySelector('.pp-dept-options button');
+   const reference=document.querySelector('.pp-departments .pp-dept-options button');
+   const style=getComputedStyle(option),leftStyle=getComputedStyle(reference);
+   return date.left>=tabs.right&&date.top<tabs.bottom&&
+    ['height','paddingLeft','paddingRight','borderTopLeftRadius','fontSize'].every(key=>style[key]===leftStyle[key]);
+  }),'日期在维度页签右侧，部门按钮沿用左侧样式 '+width);
   const charts=await page.locator('#pp-overview .pp-chart-body').evaluateAll(nodes=>nodes.map(body=>{
    const label=[...body.querySelectorAll('.pp-bar-label')].find(el=>el.textContent==='个护&健康');
    const text=document.createRange();text.selectNodeContents(label);
@@ -110,7 +139,7 @@ export async function projectRiskEvents(page){
   assert(charts.every(chart=>chart.height===192&&chart.lines===1&&chart.fits),'链群标签单行展示，图表按四行收口 '+width);
  }
  await page.setViewportSize({width:1920,height:1080});
- const gap=await page.locator('#pp-layout').evaluate(layout=>layout.querySelector('.pp-main-table').getBoundingClientRect().top-layout.querySelector('.pp-chart-body').getBoundingClientRect().bottom);
+ const gap=await page.locator('#pp-layout').evaluate(layout=>layout.querySelector('.pp-main-table').getBoundingClientRect().top-layout.querySelector('#pp-overview').getBoundingClientRect().bottom);
  assert(gap>=0&&gap<=28,'概览和项目明细之间留白紧凑');
  await dateButton.click();await picker.locator('[data-range-preset=today]').click();
  await verifyCounts('2026-10-10','2026-10-10','品质中心','category');

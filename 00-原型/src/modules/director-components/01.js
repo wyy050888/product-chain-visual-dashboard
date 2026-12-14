@@ -23,7 +23,7 @@ document.addEventListener('change',e=>{if(e.target.id==='pdp-projectchain'||e.ta
 document.addEventListener('input',e=>{if(e.target.id==='pdp-projectsearch'){const position=e.target.selectionStart;pdpState.query=e.target.value;pdpState.page=1;pdpRefresh();const input=$('#pdp-projectsearch');input.focus({preventScroll:true});input.setSelectionRange(position,position);}});
 
 // Reuse the director components while keeping procurement selections and periods isolated.
-moduleNames['pb-new']='新品专项管控';moduleNames['pb-matrix']='关键产品管控';
+moduleNames['pb-new']='新品专项管控';moduleNames['pb-matrix']=moduleNames.matrix;
 const ppStates={new:{chain:'全部',metric:'all',channel:'all',page:1,key:''},matrix:{grade:'B',page:1,key:''}};
 let ppModalScope=null,ppDepth=0;
 function ppPeriod(module,period,fn){const previous=localPeriods[module];localPeriods[module]={...period};ppDepth++;try{return withPeriod(module,fn)}finally{ppDepth--;if(previous)localPeriods[module]=previous;else delete localPeriods[module]}}

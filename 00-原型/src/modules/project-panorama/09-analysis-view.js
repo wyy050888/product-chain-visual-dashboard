@@ -39,17 +39,17 @@ function renderProjectAnalysisTooltip(container){
  }
  append(container,'footer',ppAnalysisHelp.note,'pp-analysis-tip-note');
 }
-// 保留浅色部门卡片与右侧台账结构，两侧复用同一份部门事实。
+// 部门指标和根因排行在上方，台账在下方，复用同一份部门事实。
 function ppAI(rows){
  const departments=ppAnalysisDepartments();if(!departments.length)return '';
  const selection=ppAnalysisSelection(rows),{facts,group}=selection,department=facts.department;
  return `<div class="pp-analysis-header"><div class="pp-ai-heading"><h3><span class="ai-logo" aria-hidden="true"><b>AI</b></span> 部门风险根因分析 <span class="metric-help pp-analysis-help" role="button" tabindex="0" aria-label="部门风险根因分析说明" data-metric-rule="${esc(ppAnalysisHelpText())}"></span></h3></div>
  <div class="pp-analysis-tabs" role="tablist" aria-label="风险分析部门">${departments.map(name=>`<button type="button" role="tab" id="pp-analysis-tab-${ppDepartments.indexOf(name)}" aria-controls="pp-analysis-panel" aria-selected="${department===name}" tabindex="${department===name?0:-1}" data-pp-analysis-department="${name}">${name}</button>`).join('')}</div></div>
  <div id="pp-analysis-panel" class="pp-analysis-layout" role="tabpanel" aria-labelledby="pp-analysis-tab-${ppDepartments.indexOf(department)}">
- <article class="pp-analysis-card" data-analysis-department="${department}"><div class="pp-card-head"><h4>${department}</h4></div>
+ <article class="pp-analysis-card" data-analysis-department="${department}">
  <div class="pp-analysis-metrics">${ppAnalysisButton(department,'red','<span>红灯项目</span>',ppAnalysisMetricValue(facts.red.length))}${ppAnalysisButton(department,'yellow','<span>黄灯项目</span>',ppAnalysisMetricValue(facts.yellow.length))}<div class="pp-analysis-share"><span>红灯风险占比</span><strong>${facts.riskShare.rate}</strong></div></div>
- <h5>TOP 3 共性根因</h5><div class="pp-root-list">${facts.top.length?facts.top.map((item,index)=>ppAnalysisButton(department,item.key,`<span class="pp-root-rank">${index+1}</span>`,`<span class="pp-root-content"><b>${esc(item.title)}</b>${item.summary?`<span class="pp-root-summary">${esc(item.summary)}</span>`:''}<small>${item.records.length} 条风险 · ${item.projects.size} 个项目 <em>查看台账 ›</em></small></span>`,'pp-root-item')).join(''):'<div class="pp-analysis-empty">暂无可归纳的根因</div>'}</div>
- ${ppAnalysisButton(department,'all','查看全部风险台账','<span>→</span>','pp-analysis-all')}</article>
+ ${ppAnalysisButton(department,'all','查看全部风险台账','<span aria-hidden="true">→</span>','pp-analysis-all')}
+ <h5>TOP 3 共性根因</h5><div class="pp-root-list">${facts.top.length?facts.top.map((item,index)=>ppAnalysisButton(department,item.key,`<span class="pp-root-rank">${index+1}</span>`,`<span class="pp-root-content"><b>${esc(item.title)}</b>${item.summary?`<span class="pp-root-summary">${esc(item.summary)}</span>`:''}<small>${item.records.length} 条风险 · ${item.projects.size} 个项目 <em>查看台账 ›</em></small></span>`,'pp-root-item')).join(''):'<div class="pp-analysis-empty">暂无可归纳的根因</div>'}</div></article>
  <section class="pp-analysis-ledger pp-risk-detail" aria-label="${department}风险台账"><div class="pp-analysis-ledger-head"><h4>风险台账${group?' · '+esc(group.title):''}</h4></div>
  ${ppRiskFilterForm({id:'pp-analysis-filters',filters:ppAnalysisState.filters,resetAttribute:'data-pp-analysis-reset',allowedLights:ppAnalysisRiskLights})}
  <div id="pp-analysis-ledger-results">${ppAnalysisLedger(selection)}</div></section>

@@ -1,0 +1,283 @@
+#people-rating .total-rating-bands {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:18px;
+ align-items:start;
+}
+.total-rating-band {
+ --rating-accent:#226d65;
+ --rating-banner-start:#edf7f3;
+ --rating-banner-end:#fff8e7;
+ min-width:0;
+ overflow:hidden;
+ border:1px solid var(--line);
+ border-radius:10px;
+ background:#fff;
+}
+.total-rating-band[data-total-rating-rank="low"] {
+ --rating-accent:#415b7e;
+ --rating-banner-start:#f0f5fe;
+ --rating-banner-end:#eaf1fd;
+}
+.total-rating-band-head {
+ position:relative;
+ padding:10px 14px;
+ padding-inline-end:min(44%,184px);
+ border-bottom:1px solid var(--line);
+ background:linear-gradient(112deg,var(--rating-banner-start),#fff 54%,var(--rating-banner-end));
+}
+.total-rating-band-head h3 {--type-card:16px;margin:0;color:var(--rating-accent)}
+.total-rating-emblem {
+ position:absolute;
+ inset-block:0;
+ inset-inline-end:0;
+ width:min(40%,175px);
+ height:100%;
+ overflow:hidden;
+ pointer-events:none;
+}
+.total-rating-band .total-rating-rank-table {table-layout:fixed;width:100%;min-width:0;border-collapse:collapse}
+.total-rating-rank-table :is(th,td) {padding:6px 12px;text-align:start;vertical-align:middle;overflow-wrap:anywhere}
+.total-rating-band .total-rating-rank-table thead th {
+ height:0;
+ padding-block:0;
+ border:0;
+}
+.total-rating-column-label {
+ position:absolute;
+ width:1px;
+ height:1px;
+ overflow:hidden;
+ clip-path:inset(50%);
+ white-space:nowrap;
+}
+.total-rating-rank-table :is(th,td):first-child {width:64px;text-align:center}
+.total-rating-rank-table :is(th,td):nth-child(3) {width:24%}
+.total-rating-rank-table :is(th,td):last-child {width:82px;text-align:end}
+.total-rating-rank-table tbody tr:last-child td {border-bottom:0}
+.total-rating-rank {
+ display:inline-grid;
+ place-items:center;
+ width:24px;
+ height:24px;
+ color:#526780;
+ font-weight:650;
+ font-variant-numeric:tabular-nums;
+}
+.total-rating-rank[data-medal] {
+ position:relative;
+ border:1px solid var(--medal-edge);
+ border-radius:50%;
+ background:linear-gradient(150deg,var(--medal-light),var(--medal-face));
+ box-shadow:inset 0 0 0 2px #ffffff9e;
+ color:var(--medal-ink);
+}
+.total-rating-rank[data-medal]::before {
+ content:"";
+ position:absolute;
+ inset:-4px auto auto 50%;
+ transform:translateX(-50%);
+ width:11px;
+ height:6px;
+ background:var(--medal-edge);
+ clip-path:polygon(0 0,35% 0,50% 40%,65% 0,100% 0,78% 100%,22% 100%);
+}
+.total-rating-rank[data-medal="gold"] {--medal-edge:#b88427;--medal-light:#fff5cc;--medal-face:#f1cf73;--medal-ink:#674711}
+.total-rating-rank[data-medal="silver"] {--medal-edge:#869bb3;--medal-light:#f8fbff;--medal-face:#d2dfed;--medal-ink:#415773}
+.total-rating-rank[data-medal="bronze"] {--medal-edge:#ad7855;--medal-light:#fff0e4;--medal-face:#e4bb9b;--medal-ink:#774932}
+:is(.total-rating-rank-entry,.total-rating-detail-entry) {
+ display:inline-flex;
+ align-items:center;
+ gap:9px;
+ max-width:100%;
+ min-height:38px;
+ padding:0 2px 0 0;
+ border:0;
+ border-radius:4px;
+ background:transparent;
+ color:#263e58;
+ text-align:start;
+ cursor:pointer;
+}
+:is(.total-rating-rank-entry,.total-rating-detail-entry):focus-visible {outline:2px solid #1677ff;outline-offset:2px}
+.total-rating-avatar {
+ display:grid;
+ place-items:center;
+ flex:none;
+ width:38px;
+ height:38px;
+ border-radius:50%;
+ background:#e0edff;
+ color:#0066ff;
+ font-size:10px;
+ font-weight:400;
+}
+#people-rating .total-rating-avatar {
+ border:1px solid #3c78d221;
+ background:linear-gradient(145deg,#7bbbf5,#5597eb 40%,#3b78d5);
+ color:#fff;
+ font-weight:600;
+ text-shadow:0 1px 1px #1d4c9640;
+}
+#people-rating :is(.total-rating-rank-table,.total-rating-detail-entry) .total-rating-avatar {width:34px;height:34px;font-size:12px}
+.total-rating-identity {display:grid;min-width:0;gap:2px}
+.total-rating-name-line {display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;min-width:0}
+.total-rating-person-name {
+ color:var(--rating-link-color,#24364b);
+ font-size:14px;
+ font-weight:600;
+ line-height:18px;
+ overflow-wrap:anywhere;
+}
+.total-rating-person-role {color:#637389;font-size:11px;font-weight:400;line-height:15px;overflow-wrap:anywhere}
+.total-rating-chain-tag {
+ display:inline-flex;
+ align-items:center;
+ padding:0 7px;
+ border:1px solid #dce7f5;
+ border-radius:999px;
+ background:#f1f6fc;
+ color:#426589;
+ font-size:11px;
+ font-weight:500;
+ line-height:16px;
+ white-space:nowrap;
+}
+.total-rating-rank-department {color:#3e5775}
+.total-rating-rank-score {color:var(--rating-accent);font-size:11px;white-space:nowrap}
+.total-rating-rank-score b {font-size:15px}
+.total-rating-rank-arrow {flex:none;color:var(--rating-link-color,#75869b);font-size:14px;line-height:1}
+#people-rating :is(.total-rating-rank-table,[data-total-rating-table] table) tbody tr:is(:hover,:has([data-total-rating-person]:focus-visible)),
+.total-rating-podium-entry:is(:hover,:focus-visible) {
+ --rating-link-color:#245d98;
+}
+#people-rating :is(.total-rating-rank-table,[data-total-rating-table] table) tbody tr:is(:hover,:has([data-total-rating-person]:focus-visible)) > :is(th,td) {background:#f8fbff}
+
+/* 高分榜的浅金底色从标题延续到台座，低分榜提供原有行高。 */
+.total-rating-band[data-total-rating-rank="high"] {--rating-accent:#775424;border-color:#e9dcc1}
+.total-rating-honor {
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ background:radial-gradient(ellipse at 50% 48%,#fffdf5,transparent 67%),linear-gradient(166deg,#fff9ee,#f8edd6 76%,#fff);
+}
+.total-rating-honor .total-rating-band-head {background:transparent;border-bottom-color:transparent;padding-inline-end:14px}
+.total-rating-honor h3 {display:flex;align-items:center;gap:7px;color:#20354c}
+.total-rating-laurel {position:relative;display:inline-block;flex:none;width:14px;height:17px;color:#b68c4f}
+.total-rating-laurel:last-child {transform:scaleX(-1)}
+.total-rating-laurel::before {content:"";position:absolute;inset:0 3px 0 4px;border-left:1px solid currentColor;border-radius:80% 0 0 66%;transform:rotate(-16deg)}
+.total-rating-laurel i {position:absolute;width:3px;height:5px;border-radius:95% 5%;background:currentColor;left:var(--x);top:var(--y);transform:rotate(var(--tilt))}
+.total-rating-laurel i:nth-child(1) {--x:6px;--y:0;--tilt:6deg}
+.total-rating-laurel i:nth-child(2) {--x:4px;--y:3px;--tilt:-14deg}
+.total-rating-laurel i:nth-child(3) {--x:3px;--y:6px;--tilt:-27deg}
+.total-rating-laurel i:nth-child(4) {--x:3px;--y:9px;--tilt:-42deg}
+.total-rating-laurel i:nth-child(5) {--x:5px;--y:12px;--tilt:-56deg}
+.total-rating-laurel i:nth-child(6) {--x:7px;--y:15px;--tilt:-67deg}
+.total-rating-stage-laurel {position:absolute;top:-22px;left:max(-7px,calc(50% - 74px));width:57px;height:93px;opacity:.38;transform:scale(.76) rotate(-12deg);pointer-events:none}
+[data-rank="3"] .total-rating-stage-laurel {top:-28px;left:auto;right:max(-7px,calc(50% - 74px));transform:scale(-.76,.76) rotate(-12deg)}
+.total-rating-stage-laurel::before {content:"";position:absolute;inset:6px 11px 4px 12px;border-left:1px solid #b4884e;border-radius:85% 0 0 50%;transform:rotate(-19deg)}
+.total-rating-stage-laurel i {position:absolute;width:8px;height:21px;border-radius:95% 5%;background:linear-gradient(130deg,#e8cf9a,#bd9454);left:var(--x);top:var(--y);transform:rotate(var(--tilt))}
+.total-rating-stage-laurel i:nth-child(1) {--x:20px;--y:2px;--tilt:10deg}
+.total-rating-stage-laurel i:nth-child(2) {--x:12px;--y:16px;--tilt:-10deg}
+.total-rating-stage-laurel i:nth-child(3) {--x:8px;--y:30px;--tilt:-24deg}
+.total-rating-stage-laurel i:nth-child(4) {--x:9px;--y:44px;--tilt:-42deg}
+.total-rating-stage-laurel i:nth-child(5) {--x:15px;--y:58px;--tilt:-54deg}
+.total-rating-stage-laurel i:nth-child(6) {--x:24px;--y:70px;--tilt:-67deg}
+.total-rating-podium {
+ position:relative;
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);
+ align-items:end;
+ min-height:var(--rating-podium-height,168px);
+ margin:0;
+ padding:9px clamp(12px,3.3vw,43px) 0;
+ list-style:none;
+}
+.total-rating-podium-place {
+ --rating-plinth:85px;--rating-metal:#bfcddf;--rating-ring:#b9cde6;--rating-fill:#e8eef5;--rating-light:#fbfdff;--rating-score:#496888;
+ position:relative;grid-column:1;grid-row:1;min-width:0;
+}
+.total-rating-podium-place[data-rank="1"] {
+ --rating-plinth:98px;--rating-metal:#cba15a;--rating-ring:#e8bf68;--rating-fill:#f1e0b8;--rating-light:#fffaf0;--rating-score:#885b24;
+ z-index:1;grid-column:2;
+}
+.total-rating-podium-place[data-rank="3"] {
+ --rating-plinth:79px;--rating-metal:#d9b9a8;--rating-ring:#cf9981;--rating-fill:#f1e0d5;--rating-light:#fff9f4;--rating-score:#7d5643;
+ grid-column:3;
+}
+.total-rating-podium-place .total-rating-podium-entry {display:grid;justify-items:center;gap:8px;width:100%;padding:0;text-align:center}
+.total-rating-podium-portrait {position:relative;display:block;border-radius:50%;box-shadow:0 0 0 1.5px var(--rating-ring),0 0 0 4px color-mix(in srgb,var(--rating-ring) 26%,transparent),0 4px 10px #7c5b2a29}
+.total-rating-podium-place[data-rank="1"] .total-rating-podium-portrait::before {
+ content:"";position:absolute;z-index:-1;top:calc(50% + 14px);left:50%;width:88px;height:88px;transform:translate(-50%,-50%);border:1px solid #cfaf765c;
+ border-radius:50%;box-shadow:0 0 0 6px #d0a5651c,0 0 0 13px #d0a56512;pointer-events:none;
+}
+.total-rating-podium-portrait .total-rating-avatar {width:37px;height:37px;font-size:12px;box-shadow:inset 0 0 0 2px #f5f9ff}
+.total-rating-podium-place[data-rank="1"] .total-rating-avatar {width:46px;height:46px;font-size:14px}
+.total-rating-podium-portrait .total-rating-rank {position:absolute;top:-5px;left:-9px;width:19px;height:19px;border-color:var(--rating-ring);color:var(--rating-score);background:linear-gradient(145deg,#fff,var(--rating-fill));box-shadow:0 0 0 1px #fff,0 2px 4px #70562b29;font-size:11px;font-weight:750;line-height:1}
+.total-rating-podium-place[data-rank="1"] .total-rating-rank {top:-6px;left:-10px;width:22px;height:22px;font-size:13px}
+.total-rating-podium-portrait .total-rating-rank::before {content:none}
+.total-rating-podium-face {
+ position:relative;display:grid;place-content:center;justify-items:center;gap:3px;min-height:var(--rating-plinth);width:100%;padding:5px 4px;
+ border:1px solid var(--rating-metal);border-bottom:0;border-radius:2px 2px 0 0;
+ background:linear-gradient(90deg,#233c5310,transparent 7% 92%,#624a3712),linear-gradient(168deg,var(--rating-light),var(--rating-fill) 84%);
+ box-shadow:inset 0 2px #fffd,0 3px 10px #8067431d;
+}
+.total-rating-podium-face::before,.total-rating-podium-face::after {content:"";position:absolute;pointer-events:none}
+.total-rating-podium-face::before {inset:-7px -1px auto;height:7px;background:linear-gradient(98deg,var(--rating-metal),var(--rating-light) 32%,var(--rating-fill) 71%,var(--rating-metal));clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.total-rating-podium-face::after {inset:4px 4px 0;border:1px solid color-mix(in srgb,var(--rating-metal) 42%,transparent);border-bottom:0;border-radius:2px}
+.total-rating-podium-face .total-rating-name-line {justify-content:center}
+.total-rating-podium-meta {font-size:11px;color:#625d52;line-height:1.25;overflow-wrap:anywhere}
+.total-rating-podium-meta .total-rating-rank-department {color:inherit}
+.total-rating-podium-face .total-rating-rank-score {color:var(--rating-score);line-height:1.1}
+.total-rating-podium-face .total-rating-rank-score b {font-size:18px}
+.total-rating-podium-place[data-rank="1"] .total-rating-rank-score b {font-size:22px}
+#people-rating [data-total-rating-rank="high"] .tablewrap {border-top-color:transparent;border-radius:0}
+@media(min-width:761px){
+ [data-total-rating-rank="high"] .total-rating-rank-table tbody tr {height:var(--rating-matched-row-height,auto)}
+}
+
+.total-rating-empty {margin:0;padding:24px 16px;color:#65758d;text-align:center}
+.total-rating-band .total-rating-empty {display:grid;place-items:center;min-height:148px}
+#people-rating .total-rating-detail-head {margin:24px 0 10px}
+.total-rating-detail-head h3 {font-size:16px}
+#people-rating .total-rating-filters {margin-top:10px}
+#people-rating [data-total-rating-table] table {min-width:1000px}
+#people-rating [data-total-rating-table] tbody th {background:transparent;color:inherit;font-weight:600}
+#people-rating [data-total-rating-table] tbody tr:not(:last-child)>th[scope="row"] {border-bottom:1px solid #edf1f7}
+#people-rating [data-total-rating-table] :is(thead th:first-child,.total-rating-detail-index) {
+ width:54px;
+ text-align:center;
+ font-variant-numeric:tabular-nums;
+}
+#people-rating [data-total-rating-table] .total-rating-detail-index {color:#526780}
+#people-rating [data-total-rating-table] thead th:nth-child(2) {min-width:206px}
+#people-rating [data-total-rating-table] :is(td,th):nth-child(n+4) {text-align:right;font-variant-numeric:tabular-nums}
+.total-rating-detail-score > b {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.total-rating-detail-score > b::before {content:"";width:6px;height:6px;border-radius:50%;background:var(--score-light)}
+.total-rating-detail-score > .green {--score-light:var(--green);color:#137048}
+.total-rating-detail-score > .orange {--score-light:var(--yellow);color:#865900}
+.total-rating-detail-score > .red {--score-light:var(--red);color:#b5273c}
+.total-rating-pending {font-size:12px;color:#65758d}
+#people-rating [data-total-rating-pager] {min-width:0}
+@media(max-width:760px){
+ #people-rating .total-rating-bands {grid-template-columns:minmax(0,1fr);gap:16px}
+ #people-rating .total-rating-filters.kpm-scope-tabs {gap:8px}
+ #people-rating .total-rating-filters .kpm-scope-group+.kpm-scope-group {
+  flex-basis:100%;
+  border-left:0;
+  padding-left:0;
+ }
+}
+@media(max-width:610px){
+ .total-rating-band-head {padding-inline-start:10px}
+ .total-rating-rank-table :is(th,td) {padding-inline:6px}
+ .total-rating-rank-table :is(th,td):first-child {width:40px}
+ .total-rating-rank-table :is(th,td):last-child {width:57px}
+ .total-rating-rank-entry {gap:5px}
+ .total-rating-name-line {column-gap:4px}
+ .total-rating-avatar {width:36px;height:36px}
+ .total-rating-podium {min-height:168px}
+ .total-rating-podium-portrait .total-rating-avatar {width:34px;height:34px}
+ .total-rating-podium-place[data-rank="1"] .total-rating-avatar {width:40px;height:40px}
+ .total-rating-podium-meta {font-size:10px}
+}

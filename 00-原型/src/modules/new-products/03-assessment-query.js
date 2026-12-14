@@ -1,6 +1,20 @@
 // 考核明细与主表使用同一台账；独立期间不回写外侧，历史名单不按当前在池状态裁剪。
 function nspAssessmentBadge(success,included=true,approval=null){if(!included)return '<span class="tag nsp-success-status nsp-success-quarter-empty">未纳入</span>';return '<span class="tag nsp-success-status '+(success?'green':'nsp-success-quarter-empty')+'"'+(approval?' title="'+esc('特批原因：'+approval.reason)+'"':'')+'>'+(success?(approval?'特批成功':'成功'):'不成功')+'</span>'}
 function nspStatusRule(annual=false){return annual?'年度GSV门槛按当年上市天数折算，利润率和总退率门槛不变；季度成功不代表年度成功。未纳入年度名单的产品显示“未纳入”。':'截至统计截止日已取得季度成功。首次成功后保留，后续季度不重复考核。'}
+function nspAssessmentSalesDetails(product,assessment){
+ let platforms=product.platformFacts;
+ // 年度仍按截止日所在季度择取主销渠道；考核指标继续取年度。
+ if(assessment.annual){
+  const {start,end}=upMainSalesRange(assessment,true);
+  const members=product.members.map(upIdentity);
+  platforms=qrPlatforms.map(platform=>nspSumSeriesFacts(members.map(member=>upSummary(member,start,end,platform))));
+ }
+ const main=upMainSalesChannel(platforms);
+ if(!main)return null;
+ const netSales=main.sales-main.returned;
+ return {channel:main.platform,priceCents:main.sales>0?main.gmvCents/main.sales:null,
+  supplyCents:netSales>0?main.costCents/netSales:null};
+}
 function nspAssessmentData(period,cutoff=null,filters={...nspFilters}){
  return drawerWithPeriod(period,()=>{
   const range=bounds(period);if(cutoff&&cutoff<range.cutoff)range.cutoff=cutoff;
@@ -19,7 +33,7 @@ function nspOpenAssessment(initial=null,result='all',mode=null){
  let cutoff=initial?null:summary.end,page=1,data=null,matrix=null,chain='all',query='',quarter=period.mode==='quarter'?period.value:Math.ceil(Number(summary.end.slice(5,7))/3);
  const matrices=new Map();
  const filters={...nspFilters},sort={key:'gsv',direction:'desc'};
- openModal('新品销售成功考核','<div class="nsp-assessment"><div class="nsp-assessment-head-controls" data-nsp-assessment-controls role="group" aria-label="考核筛选"></div><div data-nsp-assessment-summary></div><div class="nsp-assessment-detail-toolbar" data-nsp-assessment-detail-header></div><div class="up-table" data-nsp-assessment-table></div><div data-nsp-assessment-pages></div></div>',false);
+ openModal('新品销售成功考核','<div class="nsp-assessment"><div class="nsp-assessment-head-controls" data-nsp-assessment-controls role="group" aria-label="考核筛选"></div><div data-nsp-assessment-summary></div><div class="nsp-assessment-detail-toolbar" data-nsp-assessment-detail-header></div><div class="up-table" data-nsp-assessment-table data-preserve-terms></div><div data-nsp-assessment-pages></div></div>',false);
  const root=$('#dialogbody .nsp-assessment');
  const header=root.querySelector('[data-nsp-assessment-controls]');
  const selectData=()=>{
@@ -43,10 +57,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null){
   nspAssessmentCurrent={...detail,result,sort:{...sort},page,chain,query,developmentType:filters.developmentType,matrix:nspAssessmentMatrixSnapshot(matrix)};
   nspRenderAssessmentDetailHeader(root.querySelector('[data-nsp-assessment-detail-header]'),detail,result,chain,query);
   const tableHost=root.querySelector('[data-nsp-assessment-table]');
-  const tableMarkup=rows.length?table(nspAssessmentTableHeaders(sort),rows.slice((page-1)*listPageSize('nsp-assessment',10),page*listPageSize('nsp-assessment',10)).map(p=>{
-   const a=p.successAssessment,f=a.facts;
-   return [nspSpuCell(p),esc(p.shortName),nspAssessmentLaunchQuarterTag(p.actualLaunch),upMoney(f.gsvCents),upPercent(f.profitRate),upPercent(f.returnRate),nspAssessmentBadge(a.success,true,a.approval),p.actualLaunch,esc(p.developmentType),nspApprovalActions(p,data.assessment)];
-  })):'<div class="empty">'+(query.trim()?'暂无匹配产品':'该周期暂无符合条件的考核产品')+'</div>';
+  const tableMarkup=rows.length?table(nspAssessmentTableHeaders(sort),rows.slice((page-1)*listPageSize('nsp-assessment',10),page*listPageSize('nsp-assessment',10))
+   .map(product=>nspAssessmentDetailCells(product,data.assessment))):'<div class="empty">'+(query.trim()?'暂无匹配产品':'该周期暂无符合条件的考核产品')+'</div>';
   nspRenderAssessmentTable(tableHost,tableMarkup,sort);
   const host=root.querySelector('[data-nsp-assessment-pages]');host.innerHTML=listPager(rows.length,page,listPageSize('nsp-assessment',10),{sizeKey:'nsp-assessment',attr:'data-nsp-assess-page'});
  };

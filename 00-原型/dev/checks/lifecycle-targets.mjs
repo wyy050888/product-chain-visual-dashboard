@@ -15,28 +15,75 @@ export async function lifecycleTargets(page){
  }
  assert.equal(ctx.ltAggregate([0,0]).state,'complete');assert.equal(ctx.ltAggregate([0,0]).value,0);assert.equal(ctx.ltAggregate([0,5]).state,'complete');assert.equal(ctx.ltAggregate([3,5]).value,8);
  assert.equal(ctx.ltTargetFor(0,[0,1,2,3],{year:2026,mode:'month',value:10}).value,28);
- assert.equal(ctx.ltTargetFor(5,[0,1,2,3],{year:2026,mode:'month',value:10}).value,30,'品质整改合计包含新老品');
+ assert.equal(ctx.ltTargetFor(5,[0,1,2,3],{year:2026,mode:'month',value:10}).value,30,'品质整改合计包含普通和专项');
+ const correctionPlans=vm.runInContext('ltPlans.filter(plan=>plan.stage===5).map(plan=>plan.name)',ctx);
+ assert.deepEqual(Array.from(correctionPlans),['品质普通整改目标','品质专项整改目标']);
  assert.equal(ctx.ltTargetFor(6,[0,1,2,3],{year:2026,mode:'year',value:1}).value,276);
  assert.equal(ctx.ltTargetFor(0,[0,1,2,3],{year:2027,mode:'year',value:1}).state,'missing');
  const grid=vm.runInContext('ltEmptyGrid()',ctx);grid[0][0]=[1,0,0,0];
  assert.equal(ctx.ltTargetFor(0,[0],{year:2026,mode:'quarter',value:1},false,grid).state,'complete','季度已配置时不把月度拆分中的0当作缺失季度');
  assert.equal(ctx.ltTargetFor(0,[0],{year:2026,mode:'month',value:2},false,grid).state,'complete','季度分摊出的零目标仍是有效目标');
  grid[0][0]=[9,'none',null,'draft'];
- const legacy=vm.createContext({window:{},localStorage:{getItem:()=>JSON.stringify({version:1,years:{2026:{values:grid,revision:2}}})}});vm.runInContext(fs.readFileSync(new URL('../../src/modules/period/01.js',import.meta.url),'utf8').split('const moduleIds=')[0]+'\n'+fs.readFileSync(new URL('../../src/data/filter-catalog.js',import.meta.url),'utf8')+'\n'+sources,legacy);
+ const legacy=vm.createContext({window:{},localStorage:{getItem:()=>JSON.stringify({version:1,years:{2026:{values:grid.map(row=>row.slice(0,9)),revision:2}}})}});vm.runInContext(fs.readFileSync(new URL('../../src/modules/period/01.js',import.meta.url),'utf8').split('const moduleIds=')[0]+'\n'+fs.readFileSync(new URL('../../src/data/filter-catalog.js',import.meta.url),'utf8')+'\n'+sources,legacy);
  assert.deepEqual(Array.from(vm.runInContext('ltYearValues(2026)[0][0]',legacy)),[9,null,null,null],'旧数值保留，旧缺失状态保留null');
  verifyLifecycleTargetValues(ctx);
  const audit=()=>page.evaluate(()=>lifecycleTargetsAudit());
  const open=()=>page.locator('#lt-open-targets').evaluate(element=>element.click());
  const back=async()=>{await page.locator('#chain-menu-trigger').click();await page.locator('#chain-menu').getByRole('menuitem',{name:'总看板',exact:true}).click()};
+ await page.clock.setFixedTime(new Date('2026-11-17T04:00:00Z'));
  await page.evaluate(()=>localStorage.removeItem('lifecycle-quarter-targets-v1'));await page.reload();
  const actuals=(await audit()).dashboard.map(d=>[d.actual,d.yearActual]);assert.deepEqual(actuals,(await audit()).sourceActuals);
  assert((await audit()).dashboard.every(d=>d.targetMeta.state==='complete'));
+ assert.deepEqual(await page.locator('#lifecards .lifecard h3').allTextContents(),['自研上品','自选上品','自研立项','自选立项','产品迭代立项','品质整改','研发创新','产品下市']);
+ const card=page.locator('#lifecards [data-life="0"]');
+ assert.match(await card.locator('.lt-card-completion').innerText(),/^\d+\s*个$/);
+ assert.match(await card.innerText(),/目标\s*28\s*个[\s\S]*差额\s*-?\d+\s*个/);
+ assert.equal(await card.locator('[data-lt-card-deviation]').innerText(),(actuals[0][0]-28)+'个');
+ await card.click();
+ const lifecycleTable=page.locator('#lifetable');
+ assert.deepEqual((await lifecycleTable.locator('th').allTextContents()).slice(1),['月度目标','月度实际完成','月度差额','年度目标','年度累计完成','年度差额']);
+ const summaryCounts=await lifecycleTable.locator('[data-life-summary] td').evaluateAll(cells=>cells.slice(1).map(cell=>{
+  const unit=cell.querySelector('.lt-count-unit'),value=cell.querySelector('.lt-deviation,button')||cell;
+  if(!unit)return null;
+  const unitStyle=getComputedStyle(unit),valueStyle=getComputedStyle(value);
+  return {text:unit.textContent,inline:unitStyle.display==='inline',smaller:parseFloat(unitStyle.fontSize)<parseFloat(valueStyle.fontSize),muted:unitStyle.color!==valueStyle.color};
+ }));
+ assert.deepEqual(summaryCounts,Array.from({length:6},()=>({text:'个',inline:true,smaller:true,muted:true})), '汇总表的目标、完成和差额值均使用同一行的小号单位');
+ assert.match(await lifecycleTable.locator('[data-life-summary] [data-life-completed]').first().getAttribute('aria-label'),/[\d,]+个$/);
+ const correctionCard=page.locator('#lifecards [data-life="5"]');
+ assert.deepEqual(await correctionCard.locator('.lt-card-completion .lt-card-label').allTextContents(),['普通','专项']);
+ assert.equal(await correctionCard.locator('[data-lt-card-target]').innerText(),'18 / 12');
  await page.locator('#lt-open-targets').evaluate(el=>el.click());
  assert.equal(await page.evaluate(()=>location.hash),'#system-lifecycle-targets');assert(await page.locator('main.page').isHidden());
  assert.equal(await page.locator('#lt-system-nav').getAttribute('aria-current'),'page');await verifyTargetHeader(page,'#lt-target-page','生命周期目标',['环境','清洁','厨电','个护&健康']);
  assert.equal(await page.locator('#lt-table tbody tr').count(),9);assert.equal(await page.locator('#lt-table input[type=number]').count(),36);
  assert.equal(await page.locator('#lt-save,#lt-table select,#lt-view,#lt-updated,#lt-dirty,#lt-return,#lt-discard,.lt-breadcrumb,#lt-system h1').count(),0);
  assert.deepEqual(await page.locator('#lt-table thead th').allTextContents(),['计划展开品牌','Q1','Q2','Q3','Q4','年度目标']);
+ const ordinary=page.getByRole('spinbutton',{name:'品质普通整改目标 Q4目标数',exact:true});
+ const special=page.getByRole('spinbutton',{name:'品质专项整改目标 Q4目标数',exact:true});
+ assert.equal(await ordinary.inputValue(),'15');assert.equal(await special.inputValue(),'9');
+ await special.fill('');
+ await ordinary.fill('0');
+ assert.equal((await audit()).dashboard[5].targetMeta.state,'partial','仅配置一种整改目标时，合计不能显示成零目标');
+ await special.fill('30');
+ await page.reload();
+ assert.equal(await ordinary.inputValue(),'0');assert.equal(await special.inputValue(),'30');
+ await page.locator('[data-lt-category="1"]').click();
+ assert.equal(await ordinary.inputValue(),'15');assert.equal(await special.inputValue(),'12');
+ await back();
+ await page.locator('#lt-chain-tabs').getByRole('tab',{name:'环境',exact:true}).click();
+ assert.equal(await correctionCard.locator('[data-lt-card-target]').innerText(),'0 / 10');
+ const correctionActuals=(await correctionCard.locator('.lt-card-split strong').allTextContents()).map(Number);
+ assert.deepEqual((await correctionCard.locator('[data-lt-card-deviation]').innerText()).split(' / '),correctionActuals.map((actual,index)=>{
+  const difference=actual-[0,10][index];return (difference>0?'+':'')+difference;
+ }));
+ await correctionCard.locator('h3').click();
+ assert.equal(await lifecycleTable.locator('tbody tr').first().locator('td').nth(1).innerText(),'10个');
+ await page.locator('#lt-chain-tabs').getByRole('tab',{name:'全部',exact:true}).click();
+ await open();
+ await page.locator('[data-lt-category="0"]').click();
+ await ordinary.fill('');await special.fill('');
+ assert.equal((await audit()).dashboard[5].target,null,'清空两种目标后不回填旧配置');
  const input=page.locator('[data-lt-number="0:3"]');
  assert.equal(await input.inputValue(),'18');assert.equal(await page.locator('[data-lt-row-total="0"]').innerText(),'72');
  await input.fill('20');
@@ -66,13 +113,13 @@ export async function lifecycleTargets(page){
  await page.locator('[data-lt-number="0:2"]').focus();assert.equal(await input.inputValue(),'');
  await back();assert(await page.locator('#lt-system').isHidden());assert(await page.locator('#overlay').isHidden());
  assert.equal(await page.locator('#lifecards [data-lt-card-target]').first().innerText(),'—');
- assert.equal(await page.locator('#lifecards [data-lt-card-rate]').first().innerText(),'—');
+ assert.equal(await page.locator('#lifecards [data-lt-card-deviation]').first().innerText(),'—');
  await open();await input.fill('20');await back();assert(await page.locator('#overlay').isHidden());assert.equal((await audit()).dashboard[0].target,29);
  await open();await input.fill('21');await page.goBack();assert(await page.locator('#lt-system').isHidden());assert(await page.locator('#overlay').isHidden());assert.equal((await audit()).saved.years[2026].values[0][0][3],21);
  await open();
  for(const width of [1920,1280,600]){await page.setViewportSize({width,height:1080});assert(await page.locator('#lt-system').evaluate(e=>e.scrollWidth<=innerWidth+1));assert.equal(await page.locator('#lt-save').count(),0);}
  await page.setViewportSize({width:1920,height:1080});await page.screenshot({path:fileURLToPath(new URL('../../outputs/lifecycle-target-auto-apply.png',import.meta.url))});
  await back();
- for(const mode of ['month','quarter','year']){await page.locator(`#time-lifecycle [data-time-mode="${mode}"]`).click();for(let stage=0;stage<8;stage++){await page.locator('#lifecards .lifecard').nth(stage).click();const snapshot=await audit(),data=snapshot.dashboard[stage],cells=page.locator('#lifetable [data-life-summary] td');assert.deepEqual([data.actual,data.yearActual],snapshot.sourceActuals[stage]);if(data.targetMeta.state==='complete')assert.equal(await cells.nth(1).innerText(),data.target.toLocaleString('zh-CN'));else{assert.equal(await cells.nth(1).innerText(),'—');assert.equal(await cells.nth(3).innerText(),'—')}}}
+ for(const mode of ['month','quarter','year']){await page.locator(`#time-lifecycle [data-time-mode="${mode}"]`).click();for(let stage=0;stage<8;stage++){await page.locator('#lifecards .lifecard').nth(stage).locator('h3').click();const snapshot=await audit(),data=snapshot.dashboard[stage],cells=page.locator('#lifetable [data-life-summary] td');assert.deepEqual([data.actual,data.yearActual],snapshot.sourceActuals[stage]);if(data.targetMeta.state==='complete')assert.equal(await cells.nth(1).innerText(),data.target.toLocaleString('zh-CN')+'个');else{assert.equal(await cells.nth(1).innerText(),'—');assert.equal(await cells.nth(3).innerText(),'—')}}}
  await page.evaluate(()=>localStorage.removeItem('lifecycle-quarter-targets-v1'));await page.reload();
 }

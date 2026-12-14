@@ -4,7 +4,7 @@ function rpPlatformMenuLabel(platform){
 }
 function rpPlatformCounts(kind,currentRows){
  const selected=rpCardPlatform(kind);
- const matchSeason=rows=>rows.filter(row=>pfMatches(row,rpCardProductFilters(kind)));
+ const matchSeason=rows=>rows.filter(row=>rpMatchesProduct(row,rpCardProductFilters(kind)));
  // 品质和退货按平台记录、店铺按所属平台分组；亏损须按各平台重新判定净利，不能拆分公司亏损结果。
  const pool=[0,1,6,8].includes(kind)?matchSeason(rpRowsForPlatform(kind,'all')):null;
  return new Map(['all',...qrPlatforms].map(platform=>{

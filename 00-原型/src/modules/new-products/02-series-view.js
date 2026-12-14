@@ -1,7 +1,10 @@
-function nspSpuCell(product){
+function nspSpuCell(product,{leading='',nameSuffix=''}={}){
  const names=product.members.map(member=>member.name);
- return '<div class="prodname nsp-spu-cell" title="'+esc(names.join('\n'))+'">'+riskThumbnail(names[0])+
-  '<ul class="nsp-spu-names">'+names.slice(0,3).map(name=>'<li>'+esc(name)+'</li>').join('')+
+ const namesMarkup=names.slice(0,3).map((name,index)=>index===0&&nameSuffix
+  ? '<li class="nsp-spu-name-row"><span class="nsp-spu-name">'+esc(name)+'</span>'+nameSuffix+'</li>'
+  : '<li>'+esc(name)+'</li>').join('');
+ return '<div class="prodname nsp-spu-cell" title="'+esc(names.join('\n'))+'">'+leading+riskThumbnail(names[0])+
+  '<ul class="nsp-spu-names">'+namesMarkup+
   (names.length>3?'<li class="nsp-spu-more">另有 '+(names.length-3)+' 个 SPU</li>':'')+'</ul></div>';
 }
 

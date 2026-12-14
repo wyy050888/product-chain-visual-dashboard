@@ -1,7 +1,7 @@
 import {verifyProjectCorrectionFilter} from './project-correction-filter.mjs';
 import {verifyProjectQuoteSamples} from './project-quote-samples.mjs';
 import {verifyProjectLightDistribution} from './project-light-distribution.mjs';
-import {verifyProjectChartHeaders} from './project-chart-headers.mjs';
+import {verifyProjectBlockerDepartment,verifyProjectChartHeaders} from './project-chart-headers.mjs';
 import {businessRuleContext} from './business-rules-context.mjs';
 import {verifyProjectChartDimensions} from './project-chart-dimensions.mjs';
 import assert from 'node:assert/strict';
@@ -23,12 +23,18 @@ export async function projectPanorama(page){
  assert.equal(crossRisk.ledger.length,4,'隐藏绿灯不删除原始记录');
 
  await page.locator('a[href="#projects"]').click();
+ vm.runInContext(fs.readFileSync(new URL('../../src/modules/global-diagnosis/03-project-key-work.js',import.meta.url),'utf8'),ctx);
+ await verifyProjectBlockerDepartment(page,ctx);
  await verifyProjectChartDimensions(page);
  await verifyProjectChartHeaders(page);
  await verifyProjectLightDistribution(page);
  const snapshot=()=>page.evaluate(()=>window.projectPanoramaAudit());
  const initial=await snapshot();assert(initial.scope.length>0);const detailScope=initial.scope.filter(p=>['红灯','黄灯'].includes(p.status));assert.deepEqual(initial.filtered.map(p=>p.id).sort((a,b)=>a-b),detailScope.map(p=>p.id).sort((a,b)=>a-b));assert.equal(await page.locator('[data-pp-light-tab="绿灯"]').count(),0);const allProjects=page.getByRole('button',{name:'查看全部项目',exact:true});await allProjects.click();await page.locator('#toast').waitFor({state:'visible'});assert.equal(await page.locator('#toast').innerText(),'跳转项目总览');assert(await page.locator('#metric-tooltip').isHidden());
  await verifyProjectQuoteSamples(page,ctx);
+ const sampleTitle=page.locator('#pp-table-scroll [data-pp-row="0"] .pp-product-title');
+ const sampleChannel=sampleTitle.locator('b + .project-channel-logos .project-channel-logo');
+ assert.equal(await sampleChannel.getAttribute('aria-label'),'兴趣电商');
+ assert.equal(await sampleChannel.evaluate(logo=>logo.getBoundingClientRect().height),16);
  const selectedScope=async dimension=>page.locator('#pp-'+dimension+'-tabs [aria-pressed="true"]').evaluateAll((es,key)=>es.map(e=>e.getAttribute('data-pp-'+key+'-tab')),dimension);
  assert.equal(await page.locator('#projects>.sectionhead #pp-filter-category,#pp-scope').count(),0);
  assert.equal(await page.locator('#pp-overview-title,.pp-main-table .pp-scope-tabs').count(),0);
@@ -314,7 +320,14 @@ export async function projectPanorama(page){
  const first=await page.locator('[data-pp-row]').first().getAttribute('data-pp-row');
  await page.locator('[data-pp-page="2"]').first().click();assert.notEqual(await page.locator('[data-pp-row]').first().getAttribute('data-pp-row'),first);
  await page.locator('[data-pp-reset]').click();
- const alignment=await page.locator('#pp-layout').evaluate(el=>{const [left,middle,right]=[...el.querySelectorAll('#pp-overview>.pp-card')].map(e=>e.getBoundingClientRect()),list=el.querySelector('.pp-main-table').getBoundingClientRect(),overview=el.querySelector('#pp-overview').getBoundingClientRect();return {aligned:Math.abs(left.width-middle.width)<2&&right.width<left.width&&[middle,right].every(r=>Math.abs(r.top-left.top)<2&&Math.abs(r.bottom-left.bottom)<2),below:list.top>=overview.bottom,full:Math.abs(list.width-overview.width)<2}});assert(alignment.aligned&&alignment.below&&alignment.full,'概览宽图与窄表并排、主表在下方全宽展示');
+ const alignment=await page.locator('#pp-layout').evaluate(el=>{
+  const [distribution,blockers,risk,events]=[...el.querySelectorAll('#pp-overview>.pp-card')].map(card=>card.getBoundingClientRect());
+  const list=el.querySelector('.pp-main-table').getBoundingClientRect(),overview=el.querySelector('#pp-overview').getBoundingClientRect();
+  return Math.abs(distribution.width-blockers.width)<1&&Math.abs(distribution.top-blockers.top)<1&&Math.abs(risk.top-events.top)<1&&
+   risk.top>=Math.max(distribution.bottom,blockers.bottom)&&Math.abs(risk.left-distribution.left)<1&&Math.abs(events.left-blockers.left)<1&&
+   list.top>=overview.bottom&&Math.abs(list.width-overview.width)<2;
+ });
+ assert(alignment,'四图分两行，项目明细在下方全宽展示');
  await page.locator('#pp-table-scroll').evaluate(el=>el.scrollLeft=0);await page.locator('a[href="#projects"]').click();
  await page.screenshot({path:fileURLToPath(new URL('../../outputs/project-panorama-desktop.png',import.meta.url))});
  for(const width of [1280,900,600,390]){await page.setViewportSize({width,height:1000});assert(await page.locator('#pp-layout').evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1),'项目布局不溢出屏幕');assert(await page.locator('.pp-departments').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'责任部门风险柱图不溢出卡片');}
@@ -329,10 +342,10 @@ export async function projectPanorama(page){
   await host.evaluate(el=>el.scrollTop=0);
  }
  await page.setViewportSize({width:1920,height:1080});
- // 已停用的采购部保持置灰，不挂载旧版项目明细。
+ // 采购部由独立入口承载，总看板不挂载旧版项目明细。
  const menuTrigger=page.locator('#chain-menu-trigger');
  await menuTrigger.click();
- assert(await page.locator('#chain-menu').getByRole('menuitem',{name:'采购部',exact:true}).isDisabled());
+ assert(await page.locator('#chain-menu').getByRole('menuitem',{name:'采购部',exact:true}).isEnabled());
  assert.equal(await page.locator('#pb-projects').count(),0);
  await menuTrigger.press('Escape');
  await page.locator('#projects #pp-layout').waitFor({state:'attached',timeout:30000});

@@ -1,6 +1,6 @@
 const qcModules=[
- ['risk','风险预警'],['ai','AI 总诊断'],['management','人员管理'],['new','新品专项'],['projects','项目进度'],
- ['cost-benefit','整改收益'],['lifecycle','产品生命周期'],['matrix','关键产品'],['cost','降本增效']
+ ['risk','风险预警'],['ai','AI 总诊断'],['management'],['new','新品专项'],['projects','项目进度'],
+ ['cost-benefit','整改收益'],['lifecycle','产品生命周期'],['matrix',moduleNames.matrix],['cost','降本增效']
 ];
 const qcSharedIds=qcModules.map(([key])=>key).filter(key=>pcSharedNodes.has(key));
 let qcMounted=false,qcDiagnosisState;
@@ -38,6 +38,7 @@ function qcMountWorkspace(preferred,{prioritizeFirst=false}={}){
   qcDiagnosisState={filters:gdState.filters,pages:gdState.pages,part:gdState.part};gdState.filters={};gdState.pages={};
   qcAccess=access;
   const visible=qcModules.filter(([key])=>qcModulePermissions[key].some(id=>access.modules.includes(id)));
+  const navigationModules=system?qcSysSections:lab?qcLbSections:visible;
   const root=document.createElement('div');root.id='quality-department';root.className='qc-workspace';
   root.setAttribute('aria-label','品质中心看板');
   root.dataset.signature=signature;root.dataset.board=primary?.[0]||'';
@@ -45,7 +46,7 @@ function qcMountWorkspace(preferred,{prioritizeFirst=false}={}){
   root.innerHTML=`<div class="navigation-toolbar qc-navigation-toolbar">
    <div class="navigation-actions qc-board-selector" ${primary?'':'hidden'}><button type="button" class="btn navigation-action ui-icon-label" data-qc-board-switch aria-label="切换品质中心看板，当前${esc(primary?.[1]||'')}" aria-haspopup="dialog" aria-expanded="false" aria-controls="qc-board-picker" popovertarget="qc-board-picker"><span>${esc(primary?.[1]||'')}</span><i class="ui-dropdown-icon" aria-hidden="true"></i></button>
    <div id="qc-board-picker" class="pc-weekly-menu qc-board-menu" role="dialog" aria-label="切换品质中心看板" popover="auto"><div role="tablist" aria-label="品质中心看板">${hasDirector?roleButton(departmentBoard):''}${roles.length?`<div class="qc-role-group" role="group" aria-label="岗位看板"><span>岗位看板</span>${roles.map(roleButton).join('')}</div>`:''}</div></div></div>
-   <nav class="jumpnav" aria-label="品质中心模块导航" ${directorSelected||personal||special?'':'hidden'}>${(system?qcSysSections:lab?qcLbSections:visible).map(([key,label])=>`<a href="#qc-${key}">${label}</a>`).join('')}</nav></div>
+   <nav class="jumpnav" aria-label="品质中心模块导航" ${directorSelected||personal||special?'':'hidden'}>${navigationModules.map(([key,label])=>`<a href="#qc-${key}">${key==='management'?moduleNames.management:label}</a>`).join('')}</nav></div>
    <div id="qc-board-director" class="page qc-director-panel" role="tabpanel" aria-labelledby="qc-board-tab-director" ${directorSelected?'':'hidden'}></div>
    ${roles.map(([key])=>`<div class="${['pqe','pqm','lab','system'].includes(key)?'page qc-director-panel':'qc-empty-board'}" id="qc-board-${key}" role="tabpanel" aria-labelledby="qc-board-tab-${key}" ${key===primary?.[0]?'':'hidden'}></div>`).join('')}
    ${primary?'':'<div class="empty">暂无品质中心看板权限</div>'}`;

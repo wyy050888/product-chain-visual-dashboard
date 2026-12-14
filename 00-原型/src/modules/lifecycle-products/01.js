@@ -26,7 +26,11 @@ renderLife=function(){renderLifeBeforeProductDrilldown();
  const completionColumns=$$('#lifetable th').flatMap((header,column)=>header.textContent.includes('年度累计完成')?[[column,'year']]:header.textContent.includes('实际完成')?[[column,'period']]:[]);
  $$('#lifetable tbody tr, #lifetable tfoot tr').forEach((row,index)=>{
   const total=row.hasAttribute('data-life-summary')||row.parentElement.tagName==='TFOOT',dimension=total?'summary':lifeView,rowIndex=total?0:dimension==='chain'?chains.indexOf(row.cells[0].textContent.trim()):index-(row.parentElement.querySelector('[data-life-summary]')?1:0);
-  for(const [column,scope] of completionColumns){const cell=row.cells[column];if(!cell)continue;const label=cell.textContent.trim(),header=$$('#lifetable th')[column]?.textContent||'完成产品';cell.innerHTML=`<button type="button" class="life-completed-number" data-life-completed="${scope}" data-life-dimension="${dimension}" data-life-row="${rowIndex}" aria-label="查看${esc(row.cells[0].textContent)}${esc(header)}的产品，${esc(label)}项">${esc(label)}<span aria-hidden="true"> ›</span></button>`;}
+  for(const [column,scope] of completionColumns){
+   const cell=row.cells[column];if(!cell)continue;
+   const label=cell.textContent.trim(),value=cell.innerHTML,header=$$('#lifetable th')[column]?.textContent||'完成产品';
+   cell.innerHTML=`<button type="button" class="life-completed-number" data-life-completed="${scope}" data-life-dimension="${dimension}" data-life-row="${rowIndex}" aria-label="查看${esc(row.cells[0].textContent)}${esc(header)}的产品，${esc(label)}">${value}<span aria-hidden="true"> ›</span></button>`;
+  }
  });
 };
 function openLifecycleProducts(scope,dimension,rowIndex){withPeriod('lifecycle',()=>{

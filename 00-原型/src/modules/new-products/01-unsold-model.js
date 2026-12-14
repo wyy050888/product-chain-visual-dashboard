@@ -19,9 +19,9 @@ const nspUnsoldRequisitions={
  'DEMO-QG-261021-06':{complete:false,deliveryTimes:['2026-11-07T10:00:00']}
 };
 const nspUnsoldProjects={
- 'DEMO-PROJECT-025':{type:'自选开发',actualProductionDate:'2026-11-01',salesChannel:'兴趣电商',operationsOwner:'周晓_兴趣电商'},
- 'DEMO-PROJECT-026':{type:'自研开发',actualProductionDate:'2026-11-03',salesChannel:'一类电商',operationsOwner:'许晨_一类电商'},
- 'DEMO-PROJECT-027':{type:'产品迭代',actualProductionDate:'2026-11-05',salesChannel:'线上渠道',operationsOwner:'李欣_线上渠道'},
+ 'DEMO-PROJECT-025':{type:'自选开发',actualProductionDate:'2026-11-01',salesChannel:'兴趣电商',targetPrices:[{version:'标准版',price:229}],operationsOwner:'周晓_兴趣电商'},
+ 'DEMO-PROJECT-026':{type:'自研开发',actualProductionDate:'2026-11-03',salesChannel:'天猫',operationsOwner:'许晨_一类电商'},
+ 'DEMO-PROJECT-027':{type:'产品迭代',actualProductionDate:'2026-11-05',salesChannel:'拼多多',operationsOwner:'李欣_线上渠道'},
  'DEMO-PROJECT-031':{type:'自选开发',actualProductionDate:null,salesChannel:'线下渠道',operationsOwner:'张妍_线下渠道'}
 };
 
@@ -46,12 +46,13 @@ function nspUnsoldSummary({category=pfControlValue($('#newchain')),season=nspFil
   if(!(product.stock>0)||(firstOrderDate&&firstOrderDate<=asOf))continue;
   const requisition=nspUnsoldRequisitions[product.requisitionNo];
   const deliveryDates=requisition?.deliveryTimes.map(time=>time.slice(0,10)).filter(Boolean)||[];
-  if(!deliveryDates.some(date=>date<=asOf))continue;
+  const firstDeliveryDate=deliveryDates.sort()[0];
+  if(!firstDeliveryDate||firstDeliveryDate>asOf)continue;
   const firstRequisitionStatus=requisition.complete&&deliveryDates.every(date=>date<=asOf)?'交付完成':'交付中';
   const project=nspUnsoldProjects[product.projectId];
   const actualProductionDate=project?.actualProductionDate;
   bySpu.set(product.spuCode,{
-   ...product,firstRequisitionStatus,projectType:project?.type,
+   ...product,firstDeliveryDate,firstRequisitionStatus,projectType:project?.type,
    actualProductionDate:actualProductionDate&&actualProductionDate<=asOf?actualProductionDate:null,
    salesChannel:project?.salesChannel,operationsOwner:project?.operationsOwner
   });

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {fileURLToPath} from 'node:url';
 
 const valueNumber=cents=>(cents/(cents>1000000?1000000:100)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const valueUnit=cents=>cents>1000000?'万元':'元';
@@ -50,6 +49,9 @@ export async function inventoryBrandShares(page){
  const select=page.locator('#inventory .ip-season-filter select');
  await select.selectOption('夏季品',{force:true});await verify();assert.notEqual((await snapshot()).brandShares.total.total,initial.total.total,'季品筛选重算货值');
  await select.selectOption('all',{force:true});await verify();assert.deepEqual((await snapshot()).brandShares,initial);
+ await page.locator('#inventory [data-ip-chain="环境"]').click();await verify();
+ assert((await snapshot()).brandShares.total.total<initial.total.total,'按链群重算两个品牌构成图');
+ await page.locator('#inventory [data-ip-chain="all"]').click();
  for(const width of [1920,1440,1100,1024,550,390,320]){
   await page.setViewportSize({width,height:1080});
   const layout=await charts.evaluate(root=>({overflow:root.scrollWidth-root.clientWidth,cards:[...root.children].map(card=>{const r=card.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,overflow:card.scrollWidth-card.clientWidth}}),metrics:document.querySelector('#inventorymetrics').getBoundingClientRect().bottom,table:document.querySelector('#inventorytable').getBoundingClientRect().top}));
@@ -60,8 +62,8 @@ export async function inventoryBrandShares(page){
  }
  await page.setViewportSize({width:390,height:1080});await verifyBrandShareHover(page,charts,initial);
  await page.setViewportSize({width:1920,height:1080});
- await charts.screenshot({path:fileURLToPath(new URL('../../outputs/inventory-brand-shares-1920.png',import.meta.url))});
- await page.locator('#inventory').screenshot({path:fileURLToPath(new URL('../../outputs/inventory-open-layout-1920.png',import.meta.url))});
+ await charts.screenshot({path:'outputs/inventory-brand-shares-1920.png'});
+ await page.locator('#inventory').screenshot({path:'outputs/inventory-open-layout-1920.png'});
  console.log('通过：库存品牌双图全量守恒、其他品牌/零值、季品/期间、颜色一致及响应式布局');
 }
 
@@ -85,7 +87,7 @@ async function verifyBrandShareHover(page,charts,models){
    assert.equal(appearance.radius,'10px');assert.notEqual(appearance.shadow,'none');assert(appearance.values.every(size=>size==='14px'));assert(appearance.labels.every(size=>size==='12px'));
    const color='rgb('+[1,3,5].map(start=>parseInt(row.color.slice(start,start+2),16)).join(', ')+')';assert.equal(appearance.dot,color,'品牌色点与扇区一致');
    assert(appearance.left>=8&&appearance.right<=page.viewportSize().width-8,'浮层保持在视口内');
-   if(key==='goodsValueCents'&&offset===0)await tooltip.screenshot({path:fileURLToPath(new URL('../../outputs/inventory-brand-tooltip-'+page.viewportSize().width+'.png',import.meta.url))});
+   if(key==='goodsValueCents'&&offset===0)await tooltip.screenshot({path:'outputs/inventory-brand-tooltip-'+page.viewportSize().width+'.png'});
    await page.keyboard.press('Escape');offset+=row.share;
   }
   const arc=chart.locator('[data-ip-brand-arc]').first();await arc.focus();await tooltip.waitFor({state:'visible'});

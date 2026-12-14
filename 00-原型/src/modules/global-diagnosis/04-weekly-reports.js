@@ -1,6 +1,6 @@
 const gdWeeklyReportScopes=[
  ['chain','产品链'],['product','产品中心'],['quality','品质中心'],['rnd','研发中心'],
- ['project','项目部'],['procurement','采购部'],['shipping','发货部'],['planning','计划部']
+ ['project','项目部'],['procurement','采购部'],['shipping','发货部'],['planning','计划管理部'],['order-management','订单管理部']
 ];
 
 function gdWeeklyReportRows(){

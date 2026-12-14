@@ -16,10 +16,13 @@ export async function clearKeyProductFilters(page){
  }
  state=await snapshot();
  if(state.grade!=='all')await root.locator('[data-kpm-grade="'+state.grade+'"]').click();
- if(state.change!=='all'){
-  const button=root.locator('[data-kpm-change="all"]');
-  await button.click();if((await snapshot()).change!=='all')await button.click();
+ let {change}=await snapshot();
+ const clearChange=root.locator('[data-kpm-clear-change]');
+ if(change!=='all'&&await clearChange.isVisible()){
+  await clearChange.click();
+  ({change}=await snapshot());
  }
+ if(change!=='all')await root.locator('[data-kpm-summary-change="'+change+'"]').click();
  for(let i=0;i<3;i++){
   const {sort}=await snapshot();if(sort.key==='sales'&&sort.direction==='desc')break;
   await root.locator('[data-kpm-sort="sales"]').click();

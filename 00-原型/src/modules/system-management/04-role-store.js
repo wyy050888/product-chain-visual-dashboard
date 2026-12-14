@@ -26,10 +26,9 @@ function rmReadRoles(){
  const roles=Array.isArray(data)?data:rmExampleRoles();
  for(const role of roles){
   role.dashboards??={};
-  const scopes=role.dashboards.product?.scopes;
-  if(scopes?.rating==='personnel')scopes.rating='full';
   for(const board of rmBoards){
    const useExample=(board.id==='procurement'&&['director','chain-owner'].includes(role.code))
+    ||(['project','research'].includes(board.id)&&['director','chain-owner'].includes(role.code))
     ||(board.id==='quality'&&role.code==='director')
     ||(board.id==='supply-chain-center'&&role.code==='director');
    const access=role.dashboards[board.id]??=(useExample?rmExampleDashboardAccess(board,role.code):rmNewDashboardAccess(board));
@@ -45,6 +44,11 @@ function rmReadRoles(){
  return {raw,roles};
 }
 function rmNormalizeDashboardAccess(board,access){
+ const normalizeReports=names=>[...new Set(names.map(name=>name==='计划部周报'?'计划管理部周报':name))];
+ access.reportScope=normalizeReports(access.reportScope);
+ for(const [id,names] of Object.entries(access.roleReportScopes||{})){
+  if(Array.isArray(names))access.roleReportScopes[id]=normalizeReports(names);
+ }
  const modules=new Set(access.modules);
  if(board.id==='quality'){
   const ratingPosition=access.positions?.rating;
@@ -92,10 +96,10 @@ function rmNormalizeDashboardAccess(board,access){
    delete access.scopes[id];
   }
  }
- // 产品中心的旧采购授权不再计入入口授权状态。
+ // 清理产品中心旧配置中已移除的模块和授权范围。
  if(board.id==='product'){
-  modules.delete(rmSuppliersModule.id);
-  for(const {id} of rmSuppliersModule.children){
+  const retired=['rating',rmCostModule.id,rmSuppliersModule.id,...rmSuppliersModule.children.map(item=>item.id)];
+  for(const id of retired){
    modules.delete(id);
    delete access.scopes[id];
    delete access.departments[id];

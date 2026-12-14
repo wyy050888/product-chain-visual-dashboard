@@ -30,18 +30,17 @@ export async function qualityLab(page){
  const board=page.locator('#qc-board-lab'),p=board.locator('#qc-management'),s=board.locator('#qc-lab-samples'),c=board.locator('#qc-lab-competitors'),o=board.locator('#qc-lab-orders'),f=board.locator('#qc-lab-faults');
  await p.locator('[data-qc-people-view="ratings"]').waitFor();
  assert.deepEqual(await p.locator('[data-qc-people-view]').allTextContents(),['人员评分','关键指标大盘','人员周报']);
- assert.equal(await p.locator('.sectionhead h2').innerText(),'人员管理');
+ assert.equal(await p.locator('.sectionhead h2').innerText(),'部门管理');
  assert.equal(await p.locator('.qc-cost-summary,[data-lb-search],[data-lb-demo]').count(),0);
  assert(await p.locator('#qc-people-ratings').isVisible());
  const labNames=['屈晨晨','宋文毫','韩强强','刘炜'];
  const scoreNames=await p.locator('[data-pc-rating-person]').evaluateAll(els=>els.map(e=>e.dataset.pcRatingPerson));
  assert(scoreNames.length&&scoreNames.every(n=>labNames.includes(n)||n==='宋文豪'));
- await p.locator('[data-pc-rating-mode="month"]').click();
+ assert.equal(await p.locator('[data-pc-rating-week],[data-pc-rating-mode]').count(),0);
  await p.locator('[data-pc-rating-month] [data-period-month-value]').selectOption('11');
  assert.equal(await p.locator('[data-pc-rating-month] [data-period-month-value]').inputValue(),'11');
- await p.locator('[data-pc-rating-mode="week"]').click();
  const nav=page.locator('.qc-navigation-toolbar .jumpnav');
- assert.deepEqual(await nav.locator('a').allTextContents(),['人员管理','竞品测试','样机测试','店铺拍单测试','市场问题机分析']);
+ assert.deepEqual(await nav.locator('a').allTextContents(),['部门管理','竞品测试','样机测试','店铺拍单测试','市场问题机分析']);
  assert.equal(await f.locator('.sectionhead h2').textContent(),'市场问题机分析');
  assert.deepEqual(await board.locator('[data-lab-section]').evaluateAll(rows=>rows.map(row=>row.dataset.labSection)),
   ['lab-competitors','lab-samples','lab-orders','lab-faults']);

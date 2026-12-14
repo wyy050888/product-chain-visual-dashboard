@@ -98,6 +98,13 @@ export async function keyProductDualCards(page){
  await page.locator('a[href="#matrix"]').click();await page.locator('#matrix .kpm-dual-card').first().waitFor();
  const root=page.locator('#matrix'),snap=()=>page.evaluate(()=>dashboardKeyProductsSnapshot());
  await root.locator('.kpm-dual-card').first().waitFor();
+ const badges=root.locator('.kpm-dual-card .kpm-structure-level');
+ assert.deepEqual(await badges.allTextContents(),['S级','A级','B级','C级']);
+ assert(await badges.evaluateAll(nodes=>nodes.every(node=>{
+  const range=document.createRange();range.selectNodeContents(node);
+  const text=range.getBoundingClientRect(),badge=node.getBoundingClientRect();
+  return text.left>badge.left&&text.right<badge.right;
+ })),'等级文字完整显示在色标内');
  await verifyOperatingGuide(page,root,snap);
  const verify=async()=>{
   const data=await snap();assert.equal(await root.locator('.kpm-structure-item').count(),6);
@@ -130,6 +137,24 @@ export async function keyProductDualCards(page){
  const summary=root.locator('.kpm-grade-summary');
  assert(await summary.isVisible());assert(await root.locator('#matrixchart').isHidden());
  assert.equal(await summary.getByRole('table').count(),2);
+ const [gradeFields,operatingFields]=await summary.locator('table').evaluateAll(tables=>tables.map(table=>
+  Array.from(table.tBodies[0].rows[0].cells).slice(1).map(cell=>{
+   const style=getComputedStyle(cell);
+   return [style.textAlign,style.fontSize,style.fontWeight,style.color];
+  })
+ ));
+ assert.deepEqual(operatingFields,gradeFields,'经营标签与等级表数值格式一致');
+ const units=await root.locator('.kpm-product-count-unit').evaluateAll(nodes=>nodes.map(unit=>{
+  const style=getComputedStyle(unit);
+  return [unit.textContent,style.fontSize,style.fontWeight,style.color,style.marginInlineStart];
+ }));
+ assert(units.length>8&&units.every(unit=>unit.join('|')===units[0].join('|')),'两张表和价格带的产品数单位样式一致');
+ assert(await root.locator('.kpm-product-count-unit').evaluateAll(units=>units.every(unit=>{
+  const digits=document.createRange();
+  digits.selectNode(unit.previousSibling);
+  const number=digits.getBoundingClientRect(),suffix=unit.getBoundingClientRect();
+  return number.right<=suffix.left+1&&number.top<suffix.bottom&&suffix.top<number.bottom;
+ })),'产品数和单位「个」应始终横向排列');
  for(const [name,labels] of [['等级',['S级','A级','B级','C级']],['经营标签',['头部利润支柱','高销低利','潜力利润品','尾部无竞争力']]]){
   const table=summary.getByRole('table',{name,exact:true});
   assert.deepEqual(await table.locator('thead th').allTextContents(),[name,'产品数','GSV','GSV占比','销量','利润率']);
@@ -151,12 +176,8 @@ export async function keyProductDualCards(page){
    const share=gsv/totalGsv*100;
    const gsvLabel=Math.abs(gsv)>1000000?number(gsv/1000000,1)+'w':number(gsv/100,1)+'元';
    const salesLabel=sales>10000?number(sales/10000,1).replaceAll(',','')+'w':number(sales,0);
-   assert.deepEqual(cells,[number(products.length,0)+' 个',gsvLabel.replaceAll(',',''),percent(share),salesLabel,percent(gsv?profit/gsv*100:null)]);
-   const fill=await row.locator('.kpm-summary-share-value').evaluate(node=>{
-    const style=getComputedStyle(node,'::before');
-    return {width:node.clientWidth,fill:parseFloat(style.width),right:style.right};
-   });
-   assert(fill.width>0&&Math.abs(fill.fill-fill.width*share/100)<1&&fill.right==='0px','占比底纹按总 GSV 占比从右侧绘制');
+   assert.deepEqual(cells,[number(products.length,0)+'个',gsvLabel.replaceAll(',',''),percent(share),salesLabel,percent(gsv?profit/gsv*100:null)]);
+   assert(await row.locator('td').nth(2).evaluate(cell=>cell.childElementCount===0&&getComputedStyle(cell,'::before').content==='none'&&getComputedStyle(cell,'::after').content==='none'),'GSV占比单元格只显示百分比');
    await button.click();
    assert.deepEqual((await snap()).visible.map(p=>p.spuId).sort(),products.map(p=>p.spuId).sort());
    assert.equal(await button.getAttribute('aria-pressed'),'true');
@@ -164,13 +185,23 @@ export async function keyProductDualCards(page){
   }
  }
  const metric=root.locator('[data-kpm-grade=S]');
- const appearance=()=>metric.evaluate(n=>({background:getComputedStyle(n).backgroundColor,shadow:getComputedStyle(n).boxShadow}));
+ const appearance=()=>metric.evaluate(n=>{
+  const style=getComputedStyle(n),rail=getComputedStyle(n,'::before');
+  return {background:style.backgroundColor,shadow:style.boxShadow,rail:rail.content==='none'?null:[rail.width,rail.height,rail.insetInlineStart]};
+ });
  const parent=root.locator('[data-kpm-card-grade=S]');
  const parentBackground=await parent.evaluate(n=>getComputedStyle(n).backgroundColor);
+ const overview=await root.evaluateHandle(section=>['#matrixchart svg','.kpm-statistics .kpm-stat-chart','.kpm-price-bands','.kpm-grade-summary table','.kpm-structure-summary']
+  .map(selector=>section.querySelector(selector)));
  await metric.hover();await page.waitForTimeout(180);const hovering=await appearance();
+ assert.equal(hovering.rail,null,'悬浮不显示选中侧线');
  assert.equal(await parent.evaluate(n=>getComputedStyle(n).backgroundColor),parentBackground,'悬浮仅作用于当前指标，不染色整张卡');
  await metric.click();await root.locator('.kpm-structure-heading').hover();await page.waitForTimeout(180);
+ assert(await overview.evaluate(nodes=>nodes.every(node=>node?.isConnected)),'切换等级不重建经营概览');
+ await overview.dispose();
  const selected=await appearance();assert.notEqual(selected.background,hovering.background,'悬浮与选中背景不同');assert.equal(selected.shadow,'none','选中不加边框阴影');
+ assert.deepEqual(selected.rail,['3px','22px','7px'],'选中侧线缩进卡片内');
+ assert.equal(await parent.locator('.kpm-operating-metric').evaluate(n=>getComputedStyle(n,'::before').content),'none','侧线只标识选中的一行');
  await metric.hover();await page.waitForTimeout(180);assert.deepEqual(await appearance(),selected,'选中后的悬浮保留选中样式');
  await metric.click();
  // 利润关注区域与当前规则一致，参考线有独立、清晰的描边。

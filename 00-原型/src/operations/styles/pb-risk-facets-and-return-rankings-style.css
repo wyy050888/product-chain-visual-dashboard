@@ -1,0 +1,434 @@
+
+.pb-risk-facet-group {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  min-width: 0; max-width: 100%;
+}
+.pb-risk-filter-divider { border-inline-start: 1px solid var(--color-border, #dce5f0); padding-inline-start: 10px; }
+.pb-risk-facet-group > button {
+  display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; min-height: 29px; padding: 3px 7px;
+  border: 1px solid var(--color-border, #dbe4f0); border-radius: 5px; background: var(--color-surface, #fff);
+  color: var(--color-text, #24334b); font: 500 12px var(--ui-font-family, "Microsoft YaHei", sans-serif);
+  white-space: nowrap; cursor: pointer;
+}
+.pb-risk-facet-group > button:hover { border-color: var(--color-primary, #1677ff); }
+.pb-risk-facet-group > button:focus-visible {
+  outline: 2px solid var(--color-primary, #1677ff); outline-offset: 2px;
+}
+.pb-risk-facet-group > button[aria-pressed="true"] {
+  border-color: var(--color-primary, #1677ff); background: var(--color-primary-soft, #edf5ff); color: var(--color-primary, #1677ff);
+}
+.pb-risk-facet-group > button b {
+  min-width: 16px; padding: 1px 3px; border-radius: 3px; background: var(--color-canvas, #f1f5fb);
+  color: var(--color-muted, #607a9d); font-size: 11px; font-weight: 600; text-align: center;
+}
+:is(#pb-risk, #dialog, #pb-management, #pb-cost-efficiency, #plan-shipping) :is(.pb-risk-chain-group, .pb-delivery-risk-seasons) > button[aria-pressed="true"] b {
+  background: var(--color-primary, #1677ff); color: var(--color-surface, #fff);
+}
+.pb-risk-platforms img { display: block; flex: 0 0 16px; width: 16px; height: 16px; object-fit: contain; }
+#pb-risk.pb-risk-board-enhanced #pb-loss-riskrail .rp-loss-filter-groups {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; min-width: 0;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard > .rhead:has(> .pb-risk-chain-group) { flex-wrap: wrap; }
+#pb-risk.pb-risk-board-enhanced .rhead:has(> .pb-risk-chain-group) > .pb-risk-filter-shell {
+  flex: 0 1 auto; margin-inline: 0;
+}
+#pb-risk.pb-risk-board-enhanced .rhead:has(> .pb-risk-chain-group) > .link { margin-inline-start: auto; }
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] .rhead:has(> .pb-risk-chain-group) > .pb-project-risk-title-tabs { flex: 0 1 auto; }
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] > .rhead > .pb-project-plan-period {
+  display:flex;
+  flex:0 1 auto;
+  min-width:0;
+  margin-inline-start:auto;
+  order:3;
+}
+#pb-risk .pb-project-plan-period .dp-period {
+  display:flex;
+  flex:0 1 auto;
+  min-width:0;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+}
+#pb-risk .pb-project-plan-period [hidden] { display:none!important; }
+#pb-risk .pb-project-plan-period .period-segment button { min-width:32px; padding-inline:8px; }
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] > .rhead > .pb-project-plan-period + .link {
+  margin-inline-start:0;
+  order:4;
+}
+@media (min-width:881px) and (max-width:1630px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] > .rhead:has(> .pb-project-plan-period) > .pb-project-risk-title-tabs {
+    flex:1 1 calc(100% - 160px);
+  }
+}
+@media (max-width:930px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] > .rhead > .pb-risk-chain-group { flex-basis:100%; }
+}
+@media (max-width:600px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] > .rhead > .pb-project-plan-period {
+    max-width:calc(100% - 112px);
+    margin-inline-start:0;
+  }
+  #pb-risk .pb-project-plan-period .dp-period { justify-content:flex-start; }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="3"] > .rhead > .pb-project-plan-period + .link {
+    margin-inline-start:auto;
+  }
+}
+.pb-risk-project-title-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-block-end: 10px;
+}
+.pb-risk-project-title-filters > .pb-project-risk-scope-tabs { margin: 0; }
+#pb-risk.pb-risk-board-enhanced .pb-risk-top8-grid > .pb-risk-chain-empty {
+  grid-column: 1 / -1; padding: 24px 12px; text-align: center; color: var(--color-muted, #8390a5);
+}
+@media (max-width: 880px) {
+  #pb-risk.pb-risk-board-enhanced .rhead:has(> .pb-risk-chain-group) > :is(.pb-risk-filter-shell, .pb-project-risk-title-tabs) {
+    order: 1; flex: 1 1 100%;
+  }
+  #pb-risk.pb-risk-board-enhanced .rhead:has(> .pb-risk-chain-group) > .pb-risk-chain-group { order: 2; }
+  #pb-risk.pb-risk-board-enhanced .rhead:has(> .pb-risk-chain-group) > .link { order: 3; }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="4"] > .rhead > :is(.pb-delivery-risk-seasons, .pb-delivery-risk-period) { order: 2; }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="4"] > .rhead > .pb-delivery-risk-period { margin-inline-start: 0; }
+}
+
+#pb-risk .pb-return-ranking > .rhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0;
+  padding-block-end: 8px;
+}
+#pb-risk .pb-return-ranking > .rhead h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+#pb-risk .pb-return-ranking-actions,
+#pb-risk .pb-return-ranking-facets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  min-width: 0;
+}
+#pb-risk .pb-return-ranking-actions { margin-inline-start: auto; }
+#pb-risk .pb-return-ranking-period .rp-return-period { flex-wrap: wrap; }
+#pb-risk .pb-return-ranking-period .risk-date-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#pb-risk .pb-return-ranking-period .risk-date-trigger svg {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+}
+#pb-risk .pb-return-ranking-all { white-space: nowrap; }
+#pb-risk .pb-return-ranking-facets .pb-risk-platforms button:not([data-pb-return-platform="all"]) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#pb-risk .pb-return-ranking-facets button[aria-pressed="true"] b {
+  background: var(--color-primary, #1677ff);
+  color: #fff;
+}
+#pb-risk .pb-return-ranking-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block: 9px;
+  color: var(--color-muted, #8390a5);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#pb-risk .pb-return-ranking-versus {
+  padding-inline: 5px;
+  border-radius: 4px;
+  background: var(--color-canvas, #f5f7fc);
+  font-size: 11px;
+}
+#pb-risk .pb-return-ranking-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#pb-risk .pb-return-ranking .rp-platform-product {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #dfe7f1);
+  border-radius: 6px;
+}
+#pb-risk .pb-return-ranking .rp-entry-main > header,
+#pb-risk .pb-return-ranking .rp-identity,
+#pb-risk .pb-return-ranking .rp-identity-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+#pb-risk .pb-return-ranking .rp-entry-main > header { margin-bottom: 8px; }
+#pb-risk .pb-return-ranking .rp-identity,
+#pb-risk .pb-return-ranking .rp-identity > div { flex: 1; }
+#pb-risk .pb-return-ranking .rp-identity-title { justify-content: space-between; }
+#pb-risk .pb-return-ranking .rp-identity-title b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+#pb-risk :is(.pb-return-ranking .rp-identity-title, .pb-delivery-card-action) .link {
+  flex: none;
+  color: var(--color-muted, #8390a5);
+}
+#pb-risk :is(.pb-return-ranking .rp-identity-title, .pb-delivery-card-action) .link:is(:hover, :focus-visible) {
+  color: var(--color-primary, #1677ff);
+}
+#pb-risk .pb-return-ranking :is(.rp-identity small, .risk-thumb) { margin: 0; }
+#pb-risk .pb-return-ranking .rp-identity small { display: none; }
+#pb-risk .pb-return-ranking .risk-thumb {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid var(--color-border, #dfe7f1);
+  border-radius: 6px;
+  object-fit: contain;
+}
+#pb-risk .pb-return-ranking .rp-platform-card-scroll { overflow-x: auto; }
+#pb-risk .pb-return-ranking .rp-platform-card-table { min-width: 280px; }
+#pb-risk .pb-return-ranking :is(.rp-platform-card-head, .rp-platform-card-row) {
+  display: grid;
+  grid-template-columns: 24px repeat(var(--rp-platform-metrics), minmax(0, 1fr));
+  align-items: center;
+  column-gap: 8px;
+  padding-inline: 4px;
+}
+#pb-risk .pb-return-ranking .rp-platform-card-head {
+  padding-block: 5px;
+  border-radius: 4px;
+  background: var(--color-canvas, #f5f7fc);
+}
+#pb-risk .pb-return-ranking .rp-platform-metric-label {
+  color: var(--color-muted, #8390a5);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#pb-risk .pb-return-ranking .rp-platform-card-row { padding-block: 9px; }
+#pb-risk .pb-return-ranking .rp-platform-card-row + .rp-platform-card-row {
+  border-top: 1px solid var(--color-divider, #edf1f7);
+}
+#pb-risk .pb-return-ranking .rp-platform-card-logo button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#pb-risk .pb-return-ranking .rp-platform-card-logo img { width: 18px; height: 18px; object-fit: contain; }
+#pb-risk .pb-return-ranking .rp-platform-metric {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+#pb-risk .pb-return-ranking .rp-platform-metric strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#pb-risk .pb-return-ranking .rp-platform-metric small {
+  display: block;
+  margin-top: 3px;
+  white-space: nowrap;
+  font-size: 11px;
+}
+#pb-risk .pb-return-ranking .rp-quality-red { color: var(--color-danger-strong, #b4233b); }
+#pb-risk .pb-return-ranking .rp-quality-green { color: var(--color-success, #009a29); }
+#pb-risk .pb-return-ranking .rp-quality-gray { color: var(--color-muted, #8390a5); }
+#pb-risk .pb-return-ranking .rp-card-actual-value { color: var(--color-text, #24334b); }
+#pb-risk .pb-return-ranking-empty {
+  grid-column: 1 / -1;
+  padding: 30px 12px;
+  text-align: center;
+  color: var(--color-muted, #8390a5);
+}
+@media (max-width: 1180px) {
+  #pb-risk .pb-return-ranking-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  #pb-risk .pb-return-ranking-cards { grid-template-columns: minmax(0, 1fr); }
+  #pb-risk .pb-return-ranking-actions { margin-inline-start: 0; }
+}
+
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+  grid-template-areas: "title types chain action";
+  justify-items: start;
+  gap: 8px 10px;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > h3 {
+  grid-area: title;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-filter-shell, .pb-risk-chain-group, .pb-material-risk-filters, .link) {
+  border-inline-start: 1px solid var(--color-border, #dce5f0);
+  padding-inline-start: 10px;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-risk-filter-shell {
+  grid-area: types;
+  max-width: 100%;
+  margin: 0;
+  overflow: visible;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] .pb-risk-filter-switch {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-chain-group, .pb-material-risk-filters) {
+  grid-area: chain;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-material-risk-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  min-width: 0;
+}
+#pb-risk .pb-material-risk-filters .pb-material-risk-search {
+  flex: 0 1 235px;
+  width: min(100%, 235px);
+  min-width: 0;
+}
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .link {
+  grid-area: action;
+  justify-self: end;
+  margin: 0;
+  min-inline-size: 94px;
+  text-align: right;
+}
+@media (max-width: 1359px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "title types types" "chain chain action";
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-filters))) {
+    grid-template-areas: "title types action";
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > :is(.pb-risk-chain-group, .pb-material-risk-filters) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+@media (max-width: 860px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "title title" "types types" "chain action";
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-filters))) {
+    grid-template-areas: "title title" "types types" "action action";
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .pb-risk-filter-shell,
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-filters))) > .link {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+@media (max-width: 540px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "types" "chain" "action";
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead:not(:has(> :is(.pb-risk-chain-group, .pb-material-risk-filters))) {
+    grid-template-areas: "title" "types" "action";
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="2"] > .rhead > .link {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+/* 报价审核日期 / 供应商资质到期日期 */
+.pb-warning-date-period,
+.pb-warning-date-period > .dp-period {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pb-warning-date-period[hidden],
+.pb-warning-date-period [hidden] { display: none !important; }
+#pb-risk .rhead > .pb-warning-date-period,
+#cw-list .pb-warning-date-period { margin-inline-start: auto; }
+#pb-risk.pb-risk-board-enhanced .riskcard[data-pb-risk-category="1"] > .rhead:has(> .pb-warning-date-period) {
+  display: grid;
+  justify-items: start;
+  align-items: center;
+  gap: 8px 10px;
+}
+#pb-risk .riskcard[data-pb-risk-category="1"] > .rhead:has(> .pb-warning-date-period) > h3 { grid-area: title; }
+#pb-risk .riskcard[data-pb-risk-category="1"] > .rhead:has(> .pb-warning-date-period) > .pb-risk-filter-shell { grid-area: types; }
+#pb-risk .riskcard[data-pb-risk-category="1"] > .rhead:has(> .pb-warning-date-period) > .pb-risk-chain-group { grid-area: chain; }
+#pb-risk .riskcard[data-pb-risk-category="1"] > .rhead > .pb-warning-date-period + .link {
+  grid-area: action;
+  justify-self: end;
+  margin-inline-start: 0;
+}
+#dialog .pb-supplier-risk-dialog-heading {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-width: 0;
+  border-bottom: 1px solid #e5eaf2;
+}
+#dialog .pb-supplier-risk-dialog-heading .pb-supplier-risk-dialog-tabs {
+  max-width: 100%;
+  border-bottom: 0;
+}
+#dialog .pb-supplier-risk-dialog-heading .pb-warning-date-period { padding-block: 6px; }
+#pb-risk.pb-risk-board-enhanced .riskcard:is([data-pb-risk-category="1"], [data-pb-risk-category="2"]) > .rhead:has(> .pb-warning-date-period) {
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
+  grid-template-areas: "title types chain period action";
+}
+#pb-risk.pb-risk-board-enhanced .riskcard:is([data-pb-risk-category="1"], [data-pb-risk-category="2"]) > .rhead > .pb-warning-date-period {
+  grid-area: period;
+}
+@media (max-width: 1679px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard > .rhead:has(> .pb-warning-date-period) > .pb-risk-chain-group {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+  #pb-risk.pb-risk-board-enhanced .riskcard:is([data-pb-risk-category="1"], [data-pb-risk-category="2"]) > .rhead:has(> .pb-warning-date-period) {
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+    grid-template-areas: "title types types types" "chain chain period action";
+  }
+}
+@media (max-width: 940px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard:is([data-pb-risk-category="1"], [data-pb-risk-category="2"]) > .rhead:has(> .pb-warning-date-period) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "title title" "types types" "chain chain" "period action";
+  }
+}
+@media (max-width: 540px) {
+  #pb-risk.pb-risk-board-enhanced .riskcard:is([data-pb-risk-category="1"], [data-pb-risk-category="2"]) > .rhead:has(> .pb-warning-date-period) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "types" "chain" "period" "action";
+  }
+}

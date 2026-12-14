@@ -149,6 +149,8 @@
 .gd-ledger-other-menu .gd-filter-label{white-space:normal}
 .gd-ledger-other-menu .gd-filter-count{flex:none}
 .gd-ledger-departments{max-width:100%;flex-wrap:wrap}
+.gd-redesigned-filters:not(.gd-task-filters) .gd-ledger-departments{flex:none;max-width:none;flex-wrap:nowrap;padding-right:14px}
+.gd-redesigned-filters:not(.gd-task-filters) .gd-ledger-departments>.gd-department-filter{padding-right:0}
 .gd-redesigned-filters .gd-filter-groups>.gd-ledger-departments,.gd-redesigned-filters .gd-ledger-departments+.gd-priority-filter{border-left:1px solid #dfe6f1}
 .gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-groups.gd-panel-navigation{display:flex}
 .gd-workspace .gd-redesigned-filters.gd-task-filters .gd-filter-groups .gd-tag-filter{max-width:100%;flex:0 1 auto;flex-wrap:wrap}

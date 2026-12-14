@@ -31,7 +31,7 @@
 #dialogbody #rf-list-table.rp-shop-table th:has([data-rp-sort="score"],[data-rp-sort="productScore"],[data-rp-sort="logisticsScore"],[data-rp-sort="serviceScore"]) {width:88px}
 #dialogbody .rp-shop-table .rp-list-value strong {font-size:13px;line-height:22px}
 #dialogbody .rp-shop-table .rp-list-value em {font-size:11px;white-space:nowrap;margin-top:2px}
-#dialogbody .rp-shop-table .rp-identity b {font-size:13px;font-weight:400;line-height:20px}
+#dialogbody .rp-shop-table .rp-identity b {font-size:13px;line-height:20px}
 #dialogbody .rp-shop-table .rp-identity small {font-size:10px;line-height:17px;margin-top:3px}
 #dialogbody .rp-shop-table .rp-identity>.risk-thumb {width:48px;height:48px}
 

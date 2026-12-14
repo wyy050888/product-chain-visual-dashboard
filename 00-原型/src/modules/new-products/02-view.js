@@ -75,17 +75,22 @@ function nspToolbar(){
 }
 function nspRenderOverview(rows){
  const scope=nspFilterRows(rows),poolRows=scope.filter(p=>p.inNewPool);
- const assessment=nspSuccessPeriod();
+ const period=periodFor('new'),quarterly=nspSuccessPeriod(period,false),annual=nspSuccessPeriod(period,true);
+ const successRows=nspSuccessScope(rows);
  const unsold=nspUnsoldSummary();
  // 卡片选中态与成功状态共用筛选值；metric仅保留兼容审计标记。
  newProductSelection.metric='all';
  // 产品组件沿用产品筛选；项目及时率只映射品牌、类目，分布只展示在池产品。
- const indicators=[
-  nspSuccessKpi(nspSuccessSummary(nspSuccessScope(rows),assessment)),
-  nspDeliveryKpi(nspDeliverySummary(assessment)),
-  nspUnsoldKpi(unsold.rows.length)
+ const assessments=[
+  nspSuccessKpi(nspSuccessSummary(successRows,quarterly)),
+  nspSuccessKpi(nspSuccessSummary(successRows,annual)),
+  nspDeliveryKpi(nspDeliverySummary(quarterly)),
+  nspDeliveryKpi(nspDeliverySummary(annual))
  ].join('');
- const host=$('#newtop'),markup='<div class="nsp-kpis nsp-primary-kpis">'+indicators+'</div>'+nspOperatingKpis(poolRows)+nspPriceDistribution(rows)+nspPlatformChart(poolRows);
+ const host=$('#newtop');
+ const markup=`<div class="nsp-kpis nsp-operating-kpis">${nspOperatingKpis(poolRows,period)}${nspUnsoldKpi(unsold.rows.length)}</div>
+  <div class="nsp-kpis nsp-assessment-kpis">${assessments}</div>
+  <div class="nsp-charts">${nspPriceDistribution(rows)}${nspPlatformChart(poolRows)}</div>`;
  if(dashboardRenderMarkup(host,markup))nspObserveChartTypography(host);
  host.querySelector('[data-nsp-unsold]').onclick=()=>nspOpenUnsold(unsold);
 }
@@ -98,40 +103,60 @@ function nspKpiHelp(title,rule,annual=false){
 }
 function nspDeliveryKpi({label,annual,rate,ontime,planned}){
  const title='新品上线及时率';
- return `<div class="newmetric nsp-static-kpi" data-nsp-static-metric="ontime">
-  <span>${label}新品上市及时率${nspKpiHelp(title,metricDefinitions[title],annual)}</span>
+ return `<div class="newmetric nsp-static-kpi" data-nsp-static-metric="ontime" data-nsp-delivery-mode="${annual?'year':'quarter'}"${annual?' data-metric-help-disabled':''}>
+  <span>${label}新品上市及时率${annual?'':nspKpiHelp(title,metricDefinitions[title])}</span>
   <strong class="num">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
   <small>按期完成 <b>${ontime}</b> / 应上市项目 <b>${planned}</b></small>
  </div>`;
 }
 function nspSuccessKpi(summary){
- return '<div class="newmetric nsp-success-kpi" data-nsp-metric="sold" data-metric-help-disabled><span class="nsp-success-heading"><span class="nsp-kpi-title">'+summary.label+'新品销售成功率</span><button type="button" class="nsp-assessment-entry" data-nsp-assessment-entry>查看'+(summary.annual?'年度':'季度')+'考核</button></span><div class="nsp-success-value"><strong class="num">'+(summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>')+'</strong><span class="nsp-success-target">目标 ≥'+summary.target+'%</span></div><small><button type="button" data-nsp-assessment="success">成功 <b>'+summary.success+'个</b></button> / <button type="button" data-nsp-assessment="all">纳入统计 <b>'+summary.total+'个</b></button></small></div>';
+ return `<div class="newmetric nsp-success-kpi" data-nsp-metric="sold" data-nsp-assessment-mode="${summary.annual?'year':'quarter'}" data-metric-help-disabled>
+  <span class="nsp-kpi-title">${summary.label}新品销售成功率</span>
+  <strong class="num">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
+  <div class="nsp-kpi-details">
+   <div class="nsp-success-context">
+    <small><button type="button" data-nsp-assessment="success">成功 <b>${summary.success}个</b></button> / <button type="button" data-nsp-assessment="all">纳入统计 <b>${summary.total}个</b></button></small>
+    <span class="nsp-success-target">目标 ≥${summary.target}%</span>
+   </div>
+   <button type="button" class="nsp-kpi-link" data-nsp-assessment-entry>查看${summary.annual?'年度':'季度'}考核</button>
+  </div>
+ </div>`;
 }
-function nspOperatingKpis(rows,period=periodFor('new')){
+function nspOperatingKpis(rows,period){
  const {gsvCents,profitRate}=nspOperatingTotals(rows);
  const short=periodShortText(period);
  const prefix=short==='近30天'?'近30日':period.mode==='day'?'所选期间':short;
- const metrics=[
-  ['sales','新品GSV',gsvCents,gsvCents===null?'—':upMoney(gsvCents)],
-  ['margin','新品利润率',profitRate,profitRate===null?'—':fmt(profitRate,1)+'%']
+ const share=nspGsvShare(gsvCents,period),metrics=[
+  ['sales','新品GSV',gsvCents,gsvCents===null?'—':upMoney(gsvCents),`<small data-nsp-gsv-share title="同期间、同链群全部商品的 GSV">GSV占比 <b>${upPercent(share)}</b></small>`],
+  ['margin','新品利润率',profitRate,upPercent(profitRate),'']
  ];
- return '<div class="nsp-kpis nsp-operating-kpis">'+metrics.map(([key,label,value,display])=>
-  `<div class="newmetric" data-nsp-operating="${key}" data-value="${value??''}"><span>${esc(prefix+' '+label)}</span><strong class="num">${esc(display)}</strong></div>`
- ).join('')+'</div>';
+ return metrics.map(([key,label,value,display,detail])=>
+  `<div class="newmetric" data-nsp-operating="${key}" data-value="${value??''}"><span>${esc(prefix+' '+label)}</span><strong class="num">${esc(display)}</strong>${detail}</div>`
+ ).join('');
 }
-// 悬浮底色止于柱形基线下4个绘图单位，横坐标按钮保留独立点击区域。
+// 悬浮底色止于柱形基线下 4px，横坐标按钮保留独立点击区域。
 function nspPlatformChart(rows){
- const names=filterCatalog.platforms,values=names.map(platform=>{const facts=rows.map(p=>p.platformFacts.find(f=>f.platform===platform)?.gsvCents).filter(Number.isFinite);return facts.length?facts.reduce((a,b)=>a+b,0)/1000000:null}),max=Math.max(1,...values.filter(Number.isFinite)),step=80,baseline=124;
+ const names=filterCatalog.platforms;
+ const values=names.map(platform=>{
+  const facts=rows.map(p=>p.platformFacts.find(f=>f.platform===platform)?.gsvCents).filter(Number.isFinite);
+  return facts.length?facts.reduce((sum,value)=>sum+value,0):null;
+ });
+ const total=values.reduce((sum,value)=>sum+(value??0),0);
+ const max=Math.max(1000000,...values.filter(Number.isFinite)),step=80,baseline=124;
  const bars=values.map((value,i)=>{
-  const valid=Number.isFinite(value),v=valid?value:0,label=valid?fmt(v,1):'—',channel=names[i];
+  const valid=Number.isFinite(value),v=valid?value:0,label=valid?fmt(v/1000000,1):'—',channel=names[i];
   return `<g tabindex="0" role="button" data-nsp-chart-ratio="${v/max}" data-nsp-channel="${esc(channel)}" aria-pressed="${nspFilters.channel===channel}" aria-label="${esc(channel+' '+label+(valid?'万元':'，暂无平台业绩'))}">
    <rect class="nsp-channel-hit" x="${i*step+2}" y="8" width="76" height="120" rx="4" fill="transparent"/>
    ${valid?`<rect x="${i*step+24}" y="${baseline-v/max*92}" width="32" height="${Math.max(2,v/max*92)}" rx="3" fill="#9791fb"/>`:''}
-   <text x="${i*step+40}" y="${baseline-10-v/max*92}" text-anchor="middle">${label}</text>
+   <text x="${i*step+40}" y="${baseline-10-v/max*92}" text-anchor="middle">${valid?label+'w':label}</text>
   </g>`;
  }).join('');
- const labels=names.map(channel=>`<button type="button" data-nsp-channel="${esc(channel)}" aria-pressed="${nspFilters.channel===channel}" aria-label="筛选${esc(channel)}平台新品" title="${esc(channel)}">${nspChannelIcon(channel)}<span class="nsp-channel-name">${esc(channel)}</span></button>`).join('');
- return `<div class="nsp-channels"><h3>各平台新品GSV <small>万元</small></h3><div class="nsp-channel-scroll"><div class="nsp-channel-canvas" style="--nsp-channel-count:${names.length};--nsp-channel-step:${step}px"><svg class="new-channel-chart" preserveAspectRatio="xMidYMax meet" viewBox="0 0 ${names.length*step} 132" role="group" aria-label="各平台新品GSV，暂无平台业绩显示—">${bars}</svg><div class="nsp-channel-labels">${labels}</div></div></div></div>`;
+ const labels=names.map((channel,i)=>{
+  const share=Number.isFinite(values[i])&&total>0?fmt(values[i]/total*100,1)+'%':'—';
+  const label=`筛选${channel}平台新品，GSV占比 ${share}`;
+  return `<button type="button" data-nsp-channel="${esc(channel)}" aria-pressed="${nspFilters.channel===channel}" aria-label="${esc(label)}" title="${esc(channel)}">${nspChannelIcon(channel)}<span class="nsp-channel-share">${share}</span></button>`;
+ }).join('');
+ return `<div class="nsp-channels"><h3>各平台新品GSV</h3><div class="nsp-channel-scroll"><div class="nsp-channel-canvas" style="--nsp-channel-count:${names.length}"><svg class="new-channel-chart" preserveAspectRatio="xMidYMax meet" viewBox="0 0 ${names.length*step} 132" role="group" aria-label="各平台新品GSV，暂无平台业绩显示—">${bars}</svg><div class="nsp-channel-labels">${labels}</div></div></div></div>`;
 }
 function nspTable(rows){
  const period=periodFor('new');
@@ -204,8 +229,10 @@ function nspRender(){
  $('#newtop').onclick=e=>{
   if(e.target.closest('.metric-help'))return;
   const entry=e.target.closest('[data-nsp-assessment-entry]'),assessment=e.target.closest('[data-nsp-assessment]'),channel=e.target.closest('[data-nsp-channel]'),price=e.target.closest('[data-nsp-price]');
-  if(entry){nspOpenAssessment(null,'all');return}
-  if(assessment){nspOpenAssessment(null,assessment.dataset.nspAssessment);return}
+  if(entry||assessment){
+   const mode=e.target.closest('[data-nsp-assessment-mode]').dataset.nspAssessmentMode;
+   nspOpenAssessment(null,assessment?.dataset.nspAssessment||'all',mode);return;
+  }
   else if(channel)nspFilters.channel=nspFilters.channel===channel.dataset.nspChannel?'all':channel.dataset.nspChannel;
   else if(price){nspFilters.price=nspFilters.price===price.dataset.nspPrice?'all':price.dataset.nspPrice;$('#new-linked-filter').dataset.expanded='true'}
   else return;

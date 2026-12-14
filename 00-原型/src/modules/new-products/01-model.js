@@ -90,6 +90,14 @@ function nspOperatingTotals(rows){
  }
  return {gsvCents:rows.length?gsvCents:null,profitRate:gsvCents>0?profitCents/gsvCents*100:null};
 }
+function nspGsvShare(gsvCents,period){
+ if(!Number.isFinite(gsvCents))return null;
+ const {start,cutoff}=bounds(period),category=pfControlValue($('#newchain'));
+ // 分母取同期间、同链群的全量经营台账，保留其他商品作为占比基准。
+ const total=productRows(false).filter(p=>pfIncludes(category,pfCategory(p)))
+  .reduce((sum,p)=>sum+upSummary(upIdentity(p),start,cutoff).gsvCents,0);
+ return total>0?gsvCents/total*100:null;
+}
 function nspComparison(value,previous,{margin=false}={}){
  if(margin)return rpProfitRateComparison(value,previous);
  const change=rpQualityChangeValue(value,previous);

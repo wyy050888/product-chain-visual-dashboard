@@ -5,11 +5,10 @@ const upChannelColumns=[
  ['profitRate','利润率',r=>upPercent(r.profitRate)],
  ['returnRate','总退',r=>upPercent(r.returnRate)],['receivedRate','已收退',r=>upPercent(r.receivedRate)]
 ];
-function upChannelSortValue(row,key){return key==='channel'?row.channel:key==='netSales'?row.sales-row.returned:row[key]}
+function upChannelSortValue(row,key){return key==='netSales'?row.sales-row.returned:row[key]}
 function upSortedChannelRows(rows,sort){
  if(!sort?.key)return [...rows];
  return rows.map((row,index)=>({row,index,value:upChannelSortValue(row,sort.key)})).sort((a,b)=>{
-  if(sort.key==='channel')return (sort.direction==='asc'?1:-1)*a.value.localeCompare(b.value,'zh-CN')||a.index-b.index;
   const av=Number.isFinite(a.value),bv=Number.isFinite(b.value);if(av!==bv)return av?-1:1;
   return (av?(sort.direction==='asc'?a.value-b.value:b.value-a.value):0)||a.index-b.index;
  }).map(item=>item.row);
@@ -17,6 +16,7 @@ function upSortedChannelRows(rows,sort){
 function upChannelTable(rows,state){
  const sort=state.channelSort||{key:'gsvCents',direction:'desc'};
  const headers=upChannelColumns.map(([key,label])=>{
+  if(key==='channel')return label;
   const direction=sort.key===key?sort.direction:'',next=!direction?'降序':direction==='desc'?'升序':'恢复默认顺序';
   return `<button type="button" class="rp-sort-header" data-up-channel-sort="${key}" data-direction="${direction}" aria-label="${label}：${next}">${label}<span class="rp-sort-arrows" aria-hidden="true"></span></button>${netSalesHelp(key)}`;
  });

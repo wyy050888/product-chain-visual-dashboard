@@ -1,8 +1,9 @@
 const qcPeopleState={view:'ratings',group:'pqm',mode:'month',date:''};
-const qcRatingState={mode:'week',week:'',month:null,page:1};
+const qcRatingState={mode:'month',week:'',month:null,page:1};
 const qcPeopleRatingContext={
  department:'quality',
  state:qcRatingState,pager:'qc-people-ratings-pager',afterPaint:qcQueueNavigation,
+ scoring:pcProductRatingScoring,monthlyRoster:()=>qcRoster.filter(({name})=>qcBoardRatesPerson(name)),
  weeklyAssessment:{people(week,roster){
   const rows=qcWeeklyAssessment.people(week,roster);
   return rows.filter(person=>qcBoardRatesPerson(person.name));
@@ -74,8 +75,8 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
  const views=[...(rating?['ratings']:[]),...(metrics?['metrics']:[]),...(hasWeekly?['weekly']:[])];
  if(!views.includes(qcPeopleState.view))qcPeopleState.view=views[0];
  const section=document.createElement('section');section.id='qc-management';section.className='section pc-personnel';section.dataset.moduleSticky='';
- section.innerHTML=`<div class="sectionhead"><div class="titlegroup"><h2>人员管理</h2>
-  <div class="pc-people-view-tools"><div class="rp-group-navigation pc-people-tabs" role="tablist" aria-label="人员管理">
+ section.innerHTML=`<div class="sectionhead"><div class="titlegroup"><h2>${moduleNames.management}</h2>
+  <div class="pc-people-view-tools"><div class="rp-group-navigation pc-people-tabs" role="tablist" aria-label="${moduleNames.management}">
    ${rating?'<button type="button" role="tab" id="qc-people-tab-ratings" data-qc-people-view="ratings" aria-controls="qc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>人员评分</button>':''}
    ${metrics?'<button type="button" role="tab" id="qc-people-tab-metrics" data-qc-people-view="metrics" aria-controls="qc-people-metrics">关键指标大盘</button>':''}
    ${hasWeekly?'<button type="button" role="tab" id="qc-people-tab-weekly" data-qc-people-view="weekly" aria-controls="qc-people-weekly">人员周报</button>':''}
@@ -92,7 +93,7 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    <h3 class="qc-metric-role-title" hidden>${esc(label)}</h3><div data-qc-metric-content></div></div>`).join('')}</div></div>`:''}
   ${hasWeekly?'<div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" data-metric-help-disabled hidden></div>':''}`;
  const minWeek=dashboardYears()[0]+'-01-01';
- const ratingContext={...qcPeopleRatingContext,state:setPeriod?{mode:'week',week:'',month:null,page:1}:qcRatingState};
+ const ratingContext={...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
  if(rating){
   const allowed=new Set(qcRoster.filter(({name})=>qcBoardRatesPerson(name)).map(({group})=>group));
   const options=qcPositionOptions.filter(([key])=>key==='all'||allowed.has(key));
@@ -100,7 +101,7 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   section.querySelector('.pc-rating-period').insertAdjacentHTML('afterbegin',`<label class="unified-input-group qc-rating-role"><span class="unified-field-name">岗位</span>
    <select data-qc-rating-role aria-label="岗位">${options.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>`);
  }
- pcMountRatingPeriod(section,ratingContext,setPeriod?{setPeriod,minWeek}:undefined);
+ pcMountRatingPeriod(section,ratingContext,{setPeriod});
  const controls=section.querySelector('[data-qc-period-picker]');
  const weeklyPeriod=section.querySelector('[data-qc-weekly-period]');
  const weekly=hasWeekly?qcMountPeopleWeekly(section,setPeriod):null;
@@ -117,10 +118,8 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   }
   if(ratings){
    if(setPeriod){
-    const {mode,date}=qcPeopleState,week=dateRangeWeek(date).start,month=pcPeoplePeriod('month',date),state=ratingContext.state;
-    if(state.mode!==mode||state.week!==week||state.month?.year!==month.year||state.month?.value!==month.value){
-     Object.assign(state,{mode,week,month,page:1});
-    }
+    const month=pcPeoplePeriod('month',qcPeopleState.date),state=ratingContext.state;
+    if(state.month?.year!==month.year||state.month?.value!==month.value)Object.assign(state,{month,page:1});
    }
    pcPaintPeopleRatings(section,ratingContext);return;
   }

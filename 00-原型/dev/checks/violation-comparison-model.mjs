@@ -18,7 +18,7 @@ export function violationComparisonModel(){
   const facts=count=>({gsv:111,netSales:111,violations:count*4,offShelf:count,drop:count,limited:count,fine:0,frozen:0,fineCount:count,frozenCount:count});
   const priorFacts={...facts(before),gsv:100,netSales:100};
   ctx.rpShopPeriodFacts=(_shop,start)=>start===range.start?facts(now):priorFacts;
-  ctx.qrObservation=()=>({monthly:{events:events(before)}});
+  ctx.qrbMonthly=()=>({events:events(before)});
   const product={product:{},quality:[{platform:'京东',monthly:{events:events(now)}}],previousStart:range.previousStart,previousEnd:range.previousEnd};
   const productFields=ctx.upViolationMetrics(product,false,'all');
   for(const key of ['violations','offShelf','drop'])assert.equal(productFields.find(f=>f.key===key).targetTone,'rp-quality-'+tone,'产品详情 '+key+' '+now+'/'+before);

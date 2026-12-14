@@ -21,7 +21,7 @@ export async function verifyNewProductChannelLinkage(page){
    const facts=expected.map(p=>p.platformFacts.find(f=>f.platform===name)?.gsvCents).filter(Number.isFinite);
    if(!facts.length){assert.equal(text,'—');continue;}
    const total=facts.reduce((sum,value)=>sum+value,0)/1000000;
-   assert(Math.abs(Number(text.replaceAll(',',''))-total)<=.051,'平台图与明细产品范围同源');
+   assert(Math.abs(Number(text.replace(/w$/,'').replaceAll(',',''))-total)<=.051,'平台图与明细产品范围同源');
   }
   assert.equal(await page.locator('#newcount .list-pagination').getAttribute('data-list-current'),'1');
  }

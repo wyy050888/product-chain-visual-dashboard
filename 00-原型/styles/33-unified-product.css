@@ -30,6 +30,11 @@
 #dialogbody .up-detail tbody tr:hover {background:#f8fbff}
 #dialogbody .up-violation-shop{display:block;min-width:150px;white-space:normal;line-height:1.7}
 #dialogbody .up-violation-shop small{display:block;margin-top:4px;font-size:11px;color:#8390a5;white-space:nowrap}
+#dialogbody .up-table td:has(>.up-violation-object){min-width:320px;max-width:400px}
+#dialogbody .up-violation-object{display:block;max-width:376px}
+#dialogbody .up-violation-object>span,#dialogbody .up-violation-object>small{display:block;white-space:nowrap;overflow-wrap:normal}
+#dialogbody .up-violation-object>span{overflow:hidden;text-overflow:ellipsis}
+#dialogbody .up-violation-object>small{margin-top:4px;font-size:11px;color:#8390a5}
 #dialogbody .up-empty {padding:26px;text-align:center;background:#fafbfd;color:#95a0b2;border-radius:6px}
 #dialogbody .up-risk-tags {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 #dialogbody .up-risk-tags span {background:#fff2f3;color:#d94b65;padding:5px 9px;border-radius:4px;font-size:12px}
@@ -184,6 +189,17 @@
 #dialogbody .up-violation-tags{display:flex;flex-wrap:wrap;gap:8px}
 #dialogbody .up-violation-quality-check{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#34455e;cursor:pointer;white-space:nowrap}
 #dialogbody .up-violation-quality-check input{width:14px;height:14px;min-height:14px;padding:0;margin:0;accent-color:#1677ff}
+#dialogbody .up-table .rp-violation-note{display:block;width:100%;min-width:180px;height:30px;padding:4px 8px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;white-space:nowrap;text-overflow:ellipsis}
+#dialogbody .up-table .rp-violation-note::placeholder{color:#8796ad}
+#dialogbody .up-table .rp-violation-note:hover,#dialogbody .up-table td:hover>.rp-violation-note{border-color:#cbd7e8;background:#fff;cursor:text}
+#dialogbody .up-table .rp-violation-note:focus{border-color:#1677ff;background:#fff;outline:2px solid #dceaff;outline-offset:0;text-overflow:clip}
+#dialogbody .up-table td:has(>.rp-violation-note){min-width:208px}
+#dialogbody :is([data-up-violation-grid],[data-sd-violation-table]){scroll-padding-inline-end:155px}
+#dialogbody :is([data-up-violation-grid],[data-sd-violation-table])>table{border-collapse:separate;border-spacing:0}
+#dialogbody :is([data-up-violation-grid],[data-sd-violation-table])>table :is(th,td):last-child{position:sticky;right:0;z-index:2;min-width:155px;box-shadow:-1px 0 #e8edf5}
+#dialogbody :is([data-up-violation-grid],[data-sd-violation-table])>table th:last-child{z-index:3;width:155px}
+#dialogbody :is([data-up-violation-grid],[data-sd-violation-table])>table td:last-child{background:#fff}
+#dialogbody :is([data-up-violation-grid],[data-sd-violation-table])>table tbody tr:hover td:last-child{background:#f8fbff}
 #dialogbody .up-violation-tags button{padding:5px 12px;border:1px solid #e1e8f2;border-radius:5px;background:#fff;color:#65768c;font-size:12px;cursor:pointer}
 #dialogbody .up-violation-tags button[aria-pressed="true"]{border-color:#91beff;background:#edf5ff;color:#1677ff}
 #dialogbody .up-violation-tags button:focus-visible{outline:2px solid #1677ff;outline-offset:2px}

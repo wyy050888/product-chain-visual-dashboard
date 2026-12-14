@@ -16,13 +16,14 @@ function gdProjectTaskLinked(project,stage,task,dispatches=[]){
   return sourceKey&&order.sourceKey===sourceKey&&same(order.targetId);
  });
 }
-function projectRedBlockerTasks(project,stages){
- if(project.projectState!=='进行中'||project.status!=='红灯')return [];
+function projectBlockerTasks(project,light,stages){
+ if(project.projectState!=='进行中'||project.status!==light)return [];
  const currentStages=stages??project.stageData??projectControlModel(project).stageData;
- return currentStages.flatMap((stage,index)=>stage.light!=='红灯'?[]:(stage.tasks||[])
-  .filter(task=>task.light==='红灯'&&!task.done)
+ return currentStages.flatMap((stage,index)=>stage.light!==light?[]:(stage.tasks||[])
+  .filter(task=>task.light===light&&!task.done)
   .map(task=>({stage,task,stageId:stage.id??task.si??index})));
 }
+function projectRedBlockerTasks(project,stages){return projectBlockerTasks(project,'红灯',stages)}
 function gdProjectTaskGaps(project,stages,dispatches=[]){
  return projectRedBlockerTasks(project,stages).filter(({stage,task})=>task.id!=null&&!gdProjectTaskLinked(project,stage,task,dispatches));
 }

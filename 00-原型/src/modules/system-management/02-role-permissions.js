@@ -1,6 +1,6 @@
 // 各看板复用权限控件，授权数据按看板独立保存。
 const rmDepartmentNames=[...filterCatalog.primaryDepartments,'发货部','计划部'];
-const rmDepartmentReportNames=rmDepartmentNames.map(name=>name+'周报');
+const rmDepartmentReportNames=[...filterCatalog.primaryDepartments,...gdAdditionalDepartments].map(name=>name+'周报');
 const rmReportNames=['产品链总周报',...rmDepartmentReportNames];
 const rmChainScopes=[['full','全部'],['chain','按用户关联链群']];
 const rmModule=(id,name,type='chain',extra={})=>({id,name,type,...extra});
@@ -23,24 +23,25 @@ const rmAiModules=rmGroup('ai','AI 总诊断',[
  rmModule('key-work','重点工作清单','department'),rmModule('deviation','工作偏差预警','department'),
  rmModule('weekly-report','部门诊断','report'),rmModule('tasks','任务清单','department')
 ]);
-const rmPeopleModule=rmGroup('personnel','人员管理',[
- rmModule('rating','人员评分','shared'),rmModule('people-metrics','关键指标大盘')
+const rmPeopleModule=rmGroup('personnel',moduleNames.management,[
+ rmModule('people-metrics','关键指标大盘')
 ]);
 const rmProjectProgressModule=rmModule('projects','项目进度','chain',{
  note:'项目进度按链群授权，部门风险根因分析单独授权',
  children:[rmModule('project-risk','部门风险根因分析','department-picker',{departmentOptions:()=>ppDepartments.map(name=>[name,name])})]
 });
+const rmInventoryModule=rmModule('inventory','库存管控','chain');
 const rmCommonModules=[
  rmModule('sales','销售达成'),rmModule('new','新品专项'),rmProjectProgressModule,
  rmModule('lifecycle','产品全生命周期','chain',{children:[rmModule('brand','品牌下钻','brand')]}),
- rmModule('key-products','关键产品'),rmModule('inventory','库存管控')
+ rmModule('key-products',moduleNames.matrix),rmInventoryModule
 ];
 const rmSuppliersModule=rmGroup('suppliers','供应链采购',[
  rmModule('strategic-suppliers','核心战略合作供应商','shared'),
  rmModule('sourcing','产品寻源预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','核心物料供应商')
 ]);
 const rmCostModule=rmModule('cost','降本增效','department-picker',{departmentOptions:()=>ccDepartments.map(({id,name})=>[id,name])});
-const rmQualityPeopleModule=rmGroup('personnel','人员管理',[
+const rmQualityPeopleModule=rmGroup('personnel',moduleNames.management,[
  rmModule('rating','人员评分','chain',{positionScope:true,defaultScope:'full'}),
  rmModule('people-metrics','关键指标大盘','chain',{positionScope:true}),
  rmModule('people-weekly','人员周报','chain',{positionScope:true})
@@ -74,7 +75,7 @@ const rmBoards=[
  ]),rmAiModules,...rmCommonModules,rmSuppliersModule,rmCostModule]},
  {id:'product',name:'产品中心',department:'产品中心',modules:[rmGroup('risk','风险预警',[
   ...rmProductRankings,...rmQualityRankings,rmModule('loss','亏损产品榜')
- ]),rmAiModules,rmPeopleModule,...rmCommonModules,rmCostModule]},
+ ]),rmAiModules,rmPeopleModule,...rmCommonModules]},
  {id:'quality',name:qcDepartment,department:qcDepartment,modules:rmQualityModules},
  {id:'procurement',name:'采购部',department:'采购部',modules:[
   rmGroup('proc-risk','风险预警',[
@@ -96,7 +97,7 @@ const rmBoards=[
    rmModule('proc-key-work','重点工作清单','department'),rmModule('proc-deviation','工作偏差预警','department'),
    rmModule('proc-department-diagnosis','部门诊断','report'),rmModule('proc-tasks','任务清单','department')
   ]),
-  rmGroup('proc-department','部门管理',[
+  rmGroup('proc-department',moduleNames.management,[
    rmModule('proc-staff-rating','人员评分','shared'),
    rmGroup('proc-department-metrics','关键指标大盘',[
     rmGroup('proc-supply-chain','供应链采购',[
@@ -116,7 +117,7 @@ const rmBoards=[
    rmModule('proc-mold-fee','模具费'),rmModule('proc-refurbishment-fee','翻新费')
   ]),
   {...rmProjectProgressModule,id:'proc-project-progress'},
-  rmModule('proc-lifecycle','产品生命周期'),rmModule('proc-new-product','新品专项'),rmModule('proc-key-product','关键产品')
+  rmModule('proc-lifecycle','产品生命周期'),rmModule('proc-new-product','新品专项'),rmModule('proc-key-product',moduleNames.matrix)
  ]},
  {id:'supply-chain-center',name:'供应链中心',modules:[
   rmGroup('scc-planning','计划管理部',[
@@ -129,7 +130,9 @@ const rmBoards=[
    rmModule('scc-delivery-timeliness','交付及时率','shared')
   ]),
   rmGroup('scc-shipping','发货部',[rmModule('scc-department-indicators','部门指标','shared')])
- ]}
+ ]},
+ {id:'project',name:'项目部',department:'项目部',modules:[rmInventoryModule]},
+ {id:'research',name:'研发中心',department:'研发中心',modules:[rmInventoryModule]}
 ];
 
 function rmBoardModuleEntries(items,parents=[]){

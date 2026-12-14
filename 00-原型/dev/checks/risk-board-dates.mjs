@@ -10,7 +10,7 @@ export async function riskBoardDates(page){
  const warningSources=await page.evaluate(()=>globalDiagnosisRiskSnapshot().sources);
  for(const kind of [0,1,2]){
   const row=initial.find(row=>row.kind===kind);assert.equal(row.period.start,'2026-09-29');assert.equal(row.period.end,'2026-10-28');
-  assert.deepEqual(await controls(kind).locator('[data-drawer-time-mode],[data-drawer-time-day]').allTextContents(),['日','月','季','年']);
+  assert.deepEqual(await controls(kind).locator('[data-drawer-time-mode],[data-drawer-time-day]').allTextContents(),['近30日','月','季','年']);
  }
  for(const kind of [3,4])assert.equal(await controls(kind).count(),0);
  const returnGsvLabel=()=>board(6).locator('[data-rp-metric-label="gsv"]').first().innerText();

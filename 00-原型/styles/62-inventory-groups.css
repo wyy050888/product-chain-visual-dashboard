@@ -48,15 +48,16 @@
 #inventory .ip-tables{margin-top:28px;gap:24px}
 @media(max-width:700px){#inventory>.sectionhead>.module-header-time{flex-basis:100%;margin-left:0}#inventory>.sectionhead .ip-metric-period{justify-content:flex-start}}
 
-/* 季品复用关键产品业务范围的连续分段外观，保留多选筛选协议。 */
-#inventory>.sectionhead>.titlegroup{flex:0 1 auto;flex-wrap:wrap;gap:12px}
-#inventory .ip-season-filter{display:inline-flex;min-width:0;max-width:100%}
-#inventory .ip-season-tabs{display:inline-flex;align-items:stretch;max-width:100%;border:1px solid #dce5f3;border-radius:4px;background:#fff;overflow:hidden}
-#inventory .ip-season-tabs button{border:0;border-right:1px solid #dce5f3;background:#fff;color:#71849e;padding:7px 11px;white-space:nowrap;font:inherit;font-size:12px;cursor:pointer}
-#inventory .ip-season-tabs button:last-child{border-right:0}
-#inventory .ip-season-tabs [aria-pressed="true"]{background:#edf4ff;color:#1677ff;box-shadow:inset 0 0 0 1px #1677ff}
-#inventory .ip-season-tabs button:focus-visible{outline:2px solid #83b4ff;outline-offset:-3px}
-@media(max-width:600px){#inventory .ip-season-tabs button{padding:6px 9px}}
+/* 部门库存页的标题栏链群筛选。 */
+.ip-chain-filter{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}
+.ip-chain-label{padding:3px 6px;border-radius:4px;background:#f2f5f9;color:#72839a;font-size:12px;white-space:nowrap}
+.ip-chain-filter button{display:inline-flex;align-items:center;min-height:32px;padding:4px 8px;border:1px solid transparent;border-radius:6px;white-space:nowrap;font:inherit;font-size:12px;color:#72839a;background:transparent;cursor:pointer}
+.ip-chain-filter button[aria-pressed="true"]{background:#eff5ff;border-color:#dce9fb;color:#2169ce}
+.ip-chain-filter button span{min-width:20px;margin-left:6px;padding:1px 5px;border-radius:9px;background:#f0f3f7;color:#8190a4;text-align:center;font-size:11px;font-variant-numeric:tabular-nums}
+.ip-chain-filter button[aria-pressed="true"] span{background:#dfeaff;color:#2169ce}
+.ip-chain-filter button[aria-disabled="true"]{cursor:default}
+.ip-chain-filter button:focus-visible{outline:2px solid #1677ff;outline-offset:1px}
+#dp-inventory>.sectionhead,#dp-inventory>.sectionhead>.titlegroup{flex-wrap:wrap}
 
 /* 单元格数据条从右侧延展，与右对齐数值保持一致；底色不替代数值判灯。 */
 #inventory .ip-stock-table .ip-stock-share{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:flex-end;min-height:36px;margin:-6px -4px;padding:6px 4px;box-sizing:border-box}

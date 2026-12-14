@@ -68,7 +68,7 @@ function rpPlatformProductCard(kind,record,index,rankedRows){
   const fields=rpPlatformCardFields(kind,platformRows?platformRows.get(platform):record,platform);
   return `<div role="group" aria-label="${esc(platform)}" class="rp-platform-card-row" data-rp-platform-row="${esc(platform)}"><div class="rp-platform-card-logo"><button type="button" ${rpPlatformDetailAttr(record.spuId,platform)} aria-label="查看${esc(record.name)} · ${platform}详情">${rpPlatformMark(platform)}</button></div>${fields.map(field=>rpPlatformMetricCell(field,field.cardComparisonFirst?labels[field.key]:null)).join('')}</div>`;
  }).join('');
- return rpProductMetricCard(index,rpIdentityMarkup(kind,record,false,true,false),
+ return rpProductMetricCard(index,rpIdentityMarkup(kind,record,'card',false),
   rpProductMetrics(heading,rows,record.name+'平台指标'),
   {classes:kind===6?'rp-return-entry':'',attributes:`data-rp-kind="${kind}" data-rp-row="${kind}:${record.id}" data-rp-spu="${esc(record.spuId)}"`});
 }

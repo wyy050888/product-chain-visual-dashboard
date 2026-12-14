@@ -15,7 +15,7 @@ export async function globalDiagnosisControls(page){
  // 与高危预警复用日/月/季/年组件；自然周期、日区间、取消及筛选隔离。
  const mode=key=>root.locator('[data-gd-mode="'+key+'"]').click(),calendar=page.locator('#up-date-popover');
  const riskBefore=await page.locator('#time-risk').innerHTML();
- assert.deepEqual(await root.locator('[data-gd-mode]').allTextContents(),['日','月','季','年']);
+ assert.deepEqual(await root.locator('[data-gd-mode]').allTextContents(),['近30日','月','季','年']);
  assert.equal(await root.locator('[data-gd-mode="week"],[data-gd-mode="range"],[data-gd-mode="all"],#gd-range-form,[data-gd-date],.follow-time').count(),0);
  const dayRange=(await audit()).range;
  await root.locator('#gd-date-trigger').click();await calendar.locator('[data-range-date="2026-10-01"]:not(.outside)').click();await page.keyboard.press('Escape');assert.deepEqual((await audit()).range,dayRange);

@@ -12,10 +12,10 @@ function smDataAction(kind,label,attributes=''){
 // 固定菜单结构与页面注册分离；无本地页面的原有菜单仅置灰展示。
 const smMenuGroups=[
  ['业务配置',[
-  ['规则配置','business-rule-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
+  ['工作日历维护','work-calendar-page'],['规则配置','business-rule-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
  ]],
  ['目标管理',[
-  ['生命周期目标','lt-target-page'],['降本增效','cec-page'],['供应商目标','st-target-page']
+  ['生命周期目标','lt-target-page'],['降本增效','cec-page'],['供应商目标','st-target-page'],['自选品目标','selection-target-page'],['费率目标','fee-target-page'],['库存周转率目标','turnover-target-page'],['品质目标','qc-target-page']
  ]],
  ['权限管理',[['用户管理','system-user-page'],['角色管理','system-role-page'],['人员配置'],['白名单']]],
  ['系统配置',[['菜单管理'],['字典管理']]],
@@ -36,7 +36,7 @@ function smRenderMenu(){
 }
 function smRegisterPage(page){
  const pane=document.createElement('section');pane.id=page.id;pane.hidden=true;pane.innerHTML=page.markup;
- smPages.set(page.route,{...page,pane});$('#sm-content').append(pane);smRenderMenu();return pane;
+ smPages.set(page.route,{...page,pane});$('#sm-content').append(pane);return pane;
 }
 function smBindTabs(root,tabList,onActivate){
  const tabs=Array.from(tabList.children).filter(tab=>!tab.disabled);
@@ -76,7 +76,11 @@ function smRestoreView(destination,refreshLifecycle=true){
  else{
   const key=['project','research'].find(k=>destination==='#'+dwProfiles[k].route||destination.startsWith('#'+dwProfiles[k].route+'-'));
   if(key){const module=destination.slice(dwProfiles[key].route.length+2);dwOpen(key,false,dxModuleOrder.includes(module)?module:null)}
-  else{dpSwitchView('director',false);if(restoredQuality)renderAll(qcSharedIds);else if(refreshLifecycle)renderLife()}
+  else{
+   const needsFullRender=dashboardDirectorNeedsRender;
+   dpSwitchView('director',false);
+   if(!needsFullRender){if(restoredQuality)renderAll(qcSharedIds);else if(refreshLifecycle)renderLife()}
+  }
  }
  requestAnimationFrame(()=>{
   if(destination==='#quality-department')qcGoToFirstModule();
@@ -98,4 +102,3 @@ document.addEventListener('click',e=>{
  if(!smActiveRoute||smNavigationBypass||!target||target.disabled)return;
  e.preventDefault();e.stopImmediatePropagation();smHidePage();smNavigationBypass=true;try{target.click()}finally{smNavigationBypass=false}
 },true);
-requestAnimationFrame(smSyncRoute);

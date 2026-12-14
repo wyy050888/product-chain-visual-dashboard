@@ -1,4 +1,4 @@
-const qcSysSections=[['risk','风险预警'],['management','人员管理'],['system-docs','文件受控'],['system-audit','内审稽核'],['system-standards','企业标准'],['system-training','品质培训']];
+const qcSysSections=[['risk','风险预警'],['management'],['system-docs','文件受控'],['system-audit','内审稽核'],['system-standards','企业标准'],['system-training','品质培训']];
 const qcSysRiskPermissions=['violation','store-risk'];
 const qcSysDefaults={date:qcDecember.asOf,asOf:qcDecember.asOf};
 const qcSysFindings=[

@@ -9,3 +9,13 @@ function pcMetricManagerNames(chain){
  const verified=pcActiveProjectSnapshot()?.people[chain]??{};
  return [...new Set([...(pcResponsibilitySamples[chain]?.people??[]),...Object.keys(verified)])];
 }
+
+// 样例名单仅用于页签和人员卡，仍按原始人员归属读取指标。
+const pcMetricSamplePeople=[
+ ['潘东跃','潘东跃'],['张晓阳','张晓阳'],['姚栋','姚栋'],
+ ['孟森祥','孟森祥'],['刘萱','刘萱'],['张泽昆','豆振宇']
+];
+function pcMetricSampleRoster(roster){
+ const people=new Map(roster.map(person=>[person.name,person]));
+ return pcMetricSamplePeople.flatMap(([source,displayName])=>people.has(source)?[{...people.get(source),displayName}]:[]);
+}

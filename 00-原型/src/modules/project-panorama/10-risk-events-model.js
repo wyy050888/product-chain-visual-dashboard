@@ -17,7 +17,7 @@ function ppEventRange(){
 }
 function ppEventDateOffset(date,offset){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10)}
 function ppEventRows(range,currentRows){
- // 历史事件不按项目当前状态排除已完成项目；只跟随顶部项目类型/类目。
+ // 历史事件按顶部项目范围筛选，保留已完成项目的事件。
  const rows=currentRows&&range.end===bounds().cutoff?currentRows:ppBoardRows({mode:'day',...range});
  return rows.filter(p=>ppMatchesProjectScope(p,ppState));
 }

@@ -21,7 +21,10 @@ function openDateRangePicker(trigger,range,apply,options){
  const count=()=>single||innerWidth<=700?1:2,firstMonth=date=>dateRangeMonthShift(date.slice(0,7),1-count());
  state.month=firstMonth(initial);
  const presetRange=key=>{refreshBounds();return dateRangePreset(key).map(date=>dateRangeClamp(date,min,max))};
- state.preset=presets.find(([key])=>{const [start,end]=presetRange(key);return state.start===start&&state.end===end})?.[0]||'';
+ state.preset=presets.find(([key])=>{
+  if(range.dayPreset!==undefined&&range.dayPreset!==key)return false;
+  const [start,end]=presetRange(key);return state.start===start&&state.end===end;
+ })?.[0]||'';
  const events=new AbortController(),handle={panel,close};dateRangeActive=handle;
  // 原生抽屉内的日历进入同一顶层，避免被模态层阻挡或滚动区裁切。
  const dialog=trigger.closest('dialog');
@@ -49,12 +52,12 @@ function openDateRangePicker(trigger,range,apply,options){
   panel.innerHTML=`<div class="risk-calendar-body">${shortcuts}<div class="risk-calendar-months"><div class="risk-calendar-nav">${navigation}</div>${Array.from({length:count()},(_,i)=>dateRangeMonthMarkup(dateRangeMonthShift(state.month,i),state,{min,max,week})).join('')}</div></div>`;
   position();if(focus)panel.querySelector(focus)?.focus({preventScroll:true});
  }
- function commit(start,end){close();apply(start,end)}
+ function commit(start,end,preset=''){close();apply(start,end,preset)}
  panel.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button||button.disabled)return;
   if(button.hasAttribute('data-range-clear')){commit('','');return}
   const {rangePreset,rangeMonth,rangeDate}=button.dataset;
-  if(rangePreset){commit(...presetRange(rangePreset));return}
+  if(rangePreset){commit(...presetRange(rangePreset),rangePreset);return}
   if(rangeMonth){const next=dateRangeMonthShift(state.month,Number(rangeMonth));state.month=single?dateRangeClamp(next,min.slice(0,7),max.slice(0,7)):next;render(`[data-range-month="${rangeMonth}"]`);return}
   if(rangeDate){state.focusDate=rangeDate;state.preset='';
    if(week){commit(rangeDate,shiftDate(rangeDate,6));return}

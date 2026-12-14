@@ -41,9 +41,6 @@
 :is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution .pp-card-head{flex-wrap:wrap}
 :is(#projects.pp-main,#qc-board-lab,#qc-board-system) .pp-distribution .pp-bar-line>span:last-child{min-width:76px;white-space:nowrap}
 #projects.pp-main .pp-departments{flex:1}
-#projects.pp-main .pp-dept-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0 0 12px}
-#projects.pp-main .pp-dept-options button{padding:6px 2px;border:1px solid #e1e9f5;border-radius:4px;font-size:11px;white-space:nowrap;color:#7589a7}
-#projects.pp-main .pp-dept-options button[aria-pressed=true]{background:#edf4ff;border-color:#91bfff;color:#1677ff}
 #projects.pp-main .pp-note{font-size:11px;color:#8293ae;line-height:1.7;margin:15px 0 0}
 /* 概览压缩固定留白，剩余高度由两张分布卡片均匀分配。 */
 #projects.pp-main #pp-overview{gap:12px}
@@ -111,6 +108,8 @@
 #projects.pp-main .pp-product>img,#projects.pp-main .pp-placeholder{width:56px;height:56px;object-fit:contain;border:1px solid #e5ebf8;border-radius:5px;background:#fff;flex:none}
 #projects.pp-main .pp-placeholder{display:grid;place-items:center;color:#8396b6;font-size:18px}
 #projects.pp-main .pp-product>span:last-child{flex:1;min-width:0}
+.pp-product-title{display:block;white-space:normal;overflow-wrap:anywhere}
+.pp-product-title>.project-channel-logos{margin-inline-start:6px;vertical-align:middle;max-inline-size:calc(100% - 6px)}
 #projects.pp-main .pp-product b{font-size:14px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #projects.pp-main .pp-product small{font-size:12px;line-height:1.5}
 #projects.pp-main .pp-product small,#projects.pp-main .pp-root-cause small{display:block;color:#8598b7;margin-top:5px}

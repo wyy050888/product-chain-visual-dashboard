@@ -19,7 +19,6 @@ function ppApplyDepartmentRisk(button){
  // 名称、柱段和数字共用切换：再次点击同一组合，取消该组合联动的筛选。
  const department=ppUsesChainOnly()?null:ppState.riskDepartment;
  const cancel=ppDepartmentRiskActive(type,value,department,lights);
- ppState.blockerDepartment='全部';
  ppState[type]=cancel?[]:[value];ppState.department=cancel||!department||department==='全部'?[]:[department];
  ppState.riskLight=cancel?[]:lights;ppState.link=null;ppState.stage=[];ppState.page=1;renderProjects();
 }

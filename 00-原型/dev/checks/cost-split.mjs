@@ -7,7 +7,7 @@ import {inspectImportWorkbook,fillImportWorkbookRows,importTemplateHeader,cleanT
 import {modelClock} from './model-clock.mjs';
 const keys=['cost-efficiency-config-v1','dashboard-import-history-v1'],mimeType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const actual=fs.readFileSync(new URL('../../assets/templates/降本实际值导入模板.xlsx',import.meta.url));
-const target=fs.readFileSync(new URL('../../assets/templates/降本目标值导入模板.xlsx',import.meta.url));
+const target=fs.readFileSync(new URL('../../assets/templates/cost-efficiency/降本目标值导入模板.xlsx',import.meta.url));
 const clean=value=>cleanTemplateHeader(value).replace(/（填报目标时必填）$/,'');
 const audit=page=>page.evaluate(()=>costConfigAudit());
 async function ready(page){await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.evaluate(()=>location.hash='#system-cost-efficiency');await page.locator('#cec-page').waitFor()}
@@ -29,7 +29,8 @@ export async function costConfig(page){await isolated(page,async()=>{
  assert.equal(await page.locator('[data-cec-project]').count(),20);assert.equal(await page.locator('[data-cec-department]').count(),10);assert.equal(await page.locator('[data-cec-expand],#cec-body [rowspan],#cec-department').count(),0);
  assert.equal(await page.locator('#cec-head th').count(),17);assert.doesNotMatch(await page.locator('#cec-head').innerText(),/目标/);
  await page.locator('[data-cec-department=research]').click();await page.locator('#cec-query').fill('工艺');
- await page.locator('#cec-tab-target').click();assert.equal(await page.locator('#cec-head th').count(),16);assert.doesNotMatch(await page.locator('#cec-head').innerText(),/实际|类目/);assert.equal(await page.locator('[data-cec-department]').count(),0);assert.equal(await page.locator('#cec-page .cec-filters').isVisible(),false);assert.equal(await page.locator('.cec-tree-tools').count(),0);assert.equal(await page.locator('#cec-body tr').count(),9);
+ await page.locator('#cec-tab-target').click();assert.equal(await page.locator('#cec-head th').count(),17);assert.doesNotMatch(await page.locator('#cec-head').innerText(),/实际|类目/);assert.equal(await page.locator('[data-cec-department]').count(),0);assert.equal(await page.locator('#cec-page .cec-filters').isVisible(),false);assert.equal(await page.locator('.cec-tree-tools').count(),0);assert.equal(await page.locator('#cec-body tr').count(),9);
+ assert.equal(await page.locator('#cec-body [data-cec-challenge-target] button').count(),0,'挑战目标列只读');
  await page.locator('#cec-tab-actual').click();assert.equal(await page.locator('#cec-departments [aria-selected=true]').getAttribute('data-cec-department'),'research');assert.equal(await page.locator('#cec-query').inputValue(),'工艺');
  await page.locator('#cec-reset').click();await page.locator('[data-cec-time-year]').selectOption('2026');
  const before=await audit(page),targets=JSON.stringify(before.store.departmentTargets);
@@ -48,12 +49,19 @@ export async function costConfig(page){await isolated(page,async()=>{
  input=researchRows([['2026/10','研发降本','替换后','2.50','']]);await select(page,input);await confirm(page);saved=await audit(page);
  assert.equal(saved.store.details.filter(row=>row.month==='2026-10').length,1);assert.equal(saved.store.details.find(row=>row.month==='2026-09').amountCents,900);assert.equal(saved.store.months[researchMonth].actualCents,250);assert.equal(JSON.stringify(saved.store.departmentTargets),targets);
  const actualBefore=JSON.stringify(saved.store.months),detailsBefore=JSON.stringify(saved.store.details);
- await page.locator('#cec-tab-target').click();const monthly=Array(12).fill('0');monthly[9]={formula:'-10-0.25',cached:'-10.25'};const targetInput=fillImportWorkbookRows(target,8,[['研发中心','2026','-10.25',...monthly]],{keepExample:true});await select(page,targetInput);await confirm(page);
+ await page.locator('#cec-tab-target').click();const monthly=Array(12).fill('0');monthly[9]={formula:'-10-0.25',cached:'-10.25'};
+ const rejectedTarget=fillImportWorkbookRows(target,8,[['采购部','2026','','0'],['研发中心','2026','-10.25','',...monthly]],{keepExample:true});
+ const targetsBeforeImport=JSON.stringify(saved.store);
+ await select(page,rejectedTarget);assert.match(await page.locator('.cec-import-notice').innerText(),/年度挑战目标必填/);await confirm(page,false);
+ assert.equal(JSON.stringify((await audit(page)).store),targetsBeforeImport,'挑战目标为空时整批目标均不保存');await closeImport(page);
+ const targetInput=fillImportWorkbookRows(target,8,[['研发中心','2026','-10.25','125.50',...monthly]],{keepExample:true});await select(page,targetInput);await confirm(page);
  saved=await audit(page);assert.equal(saved.store.departmentTargets['research|2026-10'].targetCents,-1025);assert.equal(saved.store.departmentTargets['research|2026-11'].targetCents,0);assert.equal(JSON.stringify(saved.store.months),actualBefore);assert.equal(JSON.stringify(saved.store.details),detailsBefore);
+ assert.equal(saved.store.departmentChallengeTargets['research|2026'].challengeCents,12550);
+ assert.equal(await page.locator('[data-cec-target-department=research] [data-cec-challenge-target]').innerText(),'125.50');
  assert.equal(await page.locator('#cec-history').getAttribute('data-ui-import-history'),'降本目标值');
  await page.locator('#cec-tab-actual').click();await page.locator('#cec-history').click();assert.match(await page.locator('#ui-import-history h2').innerText(),/降本实际值/);assert.equal(await page.locator('#ui-import-history tbody tr').count(),2);await page.locator('[data-ui-history-close]').first().click();
  const persisted=JSON.stringify(saved.store);await ready(page);assert.equal(JSON.stringify((await audit(page)).store),persisted);
- for(const tab of ['target','actual']){await page.locator('#cec-tab-'+tab).click();for(const mode of ['quarter','year','month']){await page.locator('[data-cec-time-mode="'+mode+'"]').click();const columns=tab==='actual'?(mode==='month'?17:mode==='quarter'?9:6):mode==='month'?16:mode==='quarter'?8:4;assert.equal(await page.locator('#cec-total tr').evaluate(row=>[...row.cells].reduce((sum,cell)=>sum+cell.colSpan,0)),columns)}for(const width of [1920,390]){await page.setViewportSize({width,height:1080});assert(await page.locator('#cec-page').evaluate(node=>node.scrollWidth<=node.clientWidth+1))}}
+ for(const tab of ['target','actual']){await page.locator('#cec-tab-'+tab).click();for(const mode of ['quarter','year','month']){await page.locator('[data-cec-time-mode="'+mode+'"]').click();const columns=tab==='actual'?(mode==='month'?17:mode==='quarter'?9:6):mode==='month'?17:mode==='quarter'?9:5;assert.equal(await page.locator('#cec-total tr').evaluate(row=>[...row.cells].reduce((sum,cell)=>sum+cell.colSpan,0)),columns)}for(const width of [1920,390]){await page.setViewportSize({width,height:1080});assert(await page.locator('#cec-page').evaluate(node=>node.scrollWidth<=node.clientWidth+1))}}
  await page.setViewportSize({width:1920,height:1080});await page.screenshot({path:fileURLToPath(new URL('../../../outputs/cost-import-template-20261109/原型-实际值.png',import.meta.url))});await page.locator('#cec-tab-target').click();await page.screenshot({path:fileURLToPath(new URL('../../../outputs/cost-import-template-20261109/原型-目标值.png',import.meta.url))});
  });console.log('通过：实际/目标独立页签、筛选、月季年展示、整月覆盖、SPU明细保留、目标与实际隔离、刷新和宽窄屏。')}
 
@@ -71,7 +79,9 @@ export async function costStructuredTemplate(page){await isolated(page,async()=>
   if(['计划部','用户中心'].includes(book.sheetNames[i]))assert.doesNotMatch(notes,/财务结算编码/);
  }
  assert.deepEqual(spu,['采购部','发货部','仓储部','用户中心']);assert.deepEqual(suppliers,['采购部','发货部','仓储部','品质中心']);
- await page.locator('#cec-tab-target').click();const targetFile=await download(page,'#cec-template');assert.equal(targetFile.name,'降本目标值导入模板.xlsx');assert.deepEqual(targetFile.buffer,target);const targetBook=inspectImportWorkbook(targetFile.buffer);assert.deepEqual(targetBook.sheetNames,['部门目标']);assert.deepEqual(importTemplateHeader(targetBook).values.map(clean),['责任部门','年度','年度目标（元）',...Array.from({length:12},(_,i)=>(i+1)+'月（元）')]);
+ await page.locator('#cec-tab-target').click();const targetFile=await download(page,'#cec-template');assert.equal(targetFile.name,'降本目标值导入模板.xlsx');assert.deepEqual(targetFile.buffer,target);const targetBook=inspectImportWorkbook(targetFile.buffer);assert.deepEqual(targetBook.sheetNames,['部门目标']);assert.deepEqual(importTemplateHeader(targetBook).values.map(clean),['责任部门','年度','年度目标（元）','年度挑战目标（元）',...Array.from({length:12},(_,i)=>(i+1)+'月（元）')]);
+ assert.match(importTemplateHeader(targetBook).values[3],/^\*年度挑战目标/);
+ assert.match(targetBook.rows.find(row=>row.row===3).values[0],/年度挑战目标必填/);
  // 错入口不允许混入另一种模板。
  const before=JSON.stringify((await audit(page)).store);await select(page,actual);await confirm(page,false);assert.equal(JSON.stringify((await audit(page)).store),before);await closeImport(page);
  await page.locator('#cec-tab-actual').click();await select(page,target);await confirm(page,false);assert.equal(JSON.stringify((await audit(page)).store),before);await closeImport(page);
@@ -134,16 +144,30 @@ export async function costDetailRules(){
   formula[amountIndex]={formula:'1/0',cached:'#DIV/0!',type:'e'};assert.deepEqual([...validate(formula)].map(error=>error.message),['公式结果为 #DIV/0!，请修正后保存']);checks++;
  }
  assert.equal(box.cecValidDate('2026/02/30'),false);assert.equal(box.cecValidDate('2026/03',true),true);assert.equal(box.cecValidDate('2026/03',false),false);
- const targetHeaders=['责任部门','年度','年度目标（元）',...Array.from({length:12},(_,i)=>(i+1)+'月（元）')],targetRow=['研发中心','2026','12',...Array(12).fill('1')];
+ const challengeHeader='年度挑战目标（元）';
+ const targetHeaders=['责任部门','年度','年度目标（元）',challengeHeader,...Array.from({length:12},(_,i)=>(i+1)+'月（元）')],targetRow=['研发中心','2026','12','0',...Array(12).fill('1')];
  const validateTarget=rows=>box.cecValidateSplitTarget({sheets:[{name:'部门目标',rows:[targetHeaders,...rows]}]});
  assert.equal(validateTarget([targetRow]).errors.length,0);
+ const withoutChallenge=row=>row.filter((_,index)=>index!==3);
+ assert(box.cecValidateSplitTarget({sheets:[{name:'部门目标',rows:[withoutChallenge(targetHeaders),withoutChallenge(targetRow)]}]}).errors.some(error=>error.field==='表头'),'缺少年度挑战目标列时拒绝导入');
  const oldHeaders=targetHeaders.map(header=>header.replace(/（元）$/,'').match(/^\d+月$/)?header.replace(/（元）$/,'（填报目标时必填）'):header);
  assert.equal(box.cecValidateSplitTarget({sheets:[{name:'部门目标',rows:[oldHeaders,targetRow]}]}).errors.length,0,'旧月度表头继续兼容');
  for(let i=0;i<targetRow.length;i++){const row=[...targetRow];row[i]='';assert(validateTarget([row]).errors.length,'目标必填字段 '+targetHeaders[i]);checks++}
  for(const bad of ['12.001','1000000000','13']){const row=[...targetRow];row[2]=bad;assert(validateTarget([row]).errors.length);checks++}
  assert(validateTarget([targetRow,targetRow]).errors.some(error=>/重复/.test(error.message)));
- const negative=['研发中心','2026','-12',...Array(12).fill('-1')];assert.equal(validateTarget([negative]).errors.length,0);
- const zero=['研发中心','2026','0',...Array(12).fill('0')];assert.equal(validateTarget([zero]).errors.length,0);
+ const negative=['研发中心','2026','-12','0',...Array(12).fill('-1')];assert.equal(validateTarget([negative]).errors.length,0);
+ const zero=['研发中心','2026','0','0',...Array(12).fill('0')];assert.equal(validateTarget([zero]).errors.length,0);
+ const challenge=validateTarget([['研发中心','2026','','123.45'],['采购部','2026']]);
+ assert.equal(challenge.errors.length,0,'只填年度挑战金额也可独立导入');
+ assert.equal(challenge.next.departmentChallengeTargets['research|2026'].challengeCents,12345);
+ assert.equal(JSON.stringify(challenge.next.departmentTargets),vm.runInContext('JSON.stringify(cecStore.departmentTargets)',box),'仅挑战目标保留原有月份');
+ const combined=validateTarget([targetRow]);
+ assert.equal(combined.errors.length,0);assert.equal(combined.next.departmentChallengeTargets['research|2026'].challengeCents,0);
+ assert.equal(combined.next.departmentTargets['research|2026-01'].targetCents,100);
+ const blankChallenge=[...targetRow];blankChallenge[3]='　 ';
+ assert(validateTarget([blankChallenge]).errors.some(error=>error.field===challengeHeader&&/必填/.test(error.message)));
+ assert(validateTarget([['研发中心','2026','','1.001']]).errors.some(error=>error.field===challengeHeader));
+ assert(validateTarget([['研发中心','2026','','10'],['研发中心','2026','','20']]).errors.some(error=>/重复/.test(error.message)));
  console.log('通过：'+checks+'项九部门字段、全局二级类目、SPU、供应商校验/豁免、财务结算编码待维护、金额和日期边界。');
 }
 
@@ -155,7 +179,7 @@ export async function costTargetGrid(page){await isolated(page,async()=>{
  const before=JSON.stringify((await audit(page)).store),research=()=>page.locator('[data-cec-target-department=research]');
  assert.doesNotMatch(await page.locator('#cec-body').innerText(),/去计划|去仓储/);assert.equal(await page.locator('#cec-body tr').count(),9);
  assert.equal(await page.locator('#cec-department,[data-cec-time-value]').count(),0);assert.equal(await research().locator('[data-cec-target-period]').count(),12);
- assert.deepEqual((await page.locator('#cec-head th').allTextContents()).slice(2,14),Array.from({length:12},(_,index)=>(index+1)+'月（元）'));
+ assert.deepEqual((await page.locator('#cec-head th').allTextContents()).slice(3,15),Array.from({length:12},(_,index)=>(index+1)+'月（元）'));
  assert.deepEqual(await research().locator('[data-cec-target-period]').allTextContents(),Array.from({length:12},(_,i)=>(i+1)+'.00'));
  assert.equal(await research().locator('[data-cec-annual-target]').innerText(),'78.00');
  assert.equal(await page.locator('[data-cec-target-department=purchase] [data-cec-target-period=month-1]').innerText(),'0.00');
@@ -163,7 +187,7 @@ export async function costTargetGrid(page){await isolated(page,async()=>{
  const first=research().locator('td').first(),x=(await first.boundingBox()).x;await page.locator('#cec-table-content').evaluate(node=>node.scrollLeft=600);assert(Math.abs((await first.boundingBox()).x-x)<2,'横向滚动保留责任部门');
  await page.locator('[data-cec-time-mode=quarter]').click();assert.equal(await page.locator('[data-cec-time-value]').count(),0);assert.deepEqual(await research().locator('[data-cec-target-period]').allTextContents(),['6.00','15.00','24.00','33.00']);
  assert.deepEqual(await page.locator('[data-cec-target-department=warehouse] [data-cec-target-period]').allTextContents(),['','','','']);
- await page.locator('[data-cec-time-mode=year]').click();assert.equal(await research().locator('[data-cec-target-period]').count(),1);assert.equal(await research().locator('[data-cec-target-period]').innerText(),'78.00');assert.equal(await page.locator('#cec-head th').count(),4,'年度只展示一列目标');
+ await page.locator('[data-cec-time-mode=year]').click();assert.equal(await research().locator('[data-cec-target-period]').count(),1);assert.equal(await research().locator('[data-cec-target-period]').innerText(),'78.00');assert.equal(await page.locator('#cec-head th').count(),5,'年度展示常规目标及挑战目标');
  assert.equal(await page.locator('[data-cec-target-department=warehouse] [data-cec-target-period]').innerText(),'');
  await page.locator('[data-cec-time-year]').selectOption('2027');assert.equal(await research().locator('[data-cec-target-period]').innerText(),'123.45');
  await page.locator('[data-cec-time-year]').selectOption('2026');await page.locator('[data-cec-time-mode=month]').click();

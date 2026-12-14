@@ -18,11 +18,11 @@ function sdModel(shop,state){
  const operating=sdOperatingFacts(shop,state.start,state.end),priorProducts=sampleShopSpuSales(shop,range.previousStart,range.previousEnd);
  const priorSales=priorProducts.reduce((n,r)=>n+r.sales,0),priorReturns=priorProducts.reduce((n,r)=>n+r.returned,0);
  const previousReturnRate=priorSales?priorReturns/priorSales*100:null;
- const events=sdEvents(shop,state.start,state.end);
+ const events=sdEvents(shop,state.start,state.end,false);
  return {shop,current,previous,...operating,previousReturnRate,events};
 }
-function sdEvents(shop,start,end){
- return rpShopPeriodEvents(shop,start,end,false).map(e=>{
+function sdEvents(shop,start,end,excludeReviewed=true){
+ return rpShopPeriodEvents(shop,start,end,false,excludeReviewed).map(e=>{
   const linked=['offShelf','drop'].includes(e.type),pool=sampleShopProducts(shop),productIndex=(Number(e.date.slice(8))+Object.keys(sdEventNames).indexOf(e.type))%Math.max(1,pool.length),product=pool[productIndex];
   return {...e,id:'WG-'+shop.shopId+'-'+e.date.replaceAll('-','')+'-'+e.type+'-'+e.reasonType,status:'已处罚',
    object:linked&&product?product.name+' 家用款 官方正品':shop.name,

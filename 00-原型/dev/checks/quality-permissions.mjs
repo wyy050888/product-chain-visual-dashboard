@@ -66,6 +66,7 @@ export async function qualityPermissions(page){
  for(const prefix of ['board-pqm-','board-pqe-'])assert.deepEqual(await rankingControls(prefix),overviewControls);
  for(const [role,label] of [['pqm','PQM 品质链主'],['pqe','PQE 质改工程师']]){
   assert.deepEqual(await scopeFields('board-'+role+'-'),overviewFields);
+  assert.equal(await newQuality.locator('[data-rm-module="board-'+role+'-personnel"] .rm-permission-name label span').textContent(),'部门管理');
   for(const name of ['人员评分','关键指标大盘','人员周报']){
    const position=newQuality.getByRole('combobox',{name:`品质中心 · ${label} · ${name}岗位`,exact:true});
    assert.equal(await position.inputValue(),role);
@@ -129,7 +130,7 @@ export async function qualityPermissions(page){
 
  await page.goto(roles.href);
  const second=await edit();
- for(const name of ['重点工作清单','关键指标大盘','人员周报','部门诊断','品质整改项目成本收益台账','产品违规榜','项目进度','部门风险根因分析','产品全生命周期','新品专项','关键产品','降本增效'])
+ for(const name of ['重点工作清单','关键指标大盘','人员周报','部门诊断','品质整改项目成本收益台账','产品违规榜','项目进度','部门风险根因分析','产品全生命周期','新品专项','产品管理','降本增效'])
   await second.quality.getByRole('checkbox',{name:name+'可见',exact:true}).check();
  const workDepartment=second.quality.getByRole('button',{name:'品质中心 · 重点工作清单部门',exact:true});
  assert.equal(await workDepartment.locator('.pf-multi-value').innerText(),'品质中心');

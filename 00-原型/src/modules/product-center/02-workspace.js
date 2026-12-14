@@ -1,28 +1,28 @@
 // 相同模块移动原DOM，保留ID、监听器及所有当前版本的筛选/抽屉，不复制旧模板。
-const pcSharedIds=['risk','ai','sales','new','projects','lifecycle','matrix','inventory','cost'];
-const pcModuleLabels={risk:'风险预警',ai:'AI 总诊断',management:'人员管理',sales:'销售达成',new:'新品专项',projects:'项目进度',lifecycle:'产品生命周期',matrix:'关键产品',inventory:'库存管控',cost:'降本增效'};
+const pcModuleLabels={risk:'风险预警',ai:'AI 总诊断',management:moduleNames.management,sales:'销售达成',new:'新品专项',projects:'项目进度',lifecycle:'产品生命周期',matrix:moduleNames.matrix,inventory:'库存管控'};
 const pcModuleOrder=Object.keys(pcModuleLabels);
-let pcRenderedRole='',pcRenderedProjectScope='',pcDirectorNeedsRender=false;
-const pcSharedNodes=new Map(pcSharedIds.map(id=>{
+const pcSharedIds=pcModuleOrder.filter(id=>id!=='management');
+let pcRenderedRole='',pcRenderedProjectScope='',dashboardDirectorNeedsRender=true;
+// 降本增效仍由总看板与品质中心共用。
+const pcSharedNodes=new Map([...pcSharedIds,'cost'].map(id=>{
  const node=$('#'+id),home=document.createComment('product-center-home:'+id);node.before(home);return [id,{node,home}];
 }));
 const pcDepartmentRender=renderDepartment;
 const pcNavigationResize=new ResizeObserver(pcQueueNavigation);
 function pcRestoreModules(){
  pcNavigationResize.disconnect();
- for(const {node,home} of pcSharedNodes.values())home.after(node);
- pcMounted=false;dpView.classList.remove('product-center-view','page','pc-rating-in-view');
+ for(const id of pcSharedIds){const {node,home}=pcSharedNodes.get(id);home.after(node)}
+ pcMounted=false;dpView.classList.remove('product-center-view','page');
  $('#risk .sectionhead h2').firstChild.textContent='全局高危预警';$('#ai .sectionhead h2').textContent='全局 AI 总诊断';
  document.body.classList.remove('product-center-active','product-center-manager');
 }
 function pcRenderWorkspace(){
  const refresh=!pcMounted||pcRenderedRole!==dpState.role;
- dpView.classList.remove('pc-rating-in-view');
  pcMounted=true;dpView.classList.add('page','product-center-view');document.body.classList.add('product-center-active');
  pcApplyFixedSelections(refresh);pcRenderedRole=dpState.role;
  const management=pcPersonnelSection();
  // 在清空工作区前保留共用节点；原生监听器、输入状态及图表观察器均保留。
- const fragment=document.createDocumentFragment();for(const {node} of pcSharedNodes.values())fragment.append(node);
+ const fragment=document.createDocumentFragment();for(const id of pcSharedIds)fragment.append(pcSharedNodes.get(id).node);
  dpView.replaceChildren();
  const navigation=document.createElement('div');navigation.className='navigation-toolbar pc-navigation-toolbar';
  navigation.innerHTML=`<nav class="jumpnav" aria-label="产品中心模块导航">${pcModuleOrder.map(id=>`<a href="#dp-${id}">${pcModuleLabels[id]}</a>`).join('')}</nav>`;
@@ -39,14 +39,17 @@ function pcRenderWorkspace(){
   if(id==='management')dpView.append(management);
   else{
    const alias=document.createElement('span');alias.id='dp-'+id;alias.className='pc-module-anchor';alias.setAttribute('aria-hidden','true');
-   const {node}=pcSharedNodes.get(id);node.hidden=false;dpView.append(alias,node);
+   const {node}=pcSharedNodes.get(id);if(id!=='inventory')node.hidden=false;dpView.append(alias,node);
   }
  }
  $('#ai .sectionhead h2').textContent='产品中心 AI 总诊断';
  $('#risk .sectionhead h2').firstChild.textContent='产品中心风险预警';
  const projectScope=JSON.stringify([ppProjectChains(),ppAnalysisDepartments()]);
- if(refresh){pcDirectorNeedsRender=true;renderAll(moduleIds.filter(id=>pcSharedNodes.has(id)))}
- else if(projectScope!==pcRenderedProjectScope)renderProjects();
+ if(refresh){dashboardDirectorNeedsRender=true;renderAll(pcSharedIds)}
+ else{
+  if(projectScope!==pcRenderedProjectScope)renderProjects();
+  ipRefreshInventoryAccess();
+ }
  pcRenderedProjectScope=projectScope;
  pcPaintPersonnel(management);
  pcTrimScopedModules();pcQueueNavigation();
@@ -58,8 +61,6 @@ renderDepartment=function(){
 function pcTrimScopedModules(){
  const chain=pcChain();
  if(chain!==null){
-  $('#salescards')?.querySelectorAll('.salescard').forEach((card,index)=>{card.hidden=index!==0&&index!==chain+1});
-  const heading=$('#salescards .salescard.company h3');if(heading)(heading.querySelector('[data-ms-scope]')||heading).textContent=chains[chain]+'汇总';
   // 品牌/平台模式继续使用同一链群的事实，其他链群行不可穿透展示。
   $('#lifetable')?.querySelectorAll('tbody tr').forEach(row=>{
    const name=row.cells[0]?.textContent.trim();row.hidden=chains.includes(name)&&name!==chains[chain];
@@ -70,8 +71,9 @@ const pcSwitchView=dpSwitchView;
 dpSwitchView=function(view,...args){
  if(view!=='department'&&pcMounted)pcRestoreModules();
  const result=pcSwitchView(view,...args);
- // 身份切回总看板后再补齐此前未渲染的模块。
- if(view==='director'&&pcDirectorNeedsRender){pcDirectorNeedsRender=false;renderAll()}
+ // 进入总看板时才补齐专属模块和原范围。
+ if(view==='director'&&dashboardDirectorNeedsRender){renderAll();dashboardDirectorNeedsRender=false}
+ else if(view==='director')ipRefreshInventoryAccess();
  return result;
 };
 
@@ -92,12 +94,10 @@ function pcMeasureNavigation(){
   if(!pcIsActive())return;
   const toolbar=dpView.querySelector('.pc-navigation-toolbar'),top=toolbar.getBoundingClientRect().bottom+20;
   const stickyTop=sectionStickyOffset(toolbar),offset=(stickyTop+18)+'px';
-  const updateRatingViewport=pcMeasureRatingViewport($('#dp-management'),dpView,stickyTop);
-  let current='risk';for(const id of pcModuleOrder){const node=pcSharedNodes.get(id)?.node||$('#dp-'+id);if(node.getBoundingClientRect().top<=top+1)current=id;else break}
+  let current='risk';for(const id of pcModuleOrder){const node=pcSharedNodes.get(id)?.node||$('#dp-'+id);if(node.hidden)continue;if(node.getBoundingClientRect().top<=top+1)current=id;else break}
   const nav=toolbar.querySelector('.jumpnav'),selected=nav.querySelector('a[href="#dp-'+current+'"]'),item=selected.getBoundingClientRect(),viewport=nav.getBoundingClientRect();
   const scroll=item.left<viewport.left?nav.scrollLeft+item.left-viewport.left-8:item.right>viewport.right?nav.scrollLeft+item.right-viewport.right+8:null;
   return ()=>{
-  updateRatingViewport?.();
   if(dpView.style.getPropertyValue('--module-sticky-top')!==stickyTop+'px')dpView.style.setProperty('--module-sticky-top',stickyTop+'px');
   if(dpView.style.getPropertyValue('--dashboard-anchor-offset')!==offset)dpView.style.setProperty('--dashboard-anchor-offset',offset);
   for(const link of toolbar.querySelectorAll('.jumpnav a')){
@@ -110,7 +110,9 @@ function pcMeasureNavigation(){
   };
 }
 function pcQueueNavigation(){
- if(pcIsActive())dashboardQueueLayout(dpView,pcMeasureNavigation);
+ if(!pcIsActive())return;
+ dashboardQueueLayout(dpView,pcMeasureNavigation);
+ dashboardQueueLayout(dpView,pcMeasurePeopleMetricNavigation);
 }
 function pcScrollToModule(id){
  const node=pcSharedNodes.get(id)?.node||document.getElementById('dp-'+id),toolbar=dpView.querySelector('.pc-navigation-toolbar');

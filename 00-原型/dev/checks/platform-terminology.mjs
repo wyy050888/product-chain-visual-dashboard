@@ -19,6 +19,7 @@ export function verifyPlatformModels(){
  const terms=read('src/modules/page-presentation/03-terminology.js');
  vm.runInContext(terms.slice(0,terms.indexOf('function formatDisplayedTerms')),context);
  assert.equal(context.presentationTermText('销售渠道 / 全渠道 / 分渠道 / 渠道供价 / 淘客渠道 / 上线日期'),'销售渠道 / 全平台 / 分平台 / 平台供价 / 淘客渠道 / 上市日期');
+ assert.equal(context.presentationTermText('查看项目上线日期指标口径 / 计划上线日期'),'查看项目上线日期指标口径 / 计划上市日期');
  // 旧组织与新平台可有相同序号，但不能因此继承旧任务或闭环状态。
  Object.assign(context,{periodFor:()=>({}),bounds:()=>({cutoff:'2026-10-24'})});
  vm.runInContext(read('src/modules/product-workspace/01.js').split('\n').filter(line=>/^function dp(SameSource|Closed|TaskFor)\(/.test(line)).join('\n'),context);
@@ -68,7 +69,7 @@ export async function platformTerminology(page){
  assert.deepEqual((await table.locator('tbody tr td:first-child').allTextContents()).sort(),[...platforms].sort());
  assert.match(await table.locator('th').first().innerText(),/^平台/);
  await verifyChannelContribution(page);
- await page.locator('[data-up-channel-sort="channel"]').click();
+ await page.locator('[data-up-channel-sort="gsvCents"]').click();
  assert.deepEqual(await page.locator('[data-up-contribution-channel]').evaluateAll(es=>es.map(e=>e.dataset.upContributionChannel)),await table.locator('tbody tr td:first-child').allTextContents(),'排序后表图一致');
  await verifyVisibleTerms(page);
  await page.locator('[data-drawer-tab="quality"]').click();

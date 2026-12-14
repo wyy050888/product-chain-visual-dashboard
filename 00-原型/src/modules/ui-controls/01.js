@@ -76,7 +76,7 @@ const uiControlsObserver=new MutationObserver(records=>{
     const scope=record.type==='attributes'?record.target.parentElement:record.target;
     if(scope?.querySelectorAll)scopes.add(scope);
   }
-  for(const scope of scopes)if(scope.isConnected&&![...scopes].some(parent=>parent!==scope&&parent.contains(scope)))polishDashboardControls(scope);
+  dashboardChangedRoots(scopes,polishDashboardControls);
 });
 uiControlsObserver.observe(document.querySelector('.page'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 uiControlsObserver.observe($('#dialogbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['class']});

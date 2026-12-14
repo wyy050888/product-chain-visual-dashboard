@@ -27,25 +27,40 @@ function ipMountGroupSort(dimension,records){
   host.querySelector(`[data-rp-sort="${button.dataset.rpSort}"]`)?.focus({preventScroll:true});
  };
 }
-function ipInventoryView(){
- const all=ipStockRecords(inventoryProductLedger());ipCaptureSnapshot(all);
- const base=ipSeasonLedger(all),stockRecords=ipMetricRecords(base,ipMetricPeriod),balance=upStockBalanceSummary(base);
- return {base,stockRecords,balance,overview:ipOverviewSummary(stockRecords,balance)};
+function ipInventoryView(access){
+ const ledger=ipInventoryLedger(),all=ipStockRecords(ledger);
+ ipCaptureSnapshot(all);
+ const chains=ipEffectiveChains(access),base=ipSeasonLedger(ipChainRows(all,chains));
+ const stockRecords=ipMetricRecords(base,ipMetricPeriod),balance=upStockBalanceSummary(base);
+ return {ledger,chains,stockRecords,balance,overview:ipOverviewSummary(stockRecords,balance)};
+}
+let ipRenderedInventoryAccess='';
+function ipApplyInventoryVisibility(access){
+ $('#inventory').hidden=!access.visible;
+ document.querySelectorAll('.jumpnav a[href="#inventory"],.jumpnav a[href="#dp-inventory"]').forEach(link=>link.hidden=!access.visible);
+}
+function ipRefreshInventoryAccess(){
+ const access=ipInventoryAccess();
+ if(JSON.stringify(access)===ipRenderedInventoryAccess)ipApplyInventoryVisibility(access);
+ else renderInventory();
 }
 renderInventory=bindRender('inventory',function(){
+ const access=ipInventoryAccess();
+ ipRenderedInventoryAccess=JSON.stringify(access);
+ ipApplyInventoryVisibility(access);
  ipHideRefurbDistribution();
- const {stockRecords:records,balance,overview}=ipInventoryView();
- ipMountSeasonFilter();
+ const {ledger,chains,stockRecords:records,balance,overview}=ipInventoryView(access);
+ ipMountInventoryFilters(access,ledger);
  const cards=$('#inventorymetrics');
  cards.innerHTML=ipOverviewCards(overview,balance);
  const stockoutButton=cards.querySelector('[data-ip-stockout-open]');
  if(stockoutButton)stockoutButton.onclick=()=>ipOpenStockout(overview.stockout,overview.metricPeriod);
  ipRefreshStockoutDrawer(overview.stockout,overview.metricPeriod);
- ipRenderStaleAnalysis();
+ ipRenderStaleAnalysis(chains);
  $('#inventory-brand-shares').innerHTML=ipBrandShareCharts(records);
  $('#inventorytable').innerHTML=ipGroupTable(records,'category')+ipGroupTable(records,'brand');
  for(const dimension of ['category','brand'])ipMountGroupSort(dimension,records);
- ipMountStagnantTop();
+ ipMountStagnantTop(chains);
  const area=headerTimeArea($('#inventory'));let host=area.querySelector('[data-ip-period-host]');
  if(!host){host=document.createElement('div');host.dataset.ipPeriodHost='overview';area.append(host)}
  host.innerHTML=ipMetricPeriodMarkup(ipMetricPeriod,{overview:true});
@@ -53,7 +68,7 @@ renderInventory=bindRender('inventory',function(){
 });
 function ipChangeMetricPeriod(next){ipMetricPeriod=next;renderInventory()}
 window.inventoryControlAudit=()=>withPeriod('inventory',()=>{
- const {stockRecords,balance,overview}=ipInventoryView(),records=ipSeasonLedger(inventoryProductLedger());
- return {period:periodFor(),season:pfSelected(ipSeasonSelection),metricPeriod:{...ipMetricPeriod},snapshot:DATA_CUTOFF,stagnantTop:ipStagnantTopModel(),total:inventoryProductSum(records),balance,overview,records,
+ const access=ipInventoryAccess(),{ledger,chains,stockRecords,balance,overview}=ipInventoryView(access),records=ipSeasonLedger(ipChainRows(ledger,chains));
+ return {period:periodFor(),season:pfSelected(ipSeasonSelection),selectedChains:ipChainSelection(access),metricPeriod:{...ipMetricPeriod},snapshot:DATA_CUTOFF,stagnantTop:ipStagnantTopModel(ipInventorySkuRows(),chains),total:inventoryProductSum(records),balance,overview,records,
   chain:ipGroups(records,'chain'),brand:ipStockGroups(stockRecords,'brand'),category:ipStockGroups(stockRecords,'category'),stockRecords,brandStockRecords:stockRecords,stockTotal:ipStockSum(stockRecords),brandShares:{total:ipBrandShareModel(stockRecords,'goodsValueCents'),warehouse:ipBrandShareModel(stockRecords,'warehouseValueCents')}};
 });

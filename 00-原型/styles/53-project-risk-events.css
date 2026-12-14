@@ -9,11 +9,15 @@
 #projects.pp-main .pp-risk-count-separator{color:#a8b3c3;white-space:pre}
 #projects.pp-main .pp-dept-risk-row button:focus-visible{outline:2px solid #1677ff;outline-offset:1px}
 
-/* 业务分区以标题和间距组织；图表共用高度，不再逐卡套框。 */
+/* 项目概览与明细按全宽分区。 */
 #projects.pp-main .pp-layout{grid-template-columns:minmax(0,1fr);gap:16px;padding:0 18px}
-/* 两张条形图等宽，风险事件表使用较窄的独立列。 */
-#projects.pp-main #pp-overview{--pp-chart-row-height:40px;--pp-chart-label-width:76px;--pp-chart-count-width:38px;--pp-chart-head-height:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) clamp(248px,19%,344px);gap:16px;align-items:stretch}
-#projects.pp-main #pp-overview>.pp-card{min-width:0;position:relative;padding:14px 14px 8px;border-radius:0;display:grid;grid-template-rows:44px 32px auto;align-content:start;gap:8px;flex:none;border:0;background:#fff;box-shadow:none}
+/* 部门表与项目分布同排，风险图表排在下方。岗位视图仍按链群展示。 */
+#projects.pp-main #pp-overview{--pp-chart-row-height:40px;--pp-chart-label-width:76px;--pp-chart-count-width:38px;--pp-chart-head-height:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+#projects.pp-main.pp-chain-only #pp-overview{grid-template-columns:repeat(2,minmax(0,1fr)) clamp(248px,19%,344px)}
+#projects.pp-main #pp-overview>.pp-card{
+ min-width:0;position:relative;padding:16px;display:grid;grid-template-rows:44px 32px auto;align-content:start;gap:8px;flex:none;
+ border:1px solid #e2eaf6;border-radius:8px;background:linear-gradient(155deg,#f6f9ff,#fff 42%);box-shadow:none
+}
 #projects.pp-main.pp-chain-only #pp-overview>.pp-card{grid-template-rows:44px auto}
 #projects.pp-main .pp-overview-section{min-width:0}
 #projects.pp-main .pp-section-title{margin:0 0 14px;color:#203951;font-size:16px;font-weight:700;line-height:26px}
@@ -25,7 +29,6 @@
 #projects.pp-main .pp-table-scroll{border:0;border-radius:0;flex:none;max-height:var(--pp-table-max-height,none);overflow:auto;scrollbar-width:thin}
 #projects.pp-main #pp-table-scroll>.pp-table>thead{position:sticky;top:0;z-index:4;background:#f5f8fc}
 #projects.pp-main .pp-table th{height:48px}
-#projects.pp-main #pp-overview>.pp-card:not(:first-child)::before{content:"";position:absolute;left:-8px;top:14px;bottom:14px;width:1px;background:#e9edf3;pointer-events:none}
 #projects.pp-main #pp-overview .pp-card-head{min-width:0;min-height:32px;height:32px;margin:0;align-items:center;flex-wrap:nowrap;gap:8px}
 #projects.pp-main #pp-overview .pp-card-head h3{font-size:14px;line-height:24px;white-space:nowrap;font-weight:600;text-decoration:none}
 #projects.pp-main #pp-overview .pp-card-head>span{font-size:10px;line-height:20px}
@@ -68,6 +71,7 @@
 /* 表格行随项目名称、报价和风险描述的实际内容增高。 */
 #projects.pp-main .pp-table td{height:72px;padding:12px 14px;line-height:20px}
 #projects.pp-main #pp-table-scroll :is(.pp-wrap,.pp-cell-lines,.pp-product b){display:block;-webkit-line-clamp:none;max-height:none;line-height:20px;overflow:visible;overflow-wrap:anywhere;white-space:normal}
+#projects.pp-main #pp-table-scroll .pp-product-title>b{display:inline}
 #projects.pp-main #pp-table-scroll :is(.pp-product small,.pp-root-cause small){margin-top:4px;line-height:18px;white-space:nowrap}
 #projects.pp-main #pp-table-scroll .pp-plan-dates{display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:20px}
 #projects.pp-main #pp-table-scroll .pp-plan-dates small{margin:0;line-height:18px;white-space:nowrap}
@@ -78,18 +82,19 @@
 #projects.pp-main .pp-table .pp-product b{font-size:13px}
 #projects.pp-main .pp-table .pp-product small{font-size:11px}
 @media(max-width:1360px){
- #projects.pp-main #pp-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
- #projects.pp-main #pp-overview>.pp-events{grid-column:1/-1}
- #projects.pp-main #pp-overview>.pp-events::before{display:none}
+ #projects.pp-main.pp-chain-only #pp-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #projects.pp-main.pp-chain-only #pp-overview>.pp-events{grid-column:1/-1}
 }
 @media(max-width:1200px){
- #projects.pp-main #pp-overview{grid-template-columns:minmax(0,1fr);gap:16px}
- #projects.pp-main #pp-overview>.pp-card::before{display:none}
+ #projects.pp-main.pp-chain-only #pp-overview{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ #projects.pp-main:not(.pp-chain-only) #pp-overview{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:700px){
  #projects.pp-main .pp-layout{padding:0 12px;gap:16px}
  #projects.pp-main #pp-overview{grid-template-columns:minmax(0,1fr);gap:12px}
- #projects.pp-main #pp-overview>.pp-card::before{display:none}
+ #projects.pp-main #pp-overview>.pp-card{padding:12px}
 }
 
 /* 类型与类目筛选位于图表上方，灯色卡归入项目明细标题下方。 */
@@ -119,8 +124,43 @@
 #projects.pp-main .pp-summary-rate{text-align:right}
 #projects.pp-main .pp-summary-red{--pp-summary-color:var(--red);--pp-summary-line:color-mix(in srgb,var(--red) 30%,white)}
 #projects.pp-main .pp-summary-yellow{--pp-summary-color:var(--orange);--pp-summary-line:var(--orange-line)}
-@media(max-width:1000px){#projects.pp-main .pp-summary-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#projects.pp-main .pp-summary-all{grid-column:1/-1}}
-@media(max-width:600px){#projects.pp-main .pp-summary-cards{grid-template-columns:minmax(0,1fr);gap:10px}#projects.pp-main .pp-summary-card{padding:14px 16px;min-height:104px}}
+#projects.pp-main :is(.pp-summary-red,.pp-summary-yellow){
+ grid-template-columns:max-content max-content minmax(0,1fr) max-content max-content;
+ grid-template-areas:"label share-label . s-label a-label" "count share . s-count a-count";
+ column-gap:clamp(8px,1vw,18px)
+}
+#projects.pp-main .pp-summary-label{grid-area:label}
+#projects.pp-main .pp-summary-count{grid-area:count}
+#projects.pp-main .pp-summary-rate-label{grid-area:share-label}
+#projects.pp-main .pp-summary-rate{grid-area:share}
+#projects.pp-main .pp-summary-all{grid-template-areas:"label share-label" "count share"}
+#projects.pp-main :is(.pp-summary-red,.pp-summary-yellow) :is(.pp-summary-rate-label,.pp-summary-rate){
+ text-align:left;
+ padding-inline-start:clamp(0px,calc(2vw - 22px),16px)
+}
+#projects.pp-main .pp-summary-grade-label{color:#667a94;font-size:var(--type-meta);line-height:20px;text-align:right;white-space:nowrap}
+#projects.pp-main .pp-summary-grade-count{align-self:baseline;color:var(--pp-summary-color);font-size:var(--type-secondary-kpi);line-height:36px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#projects.pp-main [data-pp-grade-label="S"]{grid-area:s-label}
+#projects.pp-main [data-pp-grade-label="A"]{grid-area:a-label}
+#projects.pp-main [data-pp-card-grade="S"]{grid-area:s-count}
+#projects.pp-main [data-pp-card-grade="A"]{grid-area:a-count}
+@media(max-width:1100px){#projects.pp-main .pp-summary-cards{grid-template-columns:repeat(2,minmax(0,1fr))}#projects.pp-main .pp-summary-all{grid-column:1/-1}}
+@media(max-width:720px){#projects.pp-main .pp-summary-cards{grid-template-columns:minmax(0,1fr);gap:10px}#projects.pp-main .pp-summary-card{padding:14px 16px;min-height:104px}}
+@media(max-width:380px){
+ #projects.pp-main :is(.pp-summary-red,.pp-summary-yellow){
+  --type-kpi:22px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:20px 30px 20px 26px;
+  grid-template-areas:"label share-label" "count share" "s-label a-label" "s-count a-count";
+  gap:4px 12px
+ }
+ #projects.pp-main :is(.pp-summary-red,.pp-summary-yellow) :is(.pp-summary-rate-label,.pp-summary-rate){text-align:right}
+ #projects.pp-main :is([data-pp-grade-label="S"],[data-pp-card-grade="S"]){text-align:left}
+ #projects.pp-main .pp-summary-grade-count{line-height:26px}
+}
+
+#projects.pp-main .pp-product-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;color:#8598b7}
+#projects.pp-main .pp-product-grade{font-size:var(--type-meta);white-space:nowrap}
 
 /* 窄屏压缩数量列，表头与数值继续使用同一个列宽。 */
 @media(max-width:600px){#projects.pp-main #pp-overview{--pp-chart-count-width:30px}}
@@ -133,27 +173,25 @@
 /* 部门按钮和标题同排，窄屏只滚动按钮区。 */
 #projects.pp-main #pp-overview .pp-card-head{height:44px;min-height:44px;flex-wrap:nowrap;gap:12px}
 #projects.pp-main #pp-overview .pp-card-head h3{flex:none}
-#projects.pp-main #pp-overview>:is(.pp-distribution,.pp-departments){container-type:inline-size}
-#projects.pp-main #pp-overview .pp-blocker-department-controls{display:flex;align-items:center;gap:6px;min-width:0}
-#projects.pp-main #pp-overview .pp-blocker-department-controls>.metric-help{margin:0}
 #projects.pp-main #pp-overview .pp-dept-options{display:flex;align-items:center;min-width:0;height:44px;gap:8px;margin:0;padding-inline:2px;overflow-x:auto;scrollbar-width:thin}
-#projects.pp-main #pp-overview .pp-dept-options button{display:flex;align-items:center;justify-content:center;flex:1 0 auto;min-height:36px;padding:0 8px;border:1px solid #dfe6ef;border-radius:8px;background:#fff;color:#52627b;font-size:13px;font-weight:400;line-height:16px;transition:background-color .15s,border-color .15s,color .15s}
-#projects.pp-main #pp-overview :is(.pp-distribution,.pp-departments) .pp-dept-options button{flex-direction:column}
-@container(min-width:640px){
- #projects.pp-main #pp-overview :is(.pp-distribution,.pp-departments) .pp-dept-options{gap:5px}
- #projects.pp-main #pp-overview :is(.pp-distribution,.pp-departments) .pp-dept-options button{flex-direction:row;gap:4px;padding-inline:5px}
+#projects.pp-main #pp-overview .pp-dept-options button{
+ display:flex;align-items:center;justify-content:center;flex:none;gap:4px;min-height:36px;padding:0 12px;
+ border:1px solid #dfe6ef;border-radius:8px;background:#fff;color:#52627b;font-size:13px;font-weight:400;
+ line-height:16px;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s
 }
 #projects.pp-main #pp-overview .pp-dept-options button:hover{background:#f7f9fc;border-color:#bdcce0;color:#344c6b}
 #projects.pp-main #pp-overview .pp-dept-options button[aria-pressed=true]{background:#edf4ff;border-color:#9fc1fa;color:#1765d1;font-weight:500}
 #projects.pp-main #pp-overview .pp-dept-options button[aria-pressed=true]:hover{background:#e5efff;border-color:#83b0f4}
 #projects.pp-main #pp-overview .pp-dept-options button:focus-visible{outline:2px solid #83b4ff;outline-offset:2px}
+#projects.pp-main #pp-overview>.pp-blocker-departments{grid-template-rows:minmax(44px,auto) 32px auto}
+#projects.pp-main #pp-overview .pp-blocker-departments .pp-card-head{height:auto;flex-wrap:wrap;gap:4px 12px}
+#projects.pp-main #pp-overview .pp-blocker-heading{display:flex;align-items:center;min-width:0;gap:6px}
+#projects.pp-main #pp-overview .pp-blocker-heading h3{flex:0 1 auto;min-width:0;white-space:normal}
+#projects.pp-main #pp-overview .pp-blocker-departments .pp-dept-options{max-width:100%;margin-left:auto;gap:6px;flex-wrap:nowrap}
+#projects.pp-main #pp-overview .pp-blocker-departments .pp-dept-options button{padding-inline:8px}
 /* 数量和部门名在同一个按钮内。 */
 #projects.pp-main #pp-overview .pp-dept-count{padding:0;border-radius:0;background:transparent;color:#7d8da5;font-size:12px;font-weight:500;line-height:16px;font-variant-numeric:tabular-nums}
 #projects.pp-main #pp-overview [aria-pressed=true] .pp-dept-count{background:transparent;color:inherit}
-@media (min-width:1361px) and (max-width:1540px){
- #projects.pp-main #pp-overview .pp-dept-options{gap:4px}
- #projects.pp-main #pp-overview .pp-dept-options button{padding-inline:5px}
-}
 
 #projects.pp-main #pp-overview .pp-events .pp-card-head{gap:6px}
 #projects.pp-main #pp-overview>.pp-events{container-type:inline-size}
@@ -161,17 +199,18 @@
 #projects.pp-main .pp-events .risk-date-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @container(max-width:260px){
  #projects.pp-main .pp-event-period-range{display:grid;line-height:13px}
- #projects.pp-main .pp-events .risk-date-trigger:has(.pp-event-period-range){padding-block:3px}
+ #projects.pp-main .pp-events .risk-date-trigger:has(.pp-event-period-range){padding-block:2px}
 }
 #projects.pp-main #pp-overview .pp-events .pp-card-tools{display:flex;align-items:center;gap:8px}
 #projects.pp-main #pp-overview .pp-events .pp-tabs{flex:1;min-width:0}
-#projects.pp-main .pp-events select{height:32px;max-width:100%;padding:0 6px;border:1px solid #d4e0f0;border-radius:5px;background:#fff;color:#52627b;font-size:12px}
-#projects.pp-main .pp-event-table-wrap{align-self:start;border:1px solid #e5ebf4;border-radius:6px}
-#projects.pp-main .pp-event-table-wrap table{width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
-#projects.pp-main .pp-event-table-wrap :is(th,td){box-sizing:border-box;padding:0 9px;white-space:nowrap}
-#projects.pp-main .pp-event-table-wrap tr>:first-child{width:46%;text-align:left}
-#projects.pp-main .pp-event-table-wrap thead th{height:var(--pp-chart-head-height);font-weight:400}
-#projects.pp-main .pp-event-table-wrap tbody :is(th,td){height:var(--pp-chart-row-height);border-bottom:1px solid #edf1f7}
-#projects.pp-main .pp-event-table-wrap tbody th{background:#fff;color:#49617c;font-weight:400}
-#projects.pp-main .pp-event-table-wrap tbody tr:last-child>*{border-bottom:0}
-#projects.pp-main .pp-event-table-wrap tr>:not(:first-child){text-align:right}
+#projects.pp-main .pp-events .pp-card-tools .risk-date-trigger{height:32px}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap){align-self:start;border:0;border-radius:0}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) table{width:100%;min-width:0;table-layout:fixed;font-variant-numeric:tabular-nums}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) :is(th,td){padding:0 8px;white-space:nowrap}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) tr>:first-child{width:46%;text-align:left}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) thead th{height:var(--pp-chart-head-height);border-bottom:0;background:transparent;color:#5d728b;font-weight:400}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) tbody :is(th,td){height:var(--pp-chart-row-height);border-bottom:1px solid #e8eef7;background:transparent}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) tbody th{color:#49617c;font-weight:400}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) tbody tr:hover>:is(th,td){background:#f2f7ff}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) tbody tr:last-child>*{border-bottom:0}
+#projects.pp-main :is(.pp-event-table-wrap,.pp-blocker-table-wrap) tr>:not(:first-child){text-align:center}

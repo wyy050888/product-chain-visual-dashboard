@@ -65,7 +65,7 @@ function gdDeviationRows(rows){
  return rows.map(({rolePlans,samplePreviousActions,due,...row})=>{
   const participants=gdWorkPeople({...row,rolePlans}).map(({assignee,department,action})=>({assignee,department,action}));
   return {...row,participants,people:[...new Set(participants.map(p=>p.assignee))],
-   departments:[...new Set(participants.map(p=>p.department))],
+   departments:[...new Set([...(row.departments||[]),row.department,...participants.map(p=>p.department)].filter(Boolean))],
    suggestion:participants.map(p=>p.assignee+'：'+p.action).join('\n'),
    businessObjects:[{...row.object,id:String(row.object.spuId??row.object.projectId??row.object.key)}]};
  });

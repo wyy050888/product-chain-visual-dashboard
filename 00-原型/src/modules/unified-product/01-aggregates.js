@@ -7,6 +7,19 @@ function upUnreceivedRate({sales,returned,received}){
  return Number.isFinite(sales)&&sales>0&&Number.isFinite(returned)&&Number.isFinite(received)&&returned>=received?(returned-received)/sales*100:null;
 }
 function upChannels(platform){return platform==='all'?qrPlatforms:Array.isArray(platform)?qrPlatforms.filter(p=>platform.includes(p)):[platform]}
+
+function upMainSalesRange({start,end},annual=false){
+ if(!annual)return {start,end};
+ // 年度视图按统计截止日所在季度找主销渠道。
+ const year=Number(end.slice(0,4)),value=Math.ceil(Number(end.slice(5,7))/3);
+ return {start:bounds({mode:'quarter',year,value}).start,end};
+}
+
+function upMainSalesChannel(platformFacts){
+ // 同值保持台账的平台顺序，GSV 为零或负数不判定主销渠道。
+ return platformFacts.reduce((best,facts)=>Number.isFinite(facts.gsvCents)&&facts.gsvCents>(best?.gsvCents??0)?facts:best,null);
+}
+
 function upMonthFacts(p,platform,month,version){
  const start=month+'-01',days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).getUTCDate();
  const end=month+'-'+days;

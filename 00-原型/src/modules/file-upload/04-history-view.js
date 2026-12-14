@@ -7,7 +7,7 @@ function uiImportHistory(module,entryId='',countUnit=''){
  uiImportHistoryDialog.innerHTML='<header><h2></h2><button type="button" class="ui-history-close" data-ui-history-close aria-label="关闭">×</button></header><div class="ui-history-body"><div class="ui-history-toolbar"><label class="ui-search-field"><input type="search" placeholder="搜索文件名" aria-label="搜索导入文件" data-ui-history-query></label></div><div data-ui-history-content></div><div data-ui-history-pages></div></div><footer><button type="button" class="btn" data-ui-history-close>关闭</button></footer>';
  uiRenderImportHistory();if(!uiImportHistoryDialog.open)uiImportHistoryDialog.showModal();
 }
-function uiHistoryTable(headers,rows){return '<div class="ui-history-table"><table><thead><tr>'+headers.map(label=>'<th>'+esc(label)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="empty">暂无导入记录</td></tr>')+'</tbody></table></div>'}
+function uiHistoryTable(headers,rows,emptyMessage='暂无导入记录'){return '<div class="ui-history-table"><table><thead><tr>'+headers.map(label=>'<th>'+esc(label)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="empty">'+esc(emptyMessage)+'</td></tr>')+'</tbody></table></div>'}
 function uiHistoryCounts(entry){
  const failed=entry.errors?.length>0||/失败/.test(entry.status),total=Object.hasOwn(entry,'totalRows')?entry.totalRows:entry.rows??0;
  const success=entry.successCount??(failed?0:total),failure=entry.failureCount??(failed?total:0);
@@ -39,7 +39,7 @@ function uiRenderImportHistory(){
   const counts=uiHistoryCounts(row),actions=counts.failed?'<button type="button" class="link" data-ui-history-detail="'+esc(row.id)+'">查看失败明细</button><button type="button" class="link" data-ui-history-download="'+esc(row.id)+'">下载失败报告</button>':'—';
   const bySheet=row.countUnit==='工作表',unit=bySheet?' 张工作表':' 条';
   const note='成功 '+uiHistoryCountText(counts.success)+unit+'，失败 '+uiHistoryCountText(counts.failure)+unit+(bySheet?'':'，跳过空行 '+fmt(counts.skipped)+' 条');
-  return [time(row.at),esc(row.file),esc(row.actor),uiHistoryCountText(counts.total),uiHistoryCountText(counts.success),uiHistoryCountText(counts.failure),'<span class="ui-history-status'+(counts.failed?' is-error':'')+'">'+counts.status+'</span>',note+(row.coverageYears?.length?'；覆盖年份：'+row.coverageYears.map(year=>esc(year)+'年').join('、'):''),actions];
+  return [time(row.at),esc(row.file),esc(row.actor),uiHistoryCountText(counts.total),uiHistoryCountText(counts.success),uiHistoryCountText(counts.failure),'<span class="ui-history-status'+(counts.failed?' is-error':'')+'">'+counts.status+'</span>',note+(row.coverageMonths?.length?'；覆盖月份：'+row.coverageMonths.map(esc).join('、'):'')+(row.coverageYears?.length?'；覆盖年份：'+row.coverageYears.map(year=>esc(year)+'年').join('、'):''),actions];
  }));
  pages.id='ui-import-history-pages';pages.innerHTML=listPager(rows.length,state.page,size);bindListPager(pages,page=>{state.page=page;uiRenderImportHistory()});
 }

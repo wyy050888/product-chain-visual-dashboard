@@ -28,6 +28,8 @@ export async function qualityPqm(page){
   [['自选开发'],['采购部'],'采购部']);
  await board('pqm');
  assert.equal(await page.locator('#toast').innerText(),'以环境类-程相杰模拟链主看板。');
+ assert.equal(await page.locator('.qc-navigation-toolbar a[href="#qc-management"]').innerText(),'部门管理');
+ assert.equal(await page.locator('#qc-board-pqm #qc-management .sectionhead h2').innerText(),'部门管理');
  const projectPanel=page.locator('#qc-board-pqm #projects');
  await projectPanel.locator('[data-pp-category-tab="环境"]').waitFor();
  assert.equal(await projectPanel.locator('[data-pp-type-tab],[data-pp-blocker-department],[data-pp-risk-department],[data-pp-event-department],[data-pp-filter="department"],[data-pp-analysis-department],.pp-card-tools').count(),0);

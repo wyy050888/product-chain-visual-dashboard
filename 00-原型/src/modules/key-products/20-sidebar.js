@@ -1,4 +1,4 @@
-// 矩阵与价格带并排，六卡放在图表下方、明细之前。
+// 价格带与品牌、类目一起展示，分级经营位于矩阵和明细之间。
 function kpmPriceDistributionRows(rows){
  // 卡片只筛选明细；价格带忽略等级、异动和自身价格条件。
  return kpmFilterRows(rows,false,false,{...kpmFilters,price:'all'});
@@ -22,18 +22,21 @@ function kpmPriceDistribution(rows){
  const missing=kpmPriceBandFacts(scope.filter(p=>!Number.isFinite(p.priceCents)));
  const bandRows=bands.map((band,i)=>{
   const facts=groups[i];
-  return `<div role="listitem" data-kpm-price-band="${band.key}" data-price-count="${facts.count}" aria-label="${band.label}，${facts.count?'共'+facts.count+'个':'暂无产品'}"><span class="kpm-band-label"><span>${band.label}</span>${facts.count?`<span class="kpm-price-track" aria-hidden="true"><i style="width:${facts.count/max*100}%"></i></span>`:'<span class="kpm-price-empty">暂无产品</span>'}</span><strong>${facts.count?facts.count+'<small>个</small>':'—'}</strong>${kpmPriceBandMetrics(facts,totalGsv)}</div>`;
+  return `<div role="listitem" data-kpm-price-band="${band.key}" data-price-count="${facts.count}" aria-label="${band.label}，${facts.count?'共'+facts.count+'个':'暂无产品'}"><span class="kpm-band-label"><span>${band.label}</span>${facts.count?`<span class="kpm-price-track" aria-hidden="true"><i style="width:${facts.count/max*100}%"></i></span>`:'<span class="kpm-price-empty">暂无产品</span>'}</span><strong>${facts.count?kpmProductCountValue(facts.count):'—'}</strong>${kpmPriceBandMetrics(facts,totalGsv)}</div>`;
  }).join('');
- return `<div class="kpm-price-heading"><h3>产品价格带分布</h3><span data-up-basic>GSV</span><span data-up-basic>GSV占比</span><span data-up-basic>利润率</span></div>
+ return `<section class="kpm-price-distribution" aria-label="产品价格带分布">
+ <h4>产品价格带分布</h4>
+ <div class="kpm-price-heading"><span data-up-basic>个数</span><span data-up-basic>GSV</span><span data-up-basic>GSV占比</span><span data-up-basic>利润率</span></div>
  <div class="kpm-price-bands" role="list">${bandRows}</div>
- ${missing.count?`<div class="kpm-price-missing"><span>暂无价格</span><strong>${missing.count}<small>个</small></strong>${kpmPriceBandMetrics(missing,totalGsv)}</div>`:''}`;
+ ${missing.count?`<div class="kpm-price-missing"><span>暂无价格</span><strong>${kpmProductCountValue(missing.count)}</strong>${kpmPriceBandMetrics(missing,totalGsv)}</div>`:''}
+ </section>`;
 }
 
-function kpmRenderSidebar(rows,managementRows){
+function kpmRenderSidebar(rows,managementRows,base){
  const plot=$('#matrix .matrixplot');let sidebar=plot.closest('.kpm-sidebar');
  if(!sidebar){
-  sidebar=document.createElement('aside');sidebar.className='kpm-sidebar';sidebar.setAttribute('aria-label','关键产品经营概览');plot.before(sidebar);
-  sidebar.innerHTML=kpmManagementView(managementRows)+'<section class="kpm-price-distribution" aria-label="产品价格带分布"></section>';
+  sidebar=document.createElement('aside');sidebar.className='kpm-sidebar';sidebar.setAttribute('aria-label',moduleNames.matrix+'经营概览');plot.before(sidebar);
+  sidebar.innerHTML=kpmManagementView(managementRows);
   sidebar.querySelector('[data-kpm-plot-slot]').replaceWith(plot);
   plot.setAttribute('aria-label','产品经营矩阵');
  }
@@ -43,7 +46,7 @@ function kpmRenderSidebar(rows,managementRows){
   structure.className='kpm-grade-overview';structure.setAttribute('aria-label','产品分级经营');
  }
  if(structure.nextElementSibling!==list||structure.parentNode!==list.parentNode)list.before(structure);
- sidebar.querySelector('.kpm-price-distribution').innerHTML=kpmPriceDistribution(rows);
- kpmRenderManagementFacts(managementRows,kpmFilterRows(rows,false,false));
+ kpmRenderProductStatistics(sidebar,base,rows);
+ kpmRenderManagementFacts(managementRows,base);
 }
 

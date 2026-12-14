@@ -17,6 +17,9 @@ function upViolationShop(product,event){
 function upViolationShopCell(row){
  return `<span class="up-violation-shop">${esc(row.shop)}<small>店铺ID：${esc(row.shopId??'—')}</small></span>`;
 }
+function upViolationObjectCell(title,identifier){
+ return `<span class="up-violation-object"><span>${esc(title)}</span><small>${esc(identifier)}</small></span>`;
+}
 function upViolationDetail(product,event){
  const seed=[...product.spuId+event.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0),time=' '+String(9+seed%9).padStart(2,'0')+':'+String(seed%60).padStart(2,'0')+':00';
  const occurredAt=event.date+time,amount=Number(event.amount)||0;

@@ -13,6 +13,16 @@ export async function violationProductType(page){
  const otherNode=await returns.elementHandle(),otherText=await returns.locator('.rhead').innerText();
  for(const type of ['new','old','all']){
   await choice(type).click();assert.deepEqual(await ids(),expected(type).slice(0,6).map(row=>row.spuId),'全量先筛选后取TOP6');
+  const badges=card.locator('.rp-identity .new-product-badge');
+  assert.equal(await badges.count(),(await ids()).filter(id=>products.get(id).cohort==='new').length,'新品缺图时也显示角标');
+  if(type==='new'){
+   assert.equal(await badges.first().innerText(),'新');
+   assert.equal(await badges.first().evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(0, 127, 88)');
+   await card.locator('.rp-identity:has(.new-product-badge) .rp-detail-link').first().click();
+   await page.locator('.up-hero .new-product-badge').waitFor();
+   assert.equal(await page.locator('.up-hero .rp-product-tag--new').count(),0);
+   await page.locator('#close').click();
+  }
   assert.equal(await choice(type).getAttribute('aria-checked'),'true');
   assert.equal(Number(await choice(type).locator('b').innerText()),expected(type).length);
   for(const value of ['all','new','old'])assert.equal(Number(await choice(value).locator('b').innerText()),expected(value).length,'计数忽略新老品自身选择');

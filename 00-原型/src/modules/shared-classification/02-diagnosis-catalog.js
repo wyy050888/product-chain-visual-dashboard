@@ -1,4 +1,11 @@
 // 固定业务字典：key用于关联，label用于展示；文件名、报告名不作为类型。
+const gdAdditionalDepartments=Object.freeze(['发货部','计划管理部','订单管理部']);
+function gdNormalizeDepartment(value){
+ const name=String(value??'').trim();
+ if(name==='计划部')return '计划管理部';
+ if(name==='订单履约部')return '订单管理部';
+ return name;
+}
 const diagnosisObjectTypes=Object.freeze({product:'产品',sku:'SKU',project:'项目',shop:'店铺',supplier:'供应商',person:'人员',report:'日志'});
 const diagnosisSourceTypes=Object.freeze({
  'manual-task':'手工录入','task-import':'任务导入',
@@ -7,11 +14,12 @@ const diagnosisSourceTypes=Object.freeze({
  'supplier-management':'供应商管理','supplier-admission':'供应商引入流程','inventory-management':'库存管理',
  'refurb-requisition':'翻新请购单','refurb-purchase':'翻新采购单','refurb-progress':'翻新进度',
  'new-requisition':'新机请购单','new-purchase':'新机采购单','production-plan':'排产计划单','factory-schedule':'工厂排产单','product-inspection':'产品质检单',
- 'risk-alert':'风险预警','key-products':'关键产品','inventory-control':'库存管控','ai-analysis':'AI分析','sales-attainment':'销售达成',
+ 'risk-alert':'风险预警','key-products':'产品管理','inventory-control':'库存管控','ai-analysis':'AI分析','sales-attainment':'销售达成',
  'new-products':'新品专项','product-lifecycle':'产品全生命周期','supply-chain':'供应链采购','cost-efficiency':'降本增效'
 });
 const diagnosisSourceAliases=Object.freeze({
  '全局高危预警':'risk-alert','全局高危预警记录':'risk-alert',
+ '关键产品':'key-products','关键产品管控':'key-products',
  '项目进度台账':'project-progress','项目基础信息':'project-progress','立项检查记录':'project-progress',
  '阶段进展':'stage-task-progress','任务进展':'stage-task-progress','阶段任务进度':'stage-task-progress',
  '项目进度 · 当前日报':'project-daily','项目进度·当前日报':'project-daily','当前日报':'project-daily',

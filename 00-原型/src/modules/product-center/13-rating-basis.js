@@ -4,6 +4,8 @@ const pcRatingRules=[
  {scope:'逐条核对日报、周报中的工作与本人季度绩效指标的匹配情况。',deduction:'每条工作未命中指标扣 1 分，缺少量化描述再扣 1 分。',calculation:'按 1–10 分评估，再乘以 4。所有工作均未命中指标时，评估分最高为 5 分。'},
  {scope:'逐项核对上期承诺与本期实际进展。',deduction:'逾期未说明原因或未报备变更时扣分，无故搁置加重扣分。已同步风险并说明合理原因的，暂不扣分。',calculation:'按 1–10 分评估，再乘以 4。'}
 ];
+const pcLegacyRatingRubric=pcRatingRules.map((rule,i)=>({...rule,key:['submission','match','closure'][i],
+ heading:pcRatingDimensions[i],weight:[20,40,40][i]}));
 const pcRatingRound=n=>Math.round(n*100)/100;
 const pcRatingPart=(points,note,records=[])=>({points,note,records});
 function pcSubmissionPart(days){
@@ -102,15 +104,19 @@ function pcRatedWeek(context,report,previous){
   return {...person,parts,score,advice:pcRatingAdvice(parts,person.deviations)};
  });
 }
-function pcRatedMonth(weeks){
+function pcCollectRatingPeople(weeks,keyOf=person=>person.name){
  const people=new Map();
  for(const {report,rows} of weeks)for(const row of rows){
-  let p=people.get(row.name);
-  if(!p){p={name:row.name,role:row.role,weeks:[],work:[],plans:[],deviations:[]};people.set(row.name,p)}
+  const key=keyOf(row);
+  let p=people.get(key);
+  if(!p){p={personId:row.personId,name:row.name,role:row.role,weeks:[],work:[],plans:[],deviations:[]};people.set(key,p)}
   p.weeks.push({week:report.weekLabel||report.monday,row});
   for(const key of ['work','plans','deviations'])for(const item of row[key]||[])p[key].push({...item,text:(report.weekLabel||report.monday)+' · '+item.text});
  }
- return [...people.values()].map(p=>{
+ return [...people.values()];
+}
+function pcRatedMonth(weeks){
+ return pcCollectRatingPeople(weeks).map(p=>{
   const complete=p.weeks.filter(w=>w.row.score!==null);
   const parts=pcRatingDimensions.map((_,i)=>{
    const known=(complete.length?complete:p.weeks).filter(w=>w.row.parts[i].points!==null);

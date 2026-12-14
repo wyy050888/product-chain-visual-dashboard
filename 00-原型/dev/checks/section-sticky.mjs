@@ -3,9 +3,9 @@ const ids=['risk','ai','sales','new','projects','lifecycle','matrix','inventory'
 const frames=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 async function scroll(page,top){await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),top);await frames(page)}
 async function measure(page,id){return page.evaluate(id=>{
- const section=document.getElementById(id),head=section.querySelector(':scope>.sectionhead'),rect=node=>node.getBoundingClientRect();
+ const section=document.getElementById(id),head=section.querySelector(':scope>:is(.sectionhead,.pc-personnel-header)'),rect=node=>node.getBoundingClientRect();
  const content=[...section.children].find(node=>node!==head&&rect(node).height>0),s=rect(section),h=rect(head),nav=rect(section.parentElement.querySelector(':scope>.navigation-toolbar'));
- return {top:h.top,bottom:h.bottom,height:h.height,width:h.width,nav:nav.bottom,documentTop:s.top+scrollY,sectionHeight:s.height,contentTop:rect(content).top+scrollY,position:getComputedStyle(head).position,
+ return {top:h.top,bottom:h.bottom,height:h.height,width:h.width,nav:nav.bottom,navTop:nav.top,documentTop:s.top+scrollY,sectionHeight:s.height,contentTop:rect(content).top+scrollY,position:getComputedStyle(head).position,
  controls:[...head.querySelectorAll('button,select,input')].filter(node=>!node.closest('.pf-multi-menu,[popover],[role="dialog"]')&&rect(node).height>0&&getComputedStyle(node).visibility==='visible').every(node=>rect(node).top>=h.top-1&&rect(node).bottom<=h.bottom+1)};
  },id)}
 export async function sectionSticky(page){
@@ -48,10 +48,10 @@ export async function sectionSticky(page){
 }
 
 export async function productSectionSticky(page){
- const productIds=['risk','ai','dp-management','sales','new','projects','lifecycle','matrix','inventory','cost'];
+ const productIds=['risk','ai','dp-management','sales','new','projects','lifecycle','matrix','inventory'];
  await page.goto(new URL('产品中心.html',page.url()).href);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
- const heads=page.locator('.product-center-view>[data-module-sticky]>.sectionhead');
+ const heads=page.locator('.product-center-view>[data-module-sticky]>:is(.sectionhead,.pc-personnel-header)');
  assert.deepEqual(await heads.evaluateAll(nodes=>nodes.map(node=>node.parentElement.id)),productIds);
  for(const width of [1920,390]){
   await page.setViewportSize({width,height:560});await scroll(page,0);
@@ -79,7 +79,9 @@ export async function productSectionSticky(page){
  const filtered=await measure(page,'dp-management');
  assert(Math.abs(filtered.top-filtered.nav)<1.5,'人员日期切换后保持吸顶');
  await page.evaluate(()=>document.documentElement.classList.add('dashboard-fullscreen'));await frames(page);
+ const fullLayout=await measure(page,'dp-management');
+ await scroll(page,fullLayout.documentTop-fullLayout.nav+60);
  const full=await measure(page,'dp-management');
- assert(Math.abs(full.top-full.nav)<1.5&&Math.abs(full.nav-52)<2,'全屏时按实际导航位置吸顶');
- console.log('通过：产品中心十模块吸顶与交接（桌面/手机）、人员日期切换、锚点及全屏');
+ assert(Math.abs(full.top-full.nav)<1.5&&Math.abs(full.navTop)<2,'全屏时按实际导航位置吸顶 '+JSON.stringify(full));
+ console.log('通过：产品中心九模块吸顶与交接（桌面/手机）、人员日期切换、锚点及全屏');
 }

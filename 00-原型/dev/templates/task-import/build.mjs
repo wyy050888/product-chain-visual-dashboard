@@ -19,7 +19,7 @@ if(process.argv.includes('--preview')){const before=await workbook.render({sheet
 sheet.getRange('A4').values=[['3. 提需人、责任人、第二负责人填写钉钉人员姓名，多人用“、”分隔；责任人、所属部门必填。所属部门从下拉选择，链群、任务类型按实际填写。']];
 sheet.getRange('K8').values=[['*所属部门']];
 sheet.getRange('A8:N8').format.font={name:'Microsoft YaHei',size:11,bold:true,color:'#FFFFFF'};
-sheet.getRange('K9:K1010').dataValidation={rule:{type:'list',values:['采购部','产品链','项目部','产品中心','订单履约部','发货部','风控中心','计划管理部','品质中心','研发中心','用户中心']}};
+sheet.getRange('K9:K1010').dataValidation={rule:{type:'list',values:['采购部','产品链','项目部','产品中心','订单管理部','发货部','风控中心','计划管理部','品质中心','研发中心','用户中心']}};
 workbook.recalculate();
 await (await SpreadsheetFile.exportXlsx(workbook)).save(target);
 execFileSync(process.env.DASHBOARD_PYTHON_PATH||path.join(os.homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'),[path.join(root,'dev/templates/required_headers.py'),target,'task-ledger'],{stdio:'inherit'});

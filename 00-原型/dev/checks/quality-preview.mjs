@@ -177,6 +177,9 @@ export async function qualityPreview(page){
   await menu.locator('[data-pf-attribute-key="productType"][data-pf-attribute-choice="'+value+'"]').click();
   const rows=page.locator('#qr-list-table tbody tr');assert(await rows.count()>0);
   assert.equal(await rows.locator('.rp-product-tag--'+value).count(),await rows.count());
+  assert(await rows.evaluateAll((items,isNew)=>items.every(row=>{
+   return row.querySelectorAll('.rp-identity .new-product-badge').length===(isNew?1:0);
+  }),value==='new'),'完整榜单角标与新品筛选一致，包括缺图产品');
   assert((await rows.locator('.rp-product-tag--'+value).allTextContents()).every(t=>t.includes(label)));
  }
  await page.locator('[data-rp-reset]').click();

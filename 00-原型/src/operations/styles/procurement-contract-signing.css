@@ -1,0 +1,712 @@
+
+  #pb-management[data-pm-process-tab="contract"] #st-open-targets,
+  #pb-management[data-pm-process-tab="project"] #st-open-targets {
+    display: none !important;
+  }
+  #pb-management .pm-contract-signing-view {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: 4px;
+    box-sizing: border-box;
+    color: var(--ink, #24334b);
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > .pm-contract-context-in-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: center;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #pb-management :is(.pm-contract-context-in-tabs, .pm-project-context-in-tabs, .pm-selection-context-in-tabs, .pm-quote-context-in-tabs) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #pb-management :is(.pm-contract-context-in-tabs, .pm-project-context-in-tabs, .pm-selection-context-in-tabs, .pm-quote-context-in-tabs) > .dp-period {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  #pb-management .pm-contract-context-in-tabs > .pm-contract-period-in-tabs {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  #pb-management .pm-contract-view-all {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid #b9d3f8;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--blue, #1677ff);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 28px;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  #pb-management .pm-contract-view-all:hover {
+    border-color: var(--blue, #1677ff);
+    background: #edf5ff;
+  }
+  #pb-management .pm-contract-period-in-tabs button:focus-visible,
+  #pb-management .pm-contract-period-in-tabs select:focus-visible,
+  #pb-management .pm-contract-view-all:focus-visible {
+    outline: 3px solid rgba(22, 119, 255, .08);
+    outline-offset: 1px;
+  }
+  #pb-management .pm-contract-cell {
+    appearance: none;
+    display: inline-block;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-primary, #1677ff);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  #pb-management .pm-contract-cell:is(:hover, :focus-visible, [aria-pressed="true"]) {
+    color: var(--color-primary-hover, #0958d9);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  #pb-management .pm-project-management-view {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: 4px;
+    color: var(--ink, #24334b);
+  }
+  #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > .pm-project-context-in-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: center;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #pb-management .pm-project-context-in-tabs > .pm-project-period-in-tabs {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  #pb-management .pm-project-period-in-tabs button:focus-visible,
+  #pb-management .pm-project-period-in-tabs select:focus-visible,
+  #pb-management .pm-project-page-size:focus-visible,
+  #pb-management .pm-project-page-jump input:focus-visible {
+    outline: 3px solid rgba(22, 119, 255, .08);
+    outline-offset: 1px;
+  }
+  /* 选品漏斗的标题、表头和节点与同一行的目标分析对齐。 */
+  #pb-selection .pb-funnel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #pb-selection .pm-funnel-chart {
+    --funnel-columns: minmax(66px, 20%) minmax(0, 1fr) minmax(98px, 25%);
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto repeat(5, minmax(48px, 1fr));
+    border: 1px solid #eceefa;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  #pb-selection .pm-funnel-head,
+  #pb-selection .pm-funnel-step {
+    display: grid;
+    grid-template-columns: var(--funnel-columns);
+    align-items: center;
+    text-align: center;
+    font-size: var(--table-body-size);
+  }
+  #pb-selection .pm-funnel-head {
+    padding-block: 11px;
+    background: #f5f8fc;
+    color: #74839a;
+    font-weight: var(--weight-medium);
+  }
+  #pb-selection .pm-funnel-step {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  #pb-selection .pm-funnel-step + .pm-funnel-step { border-top: 1px solid #edf1f7; }
+  #pb-selection :is(.pm-funnel-head, .pm-funnel-step) > :first-child {
+    padding-inline-start: 12px;
+    text-align: start;
+  }
+  #pb-selection .pm-funnel-band {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    margin-block: 4px;
+    color: color-mix(in srgb, var(--blue) 55%, var(--color-primary-data));
+    font-size: var(--type-card);
+    font-weight: var(--weight-heading);
+    line-height: 1.25;
+  }
+  #pb-selection .pm-funnel-band svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: color-mix(in srgb, var(--blue) calc(11% + var(--step) * 2%), white);
+  }
+  #pb-selection .pm-funnel-count { position: relative; }
+  #pb-selection .pm-funnel-rate {
+    color: var(--color-primary-data);
+    font-weight: var(--weight-medium);
+  }
+  #pb-selection .pm-funnel-rate.is-base {
+    color: var(--muted);
+    font-size: var(--type-meta);
+    font-weight: var(--weight-regular);
+  }
+  #pb-selection .pm-funnel-step:is(:hover, :focus-visible) { background: #f5f8fc; }
+  #pb-selection .pm-funnel-step:is(:hover, :focus-visible) .pm-funnel-band svg {
+    fill: color-mix(in srgb, var(--blue) 25%, white);
+  }
+  #pb-selection .pm-funnel-step:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+  }
+
+  /* 自选品管理复用关键指标大盘的范围汇总和人员卡片。 */
+  #pb-selection .pm-selection-personnel { margin-top: 16px; }
+  #pb-selection [data-pm-personnel-view="selection-personnel"] > :first-child { margin-top: 0; }
+  #pb-management #pb-selection .pm-closure-view-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #pb-management #pb-selection .pm-closure-card-counts,
+  #pb-management #pb-selection .pm-selection-intake .pm-closure-view-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 12px;
+  }
+  #pb-management #pb-selection .pm-closure-card-counts > .pm-closure-metric:nth-child(3n + 1) {
+    border-inline-start: 0;
+  }
+  #pb-management #pb-selection .pm-closure-metric dt { text-wrap: balance; }
+  #pb-selection [data-pm-personnel-view="selection-personnel"] .pm-closure-card { container: pick-person / inline-size; }
+  @container pick-person (min-width: 440px) {
+    #pb-management #pb-selection .pm-closure-card-counts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #pb-management #pb-selection .pm-closure-card-counts > .pm-closure-metric:nth-child(4) {
+      border-inline-start: 1px solid var(--pm-closure-edge);
+    }
+  }
+  @container pm-closure (max-width: 980px) {
+    #pb-management #pb-selection .pm-closure-view-metrics {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 12px;
+    }
+    #pb-management #pb-selection .pm-closure-view-metrics > .pm-closure-metric:nth-child(3n + 1) {
+      border-inline-start: 0;
+    }
+  }
+  @container pm-closure (max-width: 395px) {
+    #pb-management #pb-selection .pm-selection-personnel :is(.pm-closure-view-metrics, .pm-closure-card-counts) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #pb-management #pb-selection .pm-selection-personnel :is(.pm-closure-view-metrics, .pm-closure-card-counts) > .pm-closure-metric:nth-child(even) {
+      border-inline-start: 1px solid var(--pm-closure-edge);
+    }
+  }
+  :is(#pb-management, #pb-selection) :is(.pm-quote-table, .pb-distribution) .pm-project-person,
+  #dialog :is(.pm-new-product-table, .pm-quote-table) .pm-project-person,
+  #dialog.pm-selection-products-drawer .pm-project-person {
+    color: #203650;
+    font-weight: 500;
+  }
+  :is(#pb-management, #pb-selection) :is(.pm-quote-table, .pb-distribution) .pm-project-person-role,
+  #dialog :is(.pm-new-product-table, .pm-quote-table) .pm-project-person-role,
+  #dialog.pm-selection-products-drawer .pm-project-person-role {
+    display: block;
+    margin-top: 2px;
+    color: #63748d;
+    font-size: var(--type-meta, 12px);
+    font-weight: 400;
+    text-align: inherit;
+  }
+  #pb-management .pm-project-pair {
+    letter-spacing: .1px;
+    font-variant-numeric: tabular-nums;
+  }
+  #pb-management .pm-project-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-height: 34px;
+    margin-top: 14px;
+    color: #60728a;
+    font-size: 12px;
+  }
+  #pb-management .pm-project-page-size {
+    height: 32px;
+    min-width: 88px;
+    padding: 0 28px 0 10px;
+    border: 1px solid #dbe3ef;
+    border-radius: 6px;
+    background-color: #fff;
+    color: #34455f;
+    font-size: 12px;
+  }
+  #pb-management .pm-project-page-numbers {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #pb-management .pm-project-page-button {
+    display: inline-grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: #536984;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  #pb-management .pm-project-page-button:hover:not(:disabled) {
+    border-color: #b9d3f8;
+    background: #edf5ff;
+    color: #1677ff;
+  }
+  #pb-management .pm-project-page-button[aria-current="page"] {
+    border-color: #1677ff;
+    background: #1677ff;
+    color: #fff;
+  }
+  #pb-management .pm-project-page-button:disabled {
+    background: #f7f9fc;
+    color: #c5ceda;
+    cursor: default;
+  }
+  #pb-management .pm-project-page-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  #pb-management .pm-project-page-jump input {
+    width: 42px;
+    height: 32px;
+    padding: 0 6px;
+    border: 1px solid #dbe3ef;
+    border-radius: 5px;
+    color: #34455f;
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 1024px) {
+    #pb-management > .pb-content > .tabs:has([data-pb-tab="process"]) > :is(.pm-contract-context-in-tabs, .pm-project-context-in-tabs) {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
+    #pb-management .pm-project-pagination {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+  }
+  /* 合同明细复用全站 #overlay + #dialog 共享侧边抽屉。 */
+  #dialog.drawer.pm-contract-detail-dialog {
+    inset: 0 0 0 auto;
+    width: min(1180px, 92vw);
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  #dialog.pm-contract-detail-dialog #dialogsub {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted, #8390a5);
+    font-size: 12px;
+    line-height: 18px;
+  }
+  #dialog.pm-contract-detail-dialog .dialogbody {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    padding: 18px 20px 22px;
+    overflow: hidden;
+  }
+  #dialog.pm-contract-detail-dialog > .dialogfoot {
+    display: none;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-filters {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.25fr) minmax(190px, .85fr) minmax(170px, .72fr) minmax(290px, 1.1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-control,
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    min-width: 0;
+    border: 1px solid #d9e2ef;
+    border-radius: 6px;
+    background: #fff;
+    color: #34455f;
+    font-size: 13px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-control:hover,
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary:hover {
+    border-color: #a8bfdf;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-control:focus-within,
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi[open] > summary,
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary:focus-visible {
+    outline: 0;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 3px rgba(22, 119, 255, .07);
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-control > span {
+    flex: 0 0 auto;
+    padding-left: 11px;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-control input,
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-control select {
+    min-width: 0;
+    height: 34px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #24334b;
+    font: inherit;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-search {
+    position: relative;
+    padding-left: 34px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-search svg {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    color: #8390a5;
+    pointer-events: none;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-search input {
+    width: 100%;
+    padding: 0 10px 0 0;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-search input::placeholder {
+    color: #9aa7b9;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-select select {
+    flex: 1;
+    padding: 0 28px 0 10px;
+    cursor: pointer;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-date {
+    padding-right: 9px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-date input {
+    width: 112px;
+    padding: 0 4px 0 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-date em {
+    color: #9aa7b9;
+    font-style: normal;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi {
+    position: relative;
+    min-width: 0;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary {
+    justify-content: space-between;
+    padding: 0 10px 0 11px;
+    list-style: none;
+    cursor: pointer;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary::-webkit-details-marker {
+    display: none;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary span {
+    flex: 0 0 auto;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary strong {
+    min-width: 0;
+    margin-left: 10px;
+    overflow: hidden;
+    color: #24334b;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi > summary i {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin-left: 9px;
+    border-right: 1px solid #718198;
+    border-bottom: 1px solid #718198;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi[open] > summary i {
+    transform: translateY(2px) rotate(225deg);
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-panel {
+    position: absolute;
+    z-index: 12;
+    top: calc(100% + 6px);
+    left: 0;
+    width: max(100%, 260px);
+    padding: 8px;
+    border: 1px solid #dfe7f2;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(34, 64, 105, .16);
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 4px 7px;
+    color: #8390a5;
+    font-size: 12px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-head button,
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-reset {
+    border: 0;
+    background: transparent;
+    color: #1677ff;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-head button {
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-panel label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 7px;
+    border-radius: 5px;
+    color: #34455f;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-panel label:hover {
+    background: #f3f7fd;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-multi-panel input {
+    accent-color: #1677ff;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-reset {
+    height: 34px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-resultbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 34px;
+    padding: 0 2px;
+    border-top: 1px solid #edf1f7;
+    color: #34455f;
+    font-size: 13px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-resultbar span {
+    color: #8390a5;
+    font-size: 12px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border-block: 1px solid #e7edf5;
+    border-radius: 7px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table {
+    min-width: var(--contract-detail-min-width);
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 11px 12px;
+    background: #f5f8fc;
+    color: #74839a;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #edf1f7;
+    color: #273e5a;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table tbody tr:hover td {
+    background: #f8fbff;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table .pm-contract-detail-numeric {
+    font-variant-numeric: tabular-nums;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-table .pm-contract-detail-centered {
+    text-align: center;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-ellipsis {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-document-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1677ff;
+    font: inherit;
+    cursor: pointer;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-document-link:hover {
+    color: #0958d9;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    min-height: 52px;
+    color: #5e6d83;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-size {
+    width: 96px;
+    min-width: 96px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 26px 0 10px;
+    border: 1px solid #e1e8f2;
+    border-radius: 4px;
+    background-color: #fff;
+    color: #435777;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-numbers {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-button {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #435777;
+    cursor: pointer;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-button:hover:not(:disabled) {
+    background: #edf4ff;
+    color: #1677ff;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-button.selected {
+    background: #1677ff;
+    color: #fff;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-arrow {
+    background: #f0f6ff;
+    color: #1677ff;
+    font-size: 21px;
+    line-height: 1;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-button:disabled {
+    background: #f7f9fc;
+    color: #bcc5d2;
+    cursor: not-allowed;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-jump {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-pagination .list-page-jump input {
+    width: 46px;
+    height: 28px;
+    min-height: 0;
+    padding: 0 5px;
+    border: 1px solid #e4eaf3;
+    border-radius: 4px;
+    background: #fafbfc;
+    color: #435777;
+    text-align: center;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-live {
+    min-height: 20px;
+    color: #1677ff;
+    font-size: 12px;
+    line-height: 20px;
+  }
+  #dialog.pm-contract-detail-dialog .pm-contract-detail-empty {
+    padding: 44px 20px;
+    color: #8390a5;
+    font-size: 13px;
+    text-align: center;
+  }
+  @media (max-width: 1180px) {
+    #dialog.pm-contract-detail-dialog .pm-contract-detail-filters {
+      grid-template-columns: minmax(230px, 1.2fr) minmax(190px, .9fr) minmax(170px, .8fr);
+    }
+    #dialog.pm-contract-detail-dialog .pm-contract-detail-date {
+      grid-column: span 2;
+    }
+  }
+  @media (max-width: 768px) {
+    #dialog.drawer.pm-contract-detail-dialog {
+      width: 100%;
+    }
+    #dialog.pm-contract-detail-dialog .pm-contract-detail-filters {
+      grid-template-columns: 1fr;
+    }
+    #dialog.pm-contract-detail-dialog .pm-contract-detail-date {
+      grid-column: auto;
+    }
+    #dialog.pm-contract-detail-dialog .pm-contract-detail-date input {
+      flex: 1;
+      width: auto;
+    }
+  }

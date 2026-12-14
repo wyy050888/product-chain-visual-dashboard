@@ -1,5 +1,6 @@
 const qcSystemDocumentLevels=['流程','SOP','表单','制度'];
 const qcSystemRevisionSection='文件修订';
+const qcSystemAuditSection='内审稽核';
 const qcSystemArchiveLabel='受控分类归档数';
 const qcSystemPlanControlledLabel='计划数 / 已受控';
 const qcSystemPlanTrainedLabel='计划数 / 已培训';
@@ -32,7 +33,8 @@ const qcSystemMetrics={
   }},
   {section:qcSystemRevisionSection,label:qcSystemArchiveLabel,columns:qcSystemDocumentLevels,
    summaryLayout:'inlineGroup',summaryTone:'green',hideGroupHelp:true},
-  {label:'内审稽核',columns:['体系核查不符合项总量','不符合项整改关闭率','不符合项复发率'],summaryLayout:'cardsByColumn',help:{
+  {section:qcSystemAuditSection,label:qcSystemAuditSection,columns:['体系核查不符合项总量','不符合项整改关闭率','不符合项复发率'],
+   summaryLayout:'cardsByColumn',hideGroupHelp:true,sectionHelp:{
    summary:'按稽核时间筛选，排除取消项\n数据源：《内部稽核缺失项改善追踪表》',
    ...qcSystemAuditSource,
    items:[

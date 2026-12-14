@@ -21,7 +21,11 @@ export function verifyLazyRiskFacts(){
  vm.runInContext(source('performance/01-cache.js'),ctx);
  vm.runInContext(source('period/00-rate-growth.js'),ctx);
  vm.runInContext('const filterCatalog={normalizeChain:()=>null};'+source('product-filters/00-multiselect.js').split('function pfOptionSelected')[0],ctx);
- const assignment=(file,name)=>source(file).split(/\r?\n/).find(line=>line.startsWith(name+'=function'));
+ const assignment=(file,name)=>{
+  const text=source(file),start=text.indexOf(name+'=function');
+  assert(start>=0,'找不到 '+name);
+  return text.slice(start).split(/(?<=};)\r?\n/)[0];
+ };
  vm.runInContext(assignment('quality-monthly/01.js','qrObservation'),ctx);
  ctx.qfPreviousObservation=ctx.qrObservation;
  vm.runInContext(assignment('quality-metrics/01.js','qrObservation'),ctx);
@@ -52,7 +56,7 @@ export function verifyLazyRiskFacts(){
 
 export function verifyRiskRenderBatch(){
  let calls=0,version=1;
- const ctx=vm.createContext({qrRows:platform=>{calls++;if(platform==='error')throw Error('fixture');return [{version,platform}]}});
+ const ctx=vm.createContext({periodFor:()=>version,periodKey:String,qrRows:platform=>{calls++;if(platform==='error')throw Error('fixture');return [{version,platform}]}});
  const text=source('risk-presentation/02-platforms.js');
  vm.runInContext(text.slice(text.indexOf('let rpCardRowBatch='),text.indexOf('function rpCardRows')),ctx);
  const a=ctx.rpWithCardRows(()=>{
