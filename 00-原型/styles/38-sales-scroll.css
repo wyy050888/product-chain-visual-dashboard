@@ -79,11 +79,17 @@
 #sales :is(.ms-brand-label,.ms-platform-label){display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap}
 #sales :is(.ms-brand-label,.ms-platform-label)>img{width:28px;height:28px;object-fit:contain;flex:none}
 #sales .ms-brand-label>img{background:#fff;border-radius:4px}
-#sales .ms-chain-brand-table{min-width:420px}
-#sales .ms-chain-brand-table th:first-child{width:24%}
-#sales .ms-chain-brand-table th:nth-child(2){width:30%}
-#sales .ms-chain-brand-table th:nth-child(3){width:30%}
-#sales .ms-brand-share-inline{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-variant-numeric:tabular-nums}
-#sales .ms-brand-share-value{flex:none;min-width:4ch;font-weight:var(--weight-medium);color:var(--color-primary-data)}
-#sales .ms-brand-share-bar{flex:0 1 100px;min-width:26px;height:6px;border-radius:3px;background:#e9eef5}
-#sales .ms-brand-share-bar i{display:block;height:100%;border-radius:inherit;background:#4a80d9}
+#sales .ms-chain-brand-table{min-width:548px}
+#sales .ms-chain-brand-table th:first-child{width:17%}
+#sales .ms-chain-brand-table th:nth-child(2){width:24%}
+#sales .ms-chain-brand-table th:nth-child(3){width:12%}
+#sales .ms-chain-brand-table th:nth-child(4){width:22%}
+@media(max-width:1500px){
+ #sales .ms-chain-brand-table :is(th,td){padding-inline:5px}
+ #sales .ms-chain-brand-table th:first-child{width:17%;padding-left:10px}
+ #sales .ms-chain-brand-table :is(th,td):last-child{padding-right:10px}
+ #sales .ms-chain-brand-table th:nth-child(2){width:25%}
+ #sales .ms-chain-brand-table th:nth-child(3){width:13%}
+ #sales .ms-chain-brand-table th:nth-child(4){width:23%}
+}
+#sales .ms-brand-share-value{display:block;font-variant-numeric:tabular-nums;font-weight:var(--weight-medium);color:var(--color-primary-data)}

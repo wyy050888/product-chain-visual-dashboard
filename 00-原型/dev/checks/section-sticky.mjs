@@ -1,13 +1,47 @@
 import assert from 'node:assert/strict';
-const ids=['risk','ai','sales','new','projects','lifecycle','matrix','inventory','suppliers','cost'];
+const ids=['risk','ai','sales','new','projects','lifecycle','matrix','inventory','suppliers','cost','people-rating'];
 const frames=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 async function scroll(page,top){await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),top);await frames(page)}
 async function measure(page,id){return page.evaluate(id=>{
  const section=document.getElementById(id),head=section.querySelector(':scope>:is(.sectionhead,.pc-personnel-header)'),rect=node=>node.getBoundingClientRect();
- const content=[...section.children].find(node=>node!==head&&rect(node).height>0),s=rect(section),h=rect(head),nav=rect(section.parentElement.querySelector(':scope>.navigation-toolbar'));
- return {top:h.top,bottom:h.bottom,height:h.height,width:h.width,nav:nav.bottom,navTop:nav.top,documentTop:s.top+scrollY,sectionHeight:s.height,contentTop:rect(content).top+scrollY,position:getComputedStyle(head).position,
+ const filters=section.querySelector(':scope>.nsp-scope-tabs,:scope>.pp-scope-tabs,:scope>.kpm-scope-tabs,:scope>.qc-cost-body>.qc-cost-filters');
+ const content=[...section.children].find(node=>node!==head&&node!==filters&&rect(node).height>0),s=rect(section),h=rect(head),nav=rect((section.closest('#quality-department')||section.parentElement).querySelector(':scope>.navigation-toolbar'));
+ const filter=filters&&{top:rect(filters).top,bottom:rect(filters).bottom,position:getComputedStyle(filters).position};
+ return {filter,viewport:innerHeight,top:h.top,bottom:h.bottom,height:h.height,width:h.width,nav:nav.bottom,navTop:nav.top,documentTop:s.top+scrollY,sectionHeight:s.height,contentTop:rect(content).top+scrollY,position:getComputedStyle(head).position,
  controls:[...head.querySelectorAll('button,select,input')].filter(node=>!node.closest('.pf-multi-menu,[popover],[role="dialog"]')&&rect(node).height>0&&getComputedStyle(node).visibility==='visible').every(node=>rect(node).top>=h.top-1&&rect(node).bottom<=h.bottom+1)};
  },id)}
+function verifyFilter(id,stuck,width){
+ if(!['new','projects','lifecycle','matrix','inventory','qc-cost-benefit'].includes(id))return;
+ assert.equal(stuck.filter?.position,'sticky',id+'模块筛选吸顶');
+ const gap=stuck.filter.top-stuck.bottom;
+ assert(gap>=0&&gap<=10,id+'筛选贴合标题下沿 '+width+' '+gap);
+ assert(stuck.filter.bottom<stuck.viewport,id+'筛选未占满视口 '+width);
+}
+async function verifyNavigationScroll(page){
+ const bar=page.locator('.navigation-toolbar:visible').first();
+ const before=await measure(page,'new');
+ await scroll(page,before.documentTop+120);
+ await page.mouse.move(4,420);
+ const nav=await bar.boundingBox();
+ const check=async folded=>{
+  await page.waitForFunction(folded=>{
+   const bar=[...document.querySelectorAll('.navigation-toolbar')].find(node=>node.offsetHeight);
+   return bar.hasAttribute('data-nav-folded')===folded;
+  },folded);
+  await frames(page);
+  const current=await measure(page,'new');
+  assert(Math.abs(current.nav-(folded?nav.y:nav.y+nav.height))<1.5,'导航按滚动方向收展');
+  assert(Math.abs(current.top-current.nav)<1.5,'标题同步贴合导航');
+  assert.equal(current.sectionHeight,before.sectionHeight,'收展不改变模块高度');
+  verifyFilter('new',current,page.viewportSize().width);
+ };
+ await page.mouse.wheel(0,140);await check(true);
+ const y=await page.evaluate(()=>scrollY);
+ await page.mouse.wheel(0,-3);await page.waitForFunction(y=>scrollY<y,y);
+ await check(true);
+ await page.mouse.wheel(0,-40);await check(false);
+ await scroll(page,0);
+}
 export async function sectionSticky(page){
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await page.evaluate(()=>document.documentElement.style.scrollBehavior='auto');
@@ -19,6 +53,7 @@ export async function sectionSticky(page){
   for(let i=0;i<ids.length;i++){
    const id=ids[i],before=await measure(page,id),target=before.documentTop-before.nav+80;
    await scroll(page,target);const stuck=await measure(page,id);
+   verifyFilter(id,stuck,width);
    assert.equal(stuck.position,'sticky',id+'启用吸顶 '+width);
    assert(Math.abs(stuck.top-stuck.nav)<1.5,id+'标题贴合导航底部 '+width+': '+JSON.stringify(stuck));
    assert(stuck.controls,id+'期间/按钮位于原标题栏内');
@@ -28,11 +63,17 @@ export async function sectionSticky(page){
    assert.equal(overlap,1,id+'同一位置只有一条标题栏');
    if(i>0&&i<ids.length-1){
     const next=await measure(page,ids[i+1]);await scroll(page,next.documentTop-stuck.nav+4);
-    const released=await measure(page,id);assert(released.bottom<=released.nav+1,id+'在模块末尾释放');
+    const released=await measure(page,id);if(released.filter)assert(released.filter.bottom<=released.nav+1,id+'筛选随模块释放');assert(released.bottom<=released.nav+1,id+'在模块末尾释放');
     await scroll(page,target);assert(Math.abs((await measure(page,id)).top-stuck.nav)<1.5,id+'反向滚动恢复');
    }
   }
-  console.log('通过：十模块吸顶/交接/反向恢复、内容不跳动、控件完整 '+width+'px');
+  await verifyNavigationScroll(page);
+  const detail=page.locator('#people-rating .total-rating-detail-head');
+  await detail.evaluate(node=>window.scrollTo({top:scrollY+node.getBoundingClientRect().top-100,behavior:'instant'}));
+  await frames(page);
+  const rating=await measure(page,'people-rating');
+  assert(Math.abs((await detail.boundingBox()).y-rating.bottom-8)<1.5,'评分明细筛选到达标题后吸顶 '+width);
+  console.log('通过：总看板各模块吸顶/交接/反向恢复、内容不跳动、控件完整 '+width+'px');
  }
  await page.setViewportSize({width:1920,height:900});await frames(page);
  for(const id of ids){await page.locator('.jumpnav a[href="#'+id+'"]').click();await frames(page);const p=await measure(page,id);assert(p.top>=p.nav-1,id+'锚点不被导航遮住')}
@@ -44,7 +85,7 @@ export async function sectionSticky(page){
  const full=await measure(page,'sales');assert(Math.abs(full.top-full.nav)<1.5);assert(Math.abs(full.nav-52)<2,'全屏样式下贴合实际导航');
  await page.evaluate(()=>document.documentElement.classList.remove('dashboard-fullscreen'));await frames(page);
  await scroll(page,0);await page.setViewportSize({width:1920,height:1080});
- console.log('通过：十模块锚点、原标题保留、期间切换及模拟全屏');
+ console.log('通过：总看板各模块锚点、原标题保留、期间切换及模拟全屏');
 }
 
 export async function productSectionSticky(page){
@@ -59,6 +100,7 @@ export async function productSectionSticky(page){
    const before=await measure(page,id);
    await scroll(page,before.documentTop-before.nav+44);
    const stuck=await measure(page,id);
+   verifyFilter(id,stuck,width);
    assert.equal(stuck.position,'sticky',id+'开启吸顶');
    assert(Math.abs(stuck.top-stuck.nav)<1.5,id+'贴合产品中心导航 '+width+': '+JSON.stringify(stuck));
    assert(stuck.controls,id+'原控件随标题栏吸顶');
@@ -67,8 +109,10 @@ export async function productSectionSticky(page){
    const next=await measure(page,productIds[i+1]);
    await scroll(page,next.documentTop-stuck.nav+8);
    const released=await measure(page,id);
+   if(released.filter)assert(released.filter.bottom<=released.nav+1,id+'筛选随模块释放');
    assert(released.bottom<=released.nav+1,id+'离开模块后释放标题栏');
   }
+  await verifyNavigationScroll(page);
  }
  await page.setViewportSize({width:1920,height:800});await scroll(page,0);
  await page.locator('.pc-navigation-toolbar a[href="#dp-management"]').click();await frames(page);
@@ -84,4 +128,23 @@ export async function productSectionSticky(page){
  const full=await measure(page,'dp-management');
  assert(Math.abs(full.top-full.nav)<1.5&&Math.abs(full.navTop)<2,'全屏时按实际导航位置吸顶 '+JSON.stringify(full));
  console.log('通过：产品中心九模块吸顶与交接（桌面/手机）、人员日期切换、锚点及全屏');
+}
+
+export async function qualitySectionSticky(page){
+ await page.goto(new URL('品质中心.html',page.url()).href);
+ await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+ for(const width of [1920,1280,390]){
+  await page.setViewportSize({width,height:720});await scroll(page,0);
+  for(const id of ['new','projects','qc-cost-benefit','lifecycle','matrix']){
+   const before=await measure(page,id);
+   await scroll(page,before.documentTop-before.nav+90);
+   const stuck=await measure(page,id);
+   verifyFilter(id,stuck,width);
+   assert.equal(stuck.contentTop,before.contentTop,id+'正文不跳动');
+   await scroll(page,before.documentTop+before.sectionHeight-before.nav);
+   const released=await measure(page,id);
+   assert(released.filter.bottom<=released.nav+1,id+'筛选随模块释放');
+  }
+  await verifyNavigationScroll(page);
+ }
 }

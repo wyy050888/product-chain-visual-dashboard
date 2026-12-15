@@ -25,10 +25,25 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const host=panel.querySelector('.pc-people-content');
  const range=pcPeopleRange(),demo=pcDecemberPeopleMetrics(samplePeople,range);
  const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
- const valuesFor=person=>demo.get(person.name)??Object.fromEntries(Object.keys(pcMetricGroups).map(group=>[
-  group,group==='projects'?projects.get(person.name):pcPersonnelMetricValues(group,[person],chain,range)
- ]));
- host.innerHTML=pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,valuesFor(person),index));
+ const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period);
+ const members=samplePeople.map(person=>{
+  const metrics=demo.get(person.name)??{
+   projects:projects.get(person.name),
+   system:pcPersonnelMetricValues('system',[person],chain,range),
+   operations:pcPersonnelMetricValues('operations',[person],chain,range)
+  };
+  return {...metrics,
+   projects:{...metrics.projects,targets:pcPersonProjectTargets(person.name,period)},
+   planning:pcPlanningPersonValues(person,chain,range,planningTargets)};
+ });
+ const total=pcDepartmentMetrics(members,chain,period);
+ host.innerHTML=pcDepartmentCard(total)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
+ host.onclick=event=>{
+  const button=event.target.closest('[data-pc-archive-review]');
+  if(!button)return;
+  const card=button.closest('[data-pc-member-index]');
+  pcOpenArchiveReview((card?members[card.dataset.pcMemberIndex]:total).system,range);
+ };
 }
 
 function pcMountPeoplePeriod(host){
@@ -137,7 +152,7 @@ function pcMeasurePeopleMetricNavigation(workspace){
  // 卡片标题进入吸顶栏下方的可读区域时，即同步高亮人员。
  const pin=Math.min(dock.bottom+48,innerHeight);
  const current=navigation.querySelector('[aria-current="location"]');
- let active=navigation.firstElementChild,rowTop=-Infinity;
+ let active=navigation.firstElementChild;
  const listGap=workspace.querySelector('#pc-person-metrics-content').getBoundingClientRect().top-dock.bottom;
  // 回到吸顶前高亮“全部”；同一滚动位置保留主动点击的首排锚点。
  const beforeDock=dock.top>parseFloat(getComputedStyle(header).top)+1;
@@ -148,9 +163,7 @@ function pcMeasurePeopleMetricNavigation(workspace){
  for(let link=active.nextElementSibling;link;link=link.nextElementSibling){
   const top=document.getElementById(link.hash.slice(1)).getBoundingClientRect().top;
   if(top>pin)break;
-  // 同一排保留主动点击的人；滚到新的一排时，从左侧卡片开始。
-  if(top>rowTop+1||link===current)active=link;
-  rowTop=top;
+  active=link;
  }
  if(active!==current)return ()=>pcSetMetricLocation(active);
 }

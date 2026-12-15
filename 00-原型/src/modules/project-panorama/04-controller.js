@@ -5,13 +5,13 @@ function ppMount(){
  section.classList.add('pp-main');
  for(const child of section.children)if(!child.classList.contains('sectionhead'))child.classList.add('pp-legacy');
  section.querySelector('.titlegroup .sub')?.classList.add('pp-legacy');
- section.insertAdjacentHTML('beforeend',`<div id="pp-layout" class="pp-layout">
-  <section class="pp-overview-section" aria-label="项目概览">
-   <div class="pp-scope-tabs" role="group" aria-label="项目范围筛选">
+ section.insertAdjacentHTML('beforeend',`<div class="pp-scope-tabs" role="group" aria-label="项目范围筛选">
     <div id="pp-type-tabs" class="tabs pp-scope-group" role="group" aria-label="项目类型筛选"></div>
     <div id="pp-category-tabs" class="tabs pp-scope-group" role="group" aria-label="项目链群筛选"></div>
     <div id="pp-grade-tabs" class="tabs pp-scope-group" role="group" aria-label="产品等级筛选"></div>
    </div>
+ <div id="pp-layout" class="pp-layout">
+  <section class="pp-overview-section" aria-label="项目概览">
    <aside id="pp-overview" aria-label="项目概览图表"></aside>
   </section>
   <div class="pp-main-table" aria-labelledby="pp-details-title">
@@ -23,7 +23,7 @@ function ppMount(){
    <div id="pp-pages" class="pp-pages"></div>
   </div>
  </div><div id="pp-ai" class="pp-ai"></div>`);
- section.querySelector('#pp-layout').addEventListener('keydown',ppScopeTabKeydown);
+ section.addEventListener('keydown',ppScopeTabKeydown);
 }
 function ppRender(){
  const scroll=ppTableScrollLeft();
@@ -31,7 +31,7 @@ function ppRender(){
  ppMount();
  $('#projects').classList.toggle('pp-chain-only',ppUsesChainOnly());
  const all=ppBoardRows(),scope=ppScope(all);
- $('#pp-layout').hidden=!qcCan('projects');
+ $('#projects>.pp-scope-tabs').hidden=$('#pp-layout').hidden=!qcCan('projects');
  ppRenderOverview(all,scope);
  $('#pp-filters').innerHTML=ppToolbar(scope);
  decorateFilterFields($('#pp-filters'));
@@ -40,7 +40,7 @@ function ppRender(){
 }
 renderProjects=function(...args){
  const section=$('#projects');
- if(section!==ppMainSection){section.classList.remove('pp-main');section.querySelectorAll('#pp-layout,#pp-ai,.pp-snapshot-help').forEach(n=>n.remove());section.querySelectorAll('.pp-legacy').forEach(n=>n.classList.remove('pp-legacy'));return ppLegacyRender(...args)}
+ if(section!==ppMainSection){section.classList.remove('pp-main');section.querySelectorAll(':scope>.pp-scope-tabs,#pp-layout,#pp-ai,.pp-snapshot-help').forEach(n=>n.remove());section.querySelectorAll('.pp-legacy').forEach(n=>n.classList.remove('pp-legacy'));return ppLegacyRender(...args)}
  return withPeriod('projects',ppRender);
 };
 function ppRefreshTable(){withPeriod('projects',()=>{const all=ppBoardRows();return ppTable(ppScope(all),all)})}

@@ -1,7 +1,9 @@
-function nspSpuCell(product,{leading='',nameSuffix=''}={}){
+function nspSpuCell(product,{leading=''}={}){
  const names=product.members.map(member=>member.name);
- const namesMarkup=names.slice(0,3).map((name,index)=>index===0&&nameSuffix
-  ? '<li class="nsp-spu-name-row"><span class="nsp-spu-name">'+esc(name)+'</span>'+nameSuffix+'</li>'
+ const projectType=esc(product.developmentType==='-'?'—':product.developmentType);
+ const typeTag='<span class="nsp-assessment-project-type" data-project-type="'+projectType+'">'+projectType+'</span>';
+ const namesMarkup=names.slice(0,3).map((name,index)=>index===0
+  ? '<li class="nsp-spu-name-row"><span class="nsp-spu-name">'+esc(name)+'</span>'+typeTag+'</li>'
   : '<li>'+esc(name)+'</li>').join('');
  return '<div class="prodname nsp-spu-cell" title="'+esc(names.join('\n'))+'">'+leading+riskThumbnail(names[0])+
   '<ul class="nsp-spu-names">'+namesMarkup+

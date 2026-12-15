@@ -24,17 +24,21 @@ export async function verifyNewProductPeriods(page){
  assert.deepEqual((await page.locator('#newtable th').allTextContents()).slice(3,6),['近30天GSV','近30天销量','近30天利润率']);
  assert.equal(initial.success.label,'Q'+quarter);assert.equal(initial.success.end,today);
  const overview=page.locator('#newtop');
- assert.deepEqual(await overview.locator('.nsp-operating-kpis .newmetric > span:first-child').allTextContents(),[
-  '近30日 新品GSV','近30日 新品利润率','已提货未销售'
+ assert.deepEqual(await overview.locator('.nsp-sales-kpis .newmetric > span:first-child').allTextContents(),[
+  '近30日 新品GSV','近30日 新品利润率',
+  `Q${quarter}新品销售成功率`,`${today.slice(2,4)}年新品销售成功率`
  ]);
- assert.deepEqual(await overview.locator('.nsp-assessment-kpis .newmetric > span:first-child').allTextContents(),[
-  `Q${quarter}新品销售成功率`,`${today.slice(2,4)}年新品销售成功率`,
+ assert.deepEqual(await overview.locator('.nsp-project-kpis .newmetric > span:first-child').allTextContents(),[
+  `Q${quarter}新品目标成本达成率`,'已提货未销售',
   `Q${quarter}新品上市及时率`,`${today.slice(2,4)}年新品上市及时率`
  ]);
  const share=overview.locator('[data-nsp-gsv-share]');
- const otherProducts=await page.evaluate(()=>dashboardKeyProductsSnapshot().rows.map(row=>row.facts.gsvCents));
+ // 产品管理台账已包含在池新品，分母只汇总一次。
+ const products=await page.evaluate(()=>dashboardKeyProductsSnapshot().rows.map(row=>[row.spuId,row.facts.gsvCents]));
+ const ids=new Set(products.map(([id])=>id));
+ assert(initial.visible.every(row=>ids.has(row.spuId)),'全量台账包含在池新品');
  const newGsv=initial.visible.reduce((sum,row)=>sum+row.current.gsvCents,0);
- const totalGsv=otherProducts.reduce((sum,gsv)=>sum+gsv,newGsv);
+ const totalGsv=products.reduce((sum,[,gsv])=>sum+gsv,0);
  assert.equal(await share.locator('b').innerText(),(newGsv/totalGsv*100).toFixed(1)+'%');
  assert.equal(await overview.locator('[data-nsp-delivery-mode="quarter"] .metric-help').count(),1);
  assert.equal(await overview.locator('[data-nsp-delivery-mode="year"] .metric-help').count(),0);

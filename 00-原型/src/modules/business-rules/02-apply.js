@@ -14,7 +14,7 @@ function brcApply(render=true){
  upAiSummaryPrompt=upAiRulePrompt();
  const dateText=date=>Number(date.slice(0,4))+'年'+Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日';
  const descriptions={
-  '新品销售成功率':()=>brcOriginalRuleText.success.replace('≥66%','≥'+brcNumber('new.successRate')+'%'),
+  '新品销售成功率':()=>brcOriginalRuleText.success+'目标≥'+brcNumber('new.successRate')+'%。',
   '新品上线及时率':()=>brcOriginalRuleText.delivery.replaceAll('＋15天','＋'+brcNumber('new.deliveryDays')+'天').replace('例如计划10月1日完成，10月16日完成计入，10月17日完成不计入','例如计划2026年10月1日完成，'+dateText(shiftDate('2026-10-01',brcNumber('new.deliveryDays')))+'完成计入，'+dateText(shiftDate('2026-10-01',brcNumber('new.deliveryDays')+1))+'完成不计入')
  };
  for(const [key,get] of Object.entries(descriptions))Object.defineProperty(metricDefinitions,key,{configurable:true,enumerable:true,get});

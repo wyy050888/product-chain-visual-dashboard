@@ -45,15 +45,20 @@ export async function salesCards(page){
     for(const key of ['sale','target','gross','targetGross','sku'])assert(Math.abs(section[view].reduce((sum,row)=>sum+row[key],0)-summary[key])<.001,'分组汇总守恒 '+summary.name+'/'+view+'/'+key);
     if(view==='brand'&&section.index>=0){
      const expected=fixedBrands.map(name=>section.brand.find(row=>row.name===name));
-     assert.deepEqual(await table.locator('thead th').allTextContents(),['分品牌','实际 / 目标GSV','GSV占比','利润率']);
+     assert.deepEqual(await table.locator('thead th').allTextContents(),['分品牌','实际 / 目标GSV','GSV占比','实际 / 目标利润率','规模达成']);
      assert.deepEqual(await table.locator('tbody th').allTextContents(),expected.map(row=>row.name));
      for(const [index,row] of expected.entries()){
       const item=table.locator('tbody tr').nth(index);
       for(const key of ['sale','target'])assert(Math.abs(money(await item.locator('.ms-gsv-'+(key==='sale'?'actual':'target')).innerText())-row[key])<.051);
       const share=row.sale/summary.sale*100;
       assert.equal(await item.locator('.ms-brand-share-value').innerText(),share.toFixed(1)+'%');
-      assert(Math.abs(await item.locator('.ms-brand-share-bar i').evaluate(node=>parseFloat(node.style.width))-share)<.001,'占比条宽度与百分比一致');
+      assert.equal(await item.locator('.ms-brand-share-bar').count(),0,'品牌 GSV 占比只展示百分比');
       assert.equal(await item.locator('.ms-margin-actual').innerText(),(row.gross/row.sale*100).toFixed(1)+'%');
+      assert.equal(await item.locator('.ms-margin-target').innerText(),row.targetMargin.toFixed(1)+'%');
+      assert.equal(parseFloat(await item.locator('.ms-margin-cell small span:last-child').innerText()),Number(row.marginGap.toFixed(1)));
+      assert.equal(await item.locator('.ms-scale-main strong').innerText(),row.scaleRate.toFixed(1)+'%');
+      assert.equal(Number(await item.locator('[role="progressbar"]').getAttribute('aria-valuenow')),row.scaleRate);
+      assert.equal(parseFloat(await item.locator('.ms-scale-cell small span:last-child').innerText()),Number(row.scaleDeviation.toFixed(1)));
      }
      continue;
     }
@@ -163,7 +168,7 @@ export async function salesCards(page){
     assert(right.y>=left.y+left.height,'窄屏双表上下排列');
     assert(await platform.evaluate(node=>node.scrollHeight<=node.clientHeight+1),'窄屏平台表自然展开');
    }
-   const clipped=await section.locator('.ms-summary-group,.ms-scope-number,.ms-scope-delta,.ms-gsv-pair,.ms-margin-pair,.ms-scale-main,.ms-brand-share-inline').evaluateAll(nodes=>nodes.filter(node=>node.scrollWidth>node.clientWidth+2).map(node=>({class:node.className,text:node.textContent,width:node.clientWidth,content:node.scrollWidth})));
+   const clipped=await section.locator('.ms-summary-group,.ms-scope-number,.ms-scope-delta,.ms-gsv-pair,.ms-margin-pair,.ms-scale-main,.ms-brand-share-value').evaluateAll(nodes=>nodes.filter(node=>node.scrollWidth>node.clientWidth+2).map(node=>({class:node.className,text:node.textContent,width:node.clientWidth,content:node.scrollWidth})));
    assert.deepEqual(clipped,[],'数值、指标卡与进度条不挤压 '+width+'px / '+index);
   }
  }

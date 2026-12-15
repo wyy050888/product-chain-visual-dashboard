@@ -68,3 +68,30 @@ function pcProjectPeopleMetrics(chain,range){
  }
  return new Map([...people].map(([name,counts])=>[name,pcProjectPersonalValues(counts)]));
 }
+
+// 个人月度目标，立项和上品均按自研、自选、迭代排列。跨链群人员按原始姓名只计一次。
+const pcMonthlyProjectSamples={
+ 2026:{
+  潘东跃:{started:[5,8,4],launched:[4,7,3]},
+  张晓阳:{started:[6,9,5],launched:[5,8,3]},
+  姚栋:{started:[6,8,5],launched:[5,7,3]},
+  孟森祥:{started:[5,9,4],launched:[4,8,2]},
+  刘萱:{started:[7,9,6],launched:[6,7,4]},
+  张泽昆:{started:[5,8,4],launched:[4,7,3]}
+ }
+};
+function pcPersonProjectTargets(name,period){
+ const plan=pcMonthlyProjectSamples[period.year]?.[name];
+ const months={month:1,quarter:3,year:12}[period.mode];
+ if(!months)return null;
+ return Object.fromEntries(pcProjectTypeMetrics.flat().map(({key,count,index})=>{
+  const goal=plan?.[count]?.[index];
+  return [key,Number.isFinite(goal)?goal*months:null];
+ }));
+}
+function pcDepartmentProjectTargets(members){
+ return Object.fromEntries(pcProjectTypeMetrics.flat().map(({key})=>{
+  const goals=members.map(member=>member.projects.targets[key]);
+  return [key,goals.length&&goals.every(Number.isFinite)?targetSum(goals):null];
+ }));
+}

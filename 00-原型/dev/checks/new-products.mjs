@@ -59,7 +59,8 @@ export async function newProducts(page){
  assert(first.visible.every((p,i)=>!i||first.visible[i-1].actualLaunch<=p.actualLaunch),'默认上线日期从早到晚');
  assert.equal(await page.locator('#newtable th:has([data-nsp-sort="launch"])').getAttribute('aria-sort'),'ascending');
  const successCard=page.locator('[data-nsp-assessment-mode="quarter"]');
- assert.match(await successCard.innerText(),/Q4新品销售成功率[\s\S]*目标 ≥66%/);
+ assert.match(await successCard.innerText(),/Q4新品销售成功率[\s\S]*目标 ≥50%/);
+ assert.equal(await page.locator('[data-nsp-assessment-mode="year"] .nsp-success-target').innerText(),'目标 ≥50%');
  assert(first.success.carried>0,'上期未成功新品纳入本期分母');
  assert(first.success.success<=first.success.total);
  assert.equal(first.success.total,first.rows.filter(p=>p.successAssessment.included).length);
@@ -173,8 +174,10 @@ export async function newProducts(page){
  assert.equal(await page.locator('#newall').isVisible(),false);
  assert.equal(await page.locator('#newtop .newmetric svg').count(),0);
  assert.equal(await page.locator('#newtop .nsp-distribution').count(),0);
- const detailsHeaders=['SPU系列','产品简称','指导价','Q4GSV','Q4销量','Q4利润率','是否成功','总退','已收退','未收退','我司可售库存','销售状态','上市天数','上市日期','销售渠道','项目类型','品质','操作'];
+ const detailsHeaders=['SPU系列','产品简称','指导价','Q4GSV','Q4销量','Q4利润率','是否成功','总退','已收退','未收退','我司可售库存','销售状态','上市天数','上市日期','销售渠道','品质','操作'];
  assert.deepEqual(await page.locator('#newtable th').allTextContents(),detailsHeaders);
+ const typeTags=page.locator('#newtable tbody td:first-child .nsp-spu-name + [data-project-type]');
+ assert.deepEqual(await typeTags.allTextContents(),first.visible.slice(0,10).map(p=>p.developmentType==='-'?'—':p.developmentType),'项目类型紧跟首个 SPU 名称，每个系列只展示一次');
  assert.deepEqual(await page.locator('#newtable tbody tr td:nth-child(7)').allTextContents(),first.visible.slice(0,10).map(p=>p.successQuarters.length?'成功':'不成功'));
  assert.equal(await page.locator('#newtable .nsp-success-status').count(),Math.min(10,first.visible.length),'统一显示二态标签');
  assert(first.rows.filter(p=>!p.successAssessment.included).every(p=>p.successQuarters.includes('2026-Q3')),'往期已成功产品保留成功季度');

@@ -34,11 +34,13 @@ export async function lifecycleTargets(page){
  await page.evaluate(()=>localStorage.removeItem('lifecycle-quarter-targets-v1'));await page.reload();
  const actuals=(await audit()).dashboard.map(d=>[d.actual,d.yearActual]);assert.deepEqual(actuals,(await audit()).sourceActuals);
  assert((await audit()).dashboard.every(d=>d.targetMeta.state==='complete'));
- assert.deepEqual(await page.locator('#lifecards .lifecard h3').allTextContents(),['自研上品','自选上品','自研立项','自选立项','产品迭代立项','品质整改','研发创新','产品下市']);
+ assert.deepEqual(await page.locator('#lifecards .lifecard h3').allTextContents(),['自研立项','自选立项','产品迭代立项','品质整改立项','研发创新立项','自研上品','自选上品','SKU下市']);
  const card=page.locator('#lifecards [data-life="0"]');
  assert.match(await card.locator('.lt-card-completion').innerText(),/^\d+\s*个$/);
- assert.match(await card.innerText(),/目标\s*28\s*个[\s\S]*差额\s*-?\d+\s*个/);
- assert.equal(await card.locator('[data-lt-card-deviation]').innerText(),(actuals[0][0]-28)+'个');
+ assert.equal(await page.locator('#lifecards .lifecard.active').getAttribute('data-life'),'2');
+ assert.equal(await card.locator('[data-lt-card-target]').innerText(),'28');
+ assert.deepEqual(await card.locator('.lt-card-label').allTextContents(),['目标','差额']);
+ assert.equal(await card.locator('[data-lt-card-deviation]').innerText(),String(actuals[0][0]-28));
  await card.click();
  const lifecycleTable=page.locator('#lifetable');
  assert.deepEqual((await lifecycleTable.locator('th').allTextContents()).slice(1),['月度目标','月度实际完成','月度差额','年度目标','年度累计完成','年度差额']);
@@ -90,7 +92,7 @@ export async function lifecycleTargets(page){
  assert.equal(await page.locator('[data-lt-row-total="0"]').innerText(),'74');
  assert.equal((await audit()).saved.years[2026].values[0][0][3],20,'输入时即生效，无须失焦或保存');
  assert.equal((await audit()).dashboard[0].target,29);assert(await input.evaluate(e=>e===document.activeElement));
- assert.equal(parseInt(await page.locator('#lifecards [data-lt-card-actual]').first().innerText()),actuals[0][0],'隐藏看板的项目事实完成数不变');assert.equal(parseInt(await page.locator('#lifecards [data-lt-card-target]').first().innerText()),29,'目标同步刷新');
+ assert.equal(parseInt(await card.locator('[data-lt-card-actual]').innerText()),actuals[0][0],'隐藏看板的项目事实完成数不变');assert.equal(parseInt(await card.locator('[data-lt-card-target]').innerText()),29,'目标同步刷新');
  for(const invalid of ['-1','1.5','100000']){
   await input.fill(invalid);assert.match(await page.locator('#lt-error').innerText(),/整数/);
   assert.equal((await audit()).saved.years[2026].values[0][0][3],20,'非法输入不能覆盖已生效目标');
@@ -112,14 +114,14 @@ export async function lifecycleTargets(page){
  await input.fill('');assert.equal((await audit()).saved.years[2026].values[0][0][3],null);assert.equal((await audit()).dashboard[0].targetMeta.state,'partial');
  await page.locator('[data-lt-number="0:2"]').focus();assert.equal(await input.inputValue(),'');
  await back();assert(await page.locator('#lt-system').isHidden());assert(await page.locator('#overlay').isHidden());
- assert.equal(await page.locator('#lifecards [data-lt-card-target]').first().innerText(),'—');
- assert.equal(await page.locator('#lifecards [data-lt-card-deviation]').first().innerText(),'—');
+ assert.equal(await card.locator('[data-lt-card-target]').innerText(),'—');
+ assert.equal(await card.locator('[data-lt-card-deviation]').innerText(),'—');
  await open();await input.fill('20');await back();assert(await page.locator('#overlay').isHidden());assert.equal((await audit()).dashboard[0].target,29);
  await open();await input.fill('21');await page.goBack();assert(await page.locator('#lt-system').isHidden());assert(await page.locator('#overlay').isHidden());assert.equal((await audit()).saved.years[2026].values[0][0][3],21);
  await open();
  for(const width of [1920,1280,600]){await page.setViewportSize({width,height:1080});assert(await page.locator('#lt-system').evaluate(e=>e.scrollWidth<=innerWidth+1));assert.equal(await page.locator('#lt-save').count(),0);}
  await page.setViewportSize({width:1920,height:1080});await page.screenshot({path:fileURLToPath(new URL('../../outputs/lifecycle-target-auto-apply.png',import.meta.url))});
  await back();
- for(const mode of ['month','quarter','year']){await page.locator(`#time-lifecycle [data-time-mode="${mode}"]`).click();for(let stage=0;stage<8;stage++){await page.locator('#lifecards .lifecard').nth(stage).locator('h3').click();const snapshot=await audit(),data=snapshot.dashboard[stage],cells=page.locator('#lifetable [data-life-summary] td');assert.deepEqual([data.actual,data.yearActual],snapshot.sourceActuals[stage]);if(data.targetMeta.state==='complete')assert.equal(await cells.nth(1).innerText(),data.target.toLocaleString('zh-CN')+'个');else{assert.equal(await cells.nth(1).innerText(),'—');assert.equal(await cells.nth(3).innerText(),'—')}}}
+ for(const mode of ['month','quarter','year']){await page.locator(`#time-lifecycle [data-time-mode="${mode}"]`).click();for(let stage=0;stage<8;stage++){await page.locator(`#lifecards [data-life="${stage}"]`).locator('h3').click();const snapshot=await audit(),data=snapshot.dashboard[stage],cells=page.locator('#lifetable [data-life-summary] td');assert.deepEqual([data.actual,data.yearActual],snapshot.sourceActuals[stage]);if(data.targetMeta.state==='complete')assert.equal(await cells.nth(1).innerText(),data.target.toLocaleString('zh-CN')+'个');else{assert.equal(await cells.nth(1).innerText(),'—');assert.equal(await cells.nth(3).innerText(),'—')}}}
  await page.evaluate(()=>localStorage.removeItem('lifecycle-quarter-targets-v1'));await page.reload();
 }

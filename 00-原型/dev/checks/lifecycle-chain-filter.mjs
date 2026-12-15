@@ -25,7 +25,7 @@ export async function lifecycleChainFilter(page){
   for(const chain of [0,1,2,3]){
    await tab(chain).click();
    assert.equal((await state()).chainFilter,String(chain));
-   const cards=await page.locator('#lifecards .lifecard').evaluateAll(nodes=>nodes.map(card=>({target:card.querySelector('[data-lt-card-target]').textContent,actual:card.querySelector('[data-lt-card-actual]').textContent})));
+   const cards=await page.locator('#lifecards .lifecard').evaluateAll(nodes=>nodes.sort((a,b)=>Number(a.dataset.life)-Number(b.dataset.life)).map(card=>({target:card.querySelector('[data-lt-card-target]').textContent,actual:card.querySelector('[data-lt-card-actual]').textContent})));
    for(let stage=0;stage<8;stage++){
     if(stage===5){
      const {records}=await page.evaluate(()=>lifecycleProjectCompletionAudit(5));
@@ -58,7 +58,14 @@ export async function lifecycleChainFilter(page){
   await page.setViewportSize({width,height:1080});await tab(3).click();
   assert(await page.locator('#lifecycle').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'模块不撑开页面 '+width);
   assert(await page.locator('#lt-chain-tabs').isVisible());
-  const layout=await page.locator('#lifecycle .sectionhead').evaluate(el=>{const tabs=el.querySelector('#lt-chain-tabs').getBoundingClientRect(),time=el.querySelector('.module-timebar')?.getBoundingClientRect();return !time||Math.min(tabs.right,time.right)-Math.max(tabs.left,time.left)<=0||Math.min(tabs.bottom,time.bottom)-Math.max(tabs.top,time.top)<=0});assert(layout,'链群与期间控件不重叠 '+width);
+  const layout=await page.locator('#lifecycle').evaluate(el=>{
+   window.scrollTo({top:scrollY+el.getBoundingClientRect().top-150,behavior:'instant'});
+   const tabs=el.querySelector('#lt-chain-tabs'),cards=el.querySelector('#lifecards');
+   const rect=tabs.getBoundingClientRect(),grid=cards.getBoundingClientRect();
+   return el.querySelector('.sectionhead #lt-open-targets')!==null&&tabs.nextElementSibling===cards
+    &&tabs.querySelector('.kpm-scope-label')?.textContent==='链群'&&rect.bottom<=grid.top&&Math.abs(rect.left-grid.left)<1;
+  });
+  assert(layout,'链群筛选独立成行，与下方规划卡片左对齐 '+width);
   const cardsFit=await page.locator('#lifecards .lifecard').evaluateAll(cards=>cards.every(card=>
    card.scrollWidth<=card.clientWidth+2&&card.querySelector('.lt-card-completion').getBoundingClientRect().bottom<=card.querySelector('.lt-card-counts').getBoundingClientRect().top));
   assert(cardsFit,'完成、目标和偏差在卡片内不重叠 '+width);

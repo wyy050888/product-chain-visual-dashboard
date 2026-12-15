@@ -85,7 +85,7 @@ export async function newSuccessEffectivePeriods(page){
   assert.equal(migrated.values['new.deliveryDays'],21,'不清除其他配置');
   await boot();await open();
   assert.equal((await snap()).revision,9,'重复刷新不再重置');
-  assert.equal(await page.locator('[data-brc-new-section="success"] [data-brc-bound]').count(),0,'主页面条件只读');assert(await page.locator('.brc-footer').isHidden());assert.equal(await page.locator('[data-brcs-target]').inputValue(),'66');
+  assert.equal(await page.locator('[data-brc-new-section="success"] [data-brc-bound]').count(),0,'主页面条件只读');assert(await page.locator('.brc-footer').isHidden());assert.equal(await page.locator('[data-brcs-target]').inputValue(),'50');
   assert.deepEqual(await page.locator('[data-brcs-record] option').allTextContents(),['26/Q1'],'初始季度规则显示26/Q1');
   assert.match(await page.locator('.brcs-choice-display').innerText(),/当前生效[\s\S]*26\/Q1/);
   assert.equal((await snap()).successTimeline.quarter[0].from,'2026-Q1');

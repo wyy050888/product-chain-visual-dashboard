@@ -83,6 +83,7 @@ function qcMountWorkspace(preferred,{prioritizeFirst=false}={}){
   }
   const people=enabled.has('management')?qcCreatePeopleSection(setSystemPeriod,refreshRole):null;
   const cost=enabled.has('cost-benefit')?qcCreateCostSection():null;
+  if(cost)sectionStickyWatchHeader(cost.section);
   const sections=new Map();
   for(const [key] of qcModules){
    const section=key==='management'?people?.section:key==='cost-benefit'?cost?.section:pcSharedNodes.get(key).node;

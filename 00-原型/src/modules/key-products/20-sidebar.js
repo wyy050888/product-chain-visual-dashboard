@@ -1,34 +1,37 @@
-// 价格带与品牌、类目一起展示，分级经营位于矩阵和明细之间。
+// 价格带与上新产品结构达成并排展示。
 function kpmPriceDistributionRows(rows){
  // 卡片只筛选明细；价格带忽略等级、异动和自身价格条件。
  return kpmFilterRows(rows,false,false,{...kpmFilters,price:'all'});
 }
 // 价格带沿用近30天成交均价；经营指标取所选期间，利润率按汇总GSV加权。
 function kpmPriceBandFacts(rows){
- if(!rows.length)return {count:0,gsv:null,margin:null};
- const sum=key=>rows.every(p=>Number.isFinite(p.facts[key]))?rows.reduce((total,p)=>total+p.facts[key],0):null;
+ const sum=key=>rows.length&&rows.every(p=>Number.isFinite(p.facts[key]))?rows.reduce((total,p)=>total+p.facts[key],0):null;
  const gsv=sum('gsvCents'),profit=sum('profitCents');
- return {count:rows.length,gsv,margin:Number.isFinite(gsv)&&gsv!==0&&Number.isFinite(profit)?profit/gsv*100:null};
+ return {count:rows.length,gsv,margin:gsv&&profit!==null?profit/gsv*100:null};
 }
-function kpmPriceBandMetrics(facts,totalGsv){
- const hasGsv=Number.isFinite(facts.gsv);
- const share=hasGsv&&totalGsv>0?upPercent(facts.gsv/totalGsv*100):'—';
- return `<span class="kpm-band-gsv" data-kpm-price-gsv>${hasGsv?upMoney(facts.gsv):'—'}</span><span class="kpm-band-share" data-kpm-price-share>${share}</span><span class="kpm-band-margin ${facts.margin<0?'negative':''}" data-kpm-price-margin>${Number.isFinite(facts.margin)?upPercent(facts.margin):'—'}</span>`;
+function kpmPriceBandRow({key,label,count,gsv,margin},total,peak){
+ const share=gsv!==null&&total>0?gsv/total*100:null;
+ const rateClass=margin===null?' missing':margin<0?' negative':'';
+ const amount=gsv===null?'—':fmt(gsv/1000000,1)+'万';
+ const track=count?`<i aria-hidden="true" style="--ratio:${Math.max(0,gsv??0)/peak}"></i><span><b data-kpm-price-gsv>${amount}</b> (<span data-kpm-price-share>${upPercent(share)}</span>)</span>`
+  :'<span class="kpm-price-empty">暂无产品</span>';
+ return `<div role="listitem" ${key?'data-kpm-price-band="'+key+'"':'class="kpm-price-missing"'} data-price-count="${count}">
+  <span class="kpm-band-label">${esc(label)}</span><div class="kpm-gsv-track">${track}</div>
+  <strong>${count?kpmProductCountValue(count):'—'}</strong>
+  <span class="kpm-distribution-rate${rateClass}" data-kpm-price-margin>${upPercent(margin)}</span>
+ </div>`;
 }
 function kpmPriceDistribution(rows){
- const scope=kpmPriceDistributionRows(rows),bands=kpmPriceBands.filter(b=>!['all','custom'].includes(b.key));
- const totalGsv=kpmPriceBandFacts(scope).gsv;
- const groups=bands.map(b=>kpmPriceBandFacts(scope.filter(p=>kpmPriceMatch(p,{price:b.key})))),max=Math.max(1,...groups.map(g=>g.count));
- const missing=kpmPriceBandFacts(scope.filter(p=>!Number.isFinite(p.priceCents)));
- const bandRows=bands.map((band,i)=>{
-  const facts=groups[i];
-  return `<div role="listitem" data-kpm-price-band="${band.key}" data-price-count="${facts.count}" aria-label="${band.label}，${facts.count?'共'+facts.count+'个':'暂无产品'}"><span class="kpm-band-label"><span>${band.label}</span>${facts.count?`<span class="kpm-price-track" aria-hidden="true"><i style="width:${facts.count/max*100}%"></i></span>`:'<span class="kpm-price-empty">暂无产品</span>'}</span><strong>${facts.count?kpmProductCountValue(facts.count):'—'}</strong>${kpmPriceBandMetrics(facts,totalGsv)}</div>`;
- }).join('');
+ const scope=kpmPriceDistributionRows(rows),{gsv}=kpmPriceBandFacts(scope);
+ const groups=kpmPriceBands.filter(b=>!['all','custom'].includes(b.key))
+  .map(({key,label})=>({key,label,...kpmPriceBandFacts(scope.filter(p=>kpmPriceMatch(p,{price:key})))}));
+ const missing=scope.filter(p=>!Number.isFinite(p.priceCents));
+ if(missing.length)groups.push({label:'暂无价格',...kpmPriceBandFacts(missing)});
+ const peak=Math.max(1,...groups.map(g=>g.gsv??0));
  return `<section class="kpm-price-distribution" aria-label="产品价格带分布">
- <h4>产品价格带分布</h4>
- <div class="kpm-price-heading"><span data-up-basic>个数</span><span data-up-basic>GSV</span><span data-up-basic>GSV占比</span><span data-up-basic>利润率</span></div>
- <div class="kpm-price-bands" role="list">${bandRows}</div>
- ${missing.count?`<div class="kpm-price-missing"><span>暂无价格</span><strong>${kpmProductCountValue(missing.count)}</strong>${kpmPriceBandMetrics(missing,totalGsv)}</div>`:''}
+  <h4>产品价格带分布</h4>
+  <div class="kpm-price-heading" data-metric-help-disabled><span>价格带</span><span>GSV（占比）</span><span>SPU 数</span><span>利润率</span></div>
+  <div class="kpm-price-bands" role="list">${groups.map(group=>kpmPriceBandRow(group,gsv,peak)).join('')}</div>
  </section>`;
 }
 

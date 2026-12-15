@@ -37,8 +37,9 @@ function ltCorrectionCard(data,period){
  return ltCardMetrics(`<span class="lt-card-split">${complete}</span>`,`<b data-lt-card-target>${target}</b>`,deviation);
 }
 function ltMainCards(period){
- $('#lifecards').innerHTML=lifeNames.map((name,stage)=>{
-  const title=stage===4?'产品迭代立项':name.replace(/(?:计划|规划)$/,'');
+ // 按立项、上品、下市展示，保留各阶段的目标和明细索引。
+ $('#lifecards').innerHTML=[2,3,4,5,6,0,1,7].map(stage=>{
+  const title=stage===7?'SKU下市':lifeNames[stage].replace(/(?:计划|规划)$/,stage>=4&&stage<=6?'立项':'');
   const data=lifeData(stage),target=data.targetMeta?data.targetMeta.value:data.target;
   const complete=`<span class="lt-card-fact"><strong data-lt-card-actual>${fmt(data.actual)}</strong><small class="lt-card-unit">个</small></span>`;
   const goal=`<b data-lt-card-target>${Number.isFinite(target)?fmt(target):'—'}</b>`;

@@ -9,12 +9,13 @@ export async function verifyNewProductPrices(page){
  const check=async expected=>{const s=await snapshot();assert.deepEqual(s.visible.map(p=>p.spuId).sort(),expected.map(p=>p.spuId).sort());assert.equal(await page.locator('#newcount .list-pagination').getAttribute('data-list-current'),'1');await verifyNewProductOverview(page)};
  assert.match(await page.locator('.nsp-price-distribution h3').innerText(),/^新品价格带分布$/);
  const checkPriceLayout=async()=>assert(await page.locator('.nsp-price-distribution').evaluate(chart=>{
-  const heading=Array.from(chart.querySelectorAll('.nsp-price-columns span'),cell=>cell.getBoundingClientRect());
+  const heading=Array.from(chart.querySelectorAll('.nsp-distribution-head span'),cell=>cell.getBoundingClientRect());
   return chart.scrollWidth<=chart.clientWidth+1&&Array.from(chart.querySelectorAll('[data-nsp-price]')).every(row=>{
-   const [label,...fields]=Array.from(row.children,cell=>cell.getBoundingClientRect());
-   return label.right<fields[0].left&&fields.every((field,index)=>Math.abs(field.right-heading[index].right)<1);
+   const [label,track,count,rate]=Array.from(row.children,cell=>cell.getBoundingClientRect());
+   const centered=(field,col)=>Math.abs(field.left+field.right-col.left-col.right)<2;
+   return centered(count,heading[2])&&centered(rate,heading[3])&&(track.top>=label.bottom||label.right<track.left);
   });
- }),'个数在条形与经营指标之间，价格带列对齐且不溢出');
+ }),'新品数和利润率与表头对齐，窄屏横条独占一行');
  await checkPriceLayout();
  const counts=await page.locator('[data-nsp-price] strong').allTextContents();
  for(const [key,lower,upper] of [['under100',0,10000],['100-200',10000,20000],['200-300',20000,30000],['300-500',30000,50000],['500-1000',50000,100000],['over1000',100000,Infinity]]){
@@ -47,25 +48,20 @@ export async function verifyNewProductPrices(page){
  for(const width of [1100,390]){await page.setViewportSize({width,height:1080});await checkPriceLayout();await trigger.click();const box=await panel.boundingBox();assert(box.x>=0&&box.x+box.width<=width,'价格菜单不超出屏幕');await min.click();await page.keyboard.press('Escape');assert(await panel.isHidden())}
  await page.setViewportSize({width:1920,height:1080});await choose('all');await trigger.click();await page.locator('#new').screenshot({path:fileURLToPath(new URL('../../outputs/new-products-price.png',import.meta.url))});await page.keyboard.press('Escape');
 }
-async function verifyPriceBandStyleParity(page){
- const read=(row,prefix)=>row.evaluate((element,key)=>{
-  const style=getComputedStyle(element);
-  const numeric=element.querySelectorAll(`strong,[data-${key}-price-gsv],[data-${key}-price-share],[data-${key}-price-margin]:not(.negative)`);
-  return {columns:style.gridTemplateColumns.split(' ').slice(1),gap:style.columnGap,
-   colors:[...new Set(Array.from(numeric,field=>getComputedStyle(field).color))]};
- },prefix);
- const newStyle=await read(page.locator('[data-nsp-price]').first(),'nsp');
- assert.deepEqual(newStyle.columns,['44px','78px','52px','52px']);
- assert.equal(newStyle.gap,'10px');
- assert.equal(newStyle.colors.length,1);
- await page.locator('a[href="#matrix"]').click();
- const products=page.locator('[data-kpm-price-band]').first();
- await products.waitFor();
- assert.deepEqual(await read(products,'kpm'),newStyle,'两处价格带的字段值色、列宽和列间距相同');
+async function verifyPriceBandStyle(page){
+ const unit=page.locator('[data-nsp-price] strong small').first();
+ assert.deepEqual(await unit.evaluate(el=>{const s=getComputedStyle(el);return [s.color,s.fontSize,s.marginLeft]}),['rgb(135, 150, 171)','12px','3px']);
+ const read=selector=>page.locator(selector).first().evaluate(el=>{
+  const style=getComputedStyle(el);
+  return [style.height,style.borderRadius,style.backgroundColor];
+ });
+ for(const field of ['.nsp-gsv-track','.nsp-distribution-rate']){
+  assert.deepEqual(await read('[data-nsp-price] '+field),await read('[data-nsp-channel] '+field),'两图横条和利润率标签样式一致');
+ }
 }
 export async function newProductPrices(page){
  await page.locator('a[href="#new"]').click();
  if(await page.getByRole('button',{name:'清空上市日期',exact:true}).isVisible())await page.getByRole('button',{name:'清空上市日期',exact:true}).click();
  await verifyNewProductPrices(page);
- await verifyPriceBandStyleParity(page);
+ await verifyPriceBandStyle(page);
 }

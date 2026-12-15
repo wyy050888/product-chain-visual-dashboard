@@ -38,11 +38,13 @@ export async function projectPanorama(page){
  const selectedScope=async dimension=>page.locator('#pp-'+dimension+'-tabs [aria-pressed="true"]').evaluateAll((es,key)=>es.map(e=>e.getAttribute('data-pp-'+key+'-tab')),dimension);
  assert.equal(await page.locator('#projects>.sectionhead #pp-filter-category,#pp-scope').count(),0);
  assert.equal(await page.locator('#pp-overview-title,.pp-main-table .pp-scope-tabs').count(),0);
- assert.equal(await page.locator('.pp-overview-section>.pp-scope-tabs+#pp-overview').count(),1);
+ assert.equal(await page.locator('#projects>.pp-scope-tabs+#pp-layout .pp-overview-section>#pp-overview').count(),1);
  assert.equal(await page.locator('#pp-overview .pp-chart-columns').count(),2,'两张条形图显示列头');
  assert.equal(await page.locator('.pp-main-table>.pp-details-heading+#pp-light-tabs+#pp-light-distribution+#pp-filters').count(),1,'项目明细标题、灯色卡、筛选区按箭头顺序排列');
  for(const width of [390,900,1440,1920]){
   await page.setViewportSize({width,height:1080});
+  // 回到模块起点后检查正常排版，吸顶后的覆盖位置由 sectionSticky 验证。
+  await page.locator('#projects').evaluate(el=>window.scrollTo({top:scrollY+el.getBoundingClientRect().top-150,behavior:'instant'}));
   const order=await page.evaluate(()=>{const rect=id=>document.querySelector(id).getBoundingClientRect(),type=rect('#pp-type-tabs'),charts=rect('#pp-overview'),heading=rect('.pp-details-heading'),cards=rect('#pp-light-tabs'),filters=rect('#pp-filters');return type.bottom<=charts.top&&charts.bottom<=heading.top&&heading.bottom<=cards.top&&cards.bottom<=filters.top});
   assert(order,`${width}px下类型筛选在图表上方，项目明细标题在指标卡上方`);
   const chartRows=await page.locator('#pp-overview .pp-bars>.pp-link').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().height));

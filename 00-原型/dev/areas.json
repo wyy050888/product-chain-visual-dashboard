@@ -838,9 +838,10 @@
     ]
   },
   "sectionSticky": {
-    "label": "总看板与产品中心的模块标题吸顶",
+    "label": "总看板、产品中心与品质中心的模块标题和筛选吸顶",
     "sources": [
       "src/modules/section-sticky/01.js",
+      "src/modules/section-sticky/02-navigation-scroll.js",
       "src/modules/product-center/02-workspace.js",
       "src/modules/navigation/01.js"
     ],
@@ -850,6 +851,7 @@
     "checks": [
       "sectionSticky",
       "productSectionSticky",
+      "qualitySectionSticky",
       "riskSticky",
       "smoke"
     ]
@@ -1217,6 +1219,9 @@
       "src/modules/unified-product/01-ledger.js",
       "src/modules/filter-layout/01.js",
       "src/modules/new-products/00-delivery-samples.js",
+      "src/modules/new-products/00-target-cost-samples.js",
+      "src/modules/new-products/01-target-cost.js",
+      "src/modules/new-products/02-target-cost.js",
       "src/modules/new-products/01-delivery-model.js",
       "src/modules/new-products/02-delivery-view.js",
       "src/modules/new-products/01-success.js",
@@ -1227,11 +1232,13 @@
     ],
     "styles": [
       "styles/48-new-products.css",
+      "styles/48-target-cost.css",
       "styles/74-kpm-price-filter.css"
     ],
     "checks": [
       "smoke",
-      "newProducts"
+      "newProducts",
+      "newProductCost"
     ]
   },
   "diagnosisDailyReview": {
@@ -1718,6 +1725,8 @@
       "styles/88-key-product-dual-cards.css"
     ],
     "checks": [
+      "keyProductCohorts",
+      "keyProductStatistics",
       "keyProductMonthlyPolicy",
       "keyProductTableLayout",
       "keyProducts",

@@ -23,10 +23,10 @@ export async function lifecycleProjectLinks(page){
   if(mode!=='year')await page.locator('#time-lifecycle [data-time-value]').selectOption(mode==='month'?'2':'3');
   for(let stage=0;stage<8;stage++){
    const selected=await page.evaluate(()=>dashboardLifecycleSnapshot().stage);
-   await page.locator('#lifecards .lifecard').nth(stage).locator('[data-lt-card-actual]').first().click();
+   await page.locator(`#lifecards [data-life="${stage}"]`).locator('[data-lt-card-actual]').first().click();
    assert.equal(await page.locator('#toast').innerText(),notice(stage,mode==='year'?'2025年':mode==='month'?'2025年2月':'2025年第3季度'));
    assert.equal((await page.evaluate(()=>dashboardLifecycleSnapshot())).stage,selected,'卡片完成数字不切换规划');
-   await page.locator('#lifecards .lifecard').nth(stage).locator('h3').click();
+   await page.locator(`#lifecards [data-life="${stage}"]`).locator('h3').click();
    const facts=await page.evaluate(()=>dashboardLifecycleSnapshot());
    assert.equal(facts.summary.actual,facts.chains.reduce((sum,row)=>sum+row.actual,0));
    for(const scope of mode==='year'?['period']:['period','year']){

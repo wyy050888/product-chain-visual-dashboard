@@ -61,18 +61,18 @@
 #inventory .ip-stale-missing{fill:#bbc5d3;font-size:12px}
 #inventory .ip-stale-ratio-label{fill:#9b710f;font-size:12px;font-weight:500}
 #inventory .ip-stale-mark:focus-visible{outline:2px solid #8ab6f6;outline-offset:2px}
-.metric-tooltip.metric-tooltip-ip-stale-trend{box-sizing:border-box;width:300px;max-width:calc(100vw - 16px);padding:0;border:1px solid #dfe7f2;border-radius:9px;overflow:hidden;box-shadow:0 8px 28px #203d641f;white-space:normal;line-height:1.6}
-.metric-tooltip-ip-stale-trend>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;background:#f6f8fc;border-bottom:1px solid #e8eef6}
-.metric-tooltip-ip-stale-trend h4{flex:none;margin:0;color:#203951;font-size:14px;font-weight:600;white-space:nowrap}
-.metric-tooltip-ip-stale-trend p{margin:0;color:#8795a8;font-size:11px;text-align:right;white-space:nowrap}
-.metric-tooltip-ip-stale-trend dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;margin:0;padding:14px 16px;font-size:13px}
-.metric-tooltip-ip-stale-trend dt{display:flex;align-items:center;gap:7px;color:#677a93}
-.metric-tooltip-ip-stale-trend dt::before{content:'';width:8px;height:8px;border-radius:2px;background:#4b88f5;flex:none}
+.metric-tooltip.metric-tooltip-chart{box-sizing:border-box;width:300px;max-width:calc(100vw - 16px);padding:0;border:1px solid #dfe7f2;border-radius:9px;overflow:hidden;box-shadow:0 8px 28px #203d641f;white-space:normal;line-height:1.6}
+.metric-tooltip-chart>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;background:#f6f8fc;border-bottom:1px solid #e8eef6}
+.metric-tooltip-chart h4{flex:none;margin:0;color:#203951;font-size:14px;font-weight:600;white-space:nowrap}
+.metric-tooltip-chart p{margin:0;color:#8795a8;font-size:11px;text-align:right;white-space:nowrap}
+.metric-tooltip-chart dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;margin:0;padding:14px 16px;font-size:13px}
+.metric-tooltip-chart dt{display:flex;align-items:center;gap:7px;color:#677a93}
+.metric-tooltip-chart dt::before{content:'';width:8px;height:8px;border-radius:2px;background:#4b88f5;flex:none}
 .metric-tooltip-ip-stale-trend dt[data-trend-key="total"]::before{background:#c8d8f3}
 .metric-tooltip-ip-stale-trend dt[data-trend-key="ratio"]::before{height:2px;background:#d39a15}
-.metric-tooltip-ip-stale-trend dd{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;margin:0;text-align:right;color:#273e5a;font-variant-numeric:tabular-nums;white-space:nowrap}
-.metric-tooltip-ip-stale-trend dd strong{font-size:14px;font-weight:600}
-.metric-tooltip-ip-stale-trend dd small{font-size:12px;font-weight:400;color:#8795a8}
+.metric-tooltip-chart dd{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;margin:0;text-align:right;color:#273e5a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.metric-tooltip-chart dd strong{font-size:14px;font-weight:600}
+.metric-tooltip-chart dd small{font-size:12px;font-weight:400;color:#8795a8}
 .metric-tooltip-ip-stale-trend [data-trend-key="ratio"]{border-top:1px solid #edf1f7;padding-top:10px}
 .metric-tooltip-ip-stale-trend dd[data-trend-key="ratio"] strong{color:#a77810}
 @media(max-width:1200px){#inventory .ip-stale-analysis{grid-template-columns:minmax(0,1fr)}}

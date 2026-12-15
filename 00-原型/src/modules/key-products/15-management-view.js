@@ -4,24 +4,29 @@ function kpmProductCountValue(count){
 
 function kpmGradeSummaryTables(rows){
  const structure=kpmManagementStructure(rows),groups=structure.filter(group=>group.level!=='unrated');
- const row=(level,facts,operating=false)=>{
-  const kind=operating?'operating':'grade';
-  const selected=kpmGradeSelected(level,operating);
-  const label=`<span class="kpm-grade ${level}">${operating?esc(kpmGrades[level]):`${level}级`}</span>`;
-  return `<tr class="${operating?'kpm-summary-operating':'kpm-summary-grade'}" data-kpm-summary-level="${level}"${selected?' data-selected':''}>
-   <th scope="row"><button type="button" data-kpm-summary-select="${kind}" value="${level}" aria-pressed="${selected}">${label}</button></th><td>${kpmProductCountValue(facts.count)}</td><td>${upMoney(facts.gsv)}</td>
-   <td>${upPercent(facts.share)}</td>
-   <td>${formatSalesQuantity(facts.netSales)}</td>
-   <td${facts.margin<0?' class="negative"':''}>${upPercent(facts.margin)}</td></tr>`;
+ // 两图共用占比刻度，最长条也为金额和占比留出空间。
+ const peak=Math.max(1,...groups.flatMap(group=>[group.share,group.operating.share]));
+ const row=(level,facts,operating)=>{
+  const kind=operating?'operating':'grade',selected=kpmGradeSelected(level,operating);
+  const label=operating?esc(kpmGrades[level]):level+'级';
+  const share=Math.max(0,facts.share??0);
+  const amount=facts.gsv===null?'—':fmt(facts.gsv/1000000,1)+'万';
+  const rateClass=facts.margin===null?' missing':facts.margin<0?' negative':'';
+  return `<tr class="kpm-summary-${kind}" data-kpm-summary-level="${level}"${selected?' data-selected':''}>
+   <th scope="row"><button type="button" data-kpm-summary-select="${kind}" value="${level}" aria-pressed="${selected}"><span class="kpm-grade ${level}">${label}</span></button></th>
+   <td><div class="kpm-gsv-track"><i aria-hidden="true" style="--share:${share}%;--ratio:${share/peak}"></i><span><b>${amount}</b> (${upPercent(facts.share)})</span></div></td>
+   <td>${kpmProductCountValue(facts.count)}</td><td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
+   <td><span class="kpm-distribution-rate${rateClass}">${upPercent(facts.margin)}</span></td></tr>`;
  };
- const table=(heading,body)=>`<table aria-label="${heading}" data-up-basic>
-  <thead><tr><th scope="col">${heading}</th><th scope="col">SPU数</th><th scope="col" data-up-basic>GSV</th>
-  <th scope="col">GSV占比</th><th scope="col" data-up-basic>${netSalesLabel('销量','netSales')}</th><th scope="col" data-up-basic>利润率</th></tr></thead>
-  <tbody>${body}</tbody></table>`;
+ const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布</h3>
+  <table aria-label="${heading}" data-up-basic>
+   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV（占比）</th><th scope="col">SPU 数</th>
+   <th scope="col" data-up-basic>${netSalesLabel('销量','netSales')}</th><th scope="col" data-up-basic>利润率</th></tr></thead>
+   <tbody>${groups.map(group=>row(group.level,operating?group.operating:group,operating)).join('')}</tbody>
+  </table></section>`;
  const unrated=structure.find(group=>group.level==='unrated');
  const note=unrated?.count?`<p class="kpm-summary-unrated">未分级 ${fmt(unrated.count)} 个</p>`:'';
- return table('等级',groups.map(group=>row(group.level,group)).join(''))
-  +table('经营标签',groups.map(group=>row(group.level,group.operating,true)).join(''))+note;
+ return table('等级',false)+table('经营标签',true)+note;
 }
 
 // 六卡共用基础范围，计数忽略自身等级和异动筛选。

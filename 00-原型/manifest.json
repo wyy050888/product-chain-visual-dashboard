@@ -1365,6 +1365,18 @@
       "module": "项目上线及时率模型"
     },
     {
+      "file": "src/modules/new-products/00-target-cost-samples.js",
+      "module": "新品目标成本样例"
+    },
+    {
+      "file": "src/modules/new-products/01-target-cost.js",
+      "module": "新品目标成本项目核对"
+    },
+    {
+      "file": "src/modules/new-products/02-target-cost.js",
+      "module": "新品目标成本明细"
+    },
+    {
       "file": "src/modules/new-products/01-unsold-model.js",
       "module": "已提货未销售统计"
     },
@@ -1402,7 +1414,7 @@
     },
     {
       "file": "src/modules/new-products/02-chart-typography.js",
-      "module": "新品图表字号缩放补偿"
+      "module": "新品价格带与平台 GSV 横条图"
     },
     {
       "file": "src/modules/new-products/02-series-view.js",
@@ -2666,7 +2678,11 @@
     },
     {
       "file": "src/modules/section-sticky/01.js",
-      "module": "总看板十模块标题栏吸顶"
+      "module": "看板模块标题栏吸顶"
+    },
+    {
+      "file": "src/modules/section-sticky/02-navigation-scroll.js",
+      "module": "二级导航随滚动方向收展"
     },
     {
       "file": "src/modules/platform-select/01-view.js",
@@ -2993,6 +3009,9 @@
     },
     {
       "file": "styles/47-shop-detail.css"
+    },
+    {
+      "file": "styles/48-target-cost.css"
     },
     {
       "file": "styles/48-new-products.css"

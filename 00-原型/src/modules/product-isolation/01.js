@@ -6,7 +6,7 @@ const dxModuleTitles={risk:'产品中心高危预警榜单 TOP6',ai:'产品中�
 dpModules.sort((a,b)=>dxModuleOrder.indexOf(a[0])-dxModuleOrder.indexOf(b[0]));
 for(const m of dpModules)if(dxModuleTitles[m[0]])m[1]=m[2]=dxModuleTitles[m[0]];
 let dxSalesIndex=0;
-const dxStates={new:{chain:'全部',metric:'all',channel:'all',page:1,key:''},matrix:{grade:'B',page:1,key:''},lifecycle:{stage:0,view:'chain'}};
+const dxStates={new:{chain:'全部',metric:'all',channel:'all',page:1,key:''},matrix:{grade:'B',page:1,key:''},lifecycle:{stage:2,view:'chain'}};
 const dxAI={...aiView,department:'产品部',chain:'全部',owner:'全部',kind:'block',reportType:'all',finding:'all'};
 let dxScope='all',dxModal=null,dxDepth=0,dxRendering=false;
 function dxSyncScope(){if(dxScope===dpState.chain)return;dxScope=dpState.chain;dxStates.new.chain=dxScope==='all'?'全部':dxScope;dxStates.new.key='';dxAI.chain=dxScope==='all'?'全部':chains[+dxScope];dxAI.owner='全部';}

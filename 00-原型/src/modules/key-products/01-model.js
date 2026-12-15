@@ -1,6 +1,6 @@
 // 关键产品经营取所选期间；SABC从月销门槛换算，库存固定最新公司快照。
 const kpmGrades={S:'头部利润支柱',A:'高销低利',B:'潜力利润品',C:'尾部无竞争力'};
-const kpmFilters={query:'',brand:'all',category:'all',season:'all',price:'all',min:'',max:''};
+const kpmFilters={query:'',brand:'all',category:'all',season:'all',productType:'all',price:'all',min:'',max:''};
 // sales沿用表头字段键，实际排序值为GSV原始金额。
 const kpmDefaultSort=Object.freeze({key:'sales',direction:'desc'});
 const kpmSort={...kpmDefaultSort};
@@ -10,17 +10,14 @@ function kpmRows(platform=kpmBusinessPlatforms()){
  const range=upWindow(),previousEnd=shiftDate(range.start,-1),previousStart=shiftDate(range.start,-aiFlowDayDiff(range.start,range.end)-1);
  const stockBySpu=upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>new Map(inventoryProductLedger().map(r=>[r.spuId,upStockFacts(r)])));
  return productRows(false).flatMap(p=>{
-  const identity=upIdentity(p),pool=identity.cohort==='new'?nspPoolStatus(p,range.end):null;
-  if(pool?.inNewPool)return [];
+  const identity=upIdentity(p),product=upProduct(identity);
+  if(!kpmListedBy(product,range.end,platform))return [];
+  const productType=upUsesNewProductAssessment(product,range.end,'matrix')?'新品':'老品';
   const observed=upSummary(identity,range.start,range.end,platform),stock=stockBySpu.get(p.spuId)||null;
   const {gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,returnRate,receivedRate}=observed;
   const facts={gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,netSales:units-returned,returnRate,receivedRate};
-  const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,sales,profit,guidePriceCents:upProduct(identity).guidePriceCents};
+  const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit,guidePriceCents:product.guidePriceCents};
   const assessment=kpmGradeComparison(identity,range.end,platform,periodFor('matrix').mode,range.start),level=assessment.current.level;
-  if(pool&&nspIsInPool(pool.poolExitDate,assessment.previous.end)){
-   assessment.previous={...assessment.previous,level:null,inNewPool:true};
-   assessment.change=level?'new':'pending';
-  }
   const priceStart=shiftDate(range.end,-29),priceFacts=range.start===priceStart?observed:upSummary(identity,priceStart,range.end,platform),priceCents=priceFacts.sales>0?Math.round(priceFacts.gmvCents/priceFacts.sales):null;
   const earlier=upSummary(identity,previousStart,previousEnd,platform),previous={gsvCents:earlier.gsvCents,sales:earlier.sales,returned:earlier.returned,received:earlier.received,returnRate:earlier.returnRate,receivedRate:earlier.receivedRate,netSales:earlier.sales-earlier.returned,profitRate:earlier.profitRate},targets=upReturnTargets({product:identity},{platform,start:range.start,end:range.end});
   return [{...base,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,priceCents,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
@@ -30,7 +27,7 @@ function kpmRows(platform=kpmBusinessPlatforms()){
 function kpmFilterRows(rows,grade=true,change=true,filters=kpmFilters){
  const query=filters.query.trim().toLocaleLowerCase();
  return rows.filter(p=>(!query||[p.name,p.spuCode,p.model].some(v=>String(v||'').toLocaleLowerCase().includes(query)))
-  &&kpmPriceMatch(p,filters)&&pfIncludes(filters.brand,p.brand)&&pfIncludes(filters.category,p.category)&&pfIncludes(filters.season,p.season)
+  &&pfIncludes(filters.productType,p.productType)&&kpmPriceMatch(p,filters)&&pfIncludes(filters.brand,p.brand)&&pfIncludes(filters.category,p.category)&&pfIncludes(filters.season,p.season)
   &&(!grade||kpmSelectedGrade==='all'||(p.level||'unrated')===kpmSelectedGrade)&&(!grade||!kpmSelectedOperating||p.level===kpmSelectedOperating&&brcProductOperatingMatch(p.level,p.assessment.current.profitRate))
   &&(!change||kpmMatchesSignal(p,kpmSelectedChange)));
 

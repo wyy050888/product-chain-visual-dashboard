@@ -89,19 +89,11 @@ body.lt-system-active .head.portal-header .chain-trigger{border-bottom-color:tra
 
 @media(max-width:700px){#lt-system .lt-sidebar .lt-menu-group>:is(a,.lt-menu-disabled){padding-left:32px}}
 
-/* 标题栏复用四链群名称，个护/健康始终作为一个筛选项。 */
+/* 链群筛选与下方规划卡片左对齐。 */
 #lifecycle>.sectionhead{flex-wrap:wrap}
 #lifecycle #lt-open-targets{margin-right:auto;margin-left:0}
-#lifecycle #lt-chain-tabs{display:flex;flex-wrap:nowrap;gap:0;max-width:100%;min-width:0;margin:0 0 0 12px;padding:0;background:transparent;overflow-x:auto;border-radius:4px}
-#lifecycle #lt-chain-tabs[hidden]{display:none}
-#lifecycle #lt-chain-tabs button{flex:none;padding:5px 10px;min-height:32px;border:1px solid #d8e4f4;border-radius:0;background:#fff;color:#637c9b;white-space:nowrap;font-size:13px;line-height:20px}
-#lifecycle #lt-chain-tabs button:not([hidden])~button:not([hidden]){margin-left:-1px}
-#lifecycle #lt-chain-tabs button:nth-child(1 of :not([hidden])){margin-left:0;border-top-left-radius:4px;border-bottom-left-radius:4px}
-#lifecycle #lt-chain-tabs button:nth-last-child(1 of :not([hidden])){border-top-right-radius:4px;border-bottom-right-radius:4px}
-#lifecycle #lt-chain-tabs button.active{position:relative;border-color:#91bcff;background:#edf5ff;color:#1677ff}
-#lifecycle #lt-chain-tabs button:focus-visible{position:relative;outline:2px solid #91bcff;outline-offset:-2px}
-@media(max-width:1200px){#lifecycle #lt-chain-tabs{order:3;flex:1 1 auto;max-width:calc(100% - 104px);margin:8px 0 0}#lifecycle #lt-open-targets{order:4;flex:none;margin:8px 0 0}}
-@media(max-width:600px){#lifecycle #lt-chain-tabs button{font-size:12px;padding-inline:8px}}
+#lifecycle>#lt-chain-tabs{margin:0 var(--dashboard-content-inset,18px) 16px}
+#lifecycle #lt-chain-tabs[hidden],#lifecycle #lt-chain-tabs button[hidden]{display:none}
 
 /* 桌面后台左右独立：滚动工作区不带动菜单或顶部导航。 */
 @media(min-width:701px){

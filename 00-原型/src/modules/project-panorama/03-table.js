@@ -33,14 +33,17 @@ function ppProjectStateTag(value){
  const tone={'进行中':'active','已完成':'done','已暂停':'muted','已取消':'muted','已暂停/取消':'muted','未开始':'muted'}[value];
  return tone?`<span class="pp-project-state pp-project-state-${tone}">${esc(value)}</span>`:esc(value||'—');
 }
-function ppProductCell(p){
+function ppProductContent(p){
  const image=p.image?`<img src="${esc(p.image)}" alt="">`:'<span class="pp-placeholder" role="img" aria-label="暂无产品图片" title="暂无产品图片"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg></span>';
  const name=`<b title="${esc(p.name)}">${esc(p.name)}</b>`;
  const channels=projectSalesChannelMarks(projectSalesChannelValue(p));
  const title=channels?`<span class="pp-product-title">${name}${channels}</span>`:name;
  const type=p.type==='品质整改'?(p.correctionType||'整改类型待确认'):p.type;
  const grade=p.productGrade?`<span class="pp-product-grade" title="产品等级"> · ${esc(p.productGrade)}级</span>`:'';
- return `<button type="button" class="pp-product" data-pp-project="${p.id}">${image}<span>${title}<span class="pp-product-meta"><small>${esc(type)}</small>${grade}</span></span></button>`;
+ return `${image}<span>${title}<span class="pp-product-meta"><small>${esc(type)}</small>${grade}</span></span>`;
+}
+function ppProductCell(p){
+ return `<button type="button" class="pp-product" data-pp-project="${p.id}">${ppProductContent(p)}</button>`;
 }
 function ppPlanDates(p,format=value=>value){
  const revised=p.revisedPlan?`<small class="muted">延期至 <span class="pp-revised-date pp-traffic-${ppTrafficTone(ppProjectDisplayLight(p))}">${esc(format(p.revisedPlan))}</span></small>`:'';

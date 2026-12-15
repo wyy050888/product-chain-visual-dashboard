@@ -37,7 +37,7 @@ export async function verifyKeyProductDropdowns(page){
  assert.equal(await brand.getAttribute('open'),'');await brand.locator('input').nth(1).focus();await page.keyboard.press('Space');
  assert.notEqual((await snapshot()).filters.brand,'all','键盘空格可切换选项');
  await brand.locator('input').last().focus();await page.keyboard.press('Tab');assert.equal(await brand.getAttribute('open'),null,'Tab离开后关闭');
- await brand.locator('summary').click();await root.locator('.kpm-details-title').click();assert.equal(await brand.getAttribute('open'),null,'点击外部关闭');await reset();
+ await brand.locator('summary').click();await root.locator(':scope>.sectionhead h2').click();assert.equal(await brand.getAttribute('open'),null,'点击外部关闭');await reset();
  // 桌面、窄屏及短屏：不放大复选框、不产生横向滚动，菜单始终位于视口。
  for(const width of [1920,1440,1280,1100,768,390,320]){
   await page.setViewportSize({width,height:700});
@@ -49,7 +49,7 @@ export async function verifyKeyProductDropdowns(page){
    await page.keyboard.press('Escape');
   }
  }
- await brand.locator('summary').evaluate(e=>{const r=e.getBoundingClientRect();window.scrollBy(0,r.top-(innerHeight-60))});
+ await brand.locator('summary').evaluate(e=>{const r=e.getBoundingClientRect();window.scrollBy({top:r.top-(innerHeight-60),behavior:'instant'})});
  await brand.locator('summary').click();await settle(page);assert.equal(await brand.getAttribute('data-kpm-drop-direction'),'up','接近屏幕底部向上展开');
  const panel=await brand.locator('.pf-multi-menu').boundingBox(),anchor=await brand.boundingBox();assert(panel.y+panel.height<anchor.y,'菜单位于触发器上方');
  await page.keyboard.press('Escape');await page.setViewportSize({width:1920,height:1080});
@@ -61,6 +61,6 @@ export async function verifyKeyProductDropdowns(page){
  await root.locator('[data-time-mode="quarter"]').click();await root.locator('[data-time-value]').selectOption('2');
  assert.deepEqual((({start,end})=>({start,end}))((await snapshot()).range),{start:'2026-04-01',end:'2026-06-30'});
  await root.locator('[data-time-mode="year"]').click();await root.locator('[data-time-year]').selectOption('2025');assert.equal((await snapshot()).range.end,'2025-12-31');
- await root.locator('[data-time-mode="recent30"]').click();await reset();
+ await root.locator('[data-time-mode="day"]').click();await reset();
  console.log('通过：关键产品全部筛选、日期与7档宽度/短屏/键盘回归');
 }

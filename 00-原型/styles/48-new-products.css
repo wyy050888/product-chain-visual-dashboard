@@ -10,22 +10,98 @@
 #new .nsp-scope-tabs .tabs{gap:4px}
 #new :is(.nsp-category-tabs,.nsp-project-tabs){border-left:1px solid var(--line);padding-left:16px}
 #new .nsp-scope-tabs .nsp-tab-label{font-size:11px;color:#72839a;margin-right:4px;padding:2px 6px;border-radius:4px;background:#f5f7fa}
-#new .nsp-scope-tabs button{display:inline-flex;align-items:center;min-height:32px;padding:4px 8px;border:1px solid transparent;border-radius:6px;white-space:nowrap}
-#new .nsp-scope-tabs button.active{background:#eff5ff;border-color:#dce9fb;color:#2169ce}
-#new .nsp-scope-tabs button>span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#f0f3f7;font-size:11px;line-height:18px;color:#8190a4;font-variant-numeric:tabular-nums}
-#new .nsp-scope-tabs button.active>span{background:#dfeaff;color:#2169ce}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button{display:inline-flex;align-items:center;min-height:32px;padding:4px 8px;border:1px solid transparent;border-radius:6px;white-space:nowrap}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button.active{background:#eff5ff;border-color:#dce9fb;color:#2169ce}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button>span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#f0f3f7;font-size:11px;line-height:18px;color:#8190a4;font-variant-numeric:tabular-nums}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button.active>span{background:#dfeaff;color:#2169ce}
 @media(max-width:1200px){#new .nsp-scope-tabs{gap:6px}#new :is(.nsp-category-tabs,.nsp-project-tabs){border-left:0;padding-left:0;flex-basis:100%}}
 #newtop{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0;container:nsp-overview / inline-size}
-#newtop>.nsp-kpis{display:grid;gap:14px}
-#newtop>.nsp-operating-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-#newtop>.nsp-assessment-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-#newtop>.nsp-charts{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-auto-rows:338px;gap:16px;margin-top:6px;padding-top:24px;border-top:1px solid var(--line)}
-#newtop>.nsp-charts>*{
- display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px minmax(0,1fr);min-width:0;min-height:0;gap:12px;
- padding:clamp(10px,2.5cqi,16px);border:1px solid #e2eaf6;border-radius:8px;background:linear-gradient(155deg,#f6f9ff,#fff 42%);
+#newtop>.nsp-kpis{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));--nsp-kpi-accent:#6d98d6}
+/* 两图按行对齐，条尾预留相同的金额和占比空间。 */
+#newtop>.nsp-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px;padding-top:24px;border-top:1px solid var(--line)}
+#newtop>.nsp-charts>section{
+ container:nsp-chart / inline-size;min-width:0;padding:19px clamp(12px,1.36cqi,24px) 17px;
+ border:1px solid #dbe6f9;border-radius:10px;background:linear-gradient(125deg,#f7faff,#fff 50%);
 }
-#newtop>.nsp-operating-kpis{--nsp-kpi-accent:#6d98d6}
-#newtop>.nsp-assessment-kpis{--nsp-kpi-accent:#8b82d6}
+#newtop .nsp-charts h3{margin:0 0 14px;line-height:30px;text-align:left}
+#newtop .nsp-price-distribution{
+ --chart-columns:104px minmax(0,1fr) 54px 74px;
+ display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:space-between;column-gap:10px
+}
+#newtop .nsp-price-distribution .nsp-distribution-list{flex:0 0 100%;min-width:0}
+#newtop .nsp-average-price{
+ display:flex;align-items:center;gap:10px;line-height:30px;margin-bottom:14px;
+ color:#617590;font-size:var(--type-body);white-space:nowrap
+}
+#newtop .nsp-average-price strong{line-height:1.2;color:#213b59;font-size:var(--type-section);font-weight:600;font-variant-numeric:tabular-nums}
+#newtop .nsp-average-price .unit{margin-left:4px;color:#8796ab;font-size:var(--type-meta);font-weight:400}
+@container nsp-chart (max-width:400px){
+ #newtop .nsp-price-distribution h3{margin-bottom:2px}
+ #newtop .nsp-average-price{width:100%;justify-content:space-between;margin-bottom:8px;font-size:var(--type-data)}
+}
+#newtop .nsp-channels{--chart-columns:36px minmax(0,1fr) 74px}
+#newtop .nsp-distribution-row{
+ display:grid;grid-template-columns:var(--chart-columns);align-items:center;gap:16px;width:100%;min-width:0;
+ height:48px;padding:0;border:0;border-radius:6px;background:transparent;color:#193857;text-align:center;
+ font:inherit;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+#newtop .nsp-distribution-head{height:28px;font-size:13px;color:#617590}
+#newtop .nsp-distribution-row>:first-child,#newtop .nsp-distribution-head>:nth-child(2){text-align:left}
+#newtop .nsp-distribution-name>span{display:none}
+#newtop .nsp-distribution-name .rp-platform-mark{display:block;width:27px;height:27px;margin:0;border-radius:6px;object-fit:contain}
+#newtop .nsp-distribution-row strong{font-weight:400}
+#newtop .nsp-distribution-row strong small{margin-inline-start:3px;font-size:11px;font-weight:400;color:#8796ab}
+#newtop .nsp-gsv-track{
+ --label-room:164px;display:flex;align-items:center;gap:12px;min-width:0;height:22px;
+ border-radius:6px;background:#efeffa;overflow:hidden;text-align:left;
+}
+#newtop .nsp-gsv-track i{flex:none;height:100%;width:max(0px,calc((100% - var(--label-room))*var(--ratio)));background:#9791ff;border-radius:inherit}
+#newtop .nsp-gsv-text{display:inline-flex;align-items:baseline;gap:6px;color:#506582}
+#newtop .nsp-gsv-text b{color:#183553;font-size:15px;font-weight:650}
+#newtop .nsp-gsv-text span::before{content:"("}
+#newtop .nsp-gsv-text span::after{content:")"}
+#newtop [data-price-count="0"] .nsp-gsv-text{display:none}
+#newtop .nsp-price-empty{color:#65768c;font-size:12px}
+#newtop .nsp-distribution-rate{justify-self:center;width:68px;border-radius:13px;line-height:26px;background:#e3f6f0;color:#08755f;font-weight:600}
+#newtop .nsp-distribution-rate.negative{background:#fff1f2;color:var(--red)}
+#newtop .nsp-distribution-rate.missing{background:#f1f4f8;color:#65768c}
+#newtop button.nsp-distribution-row{cursor:pointer}
+#newtop button.nsp-distribution-row:hover{background:#f3f7ff}
+#newtop button.nsp-distribution-row[aria-pressed=true]{background:#edf5ff;box-shadow:0 0 0 3px #edf5ff}
+#newtop .nsp-distribution-row[aria-pressed=true] .nsp-gsv-track{background:#dfeaff}
+#newtop .nsp-distribution-row[aria-pressed=true] .nsp-gsv-track i{background:var(--blue)}
+#newtop .nsp-distribution-row[aria-pressed=true] :is(.nsp-gsv-text b,.nsp-distribution-name){color:var(--blue)}
+#newtop button.nsp-distribution-row:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@container nsp-overview (max-width:860px){
+ #newtop>.nsp-charts{grid-template-columns:minmax(0,1fr)}
+}
+@container nsp-chart (max-width:620px){
+ #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:90px minmax(0,1fr) 42px 58px}
+ #newtop .nsp-channels .nsp-distribution-row{--chart-columns:28px minmax(0,1fr) 58px}
+ #newtop .nsp-distribution-row{gap:8px;height:44px;font-size:13px}
+ #newtop .nsp-distribution-head{height:26px;font-size:12px}
+ #newtop .nsp-gsv-track{--label-room:136px;gap:6px;height:20px;font-size:12px}
+ #newtop .nsp-gsv-text{gap:3px}
+ #newtop .nsp-gsv-text b{font-size:13px}
+ #newtop .nsp-distribution-rate{width:58px;line-height:24px}
+}
+@container nsp-chart (max-width:380px){
+ #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:1fr 42px 58px;column-gap:4px}
+ #newtop .nsp-distribution-row:not(.nsp-distribution-head){height:66px;row-gap:4px;align-content:center}
+ #newtop .nsp-channels .nsp-distribution-row{--chart-columns:1fr 58px}
+ #newtop .nsp-price-distribution .nsp-distribution-head{--chart-columns:auto 1fr 42px 58px;font-size:11px}
+ #newtop .nsp-channels .nsp-distribution-head{--chart-columns:auto 1fr 58px}
+ #newtop .nsp-gsv-track{grid-column:1/-1;grid-row:2}
+ #newtop .nsp-distribution-name{display:flex;align-items:center;gap:6px}
+ #newtop .nsp-distribution-name>span{display:inline}
+ #newtop .nsp-distribution-name .rp-platform-mark{width:22px;height:22px}
+}
+#newtop .nsp-kpis>.newmetric{container:nsp-operating-card / inline-size}
+@container nsp-operating-card (max-width:282px){
+ #newtop .newmetric>span:first-child{--type-card:14px;text-wrap:balance}
+ #newtop .newmetric>.num{--type-kpi:var(--type-compact-kpi);font-size:var(--type-kpi)}
+}
+#newtop .nsp-kpis>:is(.nsp-success-kpi,.nsp-static-kpi){--nsp-kpi-accent:#8b82d6}
 #newtop .nsp-kpis>.newmetric{
  position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto minmax(24px,auto);align-content:start;align-items:center;
  gap:6px 14px;min-width:0;min-height:92px;padding:14px 18px;text-align:left;border-radius:8px;
@@ -41,12 +117,16 @@
 #newtop .newmetric small{color:#65768c;font-size:12px;line-height:18px}
 #newtop .newmetric small b{font-weight:600;color:#425b7a;font-variant-numeric:tabular-nums}
 #newtop .newmetric [data-nsp-gsv-share] b{margin-left:4px;color:#304b6e}
-#newtop .nsp-success-target{font-size:12px;color:#65768c;white-space:nowrap}
+#newtop .nsp-success-target{margin-inline-start:auto;font-size:12px;color:#65768c;white-space:nowrap}
 #newtop .nsp-kpi-details{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
-#newtop .nsp-success-context{display:flex;flex:1 1 140px;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0}
-@container nsp-overview (max-width:1060px){#newtop>.nsp-assessment-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container nsp-overview (max-width:540px){#newtop>.nsp-operating-kpis{grid-template-columns:minmax(0,1fr)}#newtop>.nsp-charts{grid-template-columns:minmax(0,1fr)}}
-@container nsp-overview (max-width:368px){#newtop>.nsp-kpis{grid-template-columns:minmax(0,1fr)}}
+@container nsp-operating-card (max-width:310px){
+ #newtop .nsp-kpi-details>small{order:1;flex-basis:100%}
+}
+@container nsp-overview (max-width:1320px){
+ #newtop .nsp-kpis>.newmetric{padding-inline:12px;column-gap:8px}
+}
+@container nsp-overview (max-width:1060px){#newtop>.nsp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container nsp-overview (max-width:540px){#newtop>.nsp-kpis{grid-template-columns:minmax(0,1fr)}}
 #dialog.drawer.business-drawer:has(>#dialogbody>.nsp-unsold-drawer){width:min(1080px,100vw)}
 .nsp-unsold-notice{margin:0 0 14px;padding:12px 16px;border-radius:6px;background:#ecf5ff;color:#3b587a;font-size:13px;line-height:20px}
 .nsp-unsold-notice strong{font-weight:600}
@@ -93,28 +173,7 @@
 #metric-tooltip.metric-tooltip-period{width:320px;padding:16px 18px;border-radius:8px;font-size:13px;line-height:1.7}
 #metric-tooltip.metric-tooltip-period h4{margin:0 0 8px;font-size:14px;color:#203650}
 #metric-tooltip.metric-tooltip-period p{margin:0;color:#425b7a;font-size:13px}
-#newtop .nsp-charts h3{grid-column:1;grid-row:1;text-align:left;margin:0}
 #newtop h3 small{font-size:12px;font-weight:400;color:#718198;margin-left:6px}
-/* 图例不再撑满整列，数量与占比保持紧凑对齐。 */
-/* 图形按自身比例显示，避免固定高SVG在顶部留下空白；横轴仍紧随柱底。 */
-#newtop .nsp-channels{row-gap:6px;container-type:inline-size}
-#newtop .nsp-channel-scroll{grid-column:1;grid-row:2;align-self:stretch;display:flex;align-items:flex-end;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#c9d2e1 transparent}
-#newtop .nsp-channel-canvas{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42px;row-gap:6px;width:100%;height:100%;min-width:0}
-#newtop .new-channel-chart{grid-column:1;grid-row:1;display:block;width:100%;height:100%;min-height:0}
-#newtop .new-channel-chart text{font-family:inherit;font-size:var(--nsp-svg-label-size,13px);font-weight:400;fill:#60758f;font-variant-numeric:tabular-nums}
-/* 平台名称独立排版，字号不随SVG缩放，与图形共用六列中心。 */
-#newtop .nsp-channel-labels{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(var(--nsp-channel-count),minmax(0,1fr));width:100%;max-width:none;position:relative}
-#newtop .nsp-channel-labels button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;justify-self:center;width:max-content;max-width:100%;min-width:0;padding:0 2px;border:0;border-radius:3px;background:transparent;font-size:12px;font-weight:400;line-height:20px;color:#65768c;text-align:center;white-space:nowrap;cursor:pointer}
-#newtop .nsp-channel-labels button:hover{color:#1677ff;background:#f0f5ff}
-/* 覆盖旧图表的:focus紫框；鼠标选中仅按aria-pressed，键盘焦点独立提示。 */
-#newtop .new-channel-chart [data-nsp-channel]>.nsp-channel-hit{stroke:none}
-#newtop .new-channel-chart [data-nsp-channel]:hover>.nsp-channel-hit{fill:#f0f5ff}
-#newtop .new-channel-chart [data-nsp-channel]:focus-visible>.nsp-channel-hit{stroke:var(--blue);stroke-width:2;stroke-dasharray:4 3}
-#newtop .new-channel-chart [data-nsp-channel][aria-pressed=true] .nsp-channel-hit{fill:#f0f5ff}
-#newtop .new-channel-chart [data-nsp-channel][aria-pressed=true]>rect:not(.nsp-channel-hit){fill:var(--blue)}
-#newtop .new-channel-chart [data-nsp-channel][aria-pressed=true]>text{fill:var(--blue)}
-#newtop .nsp-channel-labels button[aria-pressed=true]{background:#eaf2ff;box-shadow:inset 0 0 0 1px #91beff}
-#newtop .nsp-channel-labels button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #new .nsp-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
 #new .nsp-filters>.ui-search-field{flex:1;min-width:280px;max-width:440px}
 #new .nsp-filters input[type=search]{width:100%}
@@ -175,12 +234,7 @@
 #newtable small{display:block;color:var(--muted);margin-top:6px;font-size:11px}
 #newtable .nsp-launch-delay{color:var(--orange)}
 #newtable .nsp-channels-list{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:120px;min-height:20px;line-height:20px;white-space:normal}
-#newtable .nsp-channels-list .rp-platform-mark,#newtop .nsp-channel-labels .rp-platform-mark{display:block;flex:none;width:20px;height:20px;object-fit:contain}
-#newtop .nsp-channel-labels .rp-platform-mark{margin:0}
-#newtop .nsp-channel-share{display:block;font-size:14px;line-height:20px}
-@container(max-width:420px){
- #newtop .nsp-channel-labels button{padding:0 1px}
-}
+#newtable .nsp-channels-list .rp-platform-mark{display:block;flex:none;width:20px;height:20px;object-fit:contain}
 #newtable .rp-list-value{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #newtable .rp-value{font-weight:400;font-size:13px;font-variant-numeric:tabular-nums}
 #newtable .rp-list-value em{font-style:normal;font-size:11px;white-space:nowrap;line-height:1.5}
@@ -241,36 +295,6 @@
  #new .nsp-filters>*,#new .nsp-filters>.ui-search-field{grid-column:auto}
 }
 @media(max-width:600px){#new .nsp-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* 价格带分布与其他图形统一内容区，条形与款数共用同一筛选结果。 */
-#newtop .nsp-price-distribution{container-type:inline-size}
-#newtop .nsp-price-bands{grid-column:1;grid-row:2;display:grid;grid-template-rows:20px repeat(6,minmax(28px,1fr));grid-auto-rows:24px;align-self:stretch;min-height:0;gap:1px}
-#newtop :is(.nsp-price-columns,[data-nsp-price],.nsp-price-missing){display:grid;grid-template-columns:var(--price-band-columns);align-items:center;gap:var(--price-band-column-gap);padding:0 10px;border:1px solid transparent}
-#newtop .nsp-price-columns{font-size:11px;color:#65768c;text-align:right;white-space:nowrap}
-#newtop .nsp-price-columns>span:first-child{grid-column:2}
-#newtop .nsp-price-band-label{display:grid;grid-template-columns:94px minmax(0,1fr);align-items:center;gap:8px;min-width:0}
-#newtop .nsp-price-band-label>span:first-child{white-space:nowrap}
-#newtop [data-nsp-price]{min-height:28px;line-height:20px;border-radius:5px;background:transparent;font:inherit;font-size:12px;text-align:left;color:#425b7a}
-#newtop button[data-nsp-price]{cursor:pointer}
-#newtop button[data-nsp-price]:hover{background:#f1f6ff;border-color:#dbe8ff}
-#newtop button[data-nsp-price][aria-pressed=true]{background:#eaf2ff;border-color:#91beff;color:#1677ff}
-#newtop button[data-nsp-price][aria-pressed=true] .nsp-price-track i{background:#1677ff}
-#newtop button[data-nsp-price]:focus-visible{outline:2px solid #1677ff;outline-offset:2px}
-#newtop .nsp-price-empty{overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#8a98ab;white-space:nowrap}
-#newtop .nsp-price-bands :is([data-nsp-price-gsv],[data-nsp-price-share],[data-nsp-price-margin],strong){color:var(--color-primary-data);font-size:var(--table-body-size);font-weight:var(--weight-regular);text-align:right;white-space:nowrap}
-#newtop .nsp-price-bands [data-nsp-price-margin].negative{color:#d94863}
-#newtop .nsp-price-bands strong small{margin-inline-start:3px;font-size:11px;font-weight:400;color:#8796ab}
-#newtop .nsp-price-missing{font-size:12px;line-height:18px;color:#65768c;font-variant-numeric:tabular-nums}
-@container(max-width:410px){
- #newtop .nsp-price-band-label{grid-template-columns:minmax(0,1fr);gap:3px;line-height:1.25}
- #newtop .nsp-price-band-label .nsp-price-track{height:12px}
- #newtop :is(.nsp-price-columns,[data-nsp-price],.nsp-price-missing){padding-inline:6px}
- #newtop .nsp-price-bands :is([data-nsp-price-gsv],[data-nsp-price-share],[data-nsp-price-margin],strong){font-size:11px}
- #newtop .nsp-price-columns{font-size:10px}
-}
-@container(max-width:300px){
- #newtop .nsp-price-band-label>span:first-child{white-space:normal}
- #newtop .nsp-price-bands strong small{margin-inline-start:2px}
-}
 #new .nsp-filters>.kpm-price-filter{display:block;height:36px}
 #new .nsp-details{display:flex;flex-direction:column}
 /* 表头固定，数据区显示六行半；不足七条时按内容自然收缩。 */
@@ -318,17 +342,11 @@
  #new .nsp-filters:not([data-expanded=true])>:nth-child(n+3):not(.nsp-filter-toggle){display:none}
 }
 
-/* 图表标签、数量和百分比统一为 13px 常规字重。 */
-#newtop :is([data-nsp-price],.nsp-channel-labels button){font-family:inherit;font-size:13px;font-weight:400;line-height:20px;color:#60758f;font-variant-numeric:tabular-nums}
-
-/* 内部15渠道保留全名，横向滚动限制在图表内。 */
-
-
 /* 考核入口与明细共用轻量按钮，范围及结果在同一面板内明示。 */
 #newtop :is(.nsp-kpi-link,.nsp-success-kpi small button){padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 #newtop :is(.nsp-kpi-link,.nsp-success-kpi small button):hover{color:#1677ff;text-decoration:underline}
 #newtop :is(.nsp-kpi-link,.nsp-success-kpi small button):focus-visible{outline:2px solid #91bfff;outline-offset:3px;border-radius:3px}
-#newtop .nsp-kpi-details .nsp-kpi-link{margin-inline-start:auto;color:#1677ff;font-size:12px;line-height:24px;white-space:nowrap}
+#newtop .nsp-kpi-details .nsp-kpi-link{color:#1677ff;font-size:12px;line-height:24px;white-space:nowrap}
 /* 考核筛选统一置于正文首行，与汇总表左侧对齐。 */
 .nsp-assessment-head-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;margin-bottom:20px}
 .nsp-assessment-head-controls>select{appearance:none;min-width:104px;height:32px;padding:0 28px 0 10px;border:1px solid #d7e0ee;border-radius:5px;background:#fff var(--filter-chevron) no-repeat right 8px center;background-size:12px;color:#304b6e;font:inherit;cursor:pointer}

@@ -322,6 +322,10 @@
     "file": "./checks/key-products-sidebar.mjs",
     "export": "keyProductSidebar"
   },
+  "keyProductCohorts": {
+    "file": "./checks/key-product-cohorts.mjs",
+    "export": "keyProductCohorts"
+  },
   "keyProductStatistics": {
     "file": "./checks/key-product-statistics.mjs",
     "export": "keyProductStatistics"
@@ -489,6 +493,10 @@
     "file": "./checks/multi-filters.mjs",
     "export": "multiFilters"
   },
+  "newProductCost": {
+    "file": "./checks/new-product-cost.mjs",
+    "export": "newProductCost"
+  },
   "newProducts": {
     "file": "./checks/new-products.mjs",
     "export": "newProducts"
@@ -621,6 +629,7 @@
     "file": "./checks/section-sticky.mjs",
     "export": "sectionSticky"
   },
+  "qualitySectionSticky": {"file":"./checks/section-sticky.mjs","export":"qualitySectionSticky"},
   "productSectionSticky": {
     "file": "./checks/section-sticky.mjs",
     "export": "productSectionSticky"

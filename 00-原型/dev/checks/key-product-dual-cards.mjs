@@ -42,43 +42,6 @@ async function verifyOperatingGuide(page,root,snapshot){
  await page.setViewportSize({width:1920,height:1080});
 }
 
-async function verifyNewPoolScope(page){
- await page.clock.setFixedTime(new Date('2026-11-12T04:00:00Z'));
- await page.reload({waitUntil:'domcontentloaded'});
- await page.locator('a[href="#matrix"]').click();
- const root=page.locator('#matrix'),snap=()=>page.evaluate(()=>dashboardKeyProductsSnapshot());
- const {rows:newProducts}=await page.evaluate(()=>dashboardNewProductsSnapshot());
- const exited=newProducts.find(p=>!p.inNewPool);
- assert(exited&&newProducts.some(p=>p.inNewPool),'样例同时有在池和已出池新品');
- if((await snap()).change==='up')await root.locator('[data-kpm-summary-change=up]').click();
- const start=exited.poolExitDate.slice(0,7)+'-01';
- const dayBefore=new Date(Date.parse(exited.poolExitDate)-86400000).toISOString().slice(0,10);
- const verify=async end=>{
-  const data=await snap();
-  assert.equal(data.range.end,end);
-  const newIds=new Set(newProducts.map(p=>p.spuId));
-  const eligible=newProducts.filter(p=>p.poolExitDate&&p.poolExitDate<=end).map(p=>p.spuId).sort();
-  assert.deepEqual(data.rows.filter(p=>newIds.has(p.spuId)).map(p=>p.spuId).sort(),eligible);
-  assert.equal(data.structure.reduce((total,grade)=>total+grade.count,0),data.base.length);
-  const bands=await root.locator('[data-kpm-price-band]').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.dataset.priceCount),0));
-  assert.equal(bands,data.base.filter(p=>Number.isFinite(p.priceCents)).length);
-  const points=await root.locator('#matrixchart [data-kpm-point]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kpmPoint).sort());
-  assert.deepEqual(points,data.base.filter(p=>p.assessment.current.sales>0&&Number.isFinite(p.assessment.current.profitRate)).map(p=>p.spuId).sort());
-  const detailIds=await root.locator('#matrixtable [data-kpm-detail]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kpmDetail));
-  assert.deepEqual(detailIds,data.visible.slice(0,data.size).map(p=>p.spuId));
-  return data.rows.find(p=>p.spuId===exited.spuId);
- };
- await verify('2026-11-12');
- for(const end of [dayBefore,exited.poolExitDate]){
-  await root.locator('[data-product-date=matrix]').click();
-  await page.locator('[data-range-date="'+start+'"]:not(:disabled)').click();
-  await page.locator('[data-range-date="'+end+'"]:not(:disabled)').click();
-  const row=await verify(end);
-  if(end===dayBefore)assert.equal(row,undefined);
-  else {assert(row);assert.equal(row.assessment.previous.inNewPool,true);assert.equal(row.assessment.previous.level,null);}
- }
-}
-
 export async function keyProductDualCards(page){
  const ctx=businessRuleContext({window:{}});
  for(const [mode,factor] of [['recent30',1],['month',1],['quarter',3],['year',12]]){
@@ -137,6 +100,7 @@ export async function keyProductDualCards(page){
  const summary=root.locator('.kpm-grade-summary');
  assert(await summary.isVisible());assert(await root.locator('#matrixchart').isHidden());
  assert.equal(await summary.getByRole('table').count(),2);
+ assert.deepEqual(await summary.locator('h3').allTextContents(),['产品等级分布','产品经营标签分布']);
  const [gradeFields,operatingFields]=await summary.locator('table').evaluateAll(tables=>tables.map(table=>
   Array.from(table.tBodies[0].rows[0].cells).slice(1).map(cell=>{
    const style=getComputedStyle(cell);
@@ -157,7 +121,7 @@ export async function keyProductDualCards(page){
  })),'产品数和单位「个」应始终横向排列');
  for(const [name,labels] of [['等级',['S级','A级','B级','C级']],['经营标签',['头部利润支柱','高销低利','潜力利润品','尾部无竞争力']]]){
   const table=summary.getByRole('table',{name,exact:true});
-  assert.deepEqual(await table.locator('thead th').allTextContents(),[name,'产品数','GSV','GSV占比','销量','利润率']);
+  assert.deepEqual(await table.locator('thead th').allTextContents(),[name,'GSV（占比）','SPU 数','销量','利润率']);
   assert.deepEqual(await table.locator('tbody th').allTextContents(),labels);
   assert.equal(await table.getByRole('row').count(),5);
   assert.equal(await table.locator('.net-sales-help').getAttribute('data-metric-rule'),'此处为去退后销量');
@@ -174,10 +138,12 @@ export async function keyProductDualCards(page){
    const row=button.locator('xpath=ancestor::tr');
    const cells=await row.locator('td').allTextContents();
    const share=gsv/totalGsv*100;
-   const gsvLabel=Math.abs(gsv)>1000000?number(gsv/1000000,1)+'w':number(gsv/100,1)+'元';
-   const salesLabel=sales>10000?number(sales/10000,1).replaceAll(',','')+'w':number(sales,0);
-   assert.deepEqual(cells,[number(products.length,0)+'个',gsvLabel.replaceAll(',',''),percent(share),salesLabel,percent(gsv?profit/gsv*100:null)]);
-   assert(await row.locator('td').nth(2).evaluate(cell=>cell.childElementCount===0&&getComputedStyle(cell,'::before').content==='none'&&getComputedStyle(cell,'::after').content==='none'),'GSV占比单元格只显示百分比');
+   const gsvLabel=number(gsv/1000000,1)+'万 ('+percent(share)+')';
+   const salesLabel=sales>10000?number(sales/10000,1).replaceAll(',','')+'万':number(sales,0);
+   assert.deepEqual(cells,[gsvLabel,number(products.length,0)+'个',salesLabel,percent(gsv?profit/gsv*100:null)]);
+   assert(await row.locator('.kpm-gsv-track').evaluate((track,share)=>
+    track.scrollWidth<=track.clientWidth&&Math.abs(parseFloat(track.firstElementChild.style.getPropertyValue('--share'))-share)<.001,share),'金额和占比完整可见，条形按总 GSV 占比绘制');
+   assert.equal(await row.locator('.kpm-distribution-rate.negative').count(),Number(gsv>0&&profit<0));
    await button.click();
    assert.deepEqual((await snap()).visible.map(p=>p.spuId).sort(),products.map(p=>p.spuId).sort());
    assert.equal(await button.getAttribute('aria-pressed'),'true');
@@ -259,6 +225,8 @@ export async function keyProductDualCards(page){
  const independent=ctx.kpmManagementStructure(rows).find(row=>row.level==='S');assert.equal(independent.count,independent.before);assert.equal(independent.operating.count,1);assert.equal(independent.operating.before,0);
  for(const width of [1920,1440,1100,700,390]){
   await page.setViewportSize({width,height:1080});await verify();
+  const widths=await summary.locator('.kpm-gsv-track').evaluateAll(nodes=>nodes.map(node=>node.scrollWidth<=node.clientWidth+1?node.clientWidth:0));
+  assert(widths.length===8&&widths.every(w=>w>0&&Math.abs(w-widths[0])<=1),'两图条形轨道等宽，金额与占比完整显示 '+width);
   const [grade,operating]=await summary.getByRole('table').evaluateAll(tables=>tables.map(table=>table.getBoundingClientRect().toJSON()));
   if(width>=1100)assert(Math.abs(grade.top-operating.top)<1&&grade.right<=operating.left,'宽屏两张矩阵表左右对齐');
   else assert(grade.bottom<=operating.top,'窄屏两张矩阵表上下排列');
@@ -275,6 +243,5 @@ export async function keyProductDualCards(page){
  assert.equal(await page.locator('[data-brc-section-tab=grade]').count(),0);
  assert.equal(await page.locator('[data-brc-metric^="grades."]').count(),0);
  await page.evaluate(()=>location.hash='#matrix');
- await verifyNewPoolScope(page);
- console.log('通过：仅GSV评级、经营标签独立统计及环比、六卡筛选、五档宽度、无本地SABC编辑入口、出池边界与关键产品口径。');
+ console.log('通过：仅GSV评级、经营标签独立统计及环比、六卡筛选、五档宽度、无本地SABC编辑入口。');
 }

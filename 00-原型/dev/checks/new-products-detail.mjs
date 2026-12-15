@@ -20,7 +20,8 @@ export async function verifyNewProductSeries(page){
  const input=page.locator('[data-nsp-search]');
  await input.fill(series.members[1].spuCode);
  const row=page.locator('#newtable tbody tr');
- assert.deepEqual(await row.locator('.nsp-spu-names li').allTextContents(),series.members.map(member=>member.name));
+ assert.deepEqual(await row.locator('.nsp-spu-name, .nsp-spu-names li:not(:first-child)').allTextContents(),series.members.map(member=>member.name));
+ assert.equal(await row.locator('.nsp-spu-names [data-project-type]').count(),1);
  assert.equal(await row.locator('td').nth(1).innerText(),series.shortName);
  assert.equal(await row.locator('td').first().evaluate(cell=>getComputedStyle(cell).position),'sticky');
  const alignment=await row.locator('[data-nsp-view]').evaluate(button=>{

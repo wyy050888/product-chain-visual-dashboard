@@ -20,10 +20,14 @@ function pcArchiveReviewTotals(records){
  return {archive:msRatio(linked,reviewed),reviewed,missing};
 }
 function pcPersonnelArchiveSummary(roster,chain,range){
- const scope=new Map(roster.map(person=>[person.name,person.chains]));
- const records=pcArchiveReviewSamples.filter(([name,category,date])=>scope.get(name)?.includes(category)&&pcWithin(date,range.start,range.end));
+ const scope=new Map(roster.map(person=>[person.name,person]));
+ const records=pcArchiveReviewSamples.filter(([name,category,date])=>scope.get(name)?.chains.includes(category)&&pcWithin(date,range.start,range.end));
  const sampleSummary=chain===null?pcPersonnelSampleSummary(roster,range,pcPersonnelSamples.system):{};
- return {name:'汇总',chain:chain===null?'全部':chains[chain],...sampleSummary,...pcArchiveReviewTotals(records)};
+ const review=pcArchiveReviewTotals(records);
+ const person=roster.length===1?roster[0]:null;
+ const category=chain===null?'全部':chains[chain];
+ return {name:person?.displayName??'汇总',chain:person?.chains.join('、')??category,...sampleSummary,...review,
+  missing:review.missing.map(row=>({...row,name:scope.get(row.name).displayName??row.name}))};
 }
 
 const pcArchiveBackground=new Map(),pcArchiveOverlay=$('#overlay');

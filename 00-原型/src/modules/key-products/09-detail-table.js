@@ -29,7 +29,7 @@ function kpmTable(rows){
   const logo=main?`<span class="kpm-primary-channel" data-kpm-primary-channel="${esc(main.platform)}">${rpPlatformMark(main.platform)}</span>`:'';
   // 标签组和前面的不换行空格一起跟随名称末尾。
   const badges=`<span class="kpm-name-tail">&nbsp;<span class="kpm-name-badges">${logo}${kpmGradeBadge(p)}</span></span>`;
-  return [titleProduct(p,{showBrand:false,gradeMarkup:badges}),kpmChangeMarkup(p),...kpmTableMetrics(p),
+  return [titleProduct(p,{showBrand:false,showNew:p.productType==='新品',gradeMarkup:badges}),kpmChangeMarkup(p),...kpmTableMetrics(p),
    Number.isFinite(p.days)?fmt(p.days)+'天':'—',esc(upQualityOwners([p])),`<button type="button" class="link" data-kpm-detail="${p.spuId}">查看</button>`];
  }));
 }

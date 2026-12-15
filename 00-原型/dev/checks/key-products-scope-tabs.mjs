@@ -27,6 +27,9 @@ export async function verifyKeyProductScopeTabs(page){
  assert.deepEqual((await snapshot()).visible.map(row=>row.spuId).sort(),base.filter(row=>row.brand===sample.brand&&row.category===sample.category&&row.season===sample.season).map(row=>row.spuId).sort());await counts();
  const before=(await snapshot()).filters;await tab('category','all').focus();await page.keyboard.press('ArrowRight');assert.deepEqual((await snapshot()).filters,before,'方向键仅移动多选焦点');await page.keyboard.press('Enter');assert.notDeepEqual((await snapshot()).filters,before);
  await reset();
- for(const width of [1920,1440,1024,390]){await page.setViewportSize({width,height:1080});assert(await root.locator('.kpm-scope-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert(await root.locator('.kpm-scope-tabs').evaluate(e=>e.getBoundingClientRect().bottom<=document.querySelector('#matrix .kpm-sidebar').getBoundingClientRect().top));}
+ for(const width of [1920,1440,1024,390]){
+  await page.setViewportSize({width,height:1080});
+  await root.evaluate(el=>window.scrollTo({top:scrollY+el.getBoundingClientRect().top-150,behavior:'instant'}));
+  assert(await root.locator('.kpm-scope-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert(await root.locator('.kpm-scope-tabs').evaluate(e=>e.getBoundingClientRect().bottom<=document.querySelector('#matrix .kpm-sidebar').getBoundingClientRect().top));}
  await page.setViewportSize({width:1920,height:1080});
 }

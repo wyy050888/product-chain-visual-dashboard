@@ -23,12 +23,17 @@ function msScopeMetrics(row){
  </div>`;
 }
 function msChainBrandTable(data,summary){
+ const [gsv,margin,scale]=msSalesMetricHeaders();
  const rows=msChainBrandRows(data).map(row=>{
   const share=summary.sale>0?msRatio(row.sale,summary.sale):null;
-  const bar=share===null?'':`<span class="ms-brand-share-bar" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,share))}%"></i></span>`;
-  return `<tr><th scope="row">${msBrandLabel(row.name)}</th><td class="ms-gsv-cell">${msGsvPair(row)}</td><td><div class="ms-brand-share-inline">${bar}<strong class="ms-brand-share-value">${msPercent(share)}</strong></div></td><td><strong class="ms-margin-actual">${msPercent(row.actualMargin)}</strong></td></tr>`;
+  return `<tr>
+   <th scope="row">${msBrandLabel(row.name)}</th>
+   <td class="ms-gsv-cell">${msGsvPair(row)}</td>
+   <td><strong class="ms-brand-share-value">${msPercent(share)}</strong></td>
+   ${msMarginCell(row)}${msScaleCell(row)}
+  </tr>`;
  }).join('');
- return msTable(['分品牌','实际 / 目标GSV','GSV占比','利润率'],rows,summary.name+' · 品牌明细','ms-detail-table ms-chain-brand-table');
+ return msTable(['分品牌',gsv,'GSV占比',margin,scale],rows,summary.name+' · 品牌明细','ms-detail-table ms-chain-brand-table');
 }
 // 角纹沿用原图标的外轮廓，让深浅色带保持连贯。
 const msChainScopeContours=new Map([

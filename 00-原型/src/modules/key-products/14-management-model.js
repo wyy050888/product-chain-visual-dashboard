@@ -40,15 +40,15 @@ function kpmManagementIds(rows,key,tab='changes'){
 }
 function kpmManagementStructure(rows){
  const sum=(items,key)=>items.every(p=>Number.isFinite(p.facts[key]))?items.reduce((total,p)=>total+p.facts[key],0):null;
- const total=sum(rows,'gsvCents'),previousRows=rows.filter(p=>!p.assessment.previous.inNewPool);
+ const total=sum(rows,'gsvCents');
  const summarize=(items,before)=>{
   const gsv=sum(items,'gsvCents'),profit=sum(items,'profitCents');
   return {count:items.length,before,ids:items.map(p=>p.spuId),gsv,profit,netSales:sum(items,'netSales'),
    share:total>0&&gsv!==null?gsv/total*100:null,margin:gsv!==null&&gsv!==0&&profit!==null?profit/gsv*100:null};
  };
  return [...kpmGradeOrder,'unrated'].map(level=>{
-  const items=rows.filter(p=>(p.level||'unrated')===level),before=previousRows.filter(p=>(p.assessment.previous.level||'unrated')===level).length;
-  const operating=level==='unrated'?[]:items.filter(p=>brcProductOperatingMatch(level,p.assessment.current.profitRate)),operatingBefore=level==='unrated'?[]:previousRows.filter(p=>p.assessment.previous.level===level&&brcProductOperatingMatch(level,p.assessment.previous.profitRate));
+  const items=rows.filter(p=>(p.level||'unrated')===level),before=rows.filter(p=>(p.assessment.previous.level||'unrated')===level).length;
+  const operating=level==='unrated'?[]:items.filter(p=>brcProductOperatingMatch(level,p.assessment.current.profitRate)),operatingBefore=level==='unrated'?[]:rows.filter(p=>p.assessment.previous.level===level&&brcProductOperatingMatch(level,p.assessment.previous.profitRate));
   return {level,...summarize(items,before),operating:summarize(operating,operatingBefore.length)};
  });
 }

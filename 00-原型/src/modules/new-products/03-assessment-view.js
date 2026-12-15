@@ -40,10 +40,8 @@ function nspAssessmentDetailCells(product,assessment){
  const {success,approval,facts}=product.successAssessment;
  const status=success?(approval?'特批成功':'成功'):'不成功';
  const statusTitle=approval?status+' · '+approval.reason:status;
- const projectType=product.developmentType==='-'?'—':product.developmentType;
  const identity=nspSpuCell(product,{
-  leading:`<span class="nsp-assessment-status" data-success="${success}" role="img" aria-label="${status}" title="${esc(statusTitle)}"></span>`,
-  nameSuffix:`<span class="nsp-assessment-project-type" data-project-type="${esc(projectType)}">${esc(projectType)}</span>`
+  leading:`<span class="nsp-assessment-status" data-success="${success}" role="img" aria-label="${status}" title="${esc(statusTitle)}"></span>`
  });
  const details=nspAssessmentSalesDetails(product,assessment);
  const unitPrice=(cents,rule)=>Number.isFinite(cents)?`<span title="${rule}">${fmt(cents/100,2)}元</span>`:'—';

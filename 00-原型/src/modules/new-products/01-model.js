@@ -83,12 +83,14 @@ function nspVisibleRows(rows){
  return rpSortRows(filtered,nspSort,(p,key)=>nspSortValues[key](p));
 }
 function nspOperatingTotals(rows){
- let gsvCents=0,profitCents=0;
+ let gsvCents=0,profitCents=0,netSales=0;
  for(const {current} of rows){
   gsvCents+=current.gsvCents;
   profitCents+=current.profitCents;
+  netSales+=current.sales-current.returned;
  }
- return {gsvCents:rows.length?gsvCents:null,profitRate:gsvCents>0?profitCents/gsvCents*100:null};
+ const averagePriceCents=netSales>0?Math.round(gsvCents/netSales):null;
+ return {averagePriceCents,gsvCents:rows.length?gsvCents:null,profitRate:gsvCents>0?profitCents/gsvCents*100:null};
 }
 function nspGsvShare(gsvCents,period){
  if(!Number.isFinite(gsvCents))return null;

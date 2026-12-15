@@ -10,9 +10,14 @@ function ltRenderChainTabs(){
  const section=$('#lifecycle');if(!section)return;
  let tabs=section.querySelector('#lt-chain-tabs');
  if(!tabs){
-  const anchor=section.querySelector('#lt-open-targets');if(!anchor)return;
-  tabs=document.createElement('div');tabs.id='lt-chain-tabs';tabs.className='tabs lt-chain-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','生命周期链群筛选');
-  tabs.innerHTML=[['all','全部'],...chains.map((name,index)=>[String(index),name])].map(([key,name])=>'<button type="button" role="tab" data-lt-chain="'+key+'">'+esc(name)+'</button>').join('');anchor.before(tabs);
+  const cards=section.querySelector('#lifecards');if(!cards)return;
+  tabs=document.createElement('div');
+  tabs.id='lt-chain-tabs';
+  tabs.className='kpm-scope-tabs';
+  const options=[['all','全部'],...chains.map((name,index)=>[String(index),name])];
+  tabs.innerHTML='<div class="kpm-scope-group" role="tablist" aria-label="生命周期链群筛选"><span class="kpm-scope-label" aria-hidden="true">链群</span>'+
+   options.map(([key,name])=>'<button type="button" role="tab" data-lt-chain="'+key+'">'+esc(name)+'</button>').join('')+'</div>';
+  cards.before(tabs);
  }
  tabs.hidden=!ltCanFilterChains();
  for(const button of tabs.querySelectorAll('[data-lt-chain]')){const active=button.dataset.ltChain===ltChainScope();button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1}

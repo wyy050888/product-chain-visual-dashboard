@@ -4,7 +4,7 @@ function kpmPositionDropdown(menu){
  const panel=menu.querySelector('.pf-multi-menu'),anchor=menu.getBoundingClientRect();
  const modal=menu.closest('dialog[open]'),bounds=modal?.getBoundingClientRect();
  let safeTop=bounds?bounds.top+8:8;
- for(const header of document.querySelectorAll('.head,.navigation-toolbar,.jumpnav')){
+ for(const header of document.querySelectorAll('.head,.navigation-toolbar,.jumpnav,#matrix>.sectionhead,#matrix>.kpm-scope-tabs')){
   const rect=header.getBoundingClientRect(),position=getComputedStyle(header).position;
   if(!modal&&['fixed','sticky'].includes(position)&&rect.top<=safeTop&&rect.bottom>0)safeTop=Math.max(safeTop,rect.bottom+8);
  }

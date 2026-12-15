@@ -64,7 +64,12 @@ export async function metricRuleCards(page){
     const s=getComputedStyle(el);return [s.backgroundColor,s.padding,s.borderRadius,s.fontSize,s.color];
    }),noteStyle,'解释说明统一使用灰底说明块：'+title);
   }
-  if(section==='matrix')assert.equal(await tip.locator('.metric-rule-badge').innerText(),'所选期间');
+  if(section==='matrix'){
+   assert.equal(await tip.locator('.metric-rule-badge').innerText(),'近30天 · 月度门槛');
+   assert.deepEqual(await tip.locator('table').evaluateAll(tables=>tables.map(t=>[...t.rows[0].cells].map(c=>c.textContent))),[['累计 GSV（万元）','等级'],['等级','利润率条件','经营标签']]);
+   assert.match(await tip.innerText(),/仅按 GSV 定级/);
+   assert.doesNotMatch((await tip.locator('tbody').allTextContents()).join(''),/万元|GSV/);
+  }
   if(section==='new'){
    assert.equal(await page.locator('#newtop .nsp-success-kpi .metric-help').count(),0);
    const headings=['① 新品判定','② 新品业绩计算','③ 新品成功率及判定条件','④ 特殊情况说明','⑤ 出池规则'];

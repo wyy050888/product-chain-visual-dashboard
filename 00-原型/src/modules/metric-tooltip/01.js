@@ -1,7 +1,7 @@
 // 图标徽标复用统一浮层，避免浏览器原生title的延迟提示。
 // 指标说明仅由问号触发；名称补全和图表数据点继续使用各自入口。
 const brandShareArcSelector='.ip-brand-share-arc';
-const metricHelpSelector='.metric-help,[data-metric-text-label],.rp-shop-core[data-rp-core-names],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
+const metricHelpSelector='.metric-help,[data-metric-text-label],.rp-shop-core[data-rp-core-names],.kpm-stat-groups>li[data-metric-rule],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
 const metricTooltip = document.createElement('div');
 metricTooltip.id = 'metric-tooltip';
 metricTooltip.className = 'metric-tooltip';
@@ -45,10 +45,23 @@ function renderBrandShareTooltip(host,name,color,values){
   if(unit)append(data,'small',unit);
  }
 }
-// 新品上市及时率卡片：公式、统计口径、判定条件分别排版。
+// 新品考核卡片：公式、统计口径、判定条件分别排版。
 function renderNewKpiTooltip(help){
  const append=(parent,tag,text,cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};
  const header=append(metricTooltip,'div','','nsp-tip-heading');append(header,'h4',help.dataset.nspKpi.replace('上线及时率','上市及时率'));
+ if(help.dataset.nspKpi===nspCostTitle){
+  append(metricTooltip,'div',help.dataset.metricRule,'nsp-tip-formula');
+  const list=append(metricTooltip,'dl','','nsp-tip-definitions');
+  for(const [key,value] of [
+   ['统计周期','按实际上市日期，从季初或年初累计至所选截止日。'],
+   ['项目范围','仅自研、自选项目，排除已取消、已暂停项目。']
+  ]){append(list,'dt',key);append(list,'dd',value)}
+  const criteria=append(metricTooltip,'section','','nsp-tip-criteria');
+  append(criteria,'h5','达成条件');
+  append(criteria,'strong','每个版本的最终工厂供价 ≤ 对应目标工厂供价');
+  append(criteria,'p','任一版本超目标或缺价，整个项目计为未达成。');
+  return;
+ }
  append(metricTooltip,'div','实际上市项目数 ÷ 应上市项目数 × 100%','nsp-tip-formula');
  const list=append(metricTooltip,'dl','','nsp-tip-definitions');
  const period=help.dataset.nspAnnual==='true'?'本年度':'本季度';
@@ -107,6 +120,7 @@ function renderMetricTooltipContent(help){
  }
  if(help.matches('.ip-brand-share-arc')){ipRenderBrandShareTooltip(metricTooltip,help);return}
  if(help.dataset.ipTrendPoint){ipRenderStaleTrendTooltip(metricTooltip,help);return}
+ if(help.dataset.kpmStatBrand||help.dataset.kpmStatCategory){kpmRenderStatisticsTooltip(metricTooltip,help);return}
  if(help.dataset.gdCoreHelp){gdRenderCoreTooltip(metricTooltip);return}
  if(kpmIsGradeHelp(help)){kpmRenderGradeHelp(metricTooltip);return}
  if(help.dataset.rpCoreHelp){rpRenderShopCoreHelp(metricTooltip);return}
@@ -175,6 +189,7 @@ function showMetricTooltip(help) {
   metricTooltip.classList.toggle('metric-tooltip-gd-core',Boolean(help.dataset.gdCoreHelp));
   metricTooltip.classList.toggle('metric-tooltip-brand-share',help.matches(brandShareArcSelector));
   metricTooltip.classList.toggle('metric-tooltip-ip-stale-trend',Boolean(help.dataset.ipTrendPoint));
+  metricTooltip.classList.toggle('metric-tooltip-chart',Boolean(help.dataset.ipTrendPoint||help.dataset.kpmStatBrand||help.dataset.kpmStatCategory));
   if(assessmentHelp){
     help.setAttribute('aria-expanded','true');
     metricTooltip.setAttribute('role','dialog');
@@ -217,6 +232,10 @@ function positionMetricTooltip(help){
   if(!help||metricTooltip.hidden)return;
   metricTooltip.style.removeProperty('max-height');
   const anchor = help.getBoundingClientRect();let box = metricTooltip.getBoundingClientRect();
+  if(help.dataset.kpmStatBrand||help.dataset.kpmStatCategory){
+    kpmPositionStatisticsTooltip(metricTooltip,help,box);
+    return;
+  }
   // 规则卡片在触发点上方或下方展开，长内容内部滚动，不覆盖问号。
   if(metricTooltip.classList.contains('metric-rule-card')){
     const available=Math.max(anchor.top-17,innerHeight-anchor.bottom-17);

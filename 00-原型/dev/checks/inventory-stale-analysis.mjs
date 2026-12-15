@@ -126,6 +126,8 @@ export async function inventoryStaleAnalysis(page){
  await page.setViewportSize({width:1920,height:1080});await host.screenshot({path:'outputs/inventory-stale-simplified-1920.png'});await page.setViewportSize({width:390,height:1080});await host.screenshot({path:'outputs/inventory-stale-simplified-390.png'});await page.setViewportSize({width:1920,height:1080});
  const mark=host.locator('.ip-stale-mark[data-ip-trend-date]').last(),point=JSON.parse(await mark.getAttribute('data-ip-trend-point'));
  assert.deepEqual(await host.locator('.ip-stale-trend-stats strong').allTextContents().then(values=>values.slice(0,2)),[format(point.staleValueCents,'valueCents'),format(point.totalValueCents,'valueCents')]);
+ // 恢复桌面宽度后先等图表滚动完成，避免滚动事件关闭刚触发的提示。
+ await mark.scrollIntoViewIfNeeded();
  await mark.focus();await page.keyboard.press('Enter');
  const tooltip=page.locator('#metric-tooltip');await tooltip.waitFor({state:'visible'});assert.match(await tooltip.innerText(),/快照日期/);
  for(const [key,value] of [['stale',point.staleValueCents],['total',point.totalValueCents]])assert.equal(await tooltip.locator('dd[data-trend-key="'+key+'"]').textContent(),format(value,'valueCents'));

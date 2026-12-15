@@ -16,9 +16,10 @@ const pcLaunchFilesTimelinessFormula='及时项目数 ÷ 已完成筹备项目�
 const pcPlanningMetrics=[
  ['market','市场分析报告',null,'份'],['definition','产品定义报告',null,'份'],
  ['competitor','竞品样机体验与分析报告',null,'份'],
- ['materials','产品培训资料',null,'份'],['launchFiles','产品上市资料',null,'份'],
- ['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent'],
- ['training','销售培训与推广次数',null,'次'],['linePlanning','产品线规划',null,'份']
+ ['materials','产品培训资料',null,'份'],
+ ['linePlanning','产品线规划',null,'份'],['launchFiles','产品上市资料',null,'份'],
+ ['training','销售培训与推广次数',null,'次'],
+ ['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent']
 ];
 const pcOperationsMetrics=[
  ['successMeeting','新品上市成功率提拉会议',null,'次'],
@@ -90,7 +91,7 @@ const pcMetricGroupRules={
 };
 const pcMetricGroups={
  projects:{label:'项目管理',rows:[...pcProjectTypeMetrics.map(row=>row.map(({key,label})=>[key,label])),pcProjectRiskMetrics]},
- planning:{label:'竞品分析与产品企划',rows:[pcPlanningMetrics.slice(0,4),pcPlanningMetrics.slice(4)]},
+ planning:{label:'竞品分析与产品企划',rows:[pcPlanningMetrics]},
  system:{label:'产品档案',rows:[Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent'])]},
  operations:{label:'产品运营',rows:[pcOperationsMetrics]}
 };
@@ -159,22 +160,70 @@ const pcOperationsSamples=[
  {name:'李亦姮',date:'2026-11-19',successMeeting:0,afterSalesMeeting:1,keyProductMeeting:1,brandMeeting:0}
 ];
 const pcPersonnelSamples={
- planning:{records:pcPlanningSamples,totals:pcPlanningTotals},
  system:{records:pcArchiveSamples,totals:pcSampleTimelinessTotals},
  operations:{records:pcOperationsSamples,totals:pcOperationsTotals}
 };
+// 人员与部门共用加总规则，保留分子分母，缺失记录不计为 0。
+function pcMetricSums(records,keys){
+ return Object.fromEntries(keys.map(key=>{
+  const counts=records.map(row=>row[key]).filter(Number.isFinite);
+  return [key,counts.length?targetSum(counts):null];
+ }));
+}
 function pcPlanningTotals(records){
- const sum=key=>records.reduce((total,row)=>total+row[key],0);
- return {...Object.fromEntries(pcPlanningCountKeys.map(key=>[key,records.length?sum(key):null])),timeliness:msRatio(sum('onTime'),sum('launches'))};
+ const totals=pcMetricSums(records,[...pcPlanningCountKeys,'onTime','launches']);
+ return {...totals,timeliness:msRatio(totals.onTime,totals.launches)};
 }
 function pcSampleTimelinessTotals(records){
- const sum=key=>records.reduce((total,row)=>total+row[key],0);
- return {samples:msRatio(sum('sampleOnTime'),sum('sampleRequests'))};
+ const totals=pcMetricSums(records,['sampleOnTime','sampleRequests']);
+ return {...totals,samples:msRatio(totals.sampleOnTime,totals.sampleRequests)};
 }
 function pcOperationsTotals(records){
- return Object.fromEntries(pcOperationsMetrics.map(([key])=>[
-  key,records.length?records.reduce((total,row)=>total+row[key],0):null
- ]));
+ return pcMetricSums(records,pcOperationsMetrics.map(([key])=>key));
+}
+
+const pcPlanningTargetKeys=['market','competitor','linePlanning'];
+function pcPlanningTargets(period){
+ if(period.mode==='week')return null;
+ const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
+ // 按固定名单的累计量取月分摊差值，余数错开分给各月，切换角色不会改变个人目标。
+ for(const [name,counts] of Object.entries(pcQuarterlyPlanningSamples[period.year]??{})){
+  targets.set(name,Object.fromEntries(pcPlanningTargetKeys.map((key,i)=>{
+   const count=counts[i];
+   if(!Number.isFinite(count))return [key,null];
+   if(period.mode!=='month')return [key,period.mode==='year'?count*4:count];
+   const before=totals[i];
+   totals[i]+=count;
+   return [key,ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value)];
+  })));
+ }
+ return targets;
+}
+function pcPlanningPersonValues(person,chain,range,targets){
+ const records=chain===null?pcPlanningSamples.filter(row=>row.name===person.name&&pcWithin(row.date,range.start,range.end)):[];
+ const sample=pcDecemberPeopleSamples[person.name];
+ if(sample&&person.chains.includes(sample.chain)&&pcWithin(pcDecemberSampleDate,range.start,range.end))records.push(sample.planning);
+ const result=pcPlanningTotals(records);
+ if(targets)result.targets=targets.get(person.name)??Object.fromEntries(pcPlanningTargetKeys.map(key=>[key,null]));
+ return result;
+}
+function pcDepartmentMetrics(members,chain,period){
+ const projects=pcProjectPersonalValues({started:[0,0,0],launched:[0,0,0],lights:[0,0],newLights:[0,0],closedLights:[0,0]});
+ for(const member of members)pcSumProjectMetrics(projects,member.projects);
+ if(period.mode!=='week')projects.targets=pcDepartmentProjectTargets(members);
+ const planning=pcPlanningTotals(members.map(row=>row.planning));
+ const targets=members.map(row=>row.planning.targets);
+ if(targets.length&&targets.every(Boolean)){
+  planning.targets=pcMetricSums(targets,pcPlanningTargetKeys);
+ }
+ const archives=members.map(row=>row.system);
+ const reviewed=targetSum(archives.map(row=>row.reviewed)),missing=archives.flatMap(row=>row.missing);
+ return {
+  projects,planning,
+  system:{...pcSampleTimelinessTotals(archives),name:'汇总',chain:chain===null?'全部':chains[chain],
+   reviewed,missing,archive:msRatio(reviewed-missing.length,reviewed)},
+  operations:pcOperationsTotals(members.map(row=>row.operations))
+ };
 }
 // 样例只有人员归属，只能用于全链群范围。
 function pcPersonnelSampleSummary(roster,range,{records:entries,totals}){

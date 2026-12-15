@@ -17,10 +17,10 @@ export async function keyProductSidebar(page){
   const blocks=['.kpm-statistics','.kpm-management','.matrixlist'].map(selector=>el.querySelector(selector).getBoundingClientRect());
   const charts=[...el.querySelectorAll('.kpm-statistics-layout>section')].map(chart=>chart.getBoundingClientRect());
   const center=node=>{const rect=node.getBoundingClientRect();return (rect.top+rect.bottom)/2};
-  const [title,expand]=['.kpm-chart-head h3','[data-kpm-expand]'].map(selector=>el.querySelector(selector));
+  const [title,expand]=['.kpm-distribution h3','[data-kpm-expand]'].map(selector=>el.querySelector(selector));
   return {
    full:blocks.every(rect=>Math.abs(rect.width-blocks[0].width)<1),
-   aligned:charts.length===3&&charts.every(rect=>Math.abs(rect.top-charts[0].top)<1&&Math.abs(rect.bottom-charts[0].bottom)<1),
+   aligned:charts.length===4&&charts[2].top>charts[0].bottom&&[0,2].every(i=>Math.abs(charts[i].top-charts[i+1].top)<1&&Math.abs(charts[i].bottom-charts[i+1].bottom)<1),
    expand:Math.abs(center(title)-center(expand))<1
   };
  });
@@ -28,15 +28,44 @@ export async function keyProductSidebar(page){
  assert.equal(await root.locator('.kpm-management .kpm-grade-summary table').count(),2);
  assert.equal(await root.locator('.kpm-management .kpm-price-distribution').count(),0);
 
- const counts=async rows=>{assert.equal(await root.locator('.kpm-price-distribution .metric-help,.kpm-price-distribution [data-metric-rule],.kpm-price-distribution [title]').count(),0,'价格带不显示问号或悬浮提示');for(const [key,min,max] of bands){
-  const items=rows.filter(p=>Number.isFinite(p.priceCents)&&p.priceCents>=min&&p.priceCents<max),button=root.locator('[data-kpm-price-band="'+key+'"]');assert.equal(Number(await button.getAttribute('data-price-count')),items.length);
-  if(!items.length){assert.equal(await button.locator('strong').innerText(),'—');assert.equal(await button.locator('[data-kpm-price-gsv]').innerText(),'—');assert.equal(await button.locator('[data-kpm-price-margin]').innerText(),'—');assert.equal(await button.locator('.kpm-price-empty').innerText(),'暂无产品');continue}
-  const gsv=items.reduce((n,p)=>n+p.facts.gsvCents,0),profit=items.reduce((n,p)=>n+p.facts.profitCents,0),money=await button.locator('[data-kpm-price-gsv]').innerText(),scale=money.includes('w')?1000000:100;
-  assert(Math.abs(Number(money.replace(/[^\d.-]/g,''))*scale-gsv)<=.051*scale,'价格带GSV等于当前期各产品GSV之和');
-  const rate=await button.locator('[data-kpm-price-margin]').innerText();if(gsv===0)assert.match(rate,/--|—/);else assert(Math.abs(parseFloat(rate)-profit/gsv*100)<=.051,'价格带利润率使用汇总利润额÷GSV');
- }};
+ const priceChart=root.locator('.kpm-price-distribution'),average=root.locator('.kpm-statistics-totals .kpm-price-average');
+ assert.deepEqual(await priceChart.locator('.kpm-price-heading span').allTextContents(),['价格带','GSV（占比）','SPU 数','利润率']);
+ assert.equal(await priceChart.locator('.kpm-price-average,.metric-help').count(),0);
+ await average.locator('.metric-help').hover();
+ const tooltip=page.locator('#metric-tooltip');
+ await tooltip.waitFor({state:'visible'});
+ assert.match(await tooltip.innerText(),/平均客单价 = GSV ÷ 去退后销量\s+差额 = 平均客单价 − 目标客单价/);
+ const counts=async rows=>{
+  const total=rows.reduce((sum,p)=>sum+p.facts.gsvCents,0);
+  const sales=rows.reduce((sum,p)=>sum+p.facts.netSales,0);
+  const format=(value,digits)=>value.toLocaleString('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  assert.equal(await average.locator('[data-kpm-price-actual]').textContent(),sales>0?format(Math.round(total/sales)/100,2)+'元':'—');
+  const gap=sales>0?Math.round(total/sales)-18500:null;
+  assert.equal(await average.locator('[data-kpm-price-target]').textContent(),'185元');
+  assert.equal(await average.locator('[data-kpm-price-gap]').textContent(),gap===null?'—':(gap>0?'+':'')+format(gap/100,2)+'元');
+  assert.equal(await average.locator('[data-kpm-price-gap]').getAttribute('class'),gap>0?'green':gap<0?'red':'');
+  const bars=[];
+  for(const [key,min,max] of bands){
+   const items=rows.filter(p=>Number.isFinite(p.priceCents)&&p.priceCents>=min&&p.priceCents<max);
+   const band=priceChart.locator('[data-kpm-price-band="'+key+'"]');
+   assert.equal(Number(await band.getAttribute('data-price-count')),items.length);
+   assert.equal(await band.locator('strong').textContent(),items.length?items.length+'个':'—');
+   if(!items.length){
+    assert.equal(await band.locator('.kpm-price-empty').innerText(),'暂无产品');
+    assert.match(await band.locator('[data-kpm-price-margin].missing').innerText(),/^(—|--)$/);
+    continue;
+   }
+   const gsv=items.reduce((n,p)=>n+p.facts.gsvCents,0),profit=items.reduce((n,p)=>n+p.facts.profitCents,0);
+   assert.equal(await band.locator('[data-kpm-price-gsv]').innerText(),format(gsv/1000000,1)+'万');
+   assert.equal(await band.locator('[data-kpm-price-share]').innerText(),total>0?format(gsv/total*100,1)+'%':'—');
+   assert.equal(await band.locator('[data-kpm-price-margin]').innerText(),gsv?format(profit/gsv*100,1)+'%':'—');
+   bars.push([gsv,await band.locator('.kpm-gsv-track i').evaluate(el=>el.getBoundingClientRect().width)]);
+  }
+  const max=Math.max(0,...bars.map(([amount])=>amount)),longest=Math.max(0,...bars.map(([,width])=>width));
+  if(max>0)assert(longest>0&&bars.every(([amount,width])=>Math.abs(width-Math.max(0,amount)/max*longest)<1),'价格带横条按 GSV 比例绘制');
+ };
  await counts(original.rows);
- for(const label of ['GSV','利润率']){await root.locator('.kpm-price-heading').getByText(label,{exact:true}).hover();assert(await page.locator('#metric-tooltip').isHidden(),'悬浮价格带指标不显示提示：'+label)}
+ for(const label of ['GSV（占比）','利润率']){await root.locator('.kpm-price-heading').getByText(label,{exact:true}).hover();await tooltip.waitFor({state:'hidden'});assert(await page.locator('#metric-tooltip').isHidden(),'悬浮价格带指标不显示提示：'+label)}
  for(const [key] of bands){const before=await snapshot();await root.locator('[data-kpm-price-band="'+key+'"]').click();assert.deepEqual(await snapshot(),before,'价格带条形只展示，不筛选明细');await counts(original.rows)}
  await root.locator('[data-kpm-grade=S]').click();await counts(original.rows);await clearKeyProductFilters(page);
  await root.locator('[data-kpm-filter=brand]').selectOption([original.rows[0].brand],{force:true});await counts(original.rows.filter(p=>p.brand===original.rows[0].brand));await clearKeyProductFilters(page);
