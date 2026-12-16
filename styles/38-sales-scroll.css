@@ -1,0 +1,95 @@
+/* 每个范围的标题、指标与明细共用一个外框。 */
+#sales .ms-sections-host{display:grid;gap:20px;min-width:0}
+#sales .ms-scope-section{--ms-scope-rule:#e1e9f5;min-width:0;overflow:hidden;border:1px solid #d9e4f3;border-radius:10px;background:#fff}
+#sales .ms-scope-overview{display:grid;grid-template-columns:clamp(164px,11.46vw,220px) minmax(0,1fr);border-bottom:1px solid var(--ms-scope-rule)}
+#sales .ms-scope-heading{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 20px;background:linear-gradient(115deg,#f0f6ff,#e8f0ff);border-inline-end:1px solid #dce7f9}
+#sales .ms-scope-heading h3{margin:0;color:#203b56;font-size:var(--type-section);font-weight:var(--weight-heading)}
+#sales .ms-scope-heading::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:3px;height:31px;transform:translateY(-50%);border-radius:0 3px 3px 0;background:#3b77de}
+#sales .ms-scope-art{--ms-art-light:#e0eafb;--ms-art-deep:#d4e2f8;--ms-art-core:12px;--ms-art-rim:7px;position:absolute;z-index:-1;inset:0 0 0 auto;width:clamp(0px,calc(100% - 116px),104px);overflow:hidden;pointer-events:none;mask-image:radial-gradient(ellipse 125% 120% at right bottom,#000 22%,#000d 55%,transparent 100%)}
+#sales .ms-scope-art>:is(svg,.ms-company-scope-glyph){position:absolute;right:-36px;bottom:-47px;width:132px;height:132px;overflow:visible}
+#sales .ms-scope-art svg g>*{vector-effect:non-scaling-stroke}
+#sales .ms-scope-art-light{stroke:var(--ms-art-light);stroke-width:calc(var(--ms-art-core) + 2 * var(--ms-art-rim))}
+#sales .ms-scope-art-deep{stroke:var(--ms-art-deep);stroke-width:var(--ms-art-core)}
+/* 双框使用与链群图标相同的深浅两层，保留原有斜向连接线。 */
+#sales .ms-company-scope-glyph::before,#sales .ms-company-scope-glyph::after{content:"";position:absolute;z-index:1;box-sizing:border-box;width:36.67%;height:36.67%;border:var(--ms-art-core) solid var(--ms-art-deep);border-radius:9px;background:#eaf2ff;box-shadow:0 0 0 var(--ms-art-rim) var(--ms-art-light)}
+#sales .ms-company-scope-glyph::before{left:20%;top:20%}
+#sales .ms-company-scope-glyph::after{right:20%;bottom:20%}
+#sales .ms-company-scope-glyph i{position:absolute;left:50%;top:50%;width:36.67%;height:var(--ms-art-core);transform:translate(-50%,-50%) rotate(45deg);background:var(--ms-art-deep);box-shadow:0 0 0 var(--ms-art-rim) var(--ms-art-light)}
+#sales [data-ms-section="0"] .ms-scope-art svg{bottom:-30px}
+#sales .ms-scope-metrics{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr) minmax(0,1.14fr) minmax(0,.54fr);gap:clamp(8px,.9vw,16px);padding:clamp(14px,1.05vw,20px) clamp(12px,1.2vw,22px);background:#f3f7fd}
+#sales .ms-summary-group{min-width:0;align-self:start}
+#sales .ms-scope-label{color:#71849b;font-size:var(--type-data);line-height:1.6}
+#sales .ms-scope-number{display:flex;align-items:baseline;gap:6px;min-width:0;margin:8px 0 4px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+#sales .ms-scope-unit{color:#8390a5;font-size:var(--type-meta)}
+#sales .ms-scope-divider{color:#71839a;font-size:var(--type-primary-data)}
+#sales .ms-scope-number>strong{font-size:24px;font-weight:var(--weight-heading);color:var(--color-primary-data)}
+#sales .ms-scope-number>:is([data-ms-metric="target"],[data-ms-metric="targetMargin"]){color:#71839a;font-size:16px;font-weight:var(--weight-regular)}
+#sales .ms-scope-number>strong.green{color:var(--green)}
+#sales .ms-scope-number>strong.orange{color:var(--orange)}
+#sales .ms-scope-number>strong.red{color:var(--red)}
+#sales .ms-scope-number>strong.muted{color:var(--muted)}
+#sales .ms-scope-delta{display:block;color:#71849b;font-size:var(--type-meta);line-height:18px;white-space:nowrap}
+#sales [data-ms-group="scale"] .ms-scope-number{align-items:center;gap:10px}
+#sales [data-ms-group="scale"] .ms-progress{flex:0 1 130px;min-width:30px;height:5px;margin:0}
+#sales [data-ms-group="scale"] .ms-time-marker{height:9px}
+#sales .ms-scope-tables{--ms-table-header-height:48px;--ms-table-row-height:72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
+#sales .ms-scope-breakdown{min-width:0}
+#sales .ms-scope-breakdown .ms-table-scroll:focus-visible{outline-offset:-2px}
+#sales .ms-scope-breakdown .ms-scale-main>.ms-progress{order:-1}
+#sales .ms-scope-breakdown .ms-data-table tbody tr{height:var(--ms-table-row-height)}
+#sales .ms-scope-breakdown .ms-data-table :is(td,th){padding-block:9px}
+#sales .ms-scope-breakdown .ms-data-table thead th{height:var(--ms-table-header-height);padding-block:0;background:#f4f7fc;font-weight:var(--weight-medium)}
+#sales .ms-scope-breakdown .ms-data-table thead th:first-child{color:#203b56;font-size:var(--type-card);font-weight:var(--weight-heading)}
+#sales .ms-scope-breakdown .ms-data-table td>small{margin-top:4px;line-height:15px;font-size:var(--type-meta)}
+@media(min-width:1101px){
+ #sales .ms-summary-group+.ms-summary-group{border-inline-start:1px solid var(--ms-scope-rule);padding-inline-start:clamp(8px,.9vw,16px)}
+ #sales .ms-scope-breakdown+.ms-scope-breakdown{border-inline-start:1px solid var(--ms-scope-rule)}
+ #sales [data-ms-breakdown-view="platform"]>.ms-table-scroll{max-height:calc(var(--ms-table-header-height) + 5 * var(--ms-table-row-height));overflow-y:auto}
+ #sales [data-ms-breakdown-view="platform"] thead th{position:sticky;top:0;z-index:2}
+}
+@media(min-width:1440px){
+ #sales .ms-summary-group{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+ #sales .ms-scope-label{grid-column:1/-1}
+ #sales .ms-scope-delta{align-self:center;justify-self:end;padding-inline-end:clamp(0px,calc(7.5vw - 108px),36px)}
+ #sales [data-ms-group="scale"] .ms-progress{flex-basis:230px}
+}
+@media(max-width:1100px){
+ #sales .ms-scope-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sales .ms-scope-tables{grid-template-columns:minmax(0,1fr)}
+ #sales .ms-scope-breakdown+.ms-scope-breakdown{border-top:1px solid var(--ms-scope-rule)}
+}
+@media(max-width:700px){
+ #sales .ms-scope-overview{grid-template-columns:minmax(0,1fr)}
+ #sales .ms-scope-heading{border-inline-end:0;border-bottom:1px solid var(--ms-scope-rule)}
+}
+@media(max-width:480px){
+ #sales .ms-scope-metrics{grid-template-columns:minmax(0,1fr)}
+ #sales .ms-summary-group+.ms-summary-group{padding-top:8px;border-top:1px solid var(--ms-scope-rule)}
+}
+#sales .ms-detail-table{min-width:520px}
+#sales .ms-detail-table th:first-child{width:20%}
+#sales .ms-detail-table th:nth-child(2){width:26%}
+#sales .ms-detail-table th:nth-child(3){width:25%}
+#sales .ms-detail-table th:last-child{width:auto}
+#sales .ms-detail-table :is(th,td){border-bottom-color:#eef2f7}
+:is(#sales,.pc-project-metrics) :is(.ms-gsv-pair,.ms-margin-pair){display:block;width:auto;max-width:none;white-space:nowrap}
+#sales :is(.ms-gsv-pair,.ms-margin-pair){text-align:right}
+:is(#sales .ms-detail-table,.pc-project-metrics) :is(.ms-gsv-actual,.ms-margin-actual){font-weight:600}
+:is(#sales .ms-detail-table,.pc-project-metrics) :is(.ms-gsv-target,.ms-margin-target){font-weight:400;color:#6f829b}
+#sales :is(.ms-brand-label,.ms-platform-label){display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap}
+#sales :is(.ms-brand-label,.ms-platform-label)>img{width:28px;height:28px;object-fit:contain;flex:none}
+#sales .ms-brand-label>img{background:#fff;border-radius:4px}
+#sales .ms-chain-brand-table{min-width:548px}
+#sales .ms-chain-brand-table th:first-child{width:17%}
+#sales .ms-chain-brand-table th:nth-child(2){width:24%}
+#sales .ms-chain-brand-table th:nth-child(3){width:12%}
+#sales .ms-chain-brand-table th:nth-child(4){width:22%}
+@media(max-width:1500px){
+ #sales .ms-chain-brand-table :is(th,td){padding-inline:5px}
+ #sales .ms-chain-brand-table th:first-child{width:17%;padding-left:10px}
+ #sales .ms-chain-brand-table :is(th,td):last-child{padding-right:10px}
+ #sales .ms-chain-brand-table th:nth-child(2){width:25%}
+ #sales .ms-chain-brand-table th:nth-child(3){width:13%}
+ #sales .ms-chain-brand-table th:nth-child(4){width:23%}
+}
+#sales .ms-brand-share-value{display:block;font-variant-numeric:tabular-nums;font-weight:var(--weight-medium);color:var(--color-primary-data)}

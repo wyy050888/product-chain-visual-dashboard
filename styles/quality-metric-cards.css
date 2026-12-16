@@ -1,0 +1,167 @@
+#qc-management .qc-role-toolbar{margin:0;padding:0 var(--dashboard-content-inset,18px);border-bottom:1px solid #e5edf6}
+#qc-management .qc-role-toolbar [role="tablist"]{margin-inline-end:auto}
+#qc-management .qc-role-toolbar button{white-space:nowrap}
+#qc-management .qc-role-toolbar [data-qc-refresh-role]{margin:0}
+#qc-management .qc-role-anchors{padding-block-end:10px;border-bottom:1px solid #e5edf6}
+#qc-management .qc-role-anchors[hidden],#qc-management .qc-role-toolbar[hidden],.qc-person-groups[hidden]{display:none}
+.qc-card-section{min-width:0}
+.qc-card-section>header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.qc-card-section h4{display:flex;gap:6px;align-items:center;margin:0;color:#203955;font-size:15px;line-height:22px;font-weight:650}
+.qc-card-section h4 .pc-metric-icon{color:#2969ed}
+.qc-card-section>header small{color:#627891;font-size:12px}
+.qc-card-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px clamp(18px,1.7vw,34px);margin:0}
+.qc-card-metrics dt{min-width:0;color:#526980;font-size:13px;line-height:20px}
+.qc-card-metrics dd{margin:0;color:#243d5a;font-size:16px;line-height:23px;font-weight:600;white-space:nowrap}
+#qc-management .qc-card-metrics dd .link{display:block;min-height:0;padding:0;font:inherit;font-size:inherit!important}
+.qc-card-metrics dd .qc-metric-summary-unit{font-size:12px;line-height:1;font-weight:400;color:#62788e}
+.qc-metric-result{display:flex;align-items:baseline;justify-content:space-between;gap:0 8px}
+.qc-metric-result small{font-size:12px;font-weight:400;line-height:18px;color:#60758f}
+.qc-role-overview .qc-metric-result{flex-wrap:wrap}
+.qc-card-risks dd .qc-metric-divider{color:#94a7bc}
+
+/* 岗位汇总先看结果，开发环节横向对比。 */
+.qc-role-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px}
+.qc-role-overview-grid>.qc-card-stages{grid-column:1/-1}
+.qc-role-overview-grid .qc-card-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:8px}
+.qc-role-overview-grid .qc-card-metrics dt{display:flex;align-items:baseline;line-height:18px;font-size:12px;overflow-wrap:anywhere}
+.qc-role-overview-grid .qc-card-metrics dt .metric-help{flex:none;align-self:flex-start;margin:2px 0 0 4px}
+.qc-role-overview-grid .qc-card-metrics dt>span:first-child{text-wrap:balance}
+.qc-role-overview-grid .qc-card-metrics dd{margin-top:8px;font-size:clamp(19px,1.35vw,22px);line-height:26px;font-weight:650}
+.qc-role-overview-grid.qc-overview-projects{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:16px}
+.qc-role-overview-grid.qc-overview-projects>.qc-card-section:not(.qc-card-stages){padding:12px;border-radius:9px;background:#f2f7fd}
+.qc-role-overview-grid.qc-overview-projects>.qc-card-section.qc-card-risks{background:#faf6f0}
+.qc-overview-projects .qc-card-metrics{grid-template-columns:var(--qc-quality-columns,minmax(136px,1.27fr) 1.46fr repeat(3,1.1fr) .9fr .9fr)}
+#qc-metric-pqe .qc-overview-projects{--qc-quality-columns:1.75fr repeat(3,1.08fr) repeat(2,1fr)}
+#qc-metric-pqe .qc-person-groups{grid-template-columns:minmax(0,1fr)}
+.qc-role-overview-grid.qc-overview-projects .qc-card-risks .qc-card-metrics{grid-template-columns:minmax(0,.88fr) repeat(2,minmax(0,1.06fr))}
+.qc-role-overview-grid.qc-overview-projects .qc-card-metrics>div{display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:9px clamp(6px,.55vw,12px);min-height:78px;border:1px solid #e1eaf6;border-radius:6px;background:#ffffffd9}
+.qc-role-overview-grid.qc-overview-projects .qc-card-risks .qc-card-metrics>div{border-color:#efe7dc}
+.qc-stage-scroll{overflow:auto;overscroll-behavior-inline:contain}
+:is(.qc-stage-matrix,.qc-stage-person){width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
+.qc-stage-matrix{min-width:820px;text-align:center;border-spacing:2px}
+.qc-stage-matrix :is(th,td){padding:6px 4px;font-weight:600}
+.qc-stage-matrix th{color:#47627e}
+.qc-stage-matrix thead th:not(:first-child){text-align:center;border-radius:5px 5px 0 0;background:#f0f5fc}
+.qc-stage-matrix tbody td{background:#f7f9fd;color:#203d60;font-size:14px}
+.qc-stage-matrix tbody tr:nth-child(n+2) td{background:#eaf2ff;color:#215fac}
+.qc-stage-matrix tr>:first-child{width:116px;text-align:left;background:#fff}
+.qc-stage-matrix tbody tr:last-child td{border-radius:0 0 5px 5px}
+
+/* 人员卡复用产品中心的卡头、头像、留白和交互。 */
+.qc-role-extras:not(:empty),.qc-role-person+.qc-role-person{margin-top:18px}
+.qc-person-chains button{cursor:pointer;padding:2px 7px;border:1px solid transparent;border-radius:4px;background:white;color:#46688b;font:inherit;font-size:12px}
+.qc-person-chains button:is(:hover,[aria-pressed="true"]){color:#165ec5;border-color:#b9d6ff;background:#f3f8ff}
+.qc-person-chains button[aria-pressed="true"]{font-weight:600}
+.qc-person-groups{display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px clamp(36px,3.5vw,68px)}
+.qc-person-groups>.qc-card-section:only-child{grid-column:1/-1}
+.qc-person-groups:has(>.qc-card-risks)>.qc-card-stages:first-child{grid-row:span 2}
+.qc-person-groups .qc-card-metrics>div{display:flex;align-items:baseline;justify-content:space-between;gap:9px;min-width:0;padding:5px 0}
+.qc-person-groups .qc-card-metrics dt{display:flex;align-items:center;flex:1;gap:9px}
+.qc-person-groups .qc-card-metrics dt::after{content:"";flex:1;border-bottom:1px dashed #d4e3f4}
+.qc-person-groups .qc-card-risks{border-top:1px solid #e6edf6;padding-top:15px;align-self:end}
+.qc-person-groups .qc-card-risks .qc-card-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:9px 0;background:#f5f9ff;border-radius:7px}
+.qc-person-groups .qc-card-risks .qc-card-metrics>div{display:flex;flex-direction:column;padding:1px clamp(8px,1vw,18px);gap:4px}
+.qc-person-groups .qc-card-risks .qc-card-metrics>div+div{border-left:1px solid #dde8f5}
+.qc-person-groups .qc-card-risks .qc-card-metrics dt::after{content:none}
+.qc-person-groups .qc-card-risks dd{font-size:18px}
+.qc-stage-person{min-width:300px;text-align:right}
+.qc-stage-person :is(th,td){padding:5px 8px;line-height:21px;border-bottom:1px solid #edf2f8;white-space:nowrap}
+.qc-stage-person thead th{text-align:right;color:#617a97;background:#f5f8fc;font-weight:500}
+.qc-stage-person tr>:first-child{width:31%;text-align:left;font-weight:500}
+.qc-stage-person tbody th{color:#435f7b;background:transparent}
+.qc-stage-person tbody td:nth-child(3){font-weight:600}
+.qc-stage-person tbody tr:last-child>*{border-bottom:0}
+.qc-stage-rate{display:flex;align-items:center;justify-content:flex-end;color:#215fac;font-weight:600}
+.qc-stage-rate i{width:clamp(0px,100% - 56px,64px);height:4px;border-radius:4px;background:#e7effa;margin-right:auto;margin-left:max(0px,100% - 120px)}
+.qc-stage-rate i::before{content:"";display:block;width:clamp(0%,var(--rate),100%);height:100%;background:#78a7f3;border-radius:inherit}
+@media(min-width:1051px){
+ .qc-person-groups:has(>.qc-card-stages):has(>section+section)::before{content:"";position:absolute;inset:3px auto 0 50%;border-left:1px solid #e6edf6}
+ #qc-metric-pqm .qc-person-groups>.qc-card-section:nth-child(2){display:flex;flex-direction:column}
+ #qc-metric-pqm .qc-person-groups>.qc-card-section:nth-child(2) dl{flex:1;align-content:space-between}
+}
+@media(min-width:1440px) and (max-width:1620px){
+ .qc-role-overview-grid.qc-overview-projects{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ .qc-role-overview-grid.qc-overview-projects .qc-card-metrics{gap:4px}
+ .qc-role-overview-grid.qc-overview-projects .qc-card-metrics dt .metric-help{margin-left:2px}
+ .qc-role-overview-grid.qc-overview-projects .qc-card-metrics>div{padding-inline:5px}
+}
+@media(max-width:1439px){
+ .qc-role-overview-grid.qc-overview-projects{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:1100px){
+ .qc-role-overview-grid.qc-overview-projects .qc-card-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,122px),1fr))}
+}
+.qc-role-overview-grid.qc-overview-strips>.qc-card-section{padding:0;background:none}
+.qc-overview-strips .qc-card-metrics{
+ gap:12px 0;padding:14px 0;border-radius:8px;background:linear-gradient(110deg,#eff6ff,#f7faff)
+}
+.qc-overview-strips .qc-card-metrics>div{
+ display:flex;flex-direction:column;justify-content:space-between;padding:0 12px;border:0;border-radius:0;background:none;box-shadow:inset 1px 0 #dce7f5
+}
+.qc-overview-strips .qc-card-metrics>div:first-child{box-shadow:none}
+.qc-overview-strips .qc-card-metrics dt{min-height:0;font-size:12px;line-height:18px}
+.qc-overview-strips .qc-card-metrics dd{font-size:20px;line-height:26px;margin-top:7px}
+#qc-metric-lab .qc-chain-rates{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#qc-metric-lab .qc-chain-rates header{margin:0}
+#qc-metric-lab .qc-chain-rates .qc-card-metrics{display:flex;flex-wrap:wrap;background:none;padding:0}
+#qc-metric-lab .qc-chain-rates .qc-card-metrics>div{flex-direction:row;align-items:center;gap:8px}
+#qc-metric-lab .qc-chain-rates .qc-card-metrics dd{margin:0;font-size:15px}
+@media(min-width:1051px){
+ #qc-metric-system .qc-role-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #qc-metric-system .qc-person-groups>.qc-card-section:last-child:nth-child(3){grid-column:1/-1;border-top:1px solid #e5edf6;padding-top:12px}
+ #qc-metric-lab .qc-person-groups>.qc-card-stages{grid-column:1;grid-row:1/span 3}
+}
+@media(min-width:1190px){
+ #qc-metric-pqe .qc-role-people:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+ #qc-metric-pqe .qc-role-people>:only-of-type{grid-column:1/-1}
+ #qc-metric-pqe .qc-role-people>*{margin:0}
+ #qc-metric-pqe .qc-role-person:focus{border-color:#89b5ff;box-shadow:0 2px 10px #2f62a51a}
+}
+@media(min-width:1250px){
+ #qc-metric-lab .qc-role-overview-grid{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr)}
+ #qc-metric-system .qc-role-overview-grid>.qc-card-section:first-child .qc-card-metrics{grid-template-columns:1.3fr 1.2fr repeat(4,1fr)}
+}
+#qc-metric-sqe :is(.qc-role-overview-grid,.qc-person-groups){grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+#qc-metric-sqe .qc-card-section>header{margin-bottom:10px}
+.qc-audit-list{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+.qc-audit-stats{display:grid;grid-template-columns:2.3fr 1fr 1fr;align-items:center;gap:8px;margin:0;font-variant-numeric:tabular-nums}
+.qc-role-overview .qc-audit-stats{padding:16px 18px;border-radius:8px;background:linear-gradient(110deg,#edf5ff,#f7faff)}
+.qc-audit-stats>div:first-child{display:grid;grid-template-columns:auto 1fr;align-items:center}
+.qc-audit-stats>div+div{border-left:1px solid #dce7f5;text-align:center}
+.qc-audit-stats dt{color:#526b85;font-size:13px;line-height:20px;white-space:nowrap}
+.qc-audit-stats dd{margin:4px 0 0;color:#203650;font-size:21px;font-weight:600;line-height:26px}
+.qc-audit-stats>div:first-child dd{grid-column:2;color:#195fcb;font-size:24px}
+.qc-audit-stats>div:first-child dt{grid-column:2}
+.qc-audit-ring{grid-row:1/span 2;width:48px;aspect-ratio:1;margin-right:14px;border-radius:50%;background:conic-gradient(#347ff4 var(--pass),#d9e7fa 0);mask:radial-gradient(closest-side,transparent 73%,#000 76%)}
+.qc-person-groups .qc-audit-stats{padding:4px 0;gap:clamp(12px,1.5vw,30px)}
+.qc-person-groups .qc-audit-stats>div{display:flex;align-items:baseline;gap:6px;border:0}
+.qc-person-groups .qc-audit-stats dt{display:flex;align-items:center;gap:6px;flex:1;font-size:12px}
+.qc-person-groups .qc-audit-stats dt::after{content:"";flex:1;border-bottom:1px dashed #d2e1f1}
+.qc-person-groups .qc-audit-stats>div dd{margin:0;font-size:15px;line-height:22px}
+.qc-person-groups .qc-audit-stats+.qc-audit-stats,#qc-metric-sqe .qc-person-groups>.qc-card-section+section{border-left:1px solid #e5edf6;padding-left:16px}
+@media(max-width:1240px){
+ #qc-metric-sqe :is(.qc-role-overview-grid,.qc-person-groups){grid-template-columns:minmax(0,1fr)}
+ #qc-metric-sqe .qc-person-groups>.qc-card-section+section{border:0;padding-left:0}
+}
+@media(max-width:840px){
+ .qc-audit-list{grid-auto-flow:row}
+ .qc-person-groups .qc-audit-stats+.qc-audit-stats{border:0;padding-left:0}
+ .qc-audit-ring{width:34px;margin-right:8px}
+ .qc-role-overview .qc-audit-stats{padding:12px}
+}
+:is(.qc-role-overview,.qc-role-person):focus-visible{outline:2px solid #1677ff;outline-offset:2px}
+@media(max-width:1050px){
+ .qc-person-groups{grid-template-columns:minmax(0,1fr)}
+ .qc-person-groups:has(>.qc-card-risks)>.qc-card-stages:first-child{grid-row:auto}
+}
+@media(max-width:540px){
+ .qc-role-overview-grid.qc-overview-projects .qc-card-risks .qc-card-metrics{grid-template-columns:minmax(0,1fr)}
+ .qc-role-overview-grid.qc-overview-projects .qc-card-risks .qc-card-metrics>div{flex-direction:row;align-items:center;min-height:0;padding:8px}
+ .qc-role-overview-grid.qc-overview-projects .qc-card-risks dd{margin:0}
+ .qc-role-overview-grid.qc-overview-projects .qc-card-metrics>div:last-child:nth-child(odd){grid-column:1/-1}
+ .qc-stage-person :is(th,td){padding-inline:3px;font-size:12px}
+ .qc-stage-person tr>:first-child{width:26%}
+ #qc-metric-lab .qc-stage-person{min-width:420px}
+ .qc-person-groups .qc-card-metrics{grid-template-columns:minmax(0,1fr)}
+ .qc-person-groups .qc-card-risks .qc-card-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

@@ -1,0 +1,84 @@
+/* 升降卡收窄，双指标卡按两行排列；名称、数量、环比各占一列。 */
+#matrix.kpm-main .kpm-structure-summary{grid-template-columns:repeat(2,minmax(0,.7fr)) repeat(4,minmax(0,1.3fr))}
+#matrix.kpm-main .kpm-structure-summary>.kpm-structure-item{
+ --kpm-card-accent:var(--kpm-grade-color);
+ border:1px solid #e1e9f4;
+ border-radius:12px;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--kpm-card-accent) 4%,transparent),transparent 82%) #fff;
+}
+#matrix.kpm-main .kpm-structure-item.kpm-dual-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,1fr);gap:0;padding:0;min-height:144px;cursor:default;overflow:hidden}
+#matrix.kpm-main .kpm-structure-metric{display:grid;grid-template-columns:minmax(0,1fr) auto 54px;align-items:center;gap:12px;min-width:0;align-self:stretch;padding:12px 16px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
+#matrix.kpm-main .kpm-scale-metric{border-block-end:1px solid #e1e9f4}
+#matrix.kpm-main :is(.kpm-dual-card :is(.kpm-structure-level,.kpm-operating-title),.kpm-grade-summary .kpm-grade,.kpm-target-row .kpm-grade,#matrixtable :is(.kpm-grade,.kpm-change-grade):not(.unrated)){
+ display:inline-grid;
+ place-items:center;
+ flex:none;
+ width:var(--kpm-badge-width,22px);
+ min-width:22px;
+ height:22px;
+ min-height:22px;
+ padding:0 var(--kpm-badge-padding,0);
+ border-radius:6px;
+ background:color-mix(in srgb,var(--kpm-card-accent) 13%,#fff);
+ color:color-mix(in srgb,var(--kpm-card-accent) 64%,#203651);
+ font-size:var(--type-body)!important;
+ font-weight:650;
+ line-height:22px;
+ vertical-align:middle;
+}
+#matrix.kpm-main :is(.kpm-dual-card :is(.kpm-structure-level,.kpm-operating-title),.kpm-grade-summary .kpm-grade,.kpm-target-row .kpm-grade){
+ --kpm-badge-width:auto;
+ --kpm-badge-padding:6px;
+ font-variant-numeric:normal;
+ text-align:center;
+ white-space:nowrap;
+}
+#matrix.kpm-main #matrixtable .kpm-grade:not(.unrated)>b{font-size:inherit!important;font-weight:inherit}
+#matrix.kpm-main :is(.kpm-change-card,.kpm-structure-metric){position:relative;transition:background-color .15s ease}
+#matrix.kpm-main :is(.kpm-change-card,.kpm-structure-metric):hover{background-color:color-mix(in srgb,var(--kpm-card-accent) 4%,#fff)}
+#matrix.kpm-main :is(.kpm-change-card,.kpm-structure-metric)[aria-pressed="true"]{background-color:color-mix(in srgb,var(--kpm-card-accent) 15%,#fff)}
+#matrix.kpm-main :is(.kpm-change-card,.kpm-structure-metric)[aria-pressed="true"]::before{
+ content:"";
+ position:absolute;
+ inset-inline-start:7px;
+ inset-block-start:calc(50% - 11px);
+ width:3px;
+ height:22px;
+ border-radius:3px;
+ background:var(--kpm-card-accent);
+ pointer-events:none;
+}
+#matrix.kpm-main .kpm-change-card[aria-pressed="true"]::before{inset-block-start:calc(50% - 34px)}
+#matrix.kpm-main .kpm-structure-metric:focus-visible{outline:2px solid #1677ff;outline-offset:-2px}
+#matrix.kpm-main .kpm-operating-title{justify-self:start}
+#matrix.kpm-main .kpm-metric-quantity{display:flex;align-items:baseline;gap:4px;justify-self:end;white-space:nowrap}
+#matrix.kpm-main .kpm-operating-count{font-size:var(--type-kpi);font-weight:var(--weight-heading);line-height:1.25;font-variant-numeric:tabular-nums}
+#matrix.kpm-main .kpm-metric-comparison{display:flex;flex-direction:column;align-items:flex-end;gap:0;color:#8190a4;font-size:var(--type-meta);line-height:20px;white-space:nowrap}
+#matrix.kpm-main .kpm-metric-comparison .kpm-structure-delta{font-size:var(--type-body);font-weight:500;line-height:20px;color:#8190a4}
+#matrix.kpm-main :is([data-kpm-card-grade=S],.kpm-grade.S,.kpm-change-grade.S){--kpm-card-accent:#16875b}
+#matrix.kpm-main :is([data-kpm-card-grade=A],.kpm-grade.A,.kpm-change-grade.A){--kpm-card-accent:#cf901c}
+#matrix.kpm-main :is([data-kpm-card-grade=B],.kpm-grade.B,.kpm-change-grade.B){--kpm-card-accent:#626fce}
+#matrix.kpm-main :is([data-kpm-card-grade=C],.kpm-grade.C,.kpm-change-grade.C){--kpm-card-accent:#bc6175}
+#matrix.kpm-main .kpm-structure-summary>[data-kpm-card-grade=S]{--kpm-rise-color:var(--green)}
+#matrix.kpm-main .kpm-structure-summary>[data-kpm-card-grade=C]{--kpm-rise-color:var(--red)}
+#matrix.kpm-main .kpm-metric-comparison .kpm-structure-delta[data-direction=up]{color:var(--kpm-rise-color,#2563eb)}
+#matrix.kpm-main .kpm-metric-comparison .kpm-structure-delta[data-direction=down]{color:var(--red)}
+#matrix.kpm-main .kpm-structure-item.kpm-change-card{min-height:144px;overflow:hidden}
+#matrix.kpm-main .kpm-change-card.up{--kpm-card-accent:#16875b}
+#matrix.kpm-main .kpm-change-card.down{--kpm-card-accent:#bc5269}
+#matrix.kpm-main .kpm-change-card::after{
+ content:"";
+ position:absolute;
+ inset-inline-end:12px;
+ inset-block-end:22px;
+ width:min(37%,68px);
+ height:clamp(26px,2.2vw,42px);
+ background:linear-gradient(90deg,color-mix(in srgb,var(--kpm-card-accent) 16%,transparent),color-mix(in srgb,var(--kpm-card-accent) 52%,transparent));
+ clip-path:polygon(0 83%,31% 48%,52% 64%,81% 18%,67% 18%,67% 4%,100% 4%,100% 42%,89% 42%,89% 29%,54% 82%,32% 66%,0 100%);
+ pointer-events:none;
+}
+#matrix.kpm-main .kpm-change-card.down::after{transform:scaleY(-1)}
+@media(max-width:1699px){#matrix.kpm-main .kpm-structure-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1100px){#matrix.kpm-main .kpm-structure-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#matrix.kpm-main .kpm-structure-metric{padding:12px;gap:8px}}
+@media(max-width:600px){#matrix.kpm-main .kpm-structure-item.kpm-dual-card{grid-column:1/-1}}

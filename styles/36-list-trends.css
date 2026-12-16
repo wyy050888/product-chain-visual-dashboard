@@ -1,0 +1,40 @@
+/* 复用一体化筛选控件；搜索固定排在业务字段前面。 */
+.ui-business-filters {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.ui-business-filters .unified-input-group.ui-business-search {flex:0 1 360px;min-width:280px;max-width:100%;order:-1}
+.ui-business-filters .ui-business-search>input {width:100%!important;height:34px!important;padding-right:28px!important;min-width:0}
+.page .unified-filter-extras .ui-search-field {flex:0 1 360px;min-width:280px;order:-1}
+.page .unified-filter-extras .ui-search-field>input {width:100%!important}
+#dialogbody .rp-list-table {margin-top:10px}
+/* 浅灰列头和轻分隔；操作固定在右侧，横向浏览也能读到。 */
+#dialogbody :is(#qr-list-table,#rf-list-table,.pc-risk-list).rp-list-table th {white-space:nowrap!important;height:44px;padding:10px 12px;background:#f5f6f8;color:#778397;font-weight:400;border-bottom:1px solid #e8ecf1}
+#dialogbody :is(#qr-list-table,#rf-list-table,.pc-risk-list).rp-list-table tr:nth-child(even)>td {background:#fafbfc}
+#dialogbody :is(#qr-list-table,#rf-list-table,.pc-risk-list).rp-list-table tr:hover>td {background:#f2f7ff}
+#dialogbody :is(#qr-list-table,#rf-list-table).rp-list-table :is(th,td):first-child {padding-left:8px;padding-right:8px;white-space:nowrap}
+@media(max-width:700px){
+ .ui-business-filters .unified-input-group.ui-business-search,.page .unified-filter-extras .ui-search-field {flex:1 1 100%;width:100%;min-width:0}
+}
+
+
+/* 完整榜单：排序入口与现有表头同排；勾选筛选不套字段名分栏。 */
+.rp-sort-header {display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:transparent;color:inherit;font:inherit;white-space:nowrap;vertical-align:middle;cursor:pointer}
+.rp-sort-header+.metric-help{vertical-align:middle}
+.rp-sort-header:focus-visible {outline:2px solid #1677ff;outline-offset:3px}
+.rp-sort-header[data-direction]:not([data-direction=""]) {color:#1677ff}
+/* 全局排序图标：固定6×10px，上下三角各4px，所有表头共享方向色。 */
+.rp-sort-arrows {display:inline-flex;flex:0 0 6px;align-items:center;justify-content:center;flex-direction:column;width:6px;height:10px;gap:2px;margin:0;vertical-align:middle;pointer-events:none}
+.rp-sort-arrows::before,.rp-sort-arrows::after {content:'';display:block;flex:none;width:0;height:0;border-inline:3px solid transparent}
+.rp-sort-arrows::before {border-bottom:4px solid #b9c4d3}
+.rp-sort-arrows::after {border-top:4px solid #b9c4d3}
+[data-direction="asc"]>.rp-sort-arrows::before {border-bottom-color:#1677ff}
+[data-direction="desc"]>.rp-sort-arrows::after {border-top-color:#1677ff}
+#dialogbody .rp-list-tools>.rp-deviation-check {display:inline-flex;align-items:center;gap:7px;min-height:36px;color:#34455e;white-space:nowrap;cursor:pointer}
+#dialogbody .rp-list-tools>.rp-deviation-check input[type="checkbox"] {width:14px;height:14px;min-height:14px;margin:0;padding:0;accent-color:#1677ff}
+
+#dialogbody .rp-quality-list-checks {display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;margin:0 0 16px;min-height:24px}
+#dialogbody .rp-quality-list-checks label {display:inline-flex;align-items:center;gap:7px;color:#34455e;font-size:12px;cursor:pointer}
+#dialogbody .rp-quality-list-checks input {width:14px;height:14px;min-height:14px;padding:0;margin:0;accent-color:#1677ff}
+
+/* 原表头整体纵向吸附，层级高于左右固定的数据列。 */
+#dialogbody .rp-list-table thead {position:relative;z-index:4;will-change:transform}
+
+[data-rp-default-order][hidden]{display:none}

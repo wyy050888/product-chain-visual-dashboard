@@ -1,0 +1,66 @@
+/* 店铺详情复用产品指标与违规配色；仅布局在本模块内定义。 */
+#dialogbody .sd-operating-overview{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,2.4fr);gap:20px;margin:20px 0 26px;align-items:stretch}
+#dialogbody .sd-detail .sd-kpis{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(104px,auto));gap:12px;margin:0}
+#dialogbody .sd-detail .sd-kpis .up-metric{padding:15px 16px;border:0;background:#f8faff;border-radius:6px}
+#dialogbody .sd-detail .sd-kpis small{font-size:12px;color:#8390a5}
+#dialogbody .sd-detail .sd-kpis strong{font-size:22px;font-weight:500}
+#dialogbody .sd-detail .sd-kpis .up-operating-value{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:9px}
+#dialogbody .sd-detail .sd-kpis .up-operating-value>span{font-size:11px}
+#dialogbody .sd-detail .sd-kpis .rp-quality-green{color:var(--green)}#dialogbody .sd-detail .sd-kpis .rp-quality-red{color:var(--red)}#dialogbody .sd-detail .sd-kpis .rp-quality-gray{color:#8693a4}
+#dialogbody .sd-detail [data-up-panel="operating"] .sd-operating-overview .up-sales-trend{display:flex;flex-direction:column;margin:0;padding:0;border:0;min-width:0;min-height:0;align-self:stretch}
+/* 图表高度由左侧两张卡片决定，SVG不撑高整行；窄屏改为上下布局。 */
+#dialogbody .sd-operating-overview .up-trend-heading{flex:none;justify-content:flex-end}
+#dialogbody .sd-operating-overview .up-trend-scroll{position:relative;flex:1;min-height:0}
+#dialogbody .sd-operating-overview .up-sales-trend svg{position:absolute;inset:0;min-width:0;width:100%;height:100%}
+@media(max-width:700px){#dialogbody .sd-operating-overview .up-trend-scroll{flex:none;height:200px}}
+.sd-diagnosis-dimension{display:block;margin-bottom:9px}.sd-diagnosis-dimension>b{display:inline-block;margin-right:10px;font-weight:500;color:#435d7c}
+.sd-detail .up-ai-actions p{white-space:pre-line}
+.sd-detail .sd-violation-stats{display:grid;grid-template-columns:repeat(var(--sd-violation-metrics,6),minmax(0,1fr));background:#f8faff;border-radius:6px;margin:18px 0 22px;padding:16px 0}
+#dialogbody .sd-violation-stats .up-quality-metric{border-radius:0;background:transparent;padding:0 16px;border-right:1px solid #e8edf5}
+#dialogbody .sd-violation-stats .up-quality-metric:last-child{border:0}
+.sd-violation-filters{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:18px}.sd-violation-filters>div{display:flex;flex-wrap:wrap;gap:8px}
+.sd-violation-filters>.ui-search-field,.up-violation-filters>.ui-search-field{width:270px;max-width:100%}
+.sd-violation-filters .active{background:#edf5ff;color:#1677ff;border-color:#91bfff}
+#dialog #dialogbody [data-sd-violation-table]>table:not(.ui-table-widths){min-width:1400px!important;max-width:none!important;table-layout:auto!important}
+.sd-detail [data-sd-violation-table] td{line-height:1.7;vertical-align:top}
+.sd-violation-cell{white-space:pre-line;overflow-wrap:anywhere;min-width:85px;max-width:230px}
+@media(max-width:700px){#dialogbody .sd-operating-overview{grid-template-columns:1fr}.sd-detail .sd-violation-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.sd-detail .up-hero>div{min-width:0}}
+
+/* 顶部右侧评分与卡片取数、配色一致；拼多多替换为两类链接风险。 */
+#dialogbody .sd-hero-scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;flex:none;width:260px;max-width:100%;margin-left:auto;align-self:center;text-align:center}
+#dialogbody .sd-hero-scores>div{min-width:0}
+#dialogbody .sd-hero-scores small{display:block;margin-bottom:6px;color:#8390a5;font-size:12px;line-height:18px;white-space:nowrap}
+#dialogbody .sd-hero-scores strong{display:block;font-size:18px;font-weight:500;line-height:24px;font-variant-numeric:tabular-nums}
+#dialogbody .sd-hero-scores .rp-quality-normal{color:#52657d}
+#dialogbody .sd-hero-scores .rp-quality-green{color:var(--green)}
+#dialogbody .sd-hero-scores .rp-quality-yellow{color:var(--orange)}
+#dialogbody .sd-hero-scores .rp-quality-red{color:var(--red)}
+#dialogbody .sd-hero-scores .rp-quality-gray{color:#8693a4}
+#dialogbody .sd-hero-scores.sd-hero-link-counts{grid-template-columns:repeat(2,minmax(0,1fr));width:240px}
+#dialogbody .sd-hero-scores.rp-shop-governance{grid-template-columns:repeat(3,minmax(0,1fr));width:450px}
+#dialogbody .sd-hero-scores.rp-shop-governance small{white-space:normal}
+#dialogbody .sd-hero-scores.rp-shop-governance .rp-shop-industry{font-size:11px;margin:4px 0 0}
+#dialogbody .sd-hero-scores .rp-pdd-count{min-width:72px;padding:8px;cursor:default}
+#dialogbody .sd-hero-scores .rp-pdd-count>span{font-size:12px;white-space:nowrap}
+@media(max-width:700px){#dialogbody .sd-hero-scores,#dialogbody .sd-hero-scores.sd-hero-link-counts{width:100%;flex-basis:100%;margin-left:0;gap:12px}}
+
+/* 链接明细在违规记录下完整展开，窄屏仅在表格内部横向滚动。 */
+.sd-detail .sd-pdd-links{min-width:0;margin:28px 0 0;scroll-margin-top:70px}
+.sd-detail .sd-pdd-links .rp-pdd-link-scroll{overflow:auto;border:1px solid #e5ebf6;border-radius:5px}
+.sd-detail .sd-pdd-links[data-sd-link-tone="red"] h4{color:#d2445b}
+.sd-detail .sd-pdd-links[data-sd-link-tone="yellow"] h4{color:var(--orange)}
+@media(max-width:600px){.sd-detail .sd-pdd-links .rp-pdd-popover-heading{align-items:flex-start;flex-direction:column;gap:4px}}
+
+#dialogbody .sd-detail .sd-pdd-links table{width:100%!important;min-width:1120px!important;max-width:none!important;table-layout:fixed!important}
+#dialogbody .sd-detail .sd-pdd-links :is(th,td){width:auto;padding:11px 10px;white-space:normal;overflow-wrap:anywhere}
+#dialogbody .sd-detail .sd-pdd-links th:first-child{width:260px}
+
+/* 拼多多两类链接表归入同一考核区块。 */
+.sd-detail .sd-core-links{margin-top:28px;padding-top:20px;border-top:1px solid #e5ebf6;min-width:0;scroll-margin-top:70px}
+.sd-detail .sd-core-links>h3{margin:0 0 16px}
+.sd-detail .sd-core-links>.sd-pdd-links:first-of-type{margin-top:0}
+
+/* 为名称保留主要空间，窄屏允许名称换行。 */
+#dialogbody .sd-detail [data-sd-spu-table] table{min-width:360px;table-layout:fixed}
+#dialogbody .sd-detail [data-sd-spu-table] :is(th,td){text-align:left}
+#dialogbody .sd-detail [data-sd-spu-table] :is(th,td):first-child{width:58%;overflow-wrap:anywhere}

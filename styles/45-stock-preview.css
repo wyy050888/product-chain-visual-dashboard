@@ -1,0 +1,27 @@
+/* 缺货五项、呆滞七项；窄卡按容器宽度换行。 */
+#riskrail :is(.rp-stock-columns,.rp-stock-values) {grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#riskrail :is(.rp-stock-columns-4,.rp-stock-values-4) {grid-template-columns:repeat(7,minmax(0,1fr))}
+@container risk-card (360px < width <= 560px){
+ #riskrail .riskcard .rp-stock-values-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#riskrail .rp-stock-columns>span {white-space:nowrap}
+/* 与产品榜单共用260px身份列和128px指标列，按实际列数自然形成表宽。 */
+#dialogbody #rf-list-table.rp-stock-table table {min-width:100%!important}
+#dialogbody #rf-list-table.rp-stock-table :is(th,td) {width:128px;min-width:0!important}
+#dialogbody #rf-list-table.rp-stock-table :is(th,td):first-child {width:48px;min-width:48px!important}
+#dialogbody #rf-list-table.rp-stock-table :is(th,td):nth-child(2) {width:260px;min-width:260px!important}
+#dialogbody #rf-list-table.rp-stock-table th:has([data-rp-sort="dailyNet15"]) {width:160px}
+#dialogbody #rf-list-table.rp-stock-table :is(th,td):last-child {width:96px;min-width:96px!important}
+#dialogbody #rf-list-table.rp-stock-table.rp-stock-grouped table {min-width:1320px!important}
+
+/* 单位使用正常字重，数值保留原有强调。 */
+#riskrail .rp-stock-entry .rp-stock-unit {font-weight:400}
+#riskrail .rp-stock-entry .rp-stock-unit--money {font-size:.8em}
+#riskrail .rp-stock-entry :is([data-rp-field="sellable"],[data-rp-field="total"])>small {white-space:normal}
+
+/* 辅助占比在中等宽度可在标签与数值之间换行，保持文字完整。 */
+#riskrail .rp-stock-values-4 :is([data-rp-field="staleValue"],[data-rp-field="age"],[data-rp-field="warehouse"]) small {white-space:normal}
+#riskrail .rp-stock-values-4 :is([data-rp-field="staleValue"],[data-rp-field="age"],[data-rp-field="warehouse"]) .rp-comparison-label {white-space:nowrap}
+
+/* 数值与单位始终作为整体，不在“天 / 件 / %”前拆行。 */
+#riskrail .rp-stock-values-4 .rp-comparison-value {white-space:nowrap}

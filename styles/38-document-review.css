@@ -1,0 +1,85 @@
+/* 复用全局字段外观，产品类型只增加季品、属性两个条件组。 */
+.pf-attribute{position:relative;min-width:215px;max-width:420px}
+.pf-attribute summary{position:relative;display:flex;width:100%;height:36px;align-items:center;cursor:pointer;list-style:none;border:1px solid #e0e3e8;border-radius:6px;background:#fff}
+.pf-attribute summary::-webkit-details-marker{display:none}
+.pf-attribute-value{display:block;line-height:34px;flex:1;min-width:0;text-align:center;padding:0 22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.pf-attribute summary>.ui-dropdown-icon{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:12px;height:12px;font-size:0;background:var(--filter-chevron) center / contain no-repeat;pointer-events:none}
+.pf-attribute-menu{position:absolute;left:0;top:calc(100% + 6px);z-index:90;width:400px;padding:4px 16px;border:1px solid #dce5f0;border-radius:7px;background:#fff;box-shadow:0 6px 24px #213b5b24}
+.pf-attribute-row{padding:13px 0;display:grid;grid-template-columns:88px 1fr;gap:8px;align-items:start;border-bottom:1px solid #edf1f6}
+.pf-attribute-row:last-child{border:0}.pf-attribute-row>b{font-size:12px;padding-top:4px;font-weight:500;color:#60748e}
+.pf-attribute-row [role=radiogroup]{display:flex;gap:6px 14px;flex-wrap:wrap}.pf-attribute-row button{display:flex;gap:5px;align-items:center;font-size:12px;border:0;background:transparent;color:#65758a;padding:3px 0}
+.pf-attribute-row button i{width:12px;height:12px;border:1px solid #aab8ca;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.pf-attribute-row button[aria-checked=true]{color:#1677ff}.pf-attribute-row button[aria-checked=true] i{border-color:#1677ff}.pf-attribute-row button[aria-checked=true] i:after{content:"";height:6px;width:6px;border-radius:50%;background:#1677ff}
+.pf-attribute-row select[hidden]{display:none!important}
+/* 销售主从双栏：两块面板顶端对齐，偏差只以文字和数值颜色表达。 */
+.ms-section .sales-header-actions,.ms-section .sales-time-controls>#sales-dimension-tabs,.ms-section>.twocol{display:none!important}
+#sales.ms-section #salescards{display:block;min-width:0}
+#sales .ms-workspace{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:stretch}
+#sales .ms-overview-pane,#sales .ms-details-pane{min-width:0;overflow:hidden;border:1px solid #e5ebf3;border-radius:9px;background:#fff}
+#sales .ms-overview-pane{display:flex;flex-direction:column}
+#sales .ms-pane-header,#sales .ms-detail-header{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px;padding:0 18px;border-bottom:1px solid #e9eef5;margin:0}
+#sales .ms-pane-header h3,#sales .ms-detail-header h3{margin:0;font-size:15px;font-weight:600;color:#273d58;white-space:nowrap}
+#sales .ms-detail-header .si-switch{flex:none;width:160px;padding:3px;border-radius:6px}
+#sales .ms-detail-header .si-switch button{padding:4px 9px;font-size:12px}
+#sales .ms-table-scroll{max-width:100%;overflow-x:auto;scrollbar-width:thin}
+#sales .ms-data-table{width:100%;min-width:600px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
+#sales .ms-data-table th,#sales .ms-data-table td{padding:13px 12px;text-align:right;vertical-align:middle;border:0;border-bottom:1px solid #edf1f6;white-space:nowrap;background:transparent}
+#sales .ms-data-table thead th{height:44px;background:#f8fafc;color:#8290a4;font-size:12px;font-weight:400}
+#sales .ms-data-table tbody tr{height:83px}
+#sales .ms-data-table tbody th{font-weight:500;color:#344963}
+#sales .ms-data-table :is(th,td):first-child{text-align:left;padding-left:18px}
+#sales .ms-data-table :is(th,td):last-child{padding-right:18px}
+#sales .ms-data-table tbody tr:last-child>*{border-bottom:0}
+#sales .ms-data-table td>strong{font-size:var(--type-primary-data)!important;font-weight:var(--weight-medium);font-variant-numeric:tabular-nums}
+#sales .ms-data-table td>small,.pc-project-metrics :is(.ms-gsv-cell,.ms-margin-cell,.ms-scale-cell)>small{display:block;margin-top:4px;color:#8a97a9;font-size:12px;line-height:18px}
+#sales .ms-data-table td>small span{display:inline}
+#sales .ms-summary-table th:nth-child(1){width:19%}
+#sales .ms-summary-table th:nth-child(2){width:17%}
+#sales .ms-summary-table th:nth-child(3){width:17%}
+#sales .ms-summary-table th:nth-child(4){width:14%}
+#sales .ms-summary-table th:nth-child(5){width:22%}
+#sales .ms-summary-table th:nth-child(6){width:11%}
+#sales .ms-data-table .ms-card{display:table-row;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;cursor:pointer}
+#sales .ms-data-table .ms-card:hover{background:#f8faff}
+#sales .ms-data-table .ms-card[data-selected=true]{background:#f0f6ff}
+#sales .ms-data-table .ms-card[data-selected=true]>th{box-shadow:inset 3px 0 0 var(--blue)}
+#sales .ms-summary-table h3{font-size:14px;margin:0}
+#sales [data-ms-scope]{padding:6px 0;color:#3c506b;font-weight:500;white-space:normal;text-align:left}
+#sales [data-ms-scope][aria-pressed=true]{color:var(--blue);font-weight:600}
+:is(#sales,.pc-project-metrics) :is(.ms-gsv-pair,.ms-margin-pair,.ms-scale-main){display:flex;align-items:center;gap:8px;min-width:0;min-height:22px;line-height:22px}
+#sales :is(.ms-gsv-pair,.ms-margin-pair,.ms-scale-main){justify-content:flex-end}
+:is(#sales,.pc-project-metrics) :is(.ms-gsv-pair,.ms-margin-pair,.ms-scale-main)>strong{font-size:var(--type-primary-data);font-weight:var(--weight-medium);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#sales,.pc-project-metrics) :is(.ms-gsv-pair,.ms-margin-pair)>strong{color:var(--color-primary-data)}
+:is(#sales,.pc-project-metrics) .ms-value-divider{color:#97a8bf;font-weight:var(--weight-regular)}
+:is(#sales,.pc-project-metrics) .ms-scale-main .ms-progress{flex:0 1 112px;min-width:42px;max-width:112px;height:6px;margin:0}
+:is(#sales,.pc-project-metrics) .ms-scale-main .ms-time-marker{height:10px;top:-2px}
+.ms-inline-deviation{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;border-radius:0;background:transparent;font-size:12px;line-height:18px;font-weight:400}
+.ms-delta-label{color:#8a97a9}
+.ms-progress{position:relative;height:3px;background:#e9eef5;border-radius:3px;margin-top:7px}
+.ms-progress>i{display:block;height:100%;border-radius:3px}
+.ms-progress>.ms-time-marker{position:absolute;top:-2px;width:2px;height:7px;background:#8998ac;transform:translateX(-1px)}
+#sales .ms-detail-table{min-width:520px}
+#sales .ms-detail-table th:first-child{width:15%}
+#sales .ms-detail-table th:nth-child(2){width:34%}
+#sales .ms-detail-table th:nth-child(3){width:19%}
+#sales .ms-detail-table th:last-child{width:32%}
+#sales .ms-time-progress{font-size:12px;font-weight:400;color:#86909c;white-space:nowrap;margin-left:12px}
+.ms-common-help{font-size:12px;color:#798ca5;display:flex;align-items:center;gap:3px;margin-left:8px}
+@media(max-width:1500px){#sales .ms-workspace{gap:14px}#sales .ms-data-table th,#sales .ms-data-table td{padding-left:8px;padding-right:8px}}
+@media(max-width:1100px){#sales .ms-workspace{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#sales .ms-pane-header,#sales .ms-detail-header{padding:0 12px}#sales .ms-detail-header{height:auto;min-height:60px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}#sales .ms-detail-header .si-switch{width:150px}}
+/* 产品详情继续复用目标/达成同行布局。 */
+.rp-platform-mark{width:16px;height:16px;vertical-align:middle;object-fit:contain}
+.project-channel-logos{--project-channel-size:16px;display:inline-flex;align-items:center;flex-wrap:wrap;min-width:var(--project-channel-size);gap:3px}
+.project-channel-logo{display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:var(--project-channel-size);height:var(--project-channel-size)}
+.project-channel-logo img{display:block;width:100%;height:100%;margin:0;object-fit:contain}
+.project-channel-wordmark{width:28px;padding-inline:2px;border-radius:3px;color:#fff;font-size:10px;font-weight:700;line-height:1;white-space:nowrap}
+.project-channel-wordmark[data-channel-style="interest"]{background:#33285f}
+.project-channel-wordmark[data-channel-style="offline"]{background:#a35b26}
+.project-channel-wordmark[data-channel-style="tk"]{width:var(--project-channel-size);background:#0b0b0b;font-size:9px}
+.rp-identity b.rp-platform-name{display:flex;align-items:center;gap:5px}.rp-platform-name>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.rp-platform-name>.rp-platform-mark{flex:none;margin:0}
+@media(max-width:600px){.pf-attribute{max-width:100%;width:100%}.pf-attribute-menu{width:min(400px,calc(100vw - 64px))}.pf-attribute-row{grid-template-columns:80px 1fr}.ms-common-help{margin-left:0}}
+
+/* SPU跨平台合并时逐个平台展示Logo，最多三枚一排，保留名称与等级空间。 */
+.rp-identity-platforms{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;max-width:56px;flex:none;line-height:0}
+.rp-identity-platforms .rp-platform-mark{flex:none;margin:0}

@@ -1,0 +1,101 @@
+/* 各榜复用日期控件，亏损产品榜的日期位于筛选栏右侧。 */
+#risk.rp-independent-dates>.sectionhead #time-risk,#risk.rp-independent-dates>.sectionhead #time-note-risk{display:none}
+.rp-board-period{min-width:0;max-width:100%;flex:none}
+.rp-board-period .period-picker{margin:0;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+:is(.rp-board-period,#dialogsub) .rp-return-period select{height:34px;font-size:12px}
+.rp-board-period .risk-date-trigger{display:inline-flex;flex:none;align-items:center;justify-content:space-between;gap:10px;height:34px;padding:6px 10px;border:1px solid #dbe3ef;border-radius:6px;background:#fff;color:#34455f;font-size:12px;white-space:nowrap}
+.rp-board-period .risk-date-trigger:hover{border-color:#a8bfdf}
+.rp-board-period .risk-date-trigger[aria-expanded=true]{border-color:#1677ff;box-shadow:0 0 0 3px #1677ff12}
+#riskrail .rp-compact-header>.rp-quality-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%;min-width:0;gap:8px 12px}
+#riskrail>.rp-loss-wide>.rp-loss-toolbar{gap:8px 16px;margin-top:0}
+#riskrail>.rp-loss-wide>.rp-loss-toolbar>.rp-quality-actions{flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end;gap:8px 12px}
+#riskrail>.rp-loss-wide>.rp-loss-toolbar>.rp-quality-actions>[data-risk]{flex:none;white-space:nowrap}
+@media(min-width:1101px){
+ #riskrail>.rp-loss-wide>.rp-loss-toolbar>.rp-loss-filter-groups{flex-basis:auto}
+}
+@media(max-width:1400px){
+ #riskrail .rp-board-group-quality .riskcard>.rp-compact-header{grid-template-columns:minmax(0,1fr) max-content}
+ #riskrail .rp-compact-header>h3{grid-column:1;grid-row:1}
+ #riskrail .rp-compact-header>.rp-quality-actions{grid-column:2;grid-row:1}
+ #riskrail .rp-compact-header>.rp-platform-menu{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:700px){
+ #riskrail .rp-board-group-quality .riskcard>.rp-compact-header{grid-template-columns:minmax(0,1fr)}
+ #riskrail .rp-compact-header>.rp-quality-actions{grid-column:1;grid-row:2;justify-content:space-between;width:100%}
+ #riskrail .rp-compact-header>.rp-platform-menu{grid-column:1;grid-row:3}
+ #riskrail .rp-compact-header>.rp-quality-actions>.rp-board-period{flex:1 1 100%}
+ .rp-board-period .period-picker{justify-content:flex-start}
+}
+
+/* 退货两榜的时间控件跟标题同排，业务筛选使用下一行的整宽。 */
+@media(min-width:701px){
+ #riskrail .rp-board-group-quality .rp-return-card>.rp-compact-header{grid-template-columns:minmax(0,1fr) max-content}
+ #riskrail .rp-return-card>.rp-compact-header>h3{grid-area:1/1}
+ #riskrail .rp-return-card>.rp-compact-header>.rp-quality-actions{grid-area:1/2}
+ #riskrail .rp-return-card>.rp-compact-header>.rp-platform-menu{grid-area:2/1/3/-1}
+}
+
+/* 对比日期强调区间，vs使用独立的浅灰标签。 */
+#riskrail .rp-quality-date:has(.rp-date-period){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#riskrail .rp-quality-date .rp-date-period{color:#526881;font-weight:500;white-space:nowrap}
+#riskrail .rp-quality-date .rp-date-versus{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;background:#e8eef5;color:#8291a5;font-size:11px;line-height:16px;font-weight:400}
+
+/* 汇总标题和日期同排，违规榜标题紧接业务筛选。 */
+#riskrail .qr-card[data-rp-board="0"]>.rp-compact-header{grid-template-columns:minmax(0,1fr) max-content;row-gap:10px}
+#riskrail [data-rp-board="0"]>.rp-compact-header>h3{grid-area:2/1/3/-1;margin-block-start:8px}
+#riskrail [data-rp-board="0"]>.rp-compact-header>.rp-platform-menu{grid-area:3/1}
+#riskrail [data-rp-board="0"]>.rp-compact-header>.rp-quality-actions{grid-area:3/2}
+#riskrail .rp-quality-summary{
+ --rp-summary-label-color:#546a82;--rp-summary-base-value:#223d5d;container:rp-violation-summary / inline-size;grid-area:1/1/2/-1;
+ --rp-summary-primary-size:var(--type-compact-kpi);
+ display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;min-width:0
+}
+#riskrail .rp-quality-summary-header{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;min-width:0}
+#riskrail .rp-quality-summary-header>.rp-board-period{margin-inline-start:auto}
+#riskrail .rp-quality-summary-header .period-picker{justify-content:flex-end}
+#riskrail .rp-quality-summary-period{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+#riskrail .rp-quality-summary-period span,#riskrail .rp-quality-summary :is(.rp-quality-summary-detail-label,.rp-quality-summary-slash){color:var(--rp-summary-label-color);font-size:12px;font-weight:400;line-height:18px}
+#riskrail .qr-card[data-rp-board="0"] :is(.rp-quality-summary-period>strong,.rp-compact-header>h3){
+ color:#203652;font-size:var(--type-card);font-weight:var(--weight-heading);line-height:26px;letter-spacing:.3px
+}
+#riskrail .rp-quality-summary-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;min-width:0;margin:0}
+#riskrail .rp-quality-summary-metric{
+ --rp-summary-accent:#677e96;--rp-summary-value-color:var(--rp-summary-base-value);
+ position:relative;display:grid;align-content:center;grid-template-rows:20px auto;gap:4px;
+ min-width:0;min-height:78px;padding:11px 16px;border:1px solid #dbe6f3;border-radius:8px;
+ background:linear-gradient(115deg,color-mix(in srgb,var(--rp-summary-accent) 6%,#fff),#fff 80%)
+}
+#riskrail .rp-quality-summary-metric::before{content:"";position:absolute;inset:14px auto auto 0;width:3px;height:16px;border-radius:0 2px 2px 0;background:var(--rp-summary-accent)}
+#riskrail .rp-quality-summary-metric[data-tone="total"]{--rp-summary-accent:#3977cc;--rp-summary-value-color:#194fab}
+#riskrail .rp-quality-summary-metric[data-tone="risk"]:is([data-rp-summary="fine"],[data-rp-summary="frozen"]){--rp-summary-accent:#b64b5e;--rp-summary-value-color:#b42336}
+#riskrail .rp-quality-summary-metric[data-tone="muted"]{--rp-summary-accent:#91a0b1;--rp-summary-value-color:#62748b}
+#riskrail .rp-quality-summary-metric dt{color:var(--rp-summary-label-color);font-size:14px;font-weight:var(--weight-medium);line-height:20px}
+#riskrail .rp-quality-summary dd{margin:0;font-variant-numeric:tabular-nums}
+#riskrail .rp-quality-summary :is(.rp-quality-summary-value,[data-rp-summary-target],[data-rp-summary-count]){font-size:var(--rp-summary-primary-size);font-weight:650;line-height:28px}
+#riskrail .rp-quality-summary-value{color:var(--rp-summary-value-color);overflow-wrap:anywhere}
+#riskrail .rp-quality-summary-unit{color:var(--rp-summary-label-color);font-size:12px;font-weight:500}
+#riskrail .rp-quality-summary-detail{display:grid;grid-template-columns:max-content;gap:2px;min-width:0;white-space:nowrap}
+#riskrail .rp-quality-summary-detail-values{color:var(--rp-summary-base-value);font-weight:650;line-height:28px}
+#riskrail [data-rp-summary="frozen"] .rp-quality-summary-detail [data-rp-summary-count]{color:var(--rp-summary-value-color)}
+#riskrail [data-rp-summary="frozen"] .rp-quality-summary-detail [data-rp-summary-count] .rp-quality-summary-unit{color:inherit}
+@container rp-violation-summary (min-width:900px){
+ #riskrail .rp-quality-summary-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container rp-violation-summary (min-width:640px){
+ #riskrail .rp-quality-summary-metric:has(>.rp-quality-summary-detail){
+  grid-template-columns:minmax(0,1fr) max-content;column-gap:12px
+ }
+ #riskrail .rp-quality-summary-detail{grid-area:1/2/3/3;grid-template-rows:22px auto;justify-self:end;text-align:end}
+}
+@media(max-width:600px){
+ #riskrail .qr-card[data-rp-board="0"]>.rp-compact-header{grid-template-columns:minmax(0,1fr)}
+ #riskrail [data-rp-board="0"]>.rp-compact-header>.rp-platform-menu{grid-area:3/1}
+ #riskrail [data-rp-board="0"]>.rp-compact-header>.rp-quality-actions{grid-area:4/1;justify-content:flex-end}
+ #riskrail .rp-quality-summary-metrics{gap:8px}
+ #riskrail .rp-quality-summary-metric{padding-inline:12px}
+ #riskrail .rp-quality-summary{--rp-summary-primary-size:var(--type-secondary-kpi)}
+ #riskrail .rp-quality-summary :is(.rp-quality-summary-value,[data-rp-summary-target],[data-rp-summary-count],.rp-quality-summary-detail-values){line-height:24px}
+}
+
+.qc-workspace #riskrail [data-rp-board="0"] .rp-platform-card-head{background:#f1f5fb}
+.qc-workspace #riskrail [data-rp-board="0"] .rp-platform-metric-label{color:#596d86}

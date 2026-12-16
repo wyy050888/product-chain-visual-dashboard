@@ -1,0 +1,23 @@
+/* 供应商目标复用后台页面壳层、公共表格和目标输入框。 */
+#st-target-page{font-size:13px;color:#304c70}
+#st-year{width:112px;min-height:34px;padding:6px 12px;border:1px solid #dce4f0;background:#fff;border-radius:4px;color:#536b8c;font:inherit}
+#st-error{color:#c43149;font-size:12px;line-height:1.5}#st-error:not(:empty){padding-bottom:12px}
+/* 两张目标表复用后台cec-table，只保留配置表必要的列宽和输入框对齐。 */
+#st-table{overflow-x:auto;scrollbar-width:thin}
+#st-table h3{font-size:15px;font-weight:600;color:#304c70;margin:0 0 12px}
+#st-table .st-common-note{font-size:12px;color:#7a8ba4;margin:0 0 16px}
+#st-target-page .st-primary-table{min-width:520px;width:100%;table-layout:fixed;border:1px solid #e3eaf5}
+#st-target-page .st-primary-table :is(th,td){box-sizing:border-box;text-align:left}
+#st-target-page .st-primary-table tr>:first-child{width:40%}
+#st-target-page .st-primary-table tr>:last-child{width:25%;text-align:right}
+#st-target-page .st-primary-table tbody th{height:64px;background:#fff;color:#365473;font-size:13px;font-weight:400}
+#st-target-page .st-primary-table tbody tr:hover>:is(th,td){background:#fafcff}
+#st-target-page .st-primary-table .lt-target-input{text-align:right}
+#suppliers>.sectionhead>.titlegroup{flex:0 1 auto}
+#suppliers #st-open-targets{margin-right:auto;margin-left:12px;padding:6px 13px;font-size:12px;border-color:#cfdff7;background:#fff;color:#1677ff;white-space:nowrap}
+@media(max-width:700px){#lt-system:has(#st-target-page:not([hidden])){align-content:start}#suppliers #st-open-targets{margin-left:6px}}
+
+.st-import-caption{text-align:left;padding:0 0 12px;color:#7b8da7;font-size:12px}
+
+/* 二级供应商仅维护统一年度目标，与一级目标表保持一致。 */
+#st-table .st-material-heading{margin-top:28px}

@@ -1,0 +1,106 @@
+/* 保留原浅蓝灰背景；短下划线标记当前位置，顶部轻渐变衔接主导航。 */
+.page { padding-top: 0; }
+.navigation-toolbar {
+  flex-wrap: nowrap;
+  width: auto;
+  min-height: 52px;
+  gap: 20px;
+  padding: 0 clamp(16px,1.5vw,36px);
+  margin: 0 calc(-1 * clamp(16px,1.5vw,36px)) 18px;
+  background: linear-gradient(180deg,#eaf0fa 0,#f2f5fb 8px,#f5f7fc 24px,#f5f7fc 100%);
+  border-bottom: 1px solid #e8edf4;
+  box-shadow: 0 3px 10px #263e6805;
+}
+.navigation-toolbar .jumpnav {
+  flex: 1 1 auto;
+  align-items: stretch;
+  gap: 12px;
+  height: 52px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: transparent;
+}
+.navigation-toolbar .jumpnav::-webkit-scrollbar { display: none; }
+.navigation-toolbar .jumpnav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 10px;
+  border-radius: 0;
+  background: transparent;
+  color: #667085;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.navigation-toolbar .jumpnav a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: #1677ff;
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.navigation-toolbar .jumpnav a:hover { color: #1677ff; background: transparent; }
+.navigation-toolbar .jumpnav a.is-current { color: #1677ff; background: transparent; font-weight: 600; }
+.navigation-toolbar .jumpnav a.is-current::after { opacity: 1; }
+.navigation-toolbar .jumpnav a:focus-visible { outline: 2px solid #91bfff; outline-offset: -5px; }
+.navigation-actions {
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-left: 0;
+  padding-left: 12px;
+  border-left: 1px solid #e1e7f0;
+}
+.navigation-actions .btn.navigation-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #71819b;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  box-shadow: none;
+  transition: background .15s, color .15s;
+}
+.navigation-actions .btn.navigation-action:hover {
+  background: #eaf1fc;
+  color: #1677ff;
+  border-color: transparent;
+}
+.navigation-actions .btn.navigation-action:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+.navigation-action svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 700px) {
+  .navigation-toolbar { gap: 8px; margin-inline: -10px; padding-inline: 10px; }
+  .navigation-toolbar .jumpnav { gap: 4px; }
+  .navigation-toolbar .jumpnav a { padding-inline: 9px; font-size: 13px; }
+  .navigation-actions { gap: 2px; padding-left: 6px; }
+  .navigation-actions .btn.navigation-action { width: 32px; padding: 5px; }
+  .navigation-action-label { display: none; }
+}

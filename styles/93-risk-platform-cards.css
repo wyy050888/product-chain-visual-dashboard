@@ -1,0 +1,189 @@
+/* 品质三榜各占整行，桌面均为三列六卡；中屏两列、窄屏单列。 */
+#riskrail .rp-board-group-quality .rp-group-grid{grid-template-columns:minmax(0,1fr);gap:20px}
+/* 六卡区域与榜单外框底边保持留白，沿用榜单之间的20px间距。 */
+#riskrail :is(.rp-board-group-quality .riskcard,.pc-risk-card){padding-bottom:16px}
+#riskrail .rp-platform-board>.rp-items,#riskrail .rp-shop-board>.rp-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;grid-template-rows:none;grid-auto-rows:auto;align-content:start;flex:none;overflow:visible;padding:4px 0 0;border:0}
+#riskrail :is(.rp-platform-board,.rp-shop-board)>.rp-items>.empty{grid-column:1/-1;grid-row:auto}
+#riskrail :is(.rp-platform-board,.rp-shop-board)>.rp-items>.rp-entry{min-width:0;min-height:0;padding:14px;border:1px solid #e2e9f3;border-radius:8px;background:#fff;margin:0;box-shadow:none}
+#riskrail :is(.rp-platform-board,.rp-shop-board)>.rp-items>.rp-entry:hover{background:#fcfdff;border-color:#cbdcf1}
+#riskrail .rp-platform-product .rp-entry-main{display:block;min-width:0}
+#riskrail .rp-platform-product .rp-entry-main>header{display:flex;align-items:center;gap:8px;min-height:56px;margin:0 0 10px;padding:0}
+#riskrail .rp-platform-product .rp-identity{flex:1;min-width:0}
+#riskrail .rp-platform-product .rp-identity-title>b{line-height:22px;max-height:44px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
+#riskrail .rp-platform-product .rp-identity-title{min-width:0}
+#riskrail .rp-platform-product .rp-identity-title>.rp-detail-link{margin-left:auto}
+/* 平台行自然撑高，不产生纵向区域滚动；窄屏仅保留指标横向阅读。 */
+#riskrail .rp-platform-card-scroll{min-width:0;height:auto;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;border:0;border-radius:0;background:transparent}
+#riskrail .rp-platform-card-table{min-width:450px;font-variant-numeric:tabular-nums}
+/* 两个产品榜共用店铺卡的白底、细分隔及左对齐层级；指标名只在顶部显示一次。 */
+#riskrail :is(.rp-platform-card-head,.rp-platform-card-row){display:grid;grid-template-columns:30px repeat(var(--rp-platform-metrics),minmax(0,1fr));column-gap:10px;padding:0}
+#riskrail .rp-platform-card-head{min-height:30px;padding-block:6px;margin-bottom:8px;align-items:center;background:#f8f9fb;border:0;border-radius:4px;box-shadow:none;color:#7f8fa5;font-size:12px;line-height:18px;white-space:nowrap;text-align:left}
+#riskrail .rp-platform-card-row{min-height:0;padding:10px 0;align-items:center;border-top:1px solid #edf1f7;background:transparent}
+#riskrail .rp-platform-card-head+.rp-platform-card-row{padding-top:0;border-top:0}
+#riskrail .rp-platform-card-row:last-child{padding-bottom:0}
+#riskrail .rp-platform-card-logo{display:flex;align-items:center;justify-content:center}
+#riskrail .rp-platform-card-logo>button{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border:1px solid transparent;border-radius:5px;background:transparent}
+#riskrail .rp-platform-card-logo>button:hover{background:#e5efff;border-color:#bfd7ff}
+#riskrail .rp-platform-card-logo>button:focus-visible{outline:2px solid #1677ff;outline-offset:2px}
+#riskrail .rp-platform-card-logo .rp-platform-mark{display:block;width:20px;height:20px;margin:0}
+/* 每格固定上下两行，空辅助值保留基线，跨平台数值纵向对齐。 */
+#riskrail .rp-platform-product .rp-platform-metric{display:grid;grid-template-rows:24px 18px;row-gap:4px;align-content:center;min-width:0;text-align:left;white-space:nowrap}
+#riskrail .rp-platform-product .rp-platform-metric>strong{display:flex;align-items:center;justify-content:flex-start;min-width:0;font-size:15px;font-weight:500;line-height:24px}
+#riskrail .rp-platform-product .rp-platform-metric>small{display:flex;align-items:center;justify-content:flex-start;gap:3px;margin:0;min-height:18px;font-size:11px;line-height:18px;white-space:nowrap}
+#riskrail .rp-platform-product .rp-card-actual-value{color:#000}
+#riskrail .rp-platform-product .rp-platform-metric .rp-comparison-label{font-size:inherit}
+#riskrail .rp-platform-product .rp-platform-metric[data-comparison-first]>strong{gap:2px;font-size:13px;font-weight:600}
+#riskrail .rp-platform-metric[data-comparison-first]>strong .rp-comparison-label{font-size:10px;font-weight:400}
+#riskrail .rp-platform-metric[data-comparison-first]>strong .number-signal{padding-inline:2px}
+/* 汉字占满字身，收一档字号和字重，与同列百分比的视觉大小对齐。 */
+#riskrail .rp-platform-metric>strong[data-flat-comparison]>.rp-comparison-value{font-size:var(--type-data);font-weight:var(--weight-medium)}
+/* 退货卡片按同列最长数值定宽，窄屏只在卡片内部横向滚动。 */
+#riskrail :is([data-rp-board="6"],[data-rp-board="8"]) .rp-platform-card-table{display:grid;grid-template-columns:30px repeat(var(--rp-platform-metrics),minmax(max-content,1fr));column-gap:10px}
+#riskrail :is([data-rp-board="6"],[data-rp-board="8"]) :is(.rp-platform-card-head,.rp-platform-card-row){grid-column:1/-1;grid-template-columns:subgrid}
+#riskrail [data-rp-board="8"] .rp-platform-card-table{min-width:400px;grid-template-columns:30px repeat(3,minmax(max-content,1fr)) minmax(max-content,1.2fr)}
+#riskrail .rp-platform-card-head .net-sales-help{margin-left:3px;vertical-align:middle}
+#riskrail .rp-platform-metric-label{display:block;font-size:12px;font-weight:400;line-height:18px;color:#7f8fa5}
+/* 单条记录沿用同一张卡片，只省去平台 Logo 列。 */
+#riskrail .rp-platform-card-table[data-no-platform]{min-width:calc(var(--rp-platform-metrics) * 86px + 6px)}
+#riskrail .rp-platform-card-table[data-no-platform] :is(.rp-platform-card-head,.rp-platform-card-row){grid-template-columns:repeat(var(--rp-platform-metrics),minmax(76px,1fr));padding-inline:8px}
+#riskrail .rp-platform-card-table[data-no-platform] .rp-platform-metric:not(:has(>small)){grid-template-rows:24px}
+/* 日期、人员、任务与库存明细沿用表格正文。 */
+#riskrail .rp-metric-text{display:block;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--table-body-size);font-weight:var(--weight-regular);line-height:1.6;color:var(--color-primary-data)}
+#riskrail .rp-quality-entry .rp-identity .rp-identity-subtitle{display:block}
+/* 指标名称弱化为灰色辅助文字，仅保留淡底线，沿用原网格坐标。 */
+#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-loss-columns{background:#f8f9fb;color:#7f8fa5;border:0;border-radius:4px;box-shadow:none;font-weight:400}
+/* 店铺只属于单一平台：身份、评分、四项经营指标分层，指标数值仍上下两行。 */
+#riskrail .rp-shop-board .rp-shop-entry .rp-entry-main>header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin:0 0 10px;min-height:0}
+#riskrail .rp-shop-board .rp-shop-entry .rp-shop-identity{flex:1;flex-basis:calc(100% - 40px);min-width:0}
+#riskrail .rp-shop-board .rp-shop-identity>.rp-shop-identity-text{flex:1;min-width:0}
+#riskrail .rp-shop-board .rp-shop-identity .rp-identity-title{min-height:22px;align-items:center}
+#riskrail .rp-shop-board .rp-shop-identity small{margin-top:2px;line-height:17px}
+#riskrail .rp-shop-board .rp-shop-identity>.rp-detail-link{flex:none;margin-left:auto;align-self:center;white-space:nowrap}
+#riskrail .rp-shop-board .rp-shop-identity .rp-platform-name>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:22px;overflow:hidden}
+#riskrail .rp-shop-board .rp-shop-scores{flex-basis:100%;width:100%;min-height:46px;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;text-align:left;align-items:start}
+#riskrail .rp-shop-board .rp-shop-scores.rp-shop-link-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:10px;width:100%;min-height:0;margin-bottom:8px}
+#riskrail .rp-shop-board .rp-shop-entry .rp-entry-main>header:has(.rp-shop-link-counts){margin-bottom:0}
+#riskrail .rp-shop-board .rp-shop-entry .rp-entry-main>header:has(.rp-shop-governance){margin-bottom:16px}
+/* 恢复历史浅红/浅黄标签，只限定外侧拼多多链接数，保留原数量及点击行为。 */
+#riskrail .rp-shop-board .rp-shop-link-counts .rp-pdd-count--card{justify-self:start;justify-content:flex-start;gap:4px;padding:4px 9px;border-radius:5px;max-width:100%;box-sizing:border-box}
+#riskrail .rp-shop-board .rp-shop-link-counts .rp-pdd-count--red{--rp-pdd-count-background:#fff2f3;color:#d2445b;background:var(--rp-pdd-count-background)}
+#riskrail .rp-shop-board .rp-shop-link-counts .rp-pdd-count--yellow{--rp-pdd-count-background:#fff9e9;color:#d99812;background:var(--rp-pdd-count-background)}
+#riskrail .rp-shop-board .rp-shop-link-counts .rp-pdd-count--card :is(strong,span){color:inherit}
+/* 名称靠左、数量靠右，风险摘要与下方经营指标共享卡片宽度。 */
+#riskrail .rp-shop-board .rp-shop-link-counts .rp-shop-link-summary{justify-self:stretch;justify-content:space-between;min-width:0;padding:6px 12px;gap:8px}
+#riskrail .rp-shop-board .rp-shop-link-summary>.rp-shop-link-label{font-size:12px;line-height:20px;white-space:nowrap}
+#riskrail .rp-shop-board .rp-shop-link-summary>.rp-shop-link-value{display:flex;align-items:baseline;gap:4px;flex:none}
+#riskrail .rp-shop-board .rp-shop-link-summary .rp-shop-link-value strong{font-size:17px;line-height:22px}
+#riskrail .rp-shop-board .rp-shop-link-summary.rp-pdd-count--red .rp-shop-link-value strong{color:var(--red)}
+#riskrail .rp-shop-board .rp-shop-link-summary.rp-pdd-count--yellow .rp-shop-link-value strong{color:var(--orange)}
+#riskrail .rp-shop-board .rp-shop-link-summary .rp-shop-link-value small{margin:0;font-size:12px;line-height:18px;font-weight:400}
+#riskrail .rp-shop-board .rp-shop-scores small{font-size:12px;line-height:18px;margin-bottom:4px}
+#riskrail .rp-shop-board .rp-shop-scores strong{font-size:15px;line-height:24px}
+#riskrail .rp-shop-board .rp-shop-scores.rp-shop-governance{grid-template-columns:repeat(3,minmax(0,1fr))}
+#riskrail .rp-shop-board .rp-shop-governance .rp-shop-industry{font-size:11px;margin:3px 0 0;color:#8390a5}
+#riskrail .rp-shop-board .rp-shop-values{grid-template-columns:repeat(var(--rp-shop-metrics,4),minmax(0,1fr));gap:10px;padding-top:10px;border-top:1px solid #edf1f7}
+#riskrail .rp-shop-board .rp-shop-metric>strong{line-height:24px;font-size:15px;font-weight:500}
+#riskrail .rp-shop-board .rp-shop-metric>small{line-height:18px;min-height:18px;margin-top:4px;font-size:11px}
+#riskrail .rp-shop-board .rp-shop-mobile-label{line-height:18px;padding-block:6px;margin-bottom:8px;font-size:12px;font-weight:400;color:#7f8fa5;background:transparent;border:0;border-radius:0;box-shadow:none}
+@media(max-width:1679px){
+ #riskrail .rp-platform-board>.rp-items,#riskrail .rp-shop-board>.rp-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+ #riskrail .rp-platform-board>.rp-items,#riskrail .rp-shop-board>.rp-items{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+ #riskrail :is(.rp-platform-board,.rp-shop-board)>.rp-items>.rp-entry{padding:10px}
+ #riskrail .rp-shop-board .rp-shop-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+}
+/* 上品计划榜的指标等宽排布，末项贴右。 */
+#riskrail .rp-board-group-launch .rp-items{display:block;flex:none;overflow:visible}
+#riskrail .rp-board-group-launch .pc-risk-entry{padding-block:10px}
+#riskrail .rp-board-group-launch .pc-risk-entry:first-child:is(:hover,:focus-within){
+ background:linear-gradient(180deg,transparent,rgb(22 119 255 / 5%) 24px);
+}
+#riskrail .rp-board-group-launch .pc-risk-entry .rp-quality-mobile-label{margin-block-end:calc(var(--rp-label-gap) + 4px)}
+@media(min-width:901px){
+ #riskrail .rp-board-group-launch .pc-risk-entry{padding-block:14px}
+}
+#riskrail .rp-board-group-launch .pc-risk-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+#riskrail :is([data-rp-board="pc-delayed"],[data-rp-board="pc-unsold"]) .pc-risk-values{
+ grid-template-columns:repeat(4,minmax(0,1fr));
+}
+#riskrail .rp-board-group-launch .pc-risk-values>.rp-quality-metric:last-child{text-align:end}
+#riskrail .pc-risk-values .rp-metric-text:has(>.pc-risk-material-delay){white-space:normal}
+#riskrail .rp-metric-text>.pc-risk-material-delay{display:inline-block;margin-inline-start:6px;font-size:12px}
+#riskrail .pc-risk-entry:first-child .rp-entry-main>header>.rank{font-weight:600}
+#riskrail .pc-risk-entry .rp-identity-title>.rp-detail-link{margin-inline-start:auto}
+.pc-risk-identity .rp-identity-title:has(>.project-channel-logos){display:flex;align-items:center;gap:6px;min-width:0}
+.pc-risk-identity .rp-identity-title:has(>.project-channel-logos)>b{min-width:0}
+/* 抽屉中长名称随列宽换行，渠道标记接在名称末尾。 */
+#dialogbody .pc-risk-list .rp-identity-title:has(>.project-channel-logos){display:block;white-space:normal}
+#dialogbody .pc-risk-list .rp-identity-title:has(>.project-channel-logos)>b{display:inline}
+#dialogbody .pc-risk-list .rp-identity-title>.project-channel-logos{margin-inline-start:6px;vertical-align:middle;max-inline-size:calc(100% - 6px)}
+:is(#riskrail,#dialogbody) .pc-risk-identity .rp-identity-subtitle{margin-block-start:4px;word-spacing:4px}
+#riskrail .pc-risk-card .rhead h3:has(>.metric-help),
+#riskrail .pc-risk-entry .rp-quality-mobile-label:has(>.metric-help){display:flex;align-items:center}
+#riskrail .pc-risk-entry .metric-help{margin-left:3px}
+#riskrail .pc-risk-entry .pp-delay-days{color:var(--red)}
+:is(#riskrail,#dialogbody) .pc-risk-pickup-days{color:var(--red)}
+@container risk-card (max-width:280px){
+ #riskrail .rp-board-group-launch .riskcard .pc-risk-values{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #riskrail .rp-board-group-launch .pc-risk-values>.rp-quality-metric:last-child{grid-column:-2/-1}
+}
+:is(#riskrail,#dialogbody) .pc-risk-blockers{display:block;max-inline-size:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default}
+:is(#riskrail,#dialogbody) .pc-risk-blockers[aria-describedby~="metric-tooltip"]:hover{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+:is(#riskrail,#dialogbody) .pc-risk-blockers:focus-visible{outline:2px solid #1677ff;outline-offset:-2px;border-radius:3px}
+#dialogbody .pc-risk-list-tools>.pf-multi{flex:1 1 176px;min-width:0}
+@media(max-width:600px){
+ #dialogbody .pc-risk-list-tools>.pf-multi{flex-basis:calc((100% - 12px)/2)}
+}
+#dialogbody .pc-risk-list .pc-risk-blockers{inline-size:100%;contain:inline-size}
+#dialogbody .pc-risk-list{container:pc-risk-list / inline-size}
+#dialogbody .pc-risk-list table{table-layout:fixed;min-width:940px}
+#dialogbody .pc-risk-list td{overflow-wrap:anywhere}
+#dialogbody .pc-risk-list th:last-child{width:124px}
+#dialogbody .pc-risk-list td:last-child{white-space:nowrap}
+#dialogbody .pc-risk-list[data-pc-risk-list="initiation"] th:first-child{width:28%}
+#dialogbody .pc-risk-list[data-pc-risk-list="initiation"] th:nth-last-child(2){width:124px}
+#dialogbody .pc-risk-list[data-pc-risk-list="unsold"] table{min-width:1100px}
+#dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:nth-child(4){width:132px}
+#dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(8)){width:110px}
+/* 日期和短字段采用相近的列宽，上市资料预警为产品名称和渠道标记预留更多空间。 */
+#dialogbody .pc-risk-list:is([data-pc-risk-list="delayed"],[data-pc-risk-list="materials"]) table{min-width:1000px}
+#dialogbody .pc-risk-list:is([data-pc-risk-list="delayed"],[data-pc-risk-list="materials"]) th:nth-child(n+2):nth-child(-n+6){width:110px}
+#dialogbody .pc-risk-list[data-pc-risk-list="materials"] table{min-width:1120px}
+#dialogbody .pc-risk-list[data-pc-risk-list="materials"] th:first-child{width:320px}
+@container pc-risk-list (min-width:1223px){
+ #dialogbody .pc-risk-list:is([data-pc-risk-list="delayed"],[data-pc-risk-list="materials"]) th:nth-child(n+2):nth-child(-n+6){width:9%}
+ #dialogbody .pc-risk-list[data-pc-risk-list="materials"] th:first-child{width:430px}
+ #dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:first-child{width:23%}
+ #dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:nth-last-child(3){width:16%}
+ #dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(8)){width:auto}
+}
+#riskrail .rp-quality-metric>.pc-risk-initiation-delay{color:var(--red)}
+#dialogbody .pc-risk-initiation-delay{display:block;margin-top:4px;color:var(--red)}
+
+#riskrail .rp-return-type-tags{display:flex;align-items:center;gap:6px;padding:3px 2px 5px;flex:none}
+
+/* 整行榜：标题与平台居左，季品和查看全部靠右，日期独立为紧凑辅助行。 */
+#riskrail :is(.rp-board-group-quality .riskcard,.pc-risk-card)>.rp-compact-header{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;align-content:center;gap:6px 20px;min-height:48px;margin-bottom:0;padding-bottom:4px}
+#riskrail .rp-compact-header>.rp-platform-menu{order:1;min-height:0;margin:0;padding:0;min-width:0}
+#riskrail .rp-compact-header>.rp-quality-actions{order:2;flex-wrap:nowrap;margin-left:0;gap:12px}
+#riskrail .rp-compact-header .qr-card-filter{margin:0;min-height:0}
+#riskrail .riskcard>.rp-quality-date{display:block;flex:none;min-height:0;margin:0 0 6px;padding:0;font-size:13px;line-height:20px;color:#8a98aa}
+@media(max-width:1100px){
+ #riskrail :is(.rp-board-group-quality .riskcard,.pc-risk-card)>.rp-compact-header{grid-template-columns:minmax(0,1fr) max-content;column-gap:12px}
+ #riskrail .rp-compact-header>h3{grid-column:1;grid-row:1}
+ #riskrail .rp-compact-header>.rp-quality-actions{grid-column:2;grid-row:1}
+ #riskrail .rp-compact-header>.rp-platform-menu{grid-column:1/-1;grid-row:2}
+}
+#riskrail .pc-risk-card>.rp-compact-header{grid-template-columns:minmax(0,1fr) max-content}
+#riskrail .pc-risk-card>.rp-compact-header>.rp-quality-actions{grid-column:2;grid-row:1;width:auto;justify-self:end}
+#riskrail .rp-board-group-launch .pc-risk-card>.rp-compact-header{grid-template-columns:minmax(0,1fr) max-content}
+#riskrail .rp-board-group-launch .rp-quality-actions>[data-pc-risk-all]{padding-inline-end:0}
+@media(max-width:600px){
+ #riskrail :is(.rp-board-group-quality .riskcard,.pc-risk-card)>.rp-compact-header{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:10px}
+ #riskrail .rp-compact-header>.rp-quality-actions{grid-column:1;grid-row:2;justify-content:space-between;width:100%}
+ #riskrail .rp-compact-header>.rp-platform-menu{grid-column:1;grid-row:3}
+ #riskrail [data-rp-board="pc-initiation"]>.rp-compact-header>.rp-quality-actions{grid-column:1;grid-row:2}
+}

@@ -1,0 +1,63 @@
+.head.portal-header #chain-menu > button[aria-haspopup="menu"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.head.portal-header #chain-menu > button[aria-haspopup="menu"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  opacity: .7;
+}
+.head.portal-header #chain-sections {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  width: 220px;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid #e5ebf4;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 26px #263e6826;
+}
+.head.portal-header #chain-sections[hidden],
+.head.portal-header #chain-menu[hidden] + #chain-sections { display: none; }
+.head.portal-header #chain-sections button {
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #34425b;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+}
+.head.portal-header #chain-menu > button[aria-expanded="true"],
+.head.portal-header #chain-sections button:is(:hover,:focus-visible) {
+  background: #f0f5ff;
+  color: #1966ff;
+}
+.head.portal-header #chain-sections button[aria-current] {
+  background: #eaf2ff;
+  color: #1966ff;
+  font-weight: 500;
+}
+@media (max-width: 590px) {
+  .head.portal-header #chain-menu {
+    position: fixed;
+    left: 6px;
+    width: min(158px, 41vw);
+  }
+  .head.portal-header #chain-sections { width: min(220px, 59vw - 12px); }
+  .head.portal-header #chain-menu > button[aria-haspopup="menu"] { padding-inline: 8px; }
+}
