@@ -1,0 +1,12 @@
+{
+  "case": "coordination",
+  "task": "07-协同卡点",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/07-协同卡点.txt": "083610d259dec82f67927f9be9c492648eec35614b93dc7db7bf4c81a5cd4065",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

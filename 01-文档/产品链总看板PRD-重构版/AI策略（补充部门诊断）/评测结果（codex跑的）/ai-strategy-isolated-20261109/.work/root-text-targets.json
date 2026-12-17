@@ -1,0 +1,22 @@
+[
+  {
+    "case": "root-product",
+    "source": "root-product-v3",
+    "group_id": "G06"
+  },
+  {
+    "case": "root-quality",
+    "source": "root-quality-v2",
+    "group_id": "G02"
+  },
+  {
+    "case": "root-development",
+    "source": "root-development-v2",
+    "group_id": "G16"
+  },
+  {
+    "case": "root-purchase",
+    "source": "root-purchase-v2",
+    "group_id": "CG-G07"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "done": [
+    "coordination-v2",
+    "project-v3",
+    "product-v4",
+    "shop-v4",
+    "review-egh-final",
+    "review-root-dp-final",
+    "root-product-v3",
+    "review-matching-final",
+    "review-coordination-final",
+    "review-reports-final",
+    "review-project-final",
+    "review-month-final",
+    "review-products-final",
+    "review-shop-final",
+    "review-root-pq-final"
+  ],
+  "failed": [],
+  "running": [],
+  "pending": []
+}

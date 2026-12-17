@@ -1,0 +1,12 @@
+{
+  "case": "report-week43-v2",
+  "task": "10-日周月报诊断",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/10-日周月报诊断.txt": "987e1805779ce3a5a38c3b795c1d6723fd84cb61af70fde83046795c03ae88fc",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

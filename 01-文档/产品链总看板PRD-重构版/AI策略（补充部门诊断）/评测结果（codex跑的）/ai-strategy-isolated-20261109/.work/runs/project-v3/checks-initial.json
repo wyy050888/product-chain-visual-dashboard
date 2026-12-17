@@ -1,0 +1,12 @@
+{
+  "case": "project-v3",
+  "task": "04-项目卡点",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/04-项目卡点.txt": "c6d23ad2a600c1de81e40666f3ab19a9ae80ac260f1e85f827798f5c8d6d4e3e",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

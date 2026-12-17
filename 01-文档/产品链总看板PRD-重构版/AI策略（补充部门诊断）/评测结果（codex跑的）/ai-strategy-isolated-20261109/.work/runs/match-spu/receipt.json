@@ -1,0 +1,42 @@
+{
+  "name": "match-spu",
+  "model": "gpt-6.1-sol",
+  "provider": "openai",
+  "reasoning_effort": "medium",
+  "started_at": "2026-11-09T05:29:18.878149+00:00",
+  "parent_chat": false,
+  "ephemeral": true,
+  "project_instructions_bytes": 0,
+  "user_config_loaded": false,
+  "tools_allowed": false,
+  "cli_binary": "C:\\Users\\嗡嗡\\AppData\\Local\\OpenAI\\Codex\\bin\\f71a721e0e6193a9\\codex.exe",
+  "destination_hosts": [
+    "chatgpt.com",
+    "api.openai.com"
+  ],
+  "strategy_hashes": {
+    "提示词/主体匹配分类型/SPU.txt": "93a2c0bc1817e7de58594403060bed588648c614edc261105f4ae90127596472",
+    "提示词/00-返回约定.md": "14c62db39a608ea75b0e127e67d410fff545a4559ecd536626366e722b5e1890"
+  },
+  "prompt_sha256": "793957e7985316b25bc9ae6f70806d305950c5d4541f99784e3e7e1d0db1af6f",
+  "input_sha256": "942462229b3de7b17ac685ce20f6f3b885df9ac356a32aa44d7ccae542377deb",
+  "prompt_chars": 36367,
+  "input_chars": 34114,
+  "image_count": 0,
+  "exit_code": 0,
+  "completed_at": "2026-11-09T05:31:49.272587+00:00",
+  "elapsed_seconds": 150.406,
+  "isolated_session_id": "01a1bec8-48ac-7f01-b475-20821aad5e11",
+  "usage": {
+    "input_tokens": 36376,
+    "cached_input_tokens": 8448,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7229,
+    "reasoning_output_tokens": 878
+  },
+  "unexpected_tool_events": [],
+  "error_events": [],
+  "raw_output_exists": true,
+  "isolated_call_valid": true,
+  "output_sha256": "567794f9fe647f264bc6cf5cac5b609ea50400eb933deabcee161d97ad8137b9"
+}

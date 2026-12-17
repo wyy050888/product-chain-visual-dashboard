@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<style>
+:root{--ink:#17293c;--muted:#4c6175;--edge:#dce5ed;--light:#edf3f8;--link:#15588d;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;font-size:15px;line-height:1.66}main{max-width:1160px;padding:42px 42px 64px;margin:auto}
+header{padding-bottom:18px}h1,h2,h3,h4,h5{margin:0;line-height:1.35}h1{font-size:34px;letter-spacing:.01em}header p{max-width:88ch}p{margin:10px 0}a{color:var(--link);text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin:18px 0}nav a{background:white;border:1px solid var(--edge);border-radius:6px;padding:5px 13px;font-weight:600;text-decoration:none}
+.department{background:white;border:1px solid var(--edge);border-radius:9px;padding:28px;margin-bottom:24px;scroll-margin-top:16px}h2{font-size:27px}h3{font-size:21px;margin:31px 0 11px}h4{font-size:16px;margin:15px 0 8px}.scope{color:var(--muted)}
+.table-wrap{overflow-x:auto;margin:8px 0 12px}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.56;min-width:590px}table.risks{min-width:820px}table.daily{min-width:490px}
+th,td{border:1px solid var(--edge);padding:8px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:var(--light);font-weight:650}td:first-child{font-weight:600}
+.risk{display:inline-block;min-width:24px;text-align:center;border-radius:4px}.high{background:#ffebe7;color:#9e2e21}.medium{background:#fff2d8;color:#764200}.low{background:#e7f3ed;color:#206445}
+.daily td:not(:first-child){color:var(--muted)}.evidence{font-size:12px;line-height:1.5;color:var(--muted);display:block;margin-top:6px}.role{margin-top:21px}.people-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.person{border:1px solid var(--edge);border-radius:6px;padding:12px 14px}.person h5{font-size:16px}.person p{margin:6px 0}.person .evidence{margin-top:5px}.person-label{font-weight:650}
+@media(max-width:720px){main{padding:24px 14px 38px}h1{font-size:26px}.department{padding:17px}.people-grid{grid-template-columns:1fr}.table-wrap{border-right:1px solid var(--edge)}}
+@media print{body,.department{background:white}.department{break-before:page;border:0;padding:0}.department:first-of-type{break-before:auto}main{max-width:none;padding:0}nav{display:none}.table-wrap{overflow:visible}table,table.risks,table.daily{min-width:0}thead{display:table-header-group}tr,.person{break-inside:avoid}h2,h3,h4{break-after:avoid}}
+@page{size:A4;margin:14mm 13mm 15mm}
+@page launch{size:A4 landscape;margin:13mm 13mm 15mm}
+body{font-size:14px;line-height:1.55}
+h1{font-size:28px}
+img{max-width:100%;vertical-align:middle}
+.weekly-table{table-layout:fixed}
+.weekly-table td:first-child{font-weight:600}
+.weekly-section{margin-bottom:21px}
+.people-list{display:block}
+.person-entry{border:0;border-radius:0;padding:0;margin:0 0 10px;break-inside:avoid}
+.person-entry h5{font-size:14px;color:#1a4268;break-after:avoid;margin-bottom:2px}
+.person-entry p{margin:3px 0}
+.person-entry > :is(.person-work,.deviations) + :is(.person-work,.deviations){padding-block-start:0.5em}
+.numbered-list{list-style:none;margin:0 0 4px;padding:0}
+.numbered-list li{display:grid;grid-template-columns:1.35em minmax(0,1fr);align-items:start;break-inside:avoid}
+.numbered-list li+li{margin-top:2px}
+.work-number{color:#254d70}
+.deviation-category{color:#754314;font-weight:600;break-after:avoid}
+.launch-photo{text-align:center}
+.launch-photo img{width:50px;height:35px;object-fit:contain}
+.launch-photo small{display:block;font-size:9px;color:var(--muted)}
+.launch-table td:nth-child(4),.launch-table td:nth-child(n+7){text-align:center}
+.register-detail td:first-child,.launch-table td:first-child{font-weight:400}
+@media print {
+ body{font-size:12px;line-height:1.53}
+ main{padding:0;max-width:none}
+ header{padding:0 0 9px;border-bottom:1px solid var(--edge);margin-bottom:14px;break-inside:avoid}
+ h1{font-size:25px}
+ header p{margin:6px 0 0}
+ h2,.department h2{font-size:19px;margin:0 0 9px}
+ h3{font-size:16px;margin:16px 0 7px}
+ h4{font-size:13px;margin:10px 0 5px}
+ h5{break-after:avoid}
+ section.department{break-before:auto;margin:0 0 15px;padding:0;border:0}
+ .launch-section{page:launch;break-before:page}
+ p{orphans:2;widows:2}
+ table{font-size:11px;line-height:1.5}
+ th,td{padding:5px 6px}
+ th{overflow-wrap:normal;word-break:keep-all}
+ .table-wrap,.weekly-table{min-width:0;overflow:visible}
+ .person-entry h5{font-size:12px}
+ .person-entry p{margin:2px 0}
+ .person-entry{margin-bottom:9px}
+ .launch-table th,.launch-table td{padding:4px 6px}
+ .launch-table td{vertical-align:middle}
+ .launch-table td:nth-child(n+7){white-space:nowrap}
+}
+@media print {
+ .people-list .person-entry{margin-bottom:6px}
+ .people-list .person-entry p{margin:1px 0}
+ .role{margin-top:14px;break-after:avoid}
+}
+
+@media print {
+ .department h2{font-size:21px;font-weight:700;color:#123251;margin:0 0 11px}
+ .department h3,.department h4:not(.role){font-weight:650;color:#254d70}
+ .department h4:not(.role){font-size:14px;margin:12px 0 6px}
+ .department h4.role{font-size:14px;font-weight:700;color:#123b60;background:#eaf2f8;border-left:3px solid #527da1;padding:4px 8px;margin:13px 0 5px;break-after:avoid}
+ .people-list .person-entry{margin:0 0 7px;padding:0 0 0 11px}
+ .people-list .person-entry h5{font-size:13px;font-weight:700;line-height:1.35;color:#192c40;margin:0 0 2px}
+ .people-list .person-entry p>strong,.people-list .person-entry .person-label{font-size:11px;font-weight:500;color:#455d73}
+ .department .launch-table{font-size:11px}
+ .launch-table td:nth-child(n+7){white-space:normal}
+}
+
+.weekly-section table td,.weekly-section table th{min-width:0}
+@media print {
+ .weekly-section{margin-bottom:15px}
+ .weekly-section th,.weekly-section td{padding:4px 5px}
+ table.daily{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>{{TITLE}}</h1><p><strong>{{PERIOD}}</strong>　下周安排为{{NEXT_PERIOD}}</p></header>
+<section class="department">{{BODY}}</section>
+</main>
+</body>
+</html>

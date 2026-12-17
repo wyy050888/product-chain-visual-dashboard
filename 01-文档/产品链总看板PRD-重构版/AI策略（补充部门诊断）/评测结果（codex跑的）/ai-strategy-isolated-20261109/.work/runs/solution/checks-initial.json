@@ -1,0 +1,12 @@
+{
+  "case": "solution",
+  "task": "08-缺少方案",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/08-缺少方案.txt": "0e502333c8d8e6e2f4c101d9825fef0aa8524fc709dc5f3f522660f5bbc04a91",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

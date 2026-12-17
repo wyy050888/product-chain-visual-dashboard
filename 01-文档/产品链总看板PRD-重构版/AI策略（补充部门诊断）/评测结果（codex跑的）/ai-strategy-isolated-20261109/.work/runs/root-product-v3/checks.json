@@ -1,0 +1,14 @@
+{
+  "case": "root-product-v3",
+  "task": "13-部门项目风险根因",
+  "passed": false,
+  "errors": [
+    "原因组混入后果或处理动作：G06"
+  ],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/13-部门项目风险根因.txt": "6c8e693eb85d674f43b680ba6faad7774364ab9e2bedff239f7a9d84ccdd49a5",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

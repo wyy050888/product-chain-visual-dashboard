@@ -1,0 +1,27 @@
+{
+  "business_results": {
+    "project": "project-v3",
+    "omission": "omission",
+    "coordination": "coordination-v2",
+    "solution": "solution",
+    "resource": "resource",
+    "product": "product-v4",
+    "product-a967": "product-a967-final",
+    "product-egh": "product-egh-v3",
+    "shop": "shop-v4",
+    "root-product": "root-product-v3",
+    "root-quality": "root-quality-v2",
+    "root-development": "root-development-v2",
+    "root-purchase": "root-purchase-v2",
+    "report-daily": "report-daily",
+    "report-week41": "report-week41",
+    "report-week43": "report-week43-v2",
+    "report-month": "report-month-v3",
+    "business-follow": "business-follow",
+    "report-follow": "report-follow"
+  },
+  "project_people": "repair-project-people",
+  "root_title_and_summary_overrides": "repair-root-texts",
+  "shop_name": "原始shop主体索引/店铺名称",
+  "source_history": "raw outputs retained; UI uses only declared fields"
+}

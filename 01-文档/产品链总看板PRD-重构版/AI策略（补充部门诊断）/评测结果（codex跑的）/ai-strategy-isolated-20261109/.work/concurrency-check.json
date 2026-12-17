@@ -1,0 +1,29 @@
+{
+  "processes": 4,
+  "observed_peak": 3,
+  "limit": 3,
+  "passed": true,
+  "uses_model": false,
+  "records": [
+    {
+      "start": 1794205357.677447,
+      "end": 1794205357.9788315,
+      "wait_seconds": 0.0
+    },
+    {
+      "start": 1794205357.679448,
+      "end": 1794205357.9808304,
+      "wait_seconds": 0.0
+    },
+    {
+      "start": 1794205357.7012646,
+      "end": 1794205358.0023806,
+      "wait_seconds": 0.0
+    },
+    {
+      "start": 1794205357.9788315,
+      "end": 1794205358.279622,
+      "wait_seconds": 0.25
+    }
+  ]
+}

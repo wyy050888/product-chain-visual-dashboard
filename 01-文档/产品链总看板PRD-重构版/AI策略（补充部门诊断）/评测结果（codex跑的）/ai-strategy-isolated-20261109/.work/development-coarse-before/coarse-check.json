@@ -1,0 +1,154 @@
+{
+  "version": "V1",
+  "files_before": 35,
+  "files_after": 12,
+  "prompt_blocks": 24,
+  "removed_standalone_acceptance": true,
+  "errors": [],
+  "prompt_manifest": [
+    {
+      "source": "02-提示词/01-资料处理/01-原文抽取.txt",
+      "file": "01-资料处理.md",
+      "heading": "01-原文抽取",
+      "text_sha256": "20d2f8737d8af8f7ce481bd45ae4d47a8d2a6deb49076697165dece5ce329a08"
+    },
+    {
+      "source": "02-提示词/01-资料处理/02-主体匹配/人员.txt",
+      "file": "01-资料处理.md",
+      "heading": "02-PERSON 人员",
+      "text_sha256": "7ce7a48f718c9675a5889c59375b440ebd6cf67ee9860f4d06bc9d9473d401f4"
+    },
+    {
+      "source": "02-提示词/01-资料处理/02-主体匹配/项目.txt",
+      "file": "01-资料处理.md",
+      "heading": "02-PROJECT 项目",
+      "text_sha256": "6e8554237fed46fab5633a3c9c6780d1eedadbb90b5edcac112d6c552fb57295"
+    },
+    {
+      "source": "02-提示词/01-资料处理/02-主体匹配/店铺.txt",
+      "file": "01-资料处理.md",
+      "heading": "02-SHOP 店铺",
+      "text_sha256": "e38cf72656dee713d7de656010f55e10e8d95d3ad83b710534dec2781e1ff283"
+    },
+    {
+      "source": "02-提示词/01-资料处理/02-主体匹配/SKU.txt",
+      "file": "01-资料处理.md",
+      "heading": "02-SKU SKU",
+      "text_sha256": "d22ff0025d022be2fd99fc525dc4145154e420ada3790c1fa8c25194e292796d"
+    },
+    {
+      "source": "02-提示词/01-资料处理/02-主体匹配/SPU.txt",
+      "file": "01-资料处理.md",
+      "heading": "02-SPU SPU",
+      "text_sha256": "49ea533db80e3335960579a860b2dac13c6610e4f1b3a3c4983b89b4aeb276a2"
+    },
+    {
+      "source": "02-提示词/01-资料处理/02-主体匹配/供应商.txt",
+      "file": "01-资料处理.md",
+      "heading": "02-SUPPLIER 供应商",
+      "text_sha256": "0e4eba15d4bd6af58151870038edc041bce6211abdf0e55259a49988aa507e1e"
+    },
+    {
+      "source": "02-提示词/01-资料处理/03-补查资料规划.txt",
+      "file": "01-资料处理.md",
+      "heading": "03-补查资料规划",
+      "text_sha256": "93a377988ffce36e8bddd44cebea07e90ca7a51f4692f15e5e9b33fdb868455e"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/04-项目卡点.txt",
+      "file": "02-诊断分析.md",
+      "heading": "04-项目卡点",
+      "text_sha256": "2be5f25bf3670d386ac8cd041f436792b3fb7c352502c8e35c2f7e3a6339eaad"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/05-新增高危.txt",
+      "file": "02-诊断分析.md",
+      "heading": "05-新增高危",
+      "text_sha256": "63d368fc919b369bb11cf3151a99755fe24139d17a3b066d57a731e842083bba"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/06-工作遗漏.txt",
+      "file": "02-诊断分析.md",
+      "heading": "06-工作遗漏",
+      "text_sha256": "8e6fe50a8be63afe08c430ce7efad82420bf66e37e6dafb5ac6d72d77ad1a2f0"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/07-协同卡点.txt",
+      "file": "02-诊断分析.md",
+      "heading": "07-协同卡点",
+      "text_sha256": "91db7e7358968f66b4764787d53eba0039fcff9acc0f5f4498565c787a3e7f94"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/08-缺少方案.txt",
+      "file": "02-诊断分析.md",
+      "heading": "08-缺少方案",
+      "text_sha256": "c982607a244d6cbfc1e8e2a3af43eb242fc12b8950a1d68ac406b9d3ff3a7297"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/09-资源错配.txt",
+      "file": "02-诊断分析.md",
+      "heading": "09-资源错配",
+      "text_sha256": "a2fcd67fe68541f36b5ebe301bd4a053bd88612e55ac39cde718ee618edfef96"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/10-日周月报诊断.txt",
+      "file": "02-诊断分析.md",
+      "heading": "10-日周月报诊断",
+      "text_sha256": "2f8856394e7ee7f249a7243798fba42fb719db588b68d5c98ed3eda6de42d0d3"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/11-产品诊断.txt",
+      "file": "02-诊断分析.md",
+      "heading": "11-产品诊断",
+      "text_sha256": "1b1c3dab255f996387452fbba144afe6b0d4c004f9e4410a4eef63d0b171aeab"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/12-店铺诊断.txt",
+      "file": "02-诊断分析.md",
+      "heading": "12-店铺诊断",
+      "text_sha256": "a16e5a4e1d0a456fa89e35d35261bc4123740c83c53a50924c9795f667a7325d"
+    },
+    {
+      "source": "02-提示词/02-专项诊断/13-部门项目风险根因.txt",
+      "file": "02-诊断分析.md",
+      "heading": "13-部门项目风险根因",
+      "text_sha256": "e48eaec88e7c1397365975223f8cdf71097143e8ec94e1f67b2e62a7b78b6021"
+    },
+    {
+      "source": "02-提示词/03-跟进更新/产品与店铺原建议/11-产品诊断.txt",
+      "file": "03-跟进与复核.md",
+      "heading": "11-产品诊断（含原建议）",
+      "text_sha256": "10353f100613fe20118753874e00bb2282743db85762b66b2bef2f497f0797d4"
+    },
+    {
+      "source": "02-提示词/03-跟进更新/产品与店铺原建议/12-店铺诊断.txt",
+      "file": "03-跟进与复核.md",
+      "heading": "12-店铺诊断（含原建议）",
+      "text_sha256": "bc0d60def7a643f4eddcf7afcee1b276e93172b52e19c0896e2a18e49bd3a4e8"
+    },
+    {
+      "source": "02-提示词/03-跟进更新/14-业务事项跟进.txt",
+      "file": "03-跟进与复核.md",
+      "heading": "14-业务事项跟进",
+      "text_sha256": "029f5c35039427936efb9fa35f5fc2cdd54c4f852a8dc64d8171cce30a99f304"
+    },
+    {
+      "source": "02-提示词/03-跟进更新/15-报告问题跟进.txt",
+      "file": "03-跟进与复核.md",
+      "heading": "15-报告问题跟进",
+      "text_sha256": "56d9a750d9bf023c9da26316223b208cbf262f973e6850737e48916d66f9ebcc"
+    },
+    {
+      "source": "02-提示词/04-复核修正/16-独立结果复核.txt",
+      "file": "03-跟进与复核.md",
+      "heading": "16-独立结果复核",
+      "text_sha256": "f07922f32e1a92961bd03a49aca5293e3e45b49d4f86d75d075c34ec7f2f492e"
+    },
+    {
+      "source": "02-提示词/04-复核修正/17-结果修正.txt",
+      "file": "03-跟进与复核.md",
+      "heading": "17-结果修正",
+      "text_sha256": "bc195dde42363458773cc7f4e41b0ae63d959eb56a304a8b8830cf2f756bcb67"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "case": "omission",
+  "task": "06-工作遗漏",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/06-工作遗漏.txt": "605183de78c5b19cbccef819b5573c00e1e584b1f96ca1663a7860cbbc01fdd7",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

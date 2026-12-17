@@ -1,0 +1,42 @@
+{
+  "name": "review-project-people-closed",
+  "model": "gpt-6.1-sol",
+  "provider": "openai",
+  "reasoning_effort": "medium",
+  "started_at": "2026-11-09T06:09:25.207643+00:00",
+  "parent_chat": false,
+  "ephemeral": true,
+  "project_instructions_bytes": 0,
+  "user_config_loaded": false,
+  "tools_allowed": false,
+  "cli_binary": "C:\\Users\\嗡嗡\\AppData\\Local\\OpenAI\\Codex\\bin\\f71a721e0e6193a9\\codex.exe",
+  "destination_hosts": [
+    "chatgpt.com",
+    "api.openai.com"
+  ],
+  "strategy_hashes": {
+    "提示词/16-独立结果复核.txt": "c78ee0172597c416079bc47f0deed5ac8e315d67482fe56cb24d95c8ac6ea3d8",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  },
+  "prompt_sha256": "e35e5b3f6b37101f8fab9d5bfda1b81ed1dcef1eb2ad9d84b0544c5d9855749b",
+  "input_sha256": "92363109279e299ea68a147452265f1d6d430f91478d368ff9dbd34a2bb703f5",
+  "prompt_chars": 7067,
+  "input_chars": 4436,
+  "image_count": 0,
+  "exit_code": 0,
+  "completed_at": "2026-11-09T06:09:50.628830+00:00",
+  "elapsed_seconds": 25.422,
+  "isolated_session_id": "01a1beed-009b-7900-b65c-424f0c18c403",
+  "usage": {
+    "input_tokens": 18067,
+    "cached_input_tokens": 8448,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 601,
+    "reasoning_output_tokens": 171
+  },
+  "unexpected_tool_events": [],
+  "error_events": [],
+  "raw_output_exists": true,
+  "isolated_call_valid": true,
+  "output_sha256": "5b89d45e29fb60579602535f36f42f0808181a3ebaa4a40c1ce1a65c4481725d"
+}

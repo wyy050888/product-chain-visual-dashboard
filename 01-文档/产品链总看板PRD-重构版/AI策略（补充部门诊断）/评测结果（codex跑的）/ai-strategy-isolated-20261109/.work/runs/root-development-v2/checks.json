@@ -1,0 +1,13 @@
+{
+  "case": "root-development-v2",
+  "task": "13-部门项目风险根因",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/17-结果修正.txt": "91cfcff1f2091ea5e9e7356d81ee66305e933553e1bcafa14cdfdcf15491de43",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5",
+    "提示词/13-部门项目风险根因.txt": "6c8e693eb85d674f43b680ba6faad7774364ab9e2bedff239f7a9d84ccdd49a5"
+  }
+}

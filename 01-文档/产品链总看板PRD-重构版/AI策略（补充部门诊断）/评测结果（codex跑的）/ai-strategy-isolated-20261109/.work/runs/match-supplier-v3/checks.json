@@ -1,0 +1,12 @@
+{
+  "case": "match-supplier-v3",
+  "task": "主体匹配分类型/供应商",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/主体匹配分类型/供应商.txt": "e8d0f717ba4c84c231a3a73962d9eb4560fe65644f31b1a9825e95f0c29305d6",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

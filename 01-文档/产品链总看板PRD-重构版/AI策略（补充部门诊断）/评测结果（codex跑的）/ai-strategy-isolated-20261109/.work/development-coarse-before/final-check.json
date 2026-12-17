@@ -1,0 +1,17 @@
+{
+  "files": 12,
+  "root_files": [
+    "README.md"
+  ],
+  "folders": [
+    "01-策略",
+    "02-提示词",
+    "03-开发参考"
+  ],
+  "prompt_documents": 3,
+  "prompt_blocks": 24,
+  "return_contract_unchanged": true,
+  "example_content_unchanged": true,
+  "errors": [],
+  "model_evaluation_rerun": false
+}

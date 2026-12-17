@@ -1,0 +1,17 @@
+{
+  "case": "root-quality",
+  "task": "13-部门项目风险根因",
+  "passed": false,
+  "errors": [
+    "原因组混入后果或处理动作：G01",
+    "原因组混入后果或处理动作：G02",
+    "原因组混入后果或处理动作：G03",
+    "原因组混入后果或处理动作：G04"
+  ],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/13-部门项目风险根因.txt": "63f27d3bf78bcffaa596e74c03a8a23ccb0f721da012f8feea909e13faf62203",
+    "提示词/00-返回约定.md": "14c62db39a608ea75b0e127e67d410fff545a4559ecd536626366e722b5e1890"
+  }
+}

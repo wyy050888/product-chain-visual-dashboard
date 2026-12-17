@@ -1,0 +1,16 @@
+{
+  "case": "shop-v2",
+  "task": "12-店铺诊断",
+  "passed": false,
+  "errors": [
+    "出现次序没有对应同名片段：现有资料不足以确认改善来自哪项措施",
+    "同年相邻月份比较误称同比",
+    "重点片段与正文不一致：现有资料不足以确认改善来自哪项措施"
+  ],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/12-店铺诊断.txt": "f67cf306188b1eee29b00c085c10cd554227881e457fb5eea20a2cf117b4e3d6",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

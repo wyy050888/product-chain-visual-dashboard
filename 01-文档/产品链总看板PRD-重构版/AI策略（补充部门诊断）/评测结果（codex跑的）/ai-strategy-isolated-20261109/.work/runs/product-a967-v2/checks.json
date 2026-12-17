@@ -1,0 +1,12 @@
+{
+  "case": "product-a967-v2",
+  "task": "11-产品诊断",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/11-产品诊断.txt": "030fbf699cee8cc029e4797d53fa0d5fcdf98e599a569020079c691e33427a81",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

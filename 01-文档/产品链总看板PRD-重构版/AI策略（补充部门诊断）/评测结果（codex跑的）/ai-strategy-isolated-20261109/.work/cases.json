@@ -1,0 +1,58 @@
+{
+  "project": {
+    "task": "04-项目卡点",
+    "images": 0
+  },
+  "product": {
+    "task": "11-产品诊断",
+    "images": 0
+  },
+  "shop": {
+    "task": "12-店铺诊断",
+    "images": 0
+  },
+  "product-a967": {
+    "task": "11-产品诊断",
+    "images": 0
+  },
+  "product-egh": {
+    "task": "11-产品诊断",
+    "images": 0
+  },
+  "root-product": {
+    "task": "13-部门项目风险根因",
+    "images": 0
+  },
+  "root-quality": {
+    "task": "13-部门项目风险根因",
+    "images": 0
+  },
+  "root-development": {
+    "task": "13-部门项目风险根因",
+    "images": 0
+  },
+  "root-purchase": {
+    "task": "13-部门项目风险根因",
+    "images": 0
+  },
+  "report-daily": {
+    "task": "10-日周月报诊断",
+    "images": 0
+  },
+  "report-week41": {
+    "task": "10-日周月报诊断",
+    "images": 4
+  },
+  "report-week43": {
+    "task": "10-日周月报诊断",
+    "images": 0
+  },
+  "report-month": {
+    "task": "10-日周月报诊断",
+    "images": 16
+  },
+  "report-follow": {
+    "task": "15-报告问题跟进",
+    "images": 0
+  }
+}

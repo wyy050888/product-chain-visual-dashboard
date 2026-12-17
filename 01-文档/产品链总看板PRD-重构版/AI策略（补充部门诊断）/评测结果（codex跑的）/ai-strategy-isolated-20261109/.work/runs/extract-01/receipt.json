@@ -1,0 +1,80 @@
+{
+  "name": "extract-01",
+  "model": "gpt-6.1-sol",
+  "provider": "openai",
+  "reasoning_effort": "medium",
+  "started_at": "2026-11-09T05:20:23.626810+00:00",
+  "parent_chat": false,
+  "ephemeral": true,
+  "project_instructions_bytes": 0,
+  "user_config_loaded": false,
+  "tools_allowed": false,
+  "destination_hosts": [
+    "chatgpt.com",
+    "api.openai.com"
+  ],
+  "strategy_hashes": {
+    "提示词/01-原文抽取.txt": "0dd4efbbcea95c5de8f093ebe228ba06356312127d8f5887c81e5d36099bf81b",
+    "提示词/00-返回约定.md": "14c62db39a608ea75b0e127e67d410fff545a4559ecd536626366e722b5e1890"
+  },
+  "prompt_sha256": "2c586ee544087c9d83007f622e8b0e5f0104b5ee4ed902d4cc73448e5ac61053",
+  "input_sha256": "37f12b9216d5b922bb821afd9e1af94018fa8e64f1cd5d29faf6c6aa7b7f752b",
+  "prompt_chars": 9477,
+  "input_chars": 7398,
+  "image_count": 0,
+  "exit_code": 1,
+  "completed_at": "2026-11-09T05:20:55.017183+00:00",
+  "elapsed_seconds": 31.39,
+  "isolated_session_id": "01a1bec0-1e1a-7e80-9df3-03e68084f61c",
+  "unexpected_tool_events": [],
+  "error_events": [
+    {
+      "type": "error",
+      "message": "Reconnecting... 2/5 (stream disconnected before completion: 以一种访问权限不允许的方式做了一个访问套接字的尝试。 (os error 10013))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 3/5 (stream disconnected before completion: 以一种访问权限不允许的方式做了一个访问套接字的尝试。 (os error 10013))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 4/5 (stream disconnected before completion: 以一种访问权限不允许的方式做了一个访问套接字的尝试。 (os error 10013))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 5/5 (stream disconnected before completion: 以一种访问权限不允许的方式做了一个访问套接字的尝试。 (os error 10013))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 1/5 (stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 2/5 (stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 3/5 (stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 4/5 (stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses))"
+    },
+    {
+      "type": "error",
+      "message": "Reconnecting... 5/5 (stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses))"
+    },
+    {
+      "type": "error",
+      "message": "stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses)"
+    },
+    {
+      "type": "turn.failed",
+      "error": {
+        "message": "stream disconnected before completion: error sending request for url (https://api.openai.com/v1/responses)"
+      }
+    }
+  ],
+  "raw_output_exists": false,
+  "isolated_call_valid": false
+}

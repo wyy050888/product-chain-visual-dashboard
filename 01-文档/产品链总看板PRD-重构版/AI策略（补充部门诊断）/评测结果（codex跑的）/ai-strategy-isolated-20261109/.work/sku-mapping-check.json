@@ -1,0 +1,15 @@
+{
+  "query": "GS50-A棕色",
+  "complete_name_hits": [
+    {
+      "subject_key": "SKU:826816109649854464",
+      "type": "SKU",
+      "id": "826816109649854464",
+      "name": "苏泊尔食材净化器GS50-A棕色",
+      "skuCode": "SBE-CD-SBESC1-GS50B-Zon",
+      "colorName": "棕色",
+      "spu_id": "798636680608219136"
+    }
+  ],
+  "passed": true
+}

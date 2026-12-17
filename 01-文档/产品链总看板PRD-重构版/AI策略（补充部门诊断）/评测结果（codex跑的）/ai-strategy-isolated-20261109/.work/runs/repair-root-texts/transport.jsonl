@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a1bee7-89a8-75d3-936b-d3f3b44b6902"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"| 案例 | 稳定组标识 | 原因标题 | 根因简述 |\n| --- | --- | --- | --- |\n| root-product | G06 | 定位偏差与整机尺寸过大 | 产品定位存在偏差，整机尺寸过大。 |\n| root-quality | G02 | 认证工作尚未完成 | 认证尚未完成。 |\n| root-development | G16 | 为达成外观要求多次调整方案 | 为达到外观要求，既有方案经历多次调整。 |\n| root-purchase | CG-G07 | 成本未获审批通过 | 成本未获得审批通过。 |"}}
+{"type":"turn.completed","usage":{"input_tokens":18090,"cached_input_tokens":8448,"cache_write_input_tokens":0,"output_tokens":357,"reasoning_output_tokens":212}}

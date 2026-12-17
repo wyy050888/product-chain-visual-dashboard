@@ -1,0 +1,42 @@
+{
+  "name": "review-shop-final",
+  "model": "gpt-6.1-sol",
+  "provider": "openai",
+  "reasoning_effort": "medium",
+  "started_at": "2026-11-09T05:58:28.362883+00:00",
+  "parent_chat": false,
+  "ephemeral": true,
+  "project_instructions_bytes": 0,
+  "user_config_loaded": false,
+  "tools_allowed": false,
+  "cli_binary": "C:\\Users\\嗡嗡\\AppData\\Local\\OpenAI\\Codex\\bin\\f71a721e0e6193a9\\codex.exe",
+  "destination_hosts": [
+    "chatgpt.com",
+    "api.openai.com"
+  ],
+  "strategy_hashes": {
+    "提示词/16-独立结果复核.txt": "668929a4dbce8602b68812cff9f9f7aff2a2128b6fd6a324422eb0763a58a293",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  },
+  "prompt_sha256": "946e29ad9eb542851259ce3c4762309b17ab418f87ca2be7563dfe03846c886c",
+  "input_sha256": "a01b216bc8cc98cd91394ddf38d714154e49c81f5bc346e9f104a44afafc9d55",
+  "prompt_chars": 11012,
+  "input_chars": 8434,
+  "image_count": 0,
+  "exit_code": 0,
+  "completed_at": "2026-11-09T05:59:04.737323+00:00",
+  "elapsed_seconds": 36.375,
+  "isolated_session_id": "01a1bee2-fa0f-7212-aa63-a9b77916e6d5",
+  "usage": {
+    "input_tokens": 20575,
+    "cached_input_tokens": 12032,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 855,
+    "reasoning_output_tokens": 470
+  },
+  "unexpected_tool_events": [],
+  "error_events": [],
+  "raw_output_exists": true,
+  "isolated_call_valid": true,
+  "output_sha256": "2e6336bf5b032bdf7e029f4fd0e42f3d83d4bbf2ed8c729e6a215ccad0611322"
+}

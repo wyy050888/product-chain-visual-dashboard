@@ -1,0 +1,114 @@
+{
+  "cases": [
+    {
+      "case": "project",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "omission",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "coordination",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "solution",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "resource",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "product",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "product-a967",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "product-egh",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "shop",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "root-product",
+      "passed": true,
+      "assigned": 9,
+      "pending": 17,
+      "total": 26,
+      "override": "repair-root-texts"
+    },
+    {
+      "case": "root-quality",
+      "passed": true,
+      "assigned": 5,
+      "pending": 7,
+      "total": 12,
+      "override": "repair-root-texts"
+    },
+    {
+      "case": "root-development",
+      "passed": true,
+      "assigned": 20,
+      "pending": 28,
+      "total": 48,
+      "override": "repair-root-texts"
+    },
+    {
+      "case": "root-purchase",
+      "passed": true,
+      "assigned": 8,
+      "pending": 21,
+      "total": 29,
+      "override": "repair-root-texts"
+    },
+    {
+      "case": "report-daily",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "report-week41",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "report-week43",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "report-month",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "business-follow",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case": "report-follow",
+      "passed": true,
+      "errors": []
+    }
+  ],
+  "status": "机械检查通过；业务意见见独立复核和裁定记录",
+  "semantic_styles": "四个产品/店铺结果的定位均通过",
+  "people_relation_override_valid": true
+}

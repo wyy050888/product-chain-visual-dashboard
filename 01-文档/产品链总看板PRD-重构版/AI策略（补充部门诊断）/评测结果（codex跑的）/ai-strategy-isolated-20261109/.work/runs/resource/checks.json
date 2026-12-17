@@ -1,0 +1,12 @@
+{
+  "case": "resource",
+  "task": "09-资源错配",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/09-资源错配.txt": "3df2229cba4d8dfbc857d24704bae92c4986f8192fffbf6b73e9451b61c9a0c7",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}

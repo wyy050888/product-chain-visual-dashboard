@@ -1,0 +1,12 @@
+{
+  "case": "report-month-v3",
+  "task": "10-日周月报诊断",
+  "passed": true,
+  "errors": [],
+  "notes": [],
+  "raw_output_unchanged": true,
+  "strategy_hashes": {
+    "提示词/17-结果修正.txt": "91cfcff1f2091ea5e9e7356d81ee66305e933553e1bcafa14cdfdcf15491de43",
+    "提示词/00-返回约定.md": "8d078d1da3f9902dd295fdc1a975d952cf2ec94c2d8945425d1ca9c905560bc5"
+  }
+}
