@@ -12,10 +12,10 @@ function smDataAction(kind,label,attributes=''){
 // 固定菜单结构与页面注册分离；无本地页面的原有菜单仅置灰展示。
 const smMenuGroups=[
  ['业务配置',[
-  ['工作日历维护','work-calendar-page'],['规则配置','business-rule-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
+  ['工作日历维护','work-calendar-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
  ]],
  ['目标管理',[
-  ['产品链目标','lt-target-page'],['产品目标','pt-business-page'],['品质目标','qc-target-page'],['采购目标','st-target-page'],['库存周转率目标','turnover-target-page']
+  ['产品链目标','lt-target-page'],['产品中心目标','pt-business-page'],['品质中心目标','qc-target-page'],['采购部目标','st-target-page']
  ]],
  ['权限管理',[['用户管理','system-user-page'],['角色管理','system-role-page'],['人员配置'],['白名单']]],
  ['系统配置',[['菜单管理'],['字典管理']]],
@@ -38,7 +38,8 @@ function smRenderMenu(){
 }
 function smRegisterPage(page){
  const pane=document.createElement('section');pane.id=page.id;pane.hidden=true;pane.innerHTML=page.markup;
- smPages.set(page.route,{...page,pane});$('#sm-content').append(pane);return pane;
+ for(const route of [page.route,...(page.aliases||[])])smPages.set(route,{...page,route,pane});
+ $('#sm-content').append(pane);return pane;
 }
 function smBindTabs(root,tabList,onActivate){
  const tabs=Array.from(tabList.children).filter(tab=>!tab.disabled);
@@ -70,7 +71,7 @@ function smShowPage(route){
  const page=smPages.get(route);if(!page)return;
  while(!$('#overlay').hidden)closeModal();closeChainMenu();
  smActiveRoute=route;document.body.classList.add('lt-system-active');smHost.hidden=false;
- for(const entry of smPages.values())entry.pane.hidden=entry.route!==route;
+ for(const entry of smPages.values())entry.pane.hidden=entry.pane!==page.pane;
  $('#lt-system-nav').setAttribute('aria-current','page');smRenderMenu();page.onShow();$('#sm-content').scrollTo({top:0,left:0,behavior:'instant'});window.scrollTo({top:0,behavior:'instant'});
 }
 function smHidePage(){smActiveRoute='';smHost.hidden=true;document.body.classList.remove('lt-system-active');$('#lt-system-nav').removeAttribute('aria-current')}
@@ -99,7 +100,7 @@ function smSyncRoute(){
  const destination=dashboardEntryDestination();smHidePage();smRestoreView(destination);
 }
 function smNavigate(route){history.pushState(null,'',route);smSyncRoute()}
-$('#lt-system-nav').onclick=()=>{if(smActiveRoute!=='#system-business-rules')smNavigate('#system-business-rules')};
+$('#lt-system-nav').onclick=()=>{if(smActiveRoute!==brcRoute)smNavigate(brcRoute)};
 window.addEventListener('hashchange',smSyncRoute);window.addEventListener('popstate',smSyncRoute);
 document.addEventListener('click',e=>{
  const link=e.target.closest('#lt-system [data-system-route]');if(link){e.preventDefault();smNavigate(link.dataset.systemRoute);return}

@@ -8,13 +8,12 @@ function brcRefreshDraftState(){
  brcError='';brcErrorField='';$('#brc-error').textContent='';
  brcPage.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
  brcPage.querySelector('[data-brc-save]').disabled=!brcDirty();brcPage.querySelector('[data-brc-cancel]').disabled=!brcDirty();
- const tab=$('#brc-tab-'+brcActiveGroup);tab.querySelector('.brc-dirty')?.remove();if(brcDirty())tab.insertAdjacentHTML('beforeend','<i class="brc-dirty" aria-label="未保存"></i>');
+ brcUpdateGroupMark();
  brcRefreshConditionValues();
  brcUpdateNewPreview();
 }
 brcPage.addEventListener('click',event=>{
  const sectionTab=event.target.closest('[data-brc-section-tab]');if(sectionTab){brcSelectSection(brcActiveGroup,sectionTab.dataset.brcSectionTab);brcError='';brcErrorField='';brcRender();document.getElementById(brcSectionTabId(brcActiveGroup,brcCurrentSection(brcActiveGroup).id)).focus({preventScroll:true});return}
- const tab=event.target.closest('[data-brc-tab]');if(tab){brcActiveGroup=tab.dataset.brcTab;brcError='';brcErrorField='';brcRender();$('#brc-tab-'+brcActiveGroup).focus({preventScroll:true});return}
  const items=brcConfigurableItems.filter(i=>i.group===brcActiveGroup);
  if(event.target.closest('[data-brc-defaults]')){brcSyncDraft(items,{values:brcDefaults,conditions:brcDefaultConditions(brcDefaults)});brcError='';brcErrorField='';brcRender();return}
  if(event.target.closest('[data-brc-cancel]')){
@@ -31,9 +30,6 @@ brcPage.addEventListener('submit',event=>{
 brcPage.addEventListener('keydown',event=>{
  const tab=event.target.closest('[data-brc-section-tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
  event.preventDefault();const sections=brcRuleSections(brcActiveGroup),index=sections.findIndex(s=>s.id===tab.dataset.brcSectionTab),next=event.key==='Home'?0:event.key==='End'?sections.length-1:(index+(event.key==='ArrowRight'?1:-1)+sections.length)%sections.length;document.getElementById(brcSectionTabId(brcActiveGroup,sections[next].id)).click();
-});
-$('#brc-tabs').addEventListener('keydown',event=>{
- if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const index=brcGroups.findIndex(([key])=>key===brcActiveGroup),next=event.key==='Home'?0:event.key==='End'?brcGroups.length-1:(index+(event.key==='ArrowRight'?1:-1)+brcGroups.length)%brcGroups.length;$('#brc-tab-'+brcGroups[next][0]).click();
 });
 const brcEntry=document.createElement('button');brcEntry.type='button';brcEntry.id='configure-global-rules';brcEntry.className='brc-entry';brcEntry.textContent='配置全局规则';brcEntry.onclick=()=>smNavigate(brcRoute);navigationToolbar.insertBefore(brcEntry,navigationActions);
 window.businessRuleConfigSnapshot=()=>({route:brcRoute,activeGroup:brcActiveGroup,activeNewSection:brcActiveNewSection,activeSection:brcCurrentSection(brcActiveGroup)?.id,sections:Object.fromEntries(brcGroups.map(([group])=>[group,brcRuleSections(group).map(({id,title,keys})=>({id,title,keys}))])),newSections:brcNewSections.map(s=>({...s})),revision:brcSaved.revision,successTimeline:brcSaved.successTimeline,successRuleView:{kind:brcSuccessView.kind,selected:{...brcSuccessView.selected}},values:{...brcSaved.values},draft:{...brcDraft},conditions:brcCopyConditions(brcSaved.conditions),draftConditions:brcCopyConditions(brcDraftConditions),items:brcConfigurableItems.map(item=>({...item})),definitions:brcDefinitions.map(rule=>({...rule}))});
@@ -66,9 +62,9 @@ window.businessRuleRuntimeSnapshot=()=>({
 });
 
 function brcEnsureActiveTab(){
- for(const tabs of [$('#brc-tabs'),brcPage.querySelector('.brc-new-tabs')]){
+ for(const tabs of brcPage.querySelectorAll('[role=tablist]')){
   const active=tabs?.querySelector('[aria-selected=true]');if(!active)continue;
   const bounds=tabs.getBoundingClientRect(),box=active.getBoundingClientRect();if(box.left<bounds.left)tabs.scrollLeft+=box.left-bounds.left;else if(box.right>bounds.right)tabs.scrollLeft+=box.right-bounds.right;
  }
 }
-new ResizeObserver(brcEnsureActiveTab).observe($('#brc-tabs'));
+new ResizeObserver(brcEnsureActiveTab).observe(brcPage.querySelector('.brc-new-tabs'));

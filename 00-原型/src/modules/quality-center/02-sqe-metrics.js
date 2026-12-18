@@ -16,7 +16,7 @@ function qcSqeAuditHelp({label:kind,redLine,final},rules){
     '待审数 = 红线审核结论为空的记录数',
     `通过率 = 通过数 ÷（已审数 + 待审数）× 100%，目标 ≥ ${rules[redLine]}%`
    ].join('\n')],
-   ['聚量审核、品牌方审核','两个环节分别统计各自的审核结果\n已审数 = 审核通过数 + 审核不通过数\n通过数 =「审核通过」的记录数\n待审数 =「待审」的记录数'],
+   ['聚量终审、品牌方终审','两个环节分别统计各自的审核结果\n已审数 = 审核通过数 + 审核不通过数\n通过数 =「审核通过」的记录数\n待审数 =「待审」的记录数'],
    [kind+'终审',`最终通过数 = 最终结果为「审核通过」的记录数\n通过率 = 最终通过数 ÷ 红线符合数 × 100%，目标 ≥ ${rules[final]}%`]
   ]
  };
@@ -54,7 +54,7 @@ function qcSqeAuditGroups(supplier){
  return [
   {...group('红线审核',[...qcSqeAuditCounts,'通过率']),auditSupplier:supplier,goalKey:redLine},
   {...group(kind+'终审',['红线符合数','最终通过数','通过率']),goalKey:final},
-  group('聚量审核'),group('品牌方审核')
+  group('聚量终审'),group('品牌方终审')
  ];
 }
 

@@ -65,7 +65,7 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
   const [totalLabel,doneLabel]=group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数'];
   const counts=group.targetPercent!=null&&value?.denominator!=null?
    `<dd class="qc-product-counts"><span>${totalLabel} <b>${fmt(value.denominator)}</b></span><span>${doneLabel} <b>${fmt(value.numerator)}</b></span></dd>`:'';
-  const result=group.targetPercent==null?`<dd ${attribute}>${value==null?'—':qcMetricValue(value,person,{compactUnits:true})}</dd>`:
+  const result=group.targetPercent==null?`<dd ${attribute}>${value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true})}</dd>`:
    `<dd class="qc-metric-result">${qcQualityRateButton(group,value,person,attribute)}<small>目标 ${group.targetPercent}%</small></dd>`;
   const kind=counts?'quality-rate':value?.denominator!=null?'rate':value?.amount!=null?'money':'count';
   return `<div data-qc-kind="${kind}"><dt><span>${esc(label)}</span>${help}</dt>${result}${counts}</div>`;
@@ -131,7 +131,8 @@ function qcRoleOverview(role,blocks,range,roleName,chain=''){
  return `<article id="qc-role-${role}-summary" class="qc-role-overview pc-department-summary" data-chain="${esc(chain)}" tabindex="-1" data-preserve-terms>
   <h3>${pcMetricIcon('department')}<span class="qc-summary-role">${esc(roleName)}</span>岗位汇总</h3>
   ${role==='pqm'?qcPqmLaunchSummary(range,chain):''}
-  <div class="${layout}">${sections.join('')||'<div class="empty">当前范围内暂无指标数据</div>'}</div></article>`;
+  <div class="${layout}">${sections.join('')||'<div class="empty">当前范围内暂无指标数据</div>'}</div>
+  ${role==='sqe'&&!chain&&sections.length?qcSqeEliminationSummary(range):''}</article>`;
 }
 
 // 同一人在不同链群可能只有部分测试分区。按分区合并可见记录，比例先汇总分子和分母。

@@ -20368,10 +20368,10 @@ function smDataAction(kind,label,attributes=''){
 // 固定菜单结构与页面注册分离；无本地页面的原有菜单仅置灰展示。
 const smMenuGroups=[
  ['业务配置',[
-  ['工作日历维护','work-calendar-page'],['规则配置','business-rule-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
+  ['工作日历维护','work-calendar-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
  ]],
  ['目标管理',[
-  ['产品链目标','lt-target-page'],['产品目标','pt-business-page'],['品质目标','qc-target-page'],['采购目标','st-target-page'],['库存周转率目标','turnover-target-page']
+  ['产品链目标','lt-target-page'],['产品中心目标','pt-business-page'],['品质中心目标','qc-target-page'],['采购部目标','st-target-page']
  ]],
  ['权限管理',[['用户管理','system-user-page'],['角色管理','system-role-page'],['人员配置'],['白名单']]],
  ['系统配置',[['菜单管理'],['字典管理']]],
@@ -20394,7 +20394,8 @@ function smRenderMenu(){
 }
 function smRegisterPage(page){
  const pane=document.createElement('section');pane.id=page.id;pane.hidden=true;pane.innerHTML=page.markup;
- smPages.set(page.route,{...page,pane});$('#sm-content').append(pane);return pane;
+ for(const route of [page.route,...(page.aliases||[])])smPages.set(route,{...page,route,pane});
+ $('#sm-content').append(pane);return pane;
 }
 function smBindTabs(root,tabList,onActivate){
  const tabs=Array.from(tabList.children).filter(tab=>!tab.disabled);
@@ -20426,7 +20427,7 @@ function smShowPage(route){
  const page=smPages.get(route);if(!page)return;
  while(!$('#overlay').hidden)closeModal();closeChainMenu();
  smActiveRoute=route;document.body.classList.add('lt-system-active');smHost.hidden=false;
- for(const entry of smPages.values())entry.pane.hidden=entry.route!==route;
+ for(const entry of smPages.values())entry.pane.hidden=entry.pane!==page.pane;
  $('#lt-system-nav').setAttribute('aria-current','page');smRenderMenu();page.onShow();$('#sm-content').scrollTo({top:0,left:0,behavior:'instant'});window.scrollTo({top:0,behavior:'instant'});
 }
 function smHidePage(){smActiveRoute='';smHost.hidden=true;document.body.classList.remove('lt-system-active');$('#lt-system-nav').removeAttribute('aria-current')}
@@ -20455,7 +20456,7 @@ function smSyncRoute(){
  const destination=dashboardEntryDestination();smHidePage();smRestoreView(destination);
 }
 function smNavigate(route){history.pushState(null,'',route);smSyncRoute()}
-$('#lt-system-nav').onclick=()=>{if(smActiveRoute!=='#system-business-rules')smNavigate('#system-business-rules')};
+$('#lt-system-nav').onclick=()=>{if(smActiveRoute!==brcRoute)smNavigate(brcRoute)};
 window.addEventListener('hashchange',smSyncRoute);window.addEventListener('popstate',smSyncRoute);
 document.addEventListener('click',e=>{
  const link=e.target.closest('#lt-system [data-system-route]');if(link){e.preventDefault();smNavigate(link.dataset.systemRoute);return}
@@ -20469,8 +20470,8 @@ function smCreateTargetGroup(title,pages){
  tabs.className='sm-page-tabs';
  tabs.setAttribute('role','tablist');
  tabs.setAttribute('aria-label',title);
- tabs.innerHTML=pages.map(({id,route,label})=>
-  `<button type="button" role="tab" id="${id}-tab" data-target-route="${route}">${label}</button>`
+ tabs.innerHTML=pages.map(({id,route,label,tabId=id+'-tab'})=>
+  `<button type="button" role="tab" id="${tabId}" data-target-route="${route}">${label}</button>`
  ).join('');
  smBindTabActions([...tabs.children],tab=>{
   if(tab.dataset.targetRoute!==smActiveRoute)smNavigate(tab.dataset.targetRoute);
@@ -20478,36 +20479,50 @@ function smCreateTargetGroup(title,pages){
  });
 
  return function registerTarget({id,controls='',markup,onShow}){
-  const {route}=pages.find(page=>page.id===id);
+  // 同一编辑器可由多个页签复用，草稿与表单只保留一份。
+  const entries=pages.filter(page=>page.id===id);
+  const [route,...aliases]=entries.flatMap(page=>[page.route,...(page.aliases||[])]);
   const pane=smRegisterPage({
-   id,route,menuId:pages[0].id,title,group:'目标管理',
+   id,route,aliases,menuId:pages[0].id,title,group:'目标管理',
    markup:`<header class="lt-page-head sm-target-head"><h2 class="sm-page-title">${esc(title)}</h2>${controls}</header>${markup}`,
    onShow(){
+    const entry=entries.find(item=>item.route===smActiveRoute||item.aliases?.includes(smActiveRoute));
     pane.querySelector('.sm-page-title').after(tabs);
     for(const tab of tabs.children){
-     const active=tab.dataset.targetRoute===route;
+     const active=tab.dataset.targetRoute===entry.route;
      tab.classList.toggle('active',active);
      tab.setAttribute('aria-selected',String(active));
      tab.tabIndex=active?0:-1;
+     if(active){
+      panel.setAttribute('aria-labelledby',tab.id);
+      if(tabs.scrollWidth>tabs.clientWidth)tab.scrollIntoView({block:'nearest',inline:'nearest'});
+     }
     }
-    onShow();
+    onShow(entry.key);
    }
   });
   const panel=pane.querySelector('.lt-panel');
   panel.id||=id+'-panel';
-  tabs.querySelector('#'+id+'-tab').setAttribute('aria-controls',panel.id);
+  for(const entry of entries){
+   const tab=tabs.querySelector('#'+(entry.tabId||id+'-tab'));
+   tab.setAttribute('aria-controls',panel.id);
+   if(entry.dataset)Object.assign(tab.dataset,entry.dataset);
+  }
   panel.setAttribute('role','tabpanel');
-  panel.setAttribute('aria-labelledby',id+'-tab');
+  panel.setAttribute('aria-labelledby',entries[0].tabId||id+'-tab');
   return pane;
  };
 }
 
-const ltRouteHash='#system-lifecycle-targets',cecRoute='#system-cost-efficiency';
+const ltRouteHash='#system-lifecycle-targets',cecRoute='#system-cost-efficiency',brcRoute='#system-business-rules';
+const turnoverTargetRoute='#system-turnover-targets';
 const registerProductChainTarget=smCreateTargetGroup('产品链目标',[
  {id:'lt-target-page',route:ltRouteHash,label:'生命周期目标'},
- {id:'cec-page',route:cecRoute,label:'降本增效'}
+ {id:'cec-page',route:cecRoute,label:'降本增效'},
+ ...brcGroups.map(([key,label])=>({id:'business-rule-page',tabId:'brc-tab-'+key,key,label,dataset:{brcTab:key},
+  route:key==='new'?brcRoute:brcRoute+'-'+key,aliases:key==='stock'?[turnoverTargetRoute]:[]}))
 ]);
-const registerProductTarget=smCreateTargetGroup('产品目标',[
+const registerProductTarget=smCreateTargetGroup('产品中心目标',[
  {id:'pt-business-page',route:'#system-product-business',label:'经营目标'},
  {id:'pt-people-page',route:'#system-product-people',label:'人员目标'}
 ]);
@@ -23809,13 +23824,13 @@ $('#suppliergrid').addEventListener('click',event=>{
  else return;
  scpRepaint(button.dataset.scpSort||null);
 });
-// 共享采购目标导航，保留各配置页的地址、周期和保存逻辑。
+// 共享采购部目标导航，保留各配置页的地址、周期和保存逻辑。
 const procurementTargetPages=[
  {id:'st-target-page',route:'#system-supplier-targets',label:'供应商目标'},
  {id:'selection-target-page',route:'#system-selection-targets',label:'自选品目标'},
  {id:'fee-target-page',route:'#system-fee-targets',label:'费率目标'}
 ];
-const registerProcurementTarget=smCreateTargetGroup('采购目标',procurementTargetPages);
+const registerProcurementTarget=smCreateTargetGroup('采购部目标',procurementTargetPages);
 const stRoute=procurementTargetPages[0].route;
 function stInput(value,scope,label){return `<input type="number" min="${scope.type==='standards'?1:0}" max="99999" step="1" class="lt-target-input" value="${value??''}" placeholder="未配置" data-st-value="${esc(JSON.stringify({year:stEditor.year,...scope}))}" aria-label="${esc(label)}">`}
 function stSummary(values){const total=stTotal(values);return total===null?'<span class="lt-unconfigured">未配置</span>':`<span class="lt-amount">${fmt(total)}</span>`}
@@ -28877,7 +28892,12 @@ function brcSuccessPaintWorkspace(){
 }
 // 二级模块只控制展示；草稿与保存范围仍按业务对象管理。
 const brcActiveSections=new Map();
-function brcRuleSections(group){return group==='new'?brcNewSections:brcObjectSections(group)}
+const brcTargetSections=new Map();
+function brcRuleSections(group){
+ const sections=group==='new'?brcNewSections:brcObjectSections(group);
+ const target=brcTargetSections.get(group);
+ return target?[target,...sections]:sections;
+}
 function brcCurrentSection(group){
  const sections=brcRuleSections(group),id=group==='new'?brcActiveNewSection:brcActiveSections.get(group);
  return sections.find(section=>section.id===id)||sections[0];
@@ -28886,14 +28906,17 @@ function brcSelectSection(group,id){if(group==='new')brcActiveNewSection=id;else
 function brcSectionTabId(group,id){return group==='new'?'brc-new-tab-'+id:'brc-section-'+group+'-'+id}
 function brcRenderSections(group){
  const sections=brcRuleSections(group),active=brcCurrentSection(group),isNew=group==='new';
- if(!active)return '';
+ if(!active)return {title:'',tabs:'',panel:''};
  const panelId=isNew?'brc-new-panel':'brc-section-panel';
  const tabs=sections.map(section=>{
   const selected=section.id===active.id;
-  return `<button type="button" role="tab" id="${brcSectionTabId(group,section.id)}" data-brc-section-tab="${section.id}" ${isNew?`data-brc-new-tab="${section.id}"`:''} aria-controls="${panelId}" aria-selected="${selected}" tabindex="${selected?0:-1}">${esc(section.title)}${brcNewSectionDirty(section)?'<i class="brc-dirty" aria-label="未保存"></i>':''}</button>`;
+  return `<button type="button" role="tab" id="${brcSectionTabId(group,section.id)}" data-brc-section-tab="${section.id}" ${isNew?`data-brc-new-tab="${section.id}"`:''} aria-controls="${section.pane?.id||panelId}" aria-selected="${selected}" tabindex="${selected?0:-1}">${esc(section.title)}${brcNewSectionDirty(section)?'<i class="brc-dirty" aria-label="未保存"></i>':''}</button>`;
  }).join('');
- const title=brcGroups.find(([id])=>id===group)[1],content=isNew?brcNewSectionContent(active.id):active.render();
- return `<nav class="brc-new-tabs" role="tablist" aria-label="${title}规则模块">${tabs}</nav><section class="brc-new-card" id="${panelId}" role="tabpanel" aria-labelledby="${brcSectionTabId(group,active.id)}" data-brc-section="${active.id}" ${isNew?`data-brc-new-section="${active.id}"`:''}><div class="brc-new-body">${content}</div></section>`;
+ const title=brcGroups.find(([id])=>id===group)[1];
+ if(active.pane)return {title,tabs,panel:'',target:active};
+ const content=isNew?brcNewSectionContent(active.id):active.render();
+ const panel=`<section class="brc-new-card" id="${panelId}" role="tabpanel" aria-labelledby="${brcSectionTabId(group,active.id)}" data-brc-section="${active.id}" ${isNew?`data-brc-new-section="${active.id}"`:''}><div class="brc-new-body">${content}</div></section>`;
+ return {title,tabs,panel};
 }
 function brcUpdateSectionTabs(){
  for(const section of brcRuleSections(brcActiveGroup)){
@@ -28905,22 +28928,66 @@ function brcRevealErrorSection(key){
  const section=brcRuleSections(brcActiveGroup).find(item=>item.keys.includes(key));
  if(section)brcSelectSection(brcActiveGroup,section.id);
 }
-const brcRoute='#system-business-rules';
 let brcActiveGroup=brcGroups[0][0],brcDraft={...brcSaved.values},brcDraftConditions=brcCopyConditions(brcSaved.conditions),brcError='',brcErrorField='';
 function brcDirty(group=brcActiveGroup){return brcConfigurableItems.some(item=>item.group===group&&(item.kind==='parameter'?brcDraft[item.key]!==brcSaved.values[item.key]:!brcSameCondition(brcDraftConditions[item.key],brcSaved.conditions[item.key])))}
 function brcField(item,instance='table'){return brcTableField(item.key,instance)}
+function brcUpdateGroupMark(){
+ const tab=$('#brc-tab-'+brcActiveGroup);
+ if(!tab)return;
+ tab.querySelector('.brc-dirty')?.remove();
+ if(brcDirty())tab.insertAdjacentHTML('beforeend','<i class="brc-dirty" aria-label="未保存"></i>');
+}
 function brcRender(){
  const host=$('#business-rule-page');if(!host)return;
- host.querySelector('#brc-tabs').innerHTML=brcGroups.map(([key,name])=>`<button type="button" role="tab" class="${key===brcActiveGroup?'active':''}" id="brc-tab-${key}" aria-controls="brc-panel" aria-selected="${key===brcActiveGroup}" tabindex="${key===brcActiveGroup?0:-1}" data-brc-tab="${key}">${name}${brcDirty(key)?'<i class="brc-dirty" aria-label="未保存"></i>':''}</button>`).join('');
- host.querySelector('#brc-panel').setAttribute('aria-labelledby','brc-tab-'+brcActiveGroup);
+ brcUpdateGroupMark();
  host.querySelector('#brc-cards').classList.toggle('brc-new-layout',brcActiveGroup==='new');
- host.querySelector('#brc-cards').innerHTML=brcRenderSections(brcActiveGroup);
+ const {title,tabs,panel,target}=brcRenderSections(brcActiveGroup);
+ const sections=host.querySelector('.brc-new-tabs');
+ sections.setAttribute('aria-label',title+'规则模块');
+ sections.innerHTML=tabs;
+ host.querySelector('#brc-panel').hidden=!!target;
+ for(const item of brcTargetSections.values()){
+  item.pane.hidden=item.controls.hidden=item!==target;
+ }
+ target?.onShow();
+ host.querySelector('#brc-cards').innerHTML=panel;
  host.querySelector('.brc-footer').hidden=brcActiveGroup==='new'&&brcActiveNewSection==='success';
  host.querySelector('#brc-error').textContent=brcError;host.querySelector('[data-brc-save]').disabled=!brcDirty();host.querySelector('[data-brc-cancel]').disabled=!brcDirty()&&!brcError;requestAnimationFrame(brcEnsureActiveTab);
 }
-smRegisterPage({route:brcRoute,id:'business-rule-page',title:'规则配置',group:'业务配置',menuOrder:10,markup:`<header class="lt-page-head sm-target-head"><h2 class="sm-page-title">规则配置</h2><nav id="brc-tabs" class="sm-page-tabs" role="tablist" aria-label="业务对象"></nav></header><section class="lt-panel brc-panel"><form id="brc-panel" role="tabpanel" novalidate><div id="brc-cards"></div><p id="brc-error" role="alert"></p><footer class="brc-footer"><button type="button" class="link" data-brc-defaults>恢复默认值</button><div><button type="button" class="btn" data-brc-cancel>取消更改</button><button type="submit" class="btn primary" data-brc-save>保存配置</button></div></footer></form></section>`,onShow:brcRender});
+registerProductChainTarget({id:'business-rule-page',markup:`
+ <section class="lt-panel brc-panel">
+  <nav class="brc-new-tabs sm-target-options" role="tablist"></nav>
+  <form id="brc-panel" novalidate>
+   <div id="brc-cards"></div>
+   <p id="brc-error" role="alert"></p>
+   <footer class="brc-footer">
+    <button type="button" class="link" data-brc-defaults>恢复默认值</button>
+    <div><button type="button" class="btn" data-brc-cancel>取消更改</button><button type="submit" class="btn primary" data-brc-save>保存配置</button></div>
+   </footer>
+  </form>
+ </section>`,onShow(group){
+  if(group!==brcActiveGroup){brcActiveGroup=group;brcError='';brcErrorField=''}
+  if(smActiveRoute===turnoverTargetRoute)brcSelectSection(group,'turnover-target');
+  brcRender();
+ }});
 
 const brcPage=$('#business-rule-page'),brcClearedConditions=new Map();
+// 自动保存的目标表单独立挂载，切换业务规则时保留输入状态及事件绑定。
+function brcRegisterTargetSection(group,{id,title,controls,markup,onShow}){
+ const pane=document.createElement('section');
+ pane.id=id+'-page';
+ pane.setAttribute('role','tabpanel');
+ pane.setAttribute('aria-labelledby',brcSectionTabId(group,id));
+ pane.innerHTML=markup;
+ const field=document.createElement('label');
+ field.className='lt-year-field';
+ field.innerHTML=controls;
+ pane.hidden=field.hidden=true;
+ brcPage.querySelector('.sm-target-head').append(field);
+ brcPage.querySelector('.brc-panel').append(pane);
+ brcTargetSections.set(group,{id,title,keys:[],pane,controls:field,onShow});
+ return {pane,field};
+}
 // 统一编辑条件组；共享字段的多个单元格只维护一份草稿。
 function brcSetConditionTerms(key,terms,relation='all'){brcDraftConditions[key]=terms.length===1?terms[0]:{op:relation,conditions:terms}}
 function brcRefreshConditionValues(){
@@ -29074,13 +29141,12 @@ function brcRefreshDraftState(){
  brcError='';brcErrorField='';$('#brc-error').textContent='';
  brcPage.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
  brcPage.querySelector('[data-brc-save]').disabled=!brcDirty();brcPage.querySelector('[data-brc-cancel]').disabled=!brcDirty();
- const tab=$('#brc-tab-'+brcActiveGroup);tab.querySelector('.brc-dirty')?.remove();if(brcDirty())tab.insertAdjacentHTML('beforeend','<i class="brc-dirty" aria-label="未保存"></i>');
+ brcUpdateGroupMark();
  brcRefreshConditionValues();
  brcUpdateNewPreview();
 }
 brcPage.addEventListener('click',event=>{
  const sectionTab=event.target.closest('[data-brc-section-tab]');if(sectionTab){brcSelectSection(brcActiveGroup,sectionTab.dataset.brcSectionTab);brcError='';brcErrorField='';brcRender();document.getElementById(brcSectionTabId(brcActiveGroup,brcCurrentSection(brcActiveGroup).id)).focus({preventScroll:true});return}
- const tab=event.target.closest('[data-brc-tab]');if(tab){brcActiveGroup=tab.dataset.brcTab;brcError='';brcErrorField='';brcRender();$('#brc-tab-'+brcActiveGroup).focus({preventScroll:true});return}
  const items=brcConfigurableItems.filter(i=>i.group===brcActiveGroup);
  if(event.target.closest('[data-brc-defaults]')){brcSyncDraft(items,{values:brcDefaults,conditions:brcDefaultConditions(brcDefaults)});brcError='';brcErrorField='';brcRender();return}
  if(event.target.closest('[data-brc-cancel]')){
@@ -29097,9 +29163,6 @@ brcPage.addEventListener('submit',event=>{
 brcPage.addEventListener('keydown',event=>{
  const tab=event.target.closest('[data-brc-section-tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
  event.preventDefault();const sections=brcRuleSections(brcActiveGroup),index=sections.findIndex(s=>s.id===tab.dataset.brcSectionTab),next=event.key==='Home'?0:event.key==='End'?sections.length-1:(index+(event.key==='ArrowRight'?1:-1)+sections.length)%sections.length;document.getElementById(brcSectionTabId(brcActiveGroup,sections[next].id)).click();
-});
-$('#brc-tabs').addEventListener('keydown',event=>{
- if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const index=brcGroups.findIndex(([key])=>key===brcActiveGroup),next=event.key==='Home'?0:event.key==='End'?brcGroups.length-1:(index+(event.key==='ArrowRight'?1:-1)+brcGroups.length)%brcGroups.length;$('#brc-tab-'+brcGroups[next][0]).click();
 });
 const brcEntry=document.createElement('button');brcEntry.type='button';brcEntry.id='configure-global-rules';brcEntry.className='brc-entry';brcEntry.textContent='配置全局规则';brcEntry.onclick=()=>smNavigate(brcRoute);navigationToolbar.insertBefore(brcEntry,navigationActions);
 window.businessRuleConfigSnapshot=()=>({route:brcRoute,activeGroup:brcActiveGroup,activeNewSection:brcActiveNewSection,activeSection:brcCurrentSection(brcActiveGroup)?.id,sections:Object.fromEntries(brcGroups.map(([group])=>[group,brcRuleSections(group).map(({id,title,keys})=>({id,title,keys}))])),newSections:brcNewSections.map(s=>({...s})),revision:brcSaved.revision,successTimeline:brcSaved.successTimeline,successRuleView:{kind:brcSuccessView.kind,selected:{...brcSuccessView.selected}},values:{...brcSaved.values},draft:{...brcDraft},conditions:brcCopyConditions(brcSaved.conditions),draftConditions:brcCopyConditions(brcDraftConditions),items:brcConfigurableItems.map(item=>({...item})),definitions:brcDefinitions.map(rule=>({...rule}))});
@@ -29132,12 +29195,12 @@ window.businessRuleRuntimeSnapshot=()=>({
 });
 
 function brcEnsureActiveTab(){
- for(const tabs of [$('#brc-tabs'),brcPage.querySelector('.brc-new-tabs')]){
+ for(const tabs of brcPage.querySelectorAll('[role=tablist]')){
   const active=tabs?.querySelector('[aria-selected=true]');if(!active)continue;
   const bounds=tabs.getBoundingClientRect(),box=active.getBoundingClientRect();if(box.left<bounds.left)tabs.scrollLeft+=box.left-bounds.left;else if(box.right>bounds.right)tabs.scrollLeft+=box.right-bounds.right;
  }
 }
-new ResizeObserver(brcEnsureActiveTab).observe($('#brc-tabs'));
+new ResizeObserver(brcEnsureActiveTab).observe(brcPage.querySelector('.brc-new-tabs'));
 // 产品中心只增加展示范围；原始台账与总看板组件保持同一来源。
 let pcMounted=false,pcScopeBypass=0;
 const pcFixedDepartment=upTodoDepartments.includes('产品中心')?'产品中心':'产品部';
@@ -32430,7 +32493,7 @@ function qcPqmRiskValues(person,projects,range){
 }
 
 const qcPqmMetrics={groups:qcPqmGroups,values:qcPqmValues};
-// 用可追溯的样例明细代替月度快照。业绩按产品简称归集，SPU 销量和退货件数取全公司口径。
+// 用可追溯的样例明细代替月度快照。按 SPU 统计全公司销量和退货件数。
 const qcPqeNewFactoryTasks={
  明泰:[
   ['核对滚刷支架整改前后的尺寸记录，补齐第二批样品的装配间隙和连续运行复测结果，并将仍有异响的样品退回工厂复查。','工厂工程',5,'尺寸、装配间隙和运行记录齐全，异响样品有复查结论。'],
@@ -32534,11 +32597,11 @@ function qcPqeHeader(label,summaryTone,help){
 const qcPqeSalesLimit=50;
 const qcPqeGroups=[
  qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率达标率`,'blue',{
-  summary:`销售量Top${qcPqeSalesLimit} 老品退货率达标率 = 达标老品数 ÷ 入选老品数 × 100%`,
+  summary:`销售量Top${qcPqeSalesLimit} 老品退货率达标率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
   items:[
-   ['入选老品',`上市超过 90 天，按产品简称汇总筛选日期内销量，取前 ${qcPqeSalesLimit} 款，不足时按实际入选数统计`],
-   ['等级范围','整体包含全部入选老品。S级、A级分别统计其中对应等级的老品，达标率按各自的达标数和老品数计算。'],
-   ['达标老品','每款取筛选日期内销量最高的 SPU\n该 SPU 的全公司总退货率 ≤ 产品目标退货率']
+   ['入选老品',`按 SPU 汇总筛选期内销量。上市超过 90 天且有销量的 SPU，按销量从高到低取前 ${qcPqeSalesLimit} 个，不足时按实际数量统计。`],
+   ['等级范围','整体包含全部入选 SPU。S级、A级分别按该等级入选的 SPU 计算达标率。'],
+   ['达标老品','筛选期内，该 SPU 的全公司总退货率 ≤ 产品目标退货率。']
   ]
  }),
  ...qcCorrectionMetrics('老品'),
@@ -32553,17 +32616,18 @@ const qcPqeMeetingHelp={
   ]
 };
 
-function qcPqeTopProducts(products,range){
+function qcPqeTopSpus(products,range){
  const oldestEligible=shiftDate(range[1],-90);
  const ranked=[];
- for(const product of products){
-  if(!product.launch||product.launch>=oldestEligible)continue;
-  const spus=product.spus.map(spu=>({...qcPqmSalesTotals(spu.sales,range),id:spu.id}))
-   .sort((a,b)=>b.sold-a.sold||a.id.localeCompare(b.id));
-  const sold=spus.reduce((sum,spu)=>sum+spu.sold,0);
-  if(sold>0)ranked.push({...product,sold,attained:qcPqmAttained(spus[0],product.target)});
+ for(const {owner,category,grade,launch,target,spus} of products){
+  for(const spu of spus){
+   const listed=spu.launch??launch;
+   if(!listed||listed>=oldestEligible)continue;
+   const totals=qcPqmSalesTotals(spu.sales,range);
+   if(totals.sold>0)ranked.push({id:spu.id,owner,category,grade,sold:totals.sold,attained:qcPqmAttained(totals,target)});
+  }
  }
- return ranked.sort((a,b)=>b.sold-a.sold||a.name.localeCompare(b.name)).slice(0,qcPqeSalesLimit);
+ return ranked.sort((a,b)=>b.sold-a.sold||a.id.localeCompare(b.id)).slice(0,qcPqeSalesLimit);
 }
 
 function qcPqeReturnRates(selected){
@@ -32593,7 +32657,7 @@ function qcPqeMetricRoster(people,projects){
 }
 function qcPqeValues(person,range,corrections){
  const {products,projects}=qcPqeSources(range);
- const selected=qcPqmVisible(person,'owner',qcPqeTopProducts(products,range));
+ const selected=qcPqmVisible(person,'owner',qcPqeTopSpus(products,range));
  const managed=qcPqmVisible(person,'manager',projects).filter(p=>p.type==='品质整改'&&p.lifecycle==='大于90天老品');
  return [qcPqeReturnRates(selected),...qcCorrectionValues(person,'老品',range,corrections),...qcProjectRiskValues(managed,range)];
 }
@@ -35175,7 +35239,7 @@ function qcSqeAuditHelp({label:kind,redLine,final},rules){
     '待审数 = 红线审核结论为空的记录数',
     `通过率 = 通过数 ÷（已审数 + 待审数）× 100%，目标 ≥ ${rules[redLine]}%`
    ].join('\n')],
-   ['聚量审核、品牌方审核','两个环节分别统计各自的审核结果\n已审数 = 审核通过数 + 审核不通过数\n通过数 =「审核通过」的记录数\n待审数 =「待审」的记录数'],
+   ['聚量终审、品牌方终审','两个环节分别统计各自的审核结果\n已审数 = 审核通过数 + 审核不通过数\n通过数 =「审核通过」的记录数\n待审数 =「待审」的记录数'],
    [kind+'终审',`最终通过数 = 最终结果为「审核通过」的记录数\n通过率 = 最终通过数 ÷ 红线符合数 × 100%，目标 ≥ ${rules[final]}%`]
   ]
  };
@@ -35213,7 +35277,7 @@ function qcSqeAuditGroups(supplier){
  return [
   {...group('红线审核',[...qcSqeAuditCounts,'通过率']),auditSupplier:supplier,goalKey:redLine},
   {...group(kind+'终审',['红线符合数','最终通过数','通过率']),goalKey:final},
-  group('聚量审核'),group('品牌方审核')
+  group('聚量终审'),group('品牌方终审')
  ];
 }
 
@@ -35227,6 +35291,51 @@ const qcSqeMetrics={
  },
  values:qcSqeValues
 };
+// 《供应商淘汰清单》样例。原表没有审核人、链群，不分摊至个人或单链群。
+const qcSqeEliminations=[
+ {factory:'余姚市吉佳电器有限公司',type:'整机',appliedOn:'2026-10-29',approval:'签批中',eliminatedOn:''},
+ {factory:'宁波欧伦诗智能科技有限公司',type:'整机',appliedOn:'2026-10-28',approval:'签批中',eliminatedOn:''}
+];
+
+function qcSqeEliminationStats([start,end],rules,records=qcSqeEliminations){
+ const yearStart=end.slice(0,4)+'-01-01';
+ const parts=qcSqeSuppliers.map(({sheet,label})=>{
+  const annual=new Set(),period=new Set();
+  for(const {factory,type,eliminatedOn} of records){
+   const name=factory?.trim();
+   if(!name||type!==label||!qcPqmWithin(eliminatedOn,[yearStart,end]))continue;
+   annual.add(name);
+   if(eliminatedOn>=start)period.add(name);
+  }
+  return {key:sheet,label,annual:annual.size,period:period.size,goal:rules[sheet+'Eliminated']};
+ });
+ const sum=field=>parts.reduce((total,row)=>total+row[field],0);
+ return [{key:'total',label:'合计',annual:sum('annual'),period:sum('period'),goal:sum('goal')},...parts];
+}
+
+function qcSqeEliminationSummary(range){
+ if(!chains.every(chain=>qcIncludesChain('people-metrics',chain,'sqe')))return '';
+ const year=range[1].slice(0,4),rules=qcRoleStandards(year);
+ const periodLabel={month:'本月',quarter:'本季'}[qcPeopleState.mode];
+ const help=qcRuleHelpButton('查看淘汰供应商统计口径',{
+  summary:'数据源：《供应商淘汰清单》',
+  emphasis:'《供应商淘汰清单》',href:'https://www.kdocs.cn/l/chpiY3OJgMdV',
+  items:[
+   ['统计数量','按「淘汰日期」统计。仅有「申请日期」、未填「淘汰日期」的不计入。同一类型内按供应商名称去重。'],
+   ['年度累计','从当年 1 月 1 日累计到所选周期截止日。合计为整机与零部件两类之和。']
+  ]
+ });
+ const items=qcSqeEliminationStats(range,rules).map(({key,label,annual,period,goal})=>{
+  const bar=goal>0?`<div class="qc-exit-track" aria-hidden="true"><i style="width:${Math.min(100,annual*100/goal)}%"></i></div>`:'';
+  return `<div class="qc-exit-item" data-qc-eliminated="${key}">
+   <div><strong>${label}</strong><span class="qc-exit-count"><b>${fmt(annual)}</b> / ${fmt(goal)} 家</span>
+    ${periodLabel?`<small>${periodLabel} ${fmt(period)} 家</small>`:''}</div>${bar}
+  </div>`;
+ }).join('');
+ return `<section class="qc-sqe-exits" aria-label="淘汰供应商">
+  <header><h4>淘汰供应商${help}</h4><small>${year} 年累计 / 年度目标</small></header>${items}
+ </section>`;
+}
 // 原型台账样例。一条稽核记录对应一个不符合项，一条实际培训记录对应一次课程。
 const qcSystemDemo=(()=>{
  const owner='冯一丹';
@@ -35930,11 +36039,16 @@ function qcTargetPercent(value,targetPercent,attribute=''){
  return `<span class="${tone}" ${attribute}>${tone==='muted'?'—':qcMetricPercent(value)}</span>`;
 }
 
-function qcMetricValue(value,person,{compactUnits=false,targetPercent}={}){
+function qcMetricValue(value,person,{compactUnits=false,wanAmount=false,targetPercent}={}){
  if(targetPercent!=null&&value?.denominator!==undefined)return qcTargetPercent(value,targetPercent);
  const unit=label=>compactUnits?` <span class="qc-metric-summary-unit">${label}</span>`:` ${label}`;
  if(value?.denominator!==undefined)return qcMetricPercent(value);
- if(value?.amount!==undefined)return `${esc(fmt(value.amount,2))}${unit('元')}`;
+ if(value?.amount!==undefined){
+  // 卡片按万元展示，人员对比表仍精确到分。
+  if(!wanAmount)return `${fmt(value.amount,2)}${unit('元')}`;
+  const wan=Math.abs(value.amount)<50?0:value.amount/10000;
+  return `${fmt(wan,2)}w<span class="qc-metric-summary-unit">元</span>`;
+ }
  if(value?.unit&&Number.isFinite(value.count))return `${esc(fmt(value.count))}${unit(esc(value.unit))}`;
  if(value?.lights){
   const [red,yellow]=value.lights;
@@ -36377,7 +36491,7 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
   const [totalLabel,doneLabel]=group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数'];
   const counts=group.targetPercent!=null&&value?.denominator!=null?
    `<dd class="qc-product-counts"><span>${totalLabel} <b>${fmt(value.denominator)}</b></span><span>${doneLabel} <b>${fmt(value.numerator)}</b></span></dd>`:'';
-  const result=group.targetPercent==null?`<dd ${attribute}>${value==null?'—':qcMetricValue(value,person,{compactUnits:true})}</dd>`:
+  const result=group.targetPercent==null?`<dd ${attribute}>${value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true})}</dd>`:
    `<dd class="qc-metric-result">${qcQualityRateButton(group,value,person,attribute)}<small>目标 ${group.targetPercent}%</small></dd>`;
   const kind=counts?'quality-rate':value?.denominator!=null?'rate':value?.amount!=null?'money':'count';
   return `<div data-qc-kind="${kind}"><dt><span>${esc(label)}</span>${help}</dt>${result}${counts}</div>`;
@@ -36443,7 +36557,8 @@ function qcRoleOverview(role,blocks,range,roleName,chain=''){
  return `<article id="qc-role-${role}-summary" class="qc-role-overview pc-department-summary" data-chain="${esc(chain)}" tabindex="-1" data-preserve-terms>
   <h3>${pcMetricIcon('department')}<span class="qc-summary-role">${esc(roleName)}</span>岗位汇总</h3>
   ${role==='pqm'?qcPqmLaunchSummary(range,chain):''}
-  <div class="${layout}">${sections.join('')||'<div class="empty">当前范围内暂无指标数据</div>'}</div></article>`;
+  <div class="${layout}">${sections.join('')||'<div class="empty">当前范围内暂无指标数据</div>'}</div>
+  ${role==='sqe'&&!chain&&sections.length?qcSqeEliminationSummary(range):''}</article>`;
 }
 
 // 同一人在不同链群可能只有部分测试分区。按分区合并可见记录，比例先汇总分子和分母。
@@ -38046,9 +38161,10 @@ const qcRoleGoals=[
  ['pqm','first','首批品质成功率',100],['pqm','day90','上市90天退货率达成率',70],
  ['pqm','newOrdinary','新品普通整改闭环率',100],['pqm','newSpecial','新品专项整改闭环率',100],
  ['pqe','oldOrdinary','老品普通整改闭环率',100],['pqe','oldSpecial','老品专项整改闭环率',100],
- ...qcSqeSuppliers.flatMap(({label,redLine,final})=>[
+ ...qcSqeSuppliers.flatMap(({sheet,label,redLine,final})=>[
   ['sqe',redLine,label+'供应商 · 红线审核通过率',50],
-  ['sqe',final,label+'供应商 · 终审通过率',60]
+  ['sqe',final,label+'供应商 · 终审通过率',60],
+  ['sqe',sheet+'Eliminated',label+'供应商 · 年度淘汰数量',3,'家']
  ])
 ];
 function qcSavedRoleTargets(year){
@@ -38066,13 +38182,14 @@ function qcRoleStandards(year){
 }
 function qcRoleTargetTable(year){
  const values=qcRoleStandards(year);
- const rows=qcRoleGoals.map(([role,key,label],index)=>{
+ const rows=qcRoleGoals.map(([role,key,label,,unit='%'],index)=>{
+  const countGoal=unit==='家';
   const count=qcRoleGoals.filter(item=>item[0]===role).length;
   const heading=qcRoleGoals[index-1]?.[0]===role?'':`<th scope="rowgroup" rowspan="${count}">${role.toUpperCase()}</th>`;
-  const input=ptInput(role.toUpperCase()+label,values[key],`data-qc-role-goal="${key}" max="100"`,2);
-  return `<tr>${heading}<td>${label}</td><td>${input}</td></tr>`;
+  const input=ptInput(role.toUpperCase()+label+'（'+unit+'）',values[key],`data-qc-role-goal="${key}"${countGoal?'':' max="100"'}`,countGoal?0:2);
+  return `<tr>${heading}<td>${label}</td><td>${input}<span class="qc-goal-unit">${unit}</span></td></tr>`;
  }).join('');
- return ptTable('岗位达标标准',['岗位','指标','目标（%）'],rows)+
+ return ptTable('岗位达标标准',['岗位','指标','目标'],rows)+
   '<p class="pt-message" role="status">清空恢复默认标准。</p>';
 }
 function qcApplyRoleTargets(groups,role,range){
@@ -38090,7 +38207,7 @@ function qcUpdateRoleTarget(input){
  const message=$('#qc-role-target-panel .pt-message');
  message.textContent='';
  const fail=msg=>{input.setAttribute('aria-invalid','true');qcTargetFeedback(msg)};
- if(!input.validity.valid)return fail('目标须在 0 至 100 之间，最多两位小数');
+ if(!input.validity.valid)return fail(input.step==='1'?'年度淘汰数量须为非负整数':'目标须在 0 至 100 之间，最多两位小数');
  const values=qcSavedRoleTargets(year);
  if(input.value==='')delete values[key];else values[key]=input.valueAsNumber;
  try{ptWrite('quality/'+year,values)}catch{return fail('保存失败，请检查浏览器存储空间')}
@@ -38099,10 +38216,10 @@ function qcUpdateRoleTarget(input){
  qualityEntryView?.qcPaintPeople?.(true);
 }
 const qcTargetRoute='#system-correction-targets';
-const qcTargetPage=smRegisterPage({route:qcTargetRoute,id:'qc-target-page',title:'品质目标',group:'目标管理',menuOrder:40,markup:`
+const qcTargetPage=smRegisterPage({route:qcTargetRoute,id:'qc-target-page',title:'品质中心目标',group:'目标管理',menuOrder:40,markup:`
  <header class="lt-page-head sm-target-head">
-  <h2 class="sm-page-title">品质目标</h2>
-  <div class="sm-page-tabs" role="tablist" aria-label="品质目标">
+  <h2 class="sm-page-title">品质中心目标</h2>
+  <div class="sm-page-tabs" role="tablist" aria-label="品质中心目标">
    <button type="button" role="tab" id="qc-correction-tab" aria-controls="qc-correction-target-panel" aria-selected="true" tabindex="0">整改目标</button>
    <button type="button" role="tab" id="qc-violation-tab" aria-controls="qc-violation-target-panel" aria-selected="false" tabindex="-1">违规考核</button>
    <button type="button" role="tab" id="qc-role-tab" aria-controls="qc-role-target-panel" aria-selected="false" tabindex="-1">岗位目标</button>
@@ -41170,19 +41287,15 @@ async function saveInventoryTurnoverTargetValues(values) {
 }
 
 (() => {
-  const route = "#system-turnover-targets";
   const title = "库存周转率目标";
   const quarters = [1, 2, 3, 4];
   let year = Number(dashboardToday().slice(0, 4));
 
-  const pane = smRegisterPage({
-    route,
-    id: "turnover-target-page",
-    markup: `<header class="lt-page-head sm-target-head">
-      <h2 class="sm-page-title">${title}</h2>
-      <label class="lt-year-field"><select id="turnover-target-year" aria-label="目标年度"></select></label>
-    </header>
-    <form class="lt-panel" aria-label="库存周转率目标配置" novalidate>
+  const {pane,field} = brcRegisterTargetSection("stock", {
+    id: "turnover-target",
+    title,
+    controls: `<select id="turnover-target-year" aria-label="目标年度"></select>`,
+    markup: `<form aria-label="库存周转率目标配置" novalidate>
       <div class="turnover-target-table-wrap">
         <table class="cec-table turnover-target-table" aria-label="库存周转率季度及年度目标">
           <thead><tr><th scope="col">周期</th><th scope="col" id="turnover-target-unit">目标周转率（次）</th>
@@ -41199,7 +41312,7 @@ async function saveInventoryTurnoverTargetValues(values) {
   });
 
   const form = pane.querySelector("form");
-  const yearSelect = pane.querySelector("#turnover-target-year");
+  const yearSelect = field.querySelector("#turnover-target-year");
   const body = form.querySelector("tbody");
   const autosave = bindProcurementTargetAutosave(form, {
     isValid: input => input.validity.valid && (input.value === "" || Number.isFinite(input.valueAsNumber)),

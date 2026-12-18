@@ -62,7 +62,7 @@ export async function lifecycleTargets(page){
  assert.equal(await correctionCard.locator('[data-lt-card-target]').innerText(),'18 / 12');
  await page.locator('#lt-open-targets').evaluate(el=>el.click());
  assert.equal(await page.evaluate(()=>location.hash),'#system-lifecycle-targets');assert(await page.locator('main.page').isHidden());
- assert.equal(await page.locator('#lt-system-nav').getAttribute('aria-current'),'page');await verifyTargetHeader(page,'#lt-target-page','产品链目标',['生命周期目标','降本增效'],['环境','清洁','厨电','个护&健康']);
+ assert.equal(await page.locator('#lt-system-nav').getAttribute('aria-current'),'page');await verifyTargetHeader(page,'#lt-target-page','产品链目标',['生命周期目标','降本增效','新品','产品','店铺','库存'],['环境','清洁','厨电','个护&健康']);
  assert.equal(await page.locator('#lt-table tbody tr').count(),9);assert.equal(await page.locator('#lt-table input[type=number]').count(),36);
  assert.equal(await page.locator('#lt-save,#lt-table select,#lt-view,#lt-updated,#lt-dirty,#lt-return,#lt-discard,.lt-breadcrumb,#lt-system h1').count(),0);
  assert.deepEqual(await page.locator('#lt-table thead th').allTextContents(),['计划展开品牌','Q1','Q2','Q3','Q4','年度目标']);

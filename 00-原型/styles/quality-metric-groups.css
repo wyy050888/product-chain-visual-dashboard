@@ -37,6 +37,35 @@
  #qc-metric-system .qc-overview-grid .qc-card-metrics>div{padding-inline:8px}
 }
 
+/* 清单只统计岗位总量，年度与当期数量分开显示。 */
+.qc-sqe-exits{
+ display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;gap:16px 0;
+ margin-top:18px;padding:14px 0;background:linear-gradient(110deg,#f2f7ff,#fafcff);
+ border:1px solid var(--qc-line);border-radius:9px;color:var(--qc-ink);font-variant-numeric:tabular-nums
+}
+.qc-sqe-exits>*{padding-inline:clamp(16px,2.2cqi,40px)}
+.qc-sqe-exits h4{display:flex;align-items:center;gap:7px;font-size:15px;margin:0 0 4px}
+.qc-sqe-exits small{font-size:12px;line-height:18px;color:var(--qc-muted)}
+.qc-exit-item{border-left:1px solid #dce7f5}
+.qc-exit-item>div:first-child{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.qc-exit-item strong{font-weight:600;font-size:14px}
+.qc-exit-count{color:var(--qc-muted);font-size:13px}
+.qc-exit-count b{font-size:20px;color:var(--qc-ink);font-weight:600;line-height:26px}
+.qc-exit-item small{margin-left:auto}
+.qc-exit-track{height:4px;background:#e0e9f7;border-radius:4px;margin-top:9px}
+.qc-exit-track i{display:block;height:100%;border-radius:inherit;background:#568eff}
+@container qc-panel (width < 940px){
+ .qc-sqe-exits{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .qc-sqe-exits header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .qc-sqe-exits h4{margin:0}
+ .qc-sqe-exits header+.qc-exit-item{border:0}
+}
+@container qc-panel (width < 700px){
+ .qc-sqe-exits{grid-template-columns:minmax(0,1fr)}
+ .qc-sqe-exits header{flex-wrap:wrap;gap:6px}
+ .qc-exit-item{border:0}
+}
+
 /* 验厂：两项通过率并列，下方按审核环节对齐数量。 */
 @container qc-panel (min-width:1080px){
  #qc-metric-sqe :is(.qc-card-groups,.qc-overview-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}

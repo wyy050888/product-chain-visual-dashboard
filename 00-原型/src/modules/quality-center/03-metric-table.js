@@ -82,11 +82,16 @@ function qcTargetPercent(value,targetPercent,attribute=''){
  return `<span class="${tone}" ${attribute}>${tone==='muted'?'—':qcMetricPercent(value)}</span>`;
 }
 
-function qcMetricValue(value,person,{compactUnits=false,targetPercent}={}){
+function qcMetricValue(value,person,{compactUnits=false,wanAmount=false,targetPercent}={}){
  if(targetPercent!=null&&value?.denominator!==undefined)return qcTargetPercent(value,targetPercent);
  const unit=label=>compactUnits?` <span class="qc-metric-summary-unit">${label}</span>`:` ${label}`;
  if(value?.denominator!==undefined)return qcMetricPercent(value);
- if(value?.amount!==undefined)return `${esc(fmt(value.amount,2))}${unit('元')}`;
+ if(value?.amount!==undefined){
+  // 卡片按万元展示，人员对比表仍精确到分。
+  if(!wanAmount)return `${fmt(value.amount,2)}${unit('元')}`;
+  const wan=Math.abs(value.amount)<50?0:value.amount/10000;
+  return `${fmt(wan,2)}w<span class="qc-metric-summary-unit">元</span>`;
+ }
  if(value?.unit&&Number.isFinite(value.count))return `${esc(fmt(value.count))}${unit(esc(value.unit))}`;
  if(value?.lights){
   const [red,yellow]=value.lights;

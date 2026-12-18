@@ -1,6 +1,6 @@
 {
   "centerTargetSettings": {
-    "label": "产品目标、个人计划、品质岗位标准与整改立项",
+    "label": "产品中心目标、个人计划、品质岗位标准与整改立项",
     "sources": ["src/modules/product-targets/01-model.js","src/modules/product-targets/02-editor.js","src/modules/product-targets/03-people-grid.js","src/modules/product-targets/03-people-table.js","src/modules/product-targets/04-people-editor.js","src/modules/product-targets/05-import.js","src/modules/quality-center/04-role-targets.js","src/modules/quality-center/05-correction-plans.js"],
     "styles": ["styles/product-targets.css"],
     "checks": ["centerTargetSettings","qualityCorrectionTargets","productCenterPeopleMetrics","qualityPeopleMetrics","keyProductStatistics"]
@@ -3288,7 +3288,7 @@
   "systemMenuStructure": {
     "label": "系统管理菜单结构",
     "keywords": [
-      "采购目标",
+      "采购部目标",
       "产品链目标",
       "业务配置",
       "权限管理",
@@ -3447,7 +3447,7 @@
   },
   "qualityCorrectionTargets": {
     "label": "品质整改与违规年度目标",
-    "keywords": ["品质目标", "违规目标", "整改目标", "整改总投入目标", "整改盈亏目标"],
+    "keywords": ["品质中心目标", "违规目标", "整改目标", "整改总投入目标", "整改盈亏目标"],
     "sources": ["src/modules/quality-center/04-correction-targets.js", "src/modules/quality-center/04-violation-targets.js", "src/modules/quality-center/04-correction-targets-editor.js", "src/modules/quality-center/05-correction-view.js", "src/modules/risk-presentation/01-quality.js", "src/modules/system-management/01-shell.js"],
     "styles": ["styles/quality-center.css", "styles/98-risk-board-period.css"],
     "checks": ["qualityCorrectionTargets", "qualityViolationTargets", "qualityCostColumns", "systemMenuStructure"],
@@ -3484,6 +3484,7 @@
       "src/modules/quality-center/02-lab-metrics.js",
       "src/modules/quality-center/02-sqe-records.js",
       "src/modules/quality-center/02-sqe-metrics.js",
+      "src/modules/quality-center/02-sqe-eliminations.js",
       "src/modules/quality-center/02-sqe-assessment.js",
       "src/modules/quality-center/02-system-records.js",
       "src/modules/quality-center/02-system-values.js",

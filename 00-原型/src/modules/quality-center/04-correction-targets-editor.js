@@ -1,8 +1,8 @@
 const qcTargetRoute='#system-correction-targets';
-const qcTargetPage=smRegisterPage({route:qcTargetRoute,id:'qc-target-page',title:'品质目标',group:'目标管理',menuOrder:40,markup:`
+const qcTargetPage=smRegisterPage({route:qcTargetRoute,id:'qc-target-page',title:'品质中心目标',group:'目标管理',menuOrder:40,markup:`
  <header class="lt-page-head sm-target-head">
-  <h2 class="sm-page-title">品质目标</h2>
-  <div class="sm-page-tabs" role="tablist" aria-label="品质目标">
+  <h2 class="sm-page-title">品质中心目标</h2>
+  <div class="sm-page-tabs" role="tablist" aria-label="品质中心目标">
    <button type="button" role="tab" id="qc-correction-tab" aria-controls="qc-correction-target-panel" aria-selected="true" tabindex="0">整改目标</button>
    <button type="button" role="tab" id="qc-violation-tab" aria-controls="qc-violation-target-panel" aria-selected="false" tabindex="-1">违规考核</button>
    <button type="button" role="tab" id="qc-role-tab" aria-controls="qc-role-target-panel" aria-selected="false" tabindex="-1">岗位目标</button>

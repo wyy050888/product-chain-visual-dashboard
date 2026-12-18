@@ -96,11 +96,20 @@ export async function centerTargetSettings(page){
  await open('品质中心.html#system-correction-targets');
  await page.locator('#qc-role-tab').click();
  const roleTable=page.locator('#qc-role-target-panel table');
- assert.deepEqual(await roleTable.locator('thead th').allTextContents(),['岗位','指标','目标（%）']);
- assert(await roleTable.locator('tbody tr').evaluateAll(rows=>rows.length===10&&rows.every(row=>row.querySelectorAll('td').length===2)));
+ assert.deepEqual(await roleTable.locator('thead th').allTextContents(),['岗位','指标','目标']);
+ assert(await roleTable.locator('tbody tr').evaluateAll(rows=>rows.length===12&&rows.every(row=>row.querySelectorAll('td').length===2)));
  const sqeFields=page.locator('#qc-role-target-panel tr:has(th[scope=rowgroup]:text-is("SQE")) th').first();
- assert.equal(await sqeFields.getAttribute('rowspan'),'4');
+ assert.equal(await sqeFields.getAttribute('rowspan'),'6');
  const sqe=key=>page.locator('[data-qc-role-goal="'+key+'"]');
+ const whole=sqe('wholeEliminated'),component=sqe('componentEliminated');
+ assert.equal(await whole.inputValue(),'3');
+ assert.equal(await component.inputValue(),'3');
+ await fill(whole,'1.5');
+ assert.equal(await whole.getAttribute('aria-invalid'),'true');
+ await fill(whole,'5');
+ await fill(component,'4');
+ await fill(component,'');
+ assert.equal(await component.inputValue(),'3');
  const settings={wholeRedLine:'61',wholeFinal:'72',componentRedLine:'43',componentFinal:'54'};
  for(const [key,value] of Object.entries(settings))await fill(sqe(key),value);
  await fill(sqe('componentFinal'),'');
@@ -118,6 +127,9 @@ export async function centerTargetSettings(page){
  await page.locator('#quality-department [data-qc-metric-all]').first().click();
  assert.deepEqual(await page.locator('#qc-role-sqe-summary .qc-audit-basis small').allTextContents(),
   ['目标 61%','目标 72%','目标 43%','目标 54%']);
+ const exits=page.locator('#qc-role-sqe-summary .qc-sqe-exits');
+ assert.deepEqual(await exits.locator('.qc-exit-count').allTextContents(),['0 / 8 家','0 / 5 家','0 / 3 家']);
+ assert.deepEqual(await exits.locator('.qc-exit-item small').allTextContents(),Array(3).fill('本季 0 家'));
  await page.locator('#quality-department .jumpnav').getByRole('link',{name:'品质经营',exact:true}).click();
  const section=page.locator('#qc-cost-benefit');
  await section.locator('[data-qc-cost-mode=month]').click();

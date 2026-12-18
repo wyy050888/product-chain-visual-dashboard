@@ -29,15 +29,22 @@ export async function inventoryTurnoverTargets(page){
  }
  await page.setViewportSize({width:1920,height:1080});
  await page.locator('#lt-system-nav').click();
- await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'库存周转率目标',exact:true}).click();
+ await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'产品链目标',exact:true}).click();
+ await page.getByRole('tab',{name:'库存',exact:true}).click();
  const pane=page.locator('#turnover-target-page');
- await pane.locator('#turnover-target-year').selectOption('2026');
+ await page.locator('#turnover-target-year').selectOption('2026');
  for(const [scope,initial,value] of [['2026-Q4','2.5','3.25'],['2026','10','12'],['2026-Q1','2.5','0'],['2026-Q2','2.5','']]){
   const field=pane.locator('input[name="'+scope+'"]');
   assert.equal(await field.inputValue(),initial);
   await field.fill(value);
   await page.waitForFunction(([scope,value])=>document.querySelector('#turnover-target-page input[name="'+scope+'"]').defaultValue===value,[scope,value]);
  }
+ await page.getByRole('tab',{name:'库存周转率判灯',exact:true}).click();
+ await page.evaluate(()=>location.hash='#system-turnover-targets');
+ await pane.waitFor({state:'visible'});
+ assert.equal(await page.locator('.lt-sidebar [aria-current=page]').innerText(),'产品链目标');
+ assert.equal(await page.locator('.sm-page-tabs:visible [aria-selected=true]').innerText(),'库存');
+ assert.equal(await pane.locator('input[name="2026-Q4"]').inputValue(),'3.25');
  await page.goto(new URL('index.html',page.url()).href);
  await open();
  await page.waitForFunction(()=>document.querySelector('#inventory [data-ip-turn-target]')?.textContent==='3.25 次');

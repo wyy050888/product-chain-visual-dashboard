@@ -41,7 +41,7 @@ export async function qualityCorrectionTargets(page){
  assert.deepEqual(gaps.map(Number),counts.map((text,i)=>parseInt(text)-[30,18,12][i]));
  await section.locator('[data-qc-cost-mode="quarter"]').click();
  await page.locator('#lt-system-nav').click();
- await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'品质目标',exact:true}).click({timeout:1800});
+ await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'品质中心目标',exact:true}).click({timeout:1800});
  const editor=page.locator('#qc-target-page');
  const year=editor.locator('button.ui-year-trigger[aria-label="目标年度"]');
  const selectYear=async(trigger,value)=>{

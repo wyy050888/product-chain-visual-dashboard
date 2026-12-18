@@ -11,7 +11,7 @@ export async function qualityViolationTargets(page){
  const editor=page.locator('#qc-target-page');
  const edit=async()=>{
   await page.locator('#lt-system-nav').click();
-  await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'品质目标',exact:true}).click();
+  await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'品质中心目标',exact:true}).click();
   if(await editor.getByRole('tab',{name:'整改目标'}).getAttribute('aria-selected')==='true'){
    assert(await editor.getByRole('tabpanel',{name:'整改目标'}).isVisible());
    await editor.getByRole('tab',{name:'整改目标'}).press('ArrowRight');

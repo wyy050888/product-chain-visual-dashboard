@@ -2581,6 +2581,10 @@
       "module": "SQE 人员指标与工厂评分图"
     },
     {
+      "file": "src/modules/quality-center/02-sqe-eliminations.js",
+      "module": "SQE 供应商淘汰统计"
+    },
+    {
       "file": "src/modules/quality-center/02-system-records.js",
       "module": "体系工程师台账样例"
     },

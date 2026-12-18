@@ -4,11 +4,11 @@ function qcPqeHeader(label,summaryTone,help){
 const qcPqeSalesLimit=50;
 const qcPqeGroups=[
  qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率达标率`,'blue',{
-  summary:`销售量Top${qcPqeSalesLimit} 老品退货率达标率 = 达标老品数 ÷ 入选老品数 × 100%`,
+  summary:`销售量Top${qcPqeSalesLimit} 老品退货率达标率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
   items:[
-   ['入选老品',`上市超过 90 天，按产品简称汇总筛选日期内销量，取前 ${qcPqeSalesLimit} 款，不足时按实际入选数统计`],
-   ['等级范围','整体包含全部入选老品。S级、A级分别统计其中对应等级的老品，达标率按各自的达标数和老品数计算。'],
-   ['达标老品','每款取筛选日期内销量最高的 SPU\n该 SPU 的全公司总退货率 ≤ 产品目标退货率']
+   ['入选老品',`按 SPU 汇总筛选期内销量。上市超过 90 天且有销量的 SPU，按销量从高到低取前 ${qcPqeSalesLimit} 个，不足时按实际数量统计。`],
+   ['等级范围','整体包含全部入选 SPU。S级、A级分别按该等级入选的 SPU 计算达标率。'],
+   ['达标老品','筛选期内，该 SPU 的全公司总退货率 ≤ 产品目标退货率。']
   ]
  }),
  ...qcCorrectionMetrics('老品'),
@@ -23,17 +23,18 @@ const qcPqeMeetingHelp={
   ]
 };
 
-function qcPqeTopProducts(products,range){
+function qcPqeTopSpus(products,range){
  const oldestEligible=shiftDate(range[1],-90);
  const ranked=[];
- for(const product of products){
-  if(!product.launch||product.launch>=oldestEligible)continue;
-  const spus=product.spus.map(spu=>({...qcPqmSalesTotals(spu.sales,range),id:spu.id}))
-   .sort((a,b)=>b.sold-a.sold||a.id.localeCompare(b.id));
-  const sold=spus.reduce((sum,spu)=>sum+spu.sold,0);
-  if(sold>0)ranked.push({...product,sold,attained:qcPqmAttained(spus[0],product.target)});
+ for(const {owner,category,grade,launch,target,spus} of products){
+  for(const spu of spus){
+   const listed=spu.launch??launch;
+   if(!listed||listed>=oldestEligible)continue;
+   const totals=qcPqmSalesTotals(spu.sales,range);
+   if(totals.sold>0)ranked.push({id:spu.id,owner,category,grade,sold:totals.sold,attained:qcPqmAttained(totals,target)});
+  }
  }
- return ranked.sort((a,b)=>b.sold-a.sold||a.name.localeCompare(b.name)).slice(0,qcPqeSalesLimit);
+ return ranked.sort((a,b)=>b.sold-a.sold||a.id.localeCompare(b.id)).slice(0,qcPqeSalesLimit);
 }
 
 function qcPqeReturnRates(selected){
@@ -63,7 +64,7 @@ function qcPqeMetricRoster(people,projects){
 }
 function qcPqeValues(person,range,corrections){
  const {products,projects}=qcPqeSources(range);
- const selected=qcPqmVisible(person,'owner',qcPqeTopProducts(products,range));
+ const selected=qcPqmVisible(person,'owner',qcPqeTopSpus(products,range));
  const managed=qcPqmVisible(person,'manager',projects).filter(p=>p.type==='品质整改'&&p.lifecycle==='大于90天老品');
  return [qcPqeReturnRates(selected),...qcCorrectionValues(person,'老品',range,corrections),...qcProjectRiskValues(managed,range)];
 }

@@ -1,11 +1,11 @@
-import {revealBusinessRule} from './business-rules-context.mjs';
+import {businessRuleContext,revealBusinessRule} from './business-rules-context.mjs';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 function ruleStoreModel(){
- const memory=new Map(),ctx=vm.createContext({localStorage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value)}});
- for(const file of ['00-definitions.js','00-refurb-cycle.js','00-condition-catalog.js','00-condition-math.js','00-score-rules.js','00-condition-runtime.js','00-result-groups.js','01-validation.js','01-store.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/business-rules/'+file,import.meta.url),'utf8'),ctx);
+ const memory=new Map(),ctx=businessRuleContext({localStorage:{getItem:key=>memory.get(key)||null,setItem:(key,value)=>memory.set(key,value)}});
+ vm.runInContext(fs.readFileSync(new URL('../../src/modules/business-rules/01-store.js',import.meta.url),'utf8'),ctx);
  const defaults=vm.runInContext('({...brcDefaults})',ctx);assert.equal(ctx.brcValidate(defaults),null);
  memory.set('dashboard-business-rules-v1',JSON.stringify({version:1,revision:0,values:{...defaults,'finance.deduction':15,'suppliers.purchase':9000,'grades.new.sales':1,'grades.S.salesAbove':700}}));
  const legacy=ctx.brcRead();assert.equal(legacy.values['finance.deduction'],15);assert.equal('suppliers.purchase' in legacy.values,false,'旧供应商配置不再作为可编辑数据读取');assert.equal('grades.new.sales' in legacy.values,false,'移除旧的独立新品分级键');assert.equal(legacy.values['grades.S.salesAbove'],600,'按用户月销规范升级旧SABC配置');memory.clear();
@@ -24,9 +24,10 @@ function ruleStoreModel(){
 export async function businessRules(page){
  ruleStoreModel();
  const entry=page.getByRole('button',{name:'配置全局规则',exact:true});const a=await entry.boundingBox(),b=await page.locator('#dashboard-fullscreen').boundingBox();assert(a&&b&&a.x+a.width<=b.x,'文字入口位于全屏按钮左侧');await entry.click();
- assert.match(page.url(),/#system-business-rules$/);assert.equal(await page.locator('#business-rule-page .sm-page-title').innerText(),'规则配置');
- assert(await page.locator('.lt-menu-group').filter({has:page.locator('summary', {hasText:'业务配置'})}).getByRole('link',{name:'规则配置',exact:true}).isVisible());
- assert.deepEqual(await page.locator('#brc-tabs [role=tab]').allTextContents(),['新品','产品','店铺','库存']);
+ assert.match(page.url(),/#system-business-rules$/);assert.equal(await page.locator('#business-rule-page .sm-page-title').innerText(),'产品链目标');
+ assert.equal(await page.locator('.lt-sidebar [aria-current="page"]').innerText(),'产品链目标');
+ assert.equal(await page.getByRole('tablist',{name:'产品链目标'}).getByRole('tab',{selected:true}).innerText(),'新品');
+ assert.deepEqual(await page.locator('#business-rule-page .sm-page-tabs [data-brc-tab]').allTextContents(),['新品','产品','店铺','库存']);
  const snapshot=()=>page.evaluate(()=>window.businessRuleConfigSnapshot()),runtime=()=>page.evaluate(()=>window.businessRuleRuntimeSnapshot());
  const initial=await snapshot(),baseline=await runtime();
  assert.equal(initial.activeGroup,'new');assert(initial.definitions.length>0);

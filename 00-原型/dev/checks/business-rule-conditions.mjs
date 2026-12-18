@@ -1,12 +1,12 @@
-import {revealBusinessRule} from './business-rules-context.mjs';
+import {businessRuleContext,revealBusinessRule} from './business-rules-context.mjs';
 import {verifyGradeHelp} from './key-products-help.mjs';
 import {verifyKeyProductGrades} from './key-products-grades.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 function conditionModel(){
- const memory=new Map(),ctx=vm.createContext({window:{},localStorage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}});
- for(const file of ['00-definitions.js','00-refurb-cycle.js','00-condition-catalog.js','00-condition-math.js','00-score-rules.js','00-condition-runtime.js','00-result-groups.js','01-validation.js','01-store.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/business-rules/'+file,import.meta.url),'utf8'),ctx);
+ const memory=new Map(),ctx=businessRuleContext({window:{},localStorage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}});
+ vm.runInContext(fs.readFileSync(new URL('../../src/modules/business-rules/01-store.js',import.meta.url),'utf8'),ctx);
  for(const [op,below,equal,above] of [['gt',false,false,true],['gte',false,true,true],['lt',true,false,false],['lte',true,true,false],['eq',false,true,false]])assert.deepEqual([3,4,5].map(x=>ctx.brcTestCondition({op,a:4},x)),[below,equal,above],op);
  const range={op:'between',a:3,b:5,lower:true,upper:false};assert.deepEqual([null,NaN,2,3,4,5].map(x=>ctx.brcTestCondition(range,x)),[false,false,false,true,true,false]);
  assert.equal(ctx.brcBandTone('attainment',null),'gray');assert.equal(ctx.brcBandTone('attainment',NaN),'gray');assert.equal(ctx.brcBandTone('attainment',79),'red');assert.equal(ctx.brcBandTone('attainment',80),'yellow');assert.equal(ctx.brcBandTone('attainment',100),'green');

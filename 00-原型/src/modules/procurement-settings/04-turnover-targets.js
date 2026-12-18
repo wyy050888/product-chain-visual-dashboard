@@ -29,19 +29,15 @@ async function saveInventoryTurnoverTargetValues(values) {
 }
 
 (() => {
-  const route = "#system-turnover-targets";
   const title = "库存周转率目标";
   const quarters = [1, 2, 3, 4];
   let year = Number(dashboardToday().slice(0, 4));
 
-  const pane = smRegisterPage({
-    route,
-    id: "turnover-target-page",
-    markup: `<header class="lt-page-head sm-target-head">
-      <h2 class="sm-page-title">${title}</h2>
-      <label class="lt-year-field"><select id="turnover-target-year" aria-label="目标年度"></select></label>
-    </header>
-    <form class="lt-panel" aria-label="库存周转率目标配置" novalidate>
+  const {pane,field} = brcRegisterTargetSection("stock", {
+    id: "turnover-target",
+    title,
+    controls: `<select id="turnover-target-year" aria-label="目标年度"></select>`,
+    markup: `<form aria-label="库存周转率目标配置" novalidate>
       <div class="turnover-target-table-wrap">
         <table class="cec-table turnover-target-table" aria-label="库存周转率季度及年度目标">
           <thead><tr><th scope="col">周期</th><th scope="col" id="turnover-target-unit">目标周转率（次）</th>
@@ -58,7 +54,7 @@ async function saveInventoryTurnoverTargetValues(values) {
   });
 
   const form = pane.querySelector("form");
-  const yearSelect = pane.querySelector("#turnover-target-year");
+  const yearSelect = field.querySelector("#turnover-target-year");
   const body = form.querySelector("tbody");
   const autosave = bindProcurementTargetAutosave(form, {
     isValid: input => input.validity.valid && (input.value === "" || Number.isFinite(input.valueAsNumber)),

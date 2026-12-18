@@ -24,6 +24,7 @@
 #lt-system .pt-grid .lt-target-input:invalid,#lt-system .pt-grid [aria-invalid=true]{border-color:#eb505d}
 #lt-system .pt-grid .lt-target-input:disabled{background:#f4f7fb}
 #lt-system #qc-role-target-panel .pt-grid{min-width:660px}
+#lt-system .qc-goal-unit{display:inline-block;width:18px;margin-left:6px;text-align:left;color:#60758d}
 #lt-system #qc-role-target-panel .pt-grid th:nth-child(2){width:60%}
 #lt-system .pt-footer{margin-top:18px;justify-content:flex-end}
 #lt-system .pt-message{display:block;font-size:13px;margin:14px 0 0;color:#647993}
