@@ -50,8 +50,8 @@ export async function newSuccessRolling(page){
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  const before=await page.evaluate(()=>dashboardNewProductsSnapshot());
  assert.equal(await page.locator('#time-new .metric-help').count(),0,'不恢复已删除的时间问号');
- assert.equal(await page.locator('#newtable th').nth(6).innerText(),'是否成功');
- for(const row of before.visible.slice(0,10)){const cell=page.locator('#newtable tbody tr').filter({has:page.locator('[data-nsp-view="'+row.spuId+'"]')}).locator('td').nth(6);assert.equal(await cell.innerText(),row.successQuarters.length?'成功':'不成功')}
+ assert.equal(await page.locator('#newtable th').nth(6).innerText(),'总退');
+ assert(before.visible.every(row=>!row.successQuarters.length),'仅保留未成功新品');
  await page.locator('[data-nsp-assessment="all"]').first().click();
  await page.locator('.nsp-assessment').waitFor();
  let data=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot());assert.equal(data.rows.length,before.success.total);assert.equal(data.summary.success,before.success.success);
@@ -70,7 +70,7 @@ export async function newSuccessRolling(page){
  assert.deepEqual([...annualPool].sort(),[...quarterPool].sort(),'页面年度名单与当年季度名单去重并集一致');
  await page.locator('[data-nsp-assess-matrix="3"][data-nsp-assess-chain="all"][data-nsp-assess-pool="all"]').first().click();data=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot());assert(data.rows.every(r=>r.successAssessment.included));assert(data.rows.every(r=>!r.successAssessment.firstSuccess||r.successAssessment.firstSuccess.date<=data.assessment.end));
  await page.locator('#close').click();assert.deepEqual((await page.evaluate(()=>dashboardNewProductsSnapshot())).period,before.period);
- await page.locator('#time-new [data-time-mode="year"]').click();assert.equal(await page.locator('#newtable th').nth(6).innerText(),'是否成功');assert.equal(await page.locator('#newtable th').nth(7).innerText(),'年度是否成功');
+ await page.locator('#time-new [data-time-mode="year"]').click();assert.equal(await page.locator('#newtable th').nth(6).innerText(),'年度是否成功');assert.equal(await page.locator('#newtable th').nth(7).innerText(),'总退');
  const entry=page.locator('[data-nsp-assessment-mode="year"] [data-nsp-assessment-entry]');assert.equal(await entry.innerText(),'查看年度考核');
  const annualBefore=await page.evaluate(()=>dashboardNewProductsSnapshot());await entry.click();data=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot());
  assert.equal(data.period.mode,'year');assert.equal(data.period.year,annualBefore.period.year);assert.equal(data.summary.total,annualBefore.success.total);assert.equal(data.summary.success,annualBefore.success.success);assert.equal(await page.locator('[data-nsp-assess-quarter]').count(),0);await page.locator('#close').click();
@@ -83,14 +83,14 @@ export async function newSuccessRolling(page){
  assert.match(await tip.locator('.nsp-tip-formula').innerText(),/年度成功的简称数/);
  assert.match(await tip.innerText(),/全年 GSV 基准 × 自上市日至年末的自然天数 ÷ 全年自然天数/);
  await page.keyboard.press('Escape');
- const annualRows=await page.evaluate(()=>dashboardNewProductsSnapshot());for(const row of annualRows.visible.slice(0,10)){const cells=page.locator('#newtable tbody tr').filter({has:page.locator('[data-nsp-view="'+row.spuId+'"]')}).locator('td');assert.equal(await cells.nth(6).innerText(),row.successQuarters.length?'成功':'不成功');assert.equal(await cells.nth(7).innerText(),!row.successAssessment.included?'未纳入':row.salesSuccess?'成功':'不成功')}
+ const annualRows=await page.evaluate(()=>dashboardNewProductsSnapshot());for(const row of annualRows.visible.slice(0,10)){const cells=page.locator('#newtable tbody tr').filter({has:page.locator('[data-nsp-view="'+row.spuId+'"]')}).locator('td');assert.equal(row.successQuarters.length,0);assert.equal(await cells.nth(6).innerText(),!row.successAssessment.included?'未纳入':row.salesSuccess?'成功':'不成功')}
  for(const mode of ['month','day']){await page.locator('#time-new [data-time-mode="'+mode+'"]').click();await page.getByRole('button',{name:'查看季度考核'}).click();assert.equal((await page.evaluate(()=>dashboardNewProductAssessmentSnapshot())).period.mode,'quarter');await page.locator('#close').click()}
- // 跨年后上一年Q4成功但尚未到30天出池日的产品，主表可见但不参加新年度考核。
+ // 跨年后上一年Q4成功但尚未到30天出池日的产品，只计入在池汇总，不进入明细或新年度考核。
  await page.clock.setFixedTime(new Date('2027-01-15T04:00:00Z'));await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await page.locator('a[href="#new"]').click();await page.locator('#time-new [data-time-mode="year"]').click();
  const nextYear=await page.evaluate(()=>dashboardNewProductsSnapshot()),excluded=nextYear.filtered.filter(r=>r.inNewPool&&!r.successAssessment.included);
- assert(excluded.length,'跨年样例包含仍在主表但不纳入年度的往年成功产品');
- for(const row of excluded){await page.locator('[data-nsp-search]').fill(row.spuCode);const cells=page.locator('#newtable tbody tr').filter({has:page.locator('[data-nsp-view="'+row.spuId+'"]')}).locator('td');assert.equal(await cells.nth(6).innerText(),'成功');assert.equal(await cells.nth(7).innerText(),'未纳入')}
+ assert(excluded.length,'跨年样例包含仍在池但不纳入年度的往年成功产品');
+ for(const row of excluded){await page.locator('[data-nsp-search]').fill(row.spuCode);const cells=page.locator('#newtable tbody tr').filter({has:page.locator('[data-nsp-view="'+row.spuId+'"]')}).locator('td');assert.equal(await cells.count(),0);assert.equal(await page.locator('#nsp-details-count').textContent(),'（0个）')}
  await page.locator('[data-nsp-search]').fill('');await page.getByRole('button',{name:'查看年度考核'}).click();
  const annualNext=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot());assert(annualNext.rows.every(r=>!r.successAssessment.firstSuccess||r.successAssessment.firstSuccess.date>='2027-01-01'),'年度抽屉排除往年已成功产品');assert(excluded.every(r=>!annualNext.rows.some(v=>v.spuId===r.spuId)));
  await page.locator('[data-nsp-assess-kind="quarter"]').click();const q1=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot());assert.deepEqual(annualNext.rows.map(r=>r.spuId).sort(),q1.rows.map(r=>r.spuId).sort(),'1月年度池只包含截至当日Q1纳入产品');await page.locator('#close').click();

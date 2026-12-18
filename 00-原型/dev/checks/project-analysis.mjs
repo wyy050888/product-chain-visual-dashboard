@@ -31,6 +31,12 @@ export async function projectAnalysis(page){
  await page.clock.setFixedTime(new Date('2026-10-10T04:00:00Z'));await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('a[href="#projects"]').click();await page.locator('[data-pp-reset]').click();
  const audit=await page.evaluate(()=>projectPanoramaAudit()),rows=audit.scope;
+ const [reference,heading,countStyle]=await page.evaluate(()=>['#nsp-details-title','.pp-analysis-ledger-head h4','#pp-analysis-count'].map(selector=>{
+  const {fontSize,fontWeight,color,lineHeight,marginLeft}=getComputedStyle(document.querySelector(selector));
+  return {fontSize,fontWeight,color,lineHeight,marginLeft};
+ }));
+ assert.deepEqual(heading,reference,'风险台账标题与新品明细同级');
+ assert.deepEqual(countStyle,heading,'条数继承标题样式，括号内无额外间距');
  const cards=page.locator('#pp-ai .pp-analysis-card');assert.equal(await cards.count(),1);assert.deepEqual(await page.locator('#pp-ai [role=tab]').allTextContents(),['产品中心','品质中心','研发中心','采购部']);
  await page.locator('[data-pp-analysis-department="产品中心"]').press('End');assert.equal((await page.evaluate(()=>projectAnalysisAudit())).state.department,'采购部');
  await page.locator('[data-pp-analysis-department="采购部"]').press('ArrowRight');assert.equal((await page.evaluate(()=>projectAnalysisAudit())).state.department,'产品中心');
@@ -62,6 +68,7 @@ export async function projectAnalysis(page){
   for(const [mode,expected] of [['red',evidence(red).length],['yellow',evidence(yellow).length],['all',allEvidence.length]]){
    await card.locator(`[data-mode="${mode}"]`).click();
    assert.equal((await page.evaluate(()=>projectAnalysisAudit())).records.length,expected);
+   assert.equal(await page.locator('.pp-analysis-ledger-head h4').innerText(),`风险台账（${expected}条）`);
    assert.equal(await page.locator('#pp-analysis-ledger-results tbody tr[data-risk-id]').count(),Math.min(expected,20));
    assert(await page.locator('#overlay').isHidden(),'切换范围直接联动内嵌台账');
    const table=page.locator('#pp-analysis-ledger-results');
@@ -77,7 +84,7 @@ export async function projectAnalysis(page){
    await button.click();assert.equal((await page.evaluate(()=>projectAnalysisAudit())).records.length,count);
    assert.equal(await page.locator('#pp-analysis-ledger-results tbody tr[data-risk-id]').count(),Math.min(count,20));
    assert(await page.locator('#overlay').isHidden(),'根因直接在右侧展示全部字段');
-   assert.equal(await page.locator('#pp-ai .pp-analysis-ledger-head h4').innerText(),'风险台账 · '+await button.locator('b').innerText());
+   assert.equal(await page.locator('#pp-ai .pp-analysis-ledger-head h4').innerText(),`风险台账（${count}条） · `+await button.locator('b').innerText());
    assert.equal(await page.locator('#pp-ai .pp-analysis-conclusion').count(),0);
    if(await button.getAttribute('data-mode')==='decision'){
     const roots=await page.evaluate(()=>projectAnalysisAudit().records.map(entry=>entry.risk.rootCause));assert(roots.length>0);assert(roots.every(root=>['关键需求尚未达成一致','需求确认节点滞后'].includes(root)),'整组风险均来自该共性根因，不要求第一页包含所有原始措辞');
@@ -114,7 +121,9 @@ export async function projectAnalysis(page){
  await search.fill(example.project.name);
  assert((await page.evaluate(()=>projectAnalysisAudit())).filteredRecords.every(e=>e.project.name.includes(example.project.name)));
  await search.fill('不存在的风险台账关键词');assert.equal((await page.evaluate(()=>projectAnalysisAudit())).filteredRecords.length,0);assert.match(await page.locator('#pp-analysis-ledger-results').innerText(),/暂无符合条件/);
+ assert.equal(await page.locator('#pp-analysis-count').innerText(),'0');
  await form.locator('[data-pp-analysis-reset]').click();assert.equal((await page.evaluate(()=>projectAnalysisAudit())).filteredRecords.length,source.length);
+ assert.equal(await page.locator('#pp-analysis-count').innerText(),String(source.length));
  for(const key of ['light','rectificationStatus','verificationStatus']){
   const value=example.risk[key],menu=form.locator('.pf-multi').filter({has:page.locator('[name="'+key+'"]')});
   await menu.locator('summary').click();await menu.locator('input[value="'+value+'"]').check();
@@ -172,6 +181,11 @@ export async function projectAnalysis(page){
  await page.setViewportSize({width:1920,height:1080});await page.locator('#pp-ai').scrollIntoViewIfNeeded();
  assert.equal(await page.locator('#pp-ai [data-ai-history]').count(),0,'部门根因按本次全量台账，不展示历史版本入口');
  assert(!(await page.locator('#pp-ai').innerText()).includes('结果版本'));
+ // 视口变化和滚动会关闭提示，先把问号定位到可视区，再点击截图。
+ await help.evaluate(el=>{
+  el.scrollIntoView({block:'center',behavior:'instant'});
+  return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ });
  await help.click();await page.locator('#metric-tooltip').waitFor({state:'visible'});
  await page.locator('#metric-tooltip').screenshot({path:fileURLToPath(new URL('../../outputs/project-analysis-tip-styled.png',import.meta.url))});
  await page.keyboard.press('Escape');

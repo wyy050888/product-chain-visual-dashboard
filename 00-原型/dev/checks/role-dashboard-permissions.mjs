@@ -128,6 +128,8 @@ export async function roleDashboardPermissions(page){
  for(const name of ['总看板','产品中心','项目部','研发中心']){
   await permissionTabs.getByRole('tab',{name,exact:true}).click();
   const field=directorEditor.getByRole('combobox',{name:`${name} · 库存管控链群`,exact:true});
+  assert.equal(await directorEditor.getByRole('checkbox',{name:'库存管控可见',exact:true}).isChecked(),name!=='产品中心');
+  assert.equal(await field.isDisabled(),name==='产品中心');
   assert.equal(await field.inputValue(),'full');
   assert.deepEqual(await field.locator('option').allTextContents(),['全部','按用户关联链群']);
  }
@@ -293,6 +295,8 @@ export async function roleDashboardPermissions(page){
  const totalTab=dialog.getByRole('tab',{name:'总看板',exact:true});
  const productTab=dialog.getByRole('tab',{name:'产品中心',exact:true});
  const keyWork=total.getByRole('checkbox',{name:'重点工作清单可见',exact:true});
+ assert(await product.getByRole('checkbox',{name:'库存管控可见',exact:true}).isChecked());
+ assert.equal(await product.getByRole('combobox',{name:'产品中心 · 库存管控链群',exact:true}).inputValue(),'chain');
  const productViolationToggle=product.getByRole('checkbox',{name:'产品违规榜可见',exact:true});
  const peopleRatingToggle=product.getByRole('checkbox',{name:'人员评分可见',exact:true});
  const expandBoard=header.getByRole('checkbox',{name:'展开/折叠全部',exact:true});

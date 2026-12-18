@@ -27,7 +27,7 @@ function qcLabMetricRecords(range){
    ?[{...row,chain,section:'市场问题机分析'}]:[];
   if(!inRange(row.tested))return [];
   const stage=qcLbStage(row);
-  return stage?[{...row,chain,stage,section:row.kind===0?'竞品测试':'样机测试'}]:[];
+  return stage?[{...row,chain,stage,section:row.kind===0?'竞品测试':'新品测试'}]:[];
  });
 }
 
@@ -106,7 +106,7 @@ const qcLabMetrics={
  groups:[
   ...qcLabSampleCategories.map(([label,source])=>source==='竞品'
    ?{standalone:true,label:'竞品测试',columns:qcLabProgressColumns,summaryLayout:'cardsByColumn',help:qcLabCompetitorHelp}
-   :{section:'样机测试',label,columns:[...qcLabProgressColumns,'合格率'],summaryLayout:'taskChart',hideGroupHelp:true,sectionHelp:qcLabSampleHelp,help:qcLabSampleHelp}),
+   :{section:'新品测试',label,columns:[...qcLabProgressColumns,'合格率'],summaryLayout:'taskChart',hideGroupHelp:true,sectionHelp:qcLabSampleHelp,help:qcLabSampleHelp}),
   ...[
    {label:'拍单测试',columns:[...qcLabProgressColumns,'合格率'],columnsOnly:true},
    {label:'缺陷闭环率',columns:['缺陷闭环率']},

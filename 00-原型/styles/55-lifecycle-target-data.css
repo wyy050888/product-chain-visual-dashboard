@@ -1,5 +1,6 @@
 /* 生命周期目标的数据操作、导入预览和历史记录；不覆盖其他目标页面。 */
-#lt-target-page .lt-data-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+#lt-target-page .lt-plan-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+#lt-target-page .lt-data-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 #lt-target-page .lt-data-actions .btn,.lt-data-dialog .btn{min-height:34px;padding:6px 16px;border:1px solid #d8e3f3;border-radius:5px;background:#fff;color:#46607f;font:inherit;cursor:pointer}
 #lt-target-page .lt-data-primary,.lt-data-dialog .lt-data-primary{background:#1677ff;border-color:#1677ff;color:#fff}
 .lt-data-dialog{width:1000px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 40px);padding:0;border:1px solid #e0e8f5;border-radius:10px;color:#304c70;background:#fff;box-shadow:0 20px 60px #20375d33;font-size:13px}

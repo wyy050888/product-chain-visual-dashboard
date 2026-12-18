@@ -29,6 +29,11 @@ export async function totalPeopleRatings(page){
  const high=section.locator('[data-total-rating-rank="high"]'),low=section.locator('[data-total-rating-rank="low"]');
  const podium=high.locator('.total-rating-podium');
  assert.equal(await podium.locator('.total-rating-podium-place').count(),3);
+ const lowPodium=low.getByRole('list',{name:'低分榜前三名'});
+ assert.equal(await lowPodium.locator('.total-rating-stage-laurel,[data-medal]').count(),0);
+ assert.deepEqual(await lowPodium.locator('.total-rating-rank').allTextContents(),['1','2','3']);
+ const lowScores=await low.locator('.total-rating-rank-score b').evaluateAll(nodes=>nodes.map(node=>Number(node.textContent)));
+ assert.deepEqual(lowScores,[...lowScores].sort((a,b)=>a-b));
  for(const width of [1920,1024,390]){
   await page.setViewportSize({width,height:1080});
   const boxes=await section.locator('.total-rating-band').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
@@ -48,41 +53,36 @@ export async function totalPeopleRatings(page){
     &&Math.abs(circle.width-circle.height)<1&&label.left>=circle.left+3&&label.right<=circle.right-3
     &&label.top>=circle.top+3&&label.bottom<=circle.bottom-3;
   })),`头像应采用斜向蓝色渐变和白字，字和边缘留有间距（${width}px）`);
-  assert(await low.locator('.total-rating-band-head').evaluate(header=>{
-   const title=header.querySelector('h3').getBoundingClientRect();
-   const emblem=header.querySelector('.total-rating-emblem').getBoundingClientRect();
-   const bounds=header.getBoundingClientRect();
-   return title.right<emblem.left&&emblem.right<=bounds.right&&emblem.top>=bounds.top&&emblem.bottom<=bounds.bottom;
-  }),'低分榜纹样应位于标题右侧，且在窄屏不挡住标题');
-  assert(await section.locator('.total-rating-band').evaluateAll(bands=>bands.every(band=>{
-   const title=band.querySelector('.total-rating-band-head').getBoundingClientRect();
-   const first=(band.querySelector('.total-rating-podium')||band.querySelector('tbody tr')).getBoundingClientRect();
-   return Math.abs(first.top-title.bottom)<=1;
-  })),`榜单首行应直接接在标题下（${width}px）`);
-  assert(await podium.evaluate(node=>{
+  assert(await section.locator('.total-rating-stage').evaluateAll(stages=>stages.every(stage=>{
    const rect=element=>element.getBoundingClientRect();
-   const [first,second,third]=node.children;
-   const centerPortrait=first.querySelector('.total-rating-podium-portrait');
-   const halo=getComputedStyle(centerPortrait,'::before');
-   const artworkMatches=halo.width==='88px'&&Math.abs(parseFloat(halo.top)-rect(centerPortrait).height/2-14)<1
-    &&[second,third].every(entry=>{
-     const laurel=entry.querySelector('.total-rating-stage-laurel');
-     return laurel?.children.length===6&&Math.abs(rect(laurel.firstElementChild).top-rect(entry.querySelector('.total-rating-avatar')).top)<20;
-    });
-   const [gold,silver,bronze]=[first,second,third].map(entry=>rect(entry.querySelector('.total-rating-podium-face')));
-   return artworkMatches&&gold.top<silver.top&&silver.top<bronze.top&&Math.abs(silver.right-gold.left)<1&&Math.abs(gold.right-bronze.left)<1
-    &&[first,second,third].every(entry=>{
-     const portrait=rect(entry.querySelector('.total-rating-avatar'));
-     const medal=rect(entry.querySelector('[data-medal]'));
-     return medal.top<portrait.top&&medal.left<portrait.left;
-    });
-  }),`领奖台应连排，名次徽章在头像左上角，月桂和光圈应贴合头像（${width}px）`);
+   const heading=document.createRange();
+   heading.selectNodeContents(stage.querySelector('h3'));
+   const title=rect(heading);
+   const bounds=rect(stage);
+   const compact=bounds.width<=640||bounds.height<=245;
+   return compact&&title.left>=bounds.left&&title.right<=bounds.right&&[...stage.querySelectorAll('.total-rating-podium-place')].every(entry=>{
+    const portrait=rect(entry.querySelector('.total-rating-avatar'));
+    const badge=rect(entry.querySelector('.total-rating-rank'));
+    const ring=getComputedStyle(entry.querySelector('.total-rating-podium-portrait'),'::before');
+    const clearance=entry.querySelector('[data-medal="gold"]')?20:0;
+    return badge.top-bounds.top>=clearance&&badge.bottom<portrait.top&&Math.abs(badge.left+badge.width/2-portrait.left-portrait.width/2)<1
+     &&(badge.top>=title.bottom||badge.left>title.right)&&parseFloat(ring.width)>portrait.width&&ring.borderTopStyle==='solid';
+   });
+  })),`两榜名次应居中置于头像正上方，光轨应宽于头像，标题和名次不能重叠（${width}px）`);
+  assert(await podium.evaluate(node=>{
+   const [gold,silver,bronze]=[...node.querySelectorAll('.total-rating-podium-face')].map(face=>face.getBoundingClientRect());
+   return silver.top-gold.top>=18&&bronze.top-silver.top>=18&&Math.abs(silver.right-gold.left)<1&&Math.abs(gold.right-bronze.left)<1;
+  }),`高分榜中间最高、左侧次高、右侧最低（${width}px）`);
+  assert(await lowPodium.evaluate(node=>{
+   const [first,second,third]=[...node.querySelectorAll('.total-rating-podium-face')].map(face=>face.getBoundingClientRect());
+   return first.top-second.top>=18&&second.top-third.top>=18&&Math.abs(second.right-first.left)<1&&Math.abs(first.right-third.left)<1;
+  }),'低分台座中间最低，左侧次低，右侧最高 '+width);
   if(width>760)await page.waitForFunction(()=>{
    const [high,low]=document.querySelectorAll('#people-rating .total-rating-band');
    const rows=[...low.querySelectorAll('tbody tr')],stage=high.querySelector('.total-rating-podium');
-   const lowTopThree=rows.slice(0,3).reduce((height,row)=>height+row.getBoundingClientRect().height,0);
-   return Math.abs(stage.getBoundingClientRect().height-lowTopThree)<=1&&[...high.querySelectorAll('tbody tr')].every((row,index)=>
-    Math.abs(row.getBoundingClientRect().top-rows[index+3].getBoundingClientRect().top)<=1);
+   const lowStage=low.querySelector('.total-rating-podium');
+   return Math.abs(stage.getBoundingClientRect().height-lowStage.getBoundingClientRect().height)<=1&&[...high.querySelectorAll('tbody tr')].every((row,index)=>
+    Math.abs(row.getBoundingClientRect().top-rows[index].getBoundingClientRect().top)<=1);
   },null,{timeout:3500});
  }
  await page.setViewportSize({width:1920,height:1080});
@@ -145,14 +145,15 @@ export async function totalPeopleRatings(page){
  assert.deepEqual(await high.locator('[data-medal]').evaluateAll(medals=>medals.map(medal=>medal.getAttribute('aria-label'))),
   ['第 1 名，金牌','第 2 名，银牌','第 3 名，铜牌']);
  assert.equal(await low.locator('[data-medal]').count(),0);
- for(const [band,offset] of [[high,3],[low,0]]){
+ for(const band of [high,low]){
+  const offset=3;
   const ranking=band.locator('table.total-rating-rank-table');
   assert.deepEqual(await ranking.locator('thead th').allTextContents(),['名次','人员','部门','月评分']);
   assert.equal(await ranking.locator('tbody tr:visible').count(),10-offset);
   assert.deepEqual(await ranking.locator('tbody .total-rating-rank').allTextContents(),Array.from({length:10-offset},(_,i)=>String(i+offset+1)));
   assert.equal(await band.locator('.total-rating-rank-entry:visible').count(),10);
-  assert.equal(await band.locator('.total-rating-band-head svg.total-rating-emblem[aria-hidden="true"]').count(),offset?0:1);
-  assert.equal(await ranking.locator('.total-rating-emblem').count(),0);
+  assert.equal(await band.locator('svg.total-rating-sky[aria-hidden="true"]').count(),1);
+  assert.equal(await ranking.locator('.total-rating-sky').count(),0);
   assert.equal(await band.locator('details,progress,meter').count(),0);
   assert(new Set(await band.locator('.total-rating-rank-department').allTextContents()).size>1);
   const avatars=band.locator('.total-rating-avatar[aria-hidden="true"]');
@@ -170,6 +171,12 @@ export async function totalPeopleRatings(page){
  assert.deepEqual((await first.locator('td').allTextContents()).slice(-5),['100','20','30','25','25']);
  const scoreParts=['20 / 20 分','30 / 30 分','25 / 25 分','25 / 25 分'];
  const detail=page.getByRole('dialog',{name:'人员评分',exact:true});
+ const lowest=lowPodium.locator('button').first();
+ await lowest.click();
+ await detail.waitFor();
+ assert.equal(Number(await detail.locator('.pc-score-ring strong').textContent()),lowScores[0]);
+ await detail.locator('#close').click();
+ assert(await lowest.evaluate(button=>button===document.activeElement));
  await lead.click();
  await detail.waitFor();
  assert.equal(await detail.locator('.pc-score-ring strong').textContent(),'100.0');
@@ -252,6 +259,7 @@ export async function totalPeopleRatings(page){
  assert.equal(await month.locator('option').count(),12);
  assert.equal(await range.textContent(),'25/10/01 — 25/10/31');
  assert.equal(await high.locator('.total-rating-rank-entry').count(),0);
+ assert.equal(await low.locator('.total-rating-podium,.total-rating-rank-entry').count(),0);
  await page.setViewportSize({width:390,height:1080});
  assert(await filters.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
  await choice(department,'').click();await choice(chain,'').click();

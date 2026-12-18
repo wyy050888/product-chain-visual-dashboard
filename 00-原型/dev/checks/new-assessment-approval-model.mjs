@@ -4,6 +4,8 @@ import vm from 'node:vm';
 import {verifyRollingModel} from './new-success-rolling.mjs';
 export function verifyAssessmentApprovalModel(){
  const {ctx,products:{rolled,b,future},period,annualAt,quarterAt}=verifyRollingModel(),storage=new Map();
+ ctx.window=new EventTarget();ctx.Event=Event;
+ let updates=0;ctx.window.addEventListener('new-approval-updated',()=>updates++);
  ctx.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)};
  const q3=period(2026,3),q4=quarterAt(2026,4,'2026-10-24'),year=annualAt(2026,'2026-10-24');
  const baseline=ctx.nspSuccessFact(rolled,q3),annualBefore=ctx.nspSuccessFact(rolled,year);
@@ -16,6 +18,7 @@ export function verifyAssessmentApprovalModel(){
  assert(ctx.nspSuccessFact(rolled,year).success&&!ctx.nspSuccessFact(rolled,q3).success,'年度特批不自动变成季度成功');
  assert(ctx.nspSuccessFact(rolled,q4).included,'年度特批不退出季度考核');
  const approval=ctx.nspSaveApproval(rolled,q3,'季度特批原因');
+ assert.equal(updates,2,'季度与年度特批成功后各通知明细刷新一次');
  assert.equal(approval.effectiveDate,'2026-09-30');
  const approved=ctx.nspSuccessFact(rolled,q3);assert(approved.success&&approved.approval);assert.deepEqual(approved.facts,baseline.facts,'不改经营实际值');
  assert(!ctx.nspSuccessFact(rolled,{...q3,end:'2026-09-29'}).success,'截止日早于特批生效日不提前成功');

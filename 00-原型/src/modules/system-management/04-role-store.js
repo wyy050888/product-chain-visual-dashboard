@@ -20,6 +20,18 @@ function rmExampleRoles(){
   dashboards:Object.fromEntries(rmBoards.map(board=>[board.id,rmExampleDashboardAccess(board,code)]))
  }));
 }
+// 仅迁移两个内置角色。下次保存后，管理员仍可独立调整勾选和链群范围。
+function rmMigrateProductInventory(role,access){
+ if(access.inventoryDefaultUpdated)return;
+ const id=rmInventoryModule.id;
+ if(role.id===1&&role.code==='director'){
+  access.modules=access.modules.filter(key=>key!==id);
+ }else if(role.id===2&&role.code==='chain-owner'){
+  if(!access.modules.includes(id)||!rmHasModuleScope(rmInventoryModule,access))access.scopes[id]='chain';
+  if(!access.modules.includes(id))access.modules.push(id);
+ }else return;
+ access.inventoryDefaultUpdated=true;
+}
 function rmReadRoles(){
  let raw=null,data;
  try{raw=localStorage.getItem(rmStorageKey);data=JSON.parse(raw)}catch(_){/* 退回演示角色，保存时再校验浏览器存储。 */}
@@ -34,6 +46,7 @@ function rmReadRoles(){
    const access=role.dashboards[board.id]??=(useExample?rmExampleDashboardAccess(board,role.code):rmNewDashboardAccess(board));
    rmMigrateProjectAccess(board,access);
    if(!Array.isArray(access.modules))rmMigrateModuleAccess(board,access);
+   if(board.id==='product')rmMigrateProductInventory(role,access);
    if(!Array.isArray(access.reportScope)){
     access.reportScope=access.reports?.length?access.reports:rmDefaultReportScope(board);
     delete access.reports;

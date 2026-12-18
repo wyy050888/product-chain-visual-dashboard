@@ -4,7 +4,7 @@ function nspDistributionMetrics(facts){
  const gsv=sum('gsvCents'),profit=sum('profitCents');
  return {gsv,margin:gsv>0&&profit!==null?profit/gsv*100:null};
 }
-function nspDistributionChart(items,byPrice,headerMetric=''){
+function nspDistributionChart(items,byPrice){
  const kind=byPrice?'price':'channel',title=byPrice?'新品价格带分布':'各平台新品 GSV 与利润率';
  const total=items.reduce((sum,item)=>sum+(item.gsv??0),0);
  const max=Math.max(1,...items.map(item=>item.gsv??0));
@@ -17,14 +17,15 @@ function nspDistributionChart(items,byPrice,headerMetric=''){
   const info=byPrice?(count?'，新品数 '+count+' 个':'，暂无产品'):'';
   const label=esc(name+info+'，GSV '+amount+'，占比 '+share+'，利润率 '+rate);
   const content=`<span class="nsp-distribution-name">${byPrice?esc(name):nspChannelIcon(name)+'<span>'+esc(name)+'</span>'}</span>
-   <span class="nsp-gsv-track"><i style="--ratio:${ratio}"></i><span class="nsp-gsv-text"><b data-nsp-${kind}-gsv>${amount}</b><span data-nsp-${kind}-share>${share}</span></span>${byPrice&&!count?'<span class="nsp-price-empty">暂无产品</span>':''}</span>
+   <span class="nsp-gsv-track"><i style="--ratio:${ratio}"></i><span class="nsp-gsv-text"><b data-nsp-${kind}-gsv>${amount}</b></span>${byPrice&&!count?'<span class="nsp-price-empty">暂无产品</span>':''}</span>
+   <span data-nsp-${kind}-share>${share}</span>
    ${number}<span data-nsp-${kind}-margin class="nsp-distribution-rate${margin===null?' missing':margin<0?' negative':''}">${rate}</span>`;
   if(!key)return `<div class="nsp-distribution-row nsp-price-missing">${content}</div>`;
   return `<button type="button" class="nsp-distribution-row" data-nsp-${kind}="${esc(key)}"${byPrice?' data-price-count="'+count+'"':''} aria-pressed="${nspFilters[kind]===key}" aria-label="${label}">${content}</button>`;
  }).join('');
- return `<section class="${byPrice?'nsp-price-distribution':'nsp-channels'}"><h3>${title}</h3>${headerMetric}
-  <div class="nsp-distribution-list" role="group" aria-label="${byPrice?'新品价格带':'销售渠道'}筛选">
-   <div class="nsp-distribution-row nsp-distribution-head" data-metric-help-disabled><span>${byPrice?'价格带':'平台'}</span><span>GSV（占比）</span>${byPrice?'<span>新品数</span>':''}<span>利润率</span></div>
+ return `<section class="${byPrice?'nsp-price-distribution':'nsp-channels'}"><h4>${title}</h4>
+  <div class="nsp-distribution-list" role="group" data-preserve-terms aria-label="${byPrice?'新品价格带':'主销渠道'}筛选">
+   <div class="nsp-distribution-row nsp-distribution-head" data-metric-help-disabled><span>${byPrice?'价格带':'平台'}</span><span>GSV</span><span>GSV占比</span>${byPrice?'<span>新品数</span>':''}<span>利润率</span></div>
    ${rows}
   </div>
  </section>`;

@@ -228,12 +228,31 @@ function showMetricTooltip(help) {
   if(dialog&&!metricTooltip.matches(':popover-open'))metricTooltip.showPopover();
   positionMetricTooltip(help);
 }
+// 按两根可见柱的边缘定位，忽略覆盖整个分组的透明悬浮区。
+function positionBarPairTooltip(host,box,plot,bars){
+ const [first,last]=Array.from(bars,bar=>bar.getBoundingClientRect());
+ const gap=10,edge=8;
+ const right=last.right+gap,left=first.left-gap-box.width;
+ const roomRight=right+box.width<=Math.min(plot.right,innerWidth-edge);
+ const roomLeft=left>=Math.max(plot.left,edge);
+ const useRight=roomRight||(!roomLeft&&innerWidth-last.right>=first.left);
+ const baseline=first.bottom,peak=Math.min(first.top,last.top);
+ const top=Math.max(plot.top,Math.min(peak-box.height/2,baseline-box.height));
+ host.style.left=Math.max(edge,Math.min(useRight?right:left,innerWidth-box.width-edge))+'px';
+ host.style.top=Math.max(edge,Math.min(top,innerHeight-box.height-edge))+'px';
+}
 function positionMetricTooltip(help){
   if(!help||metricTooltip.hidden)return;
   metricTooltip.style.removeProperty('max-height');
   const anchor = help.getBoundingClientRect();let box = metricTooltip.getBoundingClientRect();
+  if(help.dataset.ipTrendPoint){
+    const plot=help.ownerSVGElement.getBoundingClientRect();
+    positionBarPairTooltip(metricTooltip,box,plot,help.querySelectorAll('rect:not([fill="transparent"])'));
+    return;
+  }
   if(help.dataset.kpmStatBrand||help.dataset.kpmStatCategory){
-    kpmPositionStatisticsTooltip(metricTooltip,help,box);
+    const plot=help.closest('.kpm-stat-groups').getBoundingClientRect();
+    positionBarPairTooltip(metricTooltip,box,plot,help.querySelectorAll('.kpm-stat-fill'));
     return;
   }
   // 规则卡片在触发点上方或下方展开，长内容内部滚动，不覆盖问号。

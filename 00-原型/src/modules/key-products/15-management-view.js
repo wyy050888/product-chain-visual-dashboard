@@ -4,7 +4,7 @@ function kpmProductCountValue(count){
 
 function kpmGradeSummaryTables(rows){
  const structure=kpmManagementStructure(rows),groups=structure.filter(group=>group.level!=='unrated');
- // 两图共用占比刻度，最长条也为金额和占比留出空间。
+ // 两图共用占比刻度，条尾预留金额宽度。
  const peak=Math.max(1,...groups.flatMap(group=>[group.share,group.operating.share]));
  const row=(level,facts,operating)=>{
   const kind=operating?'operating':'grade',selected=kpmGradeSelected(level,operating);
@@ -14,13 +14,15 @@ function kpmGradeSummaryTables(rows){
   const rateClass=facts.margin===null?' missing':facts.margin<0?' negative':'';
   return `<tr class="kpm-summary-${kind}" data-kpm-summary-level="${level}"${selected?' data-selected':''}>
    <th scope="row"><button type="button" data-kpm-summary-select="${kind}" value="${level}" aria-pressed="${selected}"><span class="kpm-grade ${level}">${label}</span></button></th>
-   <td><div class="kpm-gsv-track"><i aria-hidden="true" style="--share:${share}%;--ratio:${share/peak}"></i><span><b>${amount}</b> (${upPercent(facts.share)})</span></div></td>
+   <td><div class="kpm-gsv-track"><i aria-hidden="true" style="--share:${share}%;--ratio:${share/peak}"></i><b>${amount}</b></div></td>
+   <td>${upPercent(facts.share)}</td>
    <td>${kpmProductCountValue(facts.count)}</td><td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
    <td><span class="kpm-distribution-rate${rateClass}">${upPercent(facts.margin)}</span></td></tr>`;
  };
- const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布</h3>
+ const gradeHelp='<span class="metric-help" data-kpm-grade-help role="button" tabindex="0" aria-label="查看产品等级与经营标签规则"></span>';
+ const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp}</h3>
   <table aria-label="${heading}" data-up-basic>
-   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV（占比）</th><th scope="col">SPU 数</th>
+   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV</th><th scope="col">GSV占比</th><th scope="col">SPU 数</th>
    <th scope="col" data-up-basic>${netSalesLabel('销量','netSales')}</th><th scope="col" data-up-basic>利润率</th></tr></thead>
    <tbody>${groups.map(group=>row(group.level,operating?group.operating:group,operating)).join('')}</tbody>
   </table></section>`;
@@ -41,11 +43,13 @@ function kpmManagementStructureView(rows){
   const label=operating?kpmGrades[s.level]:'<span class="kpm-structure-level">'+s.level+'级</span>';
   return '<button type="button" class="kpm-structure-metric '+(operating?'kpm-operating-metric':'kpm-scale-metric')+(active?' active':'')+'" data-kpm-'+(operating?'operating':'grade')+'="'+s.level+'" aria-pressed="'+active+'"><span class="'+(operating?'kpm-operating-title':'kpm-structure-title')+'">'+label+'</span><span class="kpm-metric-quantity"><strong class="'+(operating?'kpm-operating-count':'kpm-structure-count')+'">'+facts.count+'</strong><span class="kpm-structure-unit">个</span></span><span class="kpm-metric-comparison"><span>较上期</span><b class="kpm-structure-delta" data-direction="'+direction+'" aria-label="较上期变化">'+(direction==='flat'?'持平':(direction==='up'?'↑':'↓')+Math.abs(facts.count-facts.before))+'</b></span></button>';
  };
- return '<div class="kpm-structure-summary" role="group" aria-label="等级升降及规模、经营两组指标">'+changes+kpmManagementStructure(rows).filter(s=>s.level!=='unrated').map(s=>'<div class="kpm-structure-item kpm-dual-card" data-kpm-card-grade="'+s.level+'">'+metric(s)+metric(s,true)+'</div>').join('')+'</div>';
+ return changes+kpmManagementStructure(rows).filter(s=>s.level!=='unrated').map(s=>'<div class="kpm-structure-item kpm-dual-card" data-kpm-card-grade="'+s.level+'">'+metric(s)+metric(s,true)+'</div>').join('');
 }
-// 明细上方的六卡独立于两个图表，重绘数量不会移动原矩阵节点。
-function kpmManagementStructureSection(rows){
- return `<header class="kpm-structure-heading"><h3>产品分级经营</h3>
+function kpmManagementView(){
+ return `<section class="kpm-management" data-management-view="matrix" aria-label="产品经营矩阵">
+ <div class="kpm-management-body">
+ <section class="kpm-management-section" data-kpm-management-section="structure" aria-labelledby="kpm-structure-heading">
+ <header class="kpm-structure-heading"><h3 id="kpm-structure-heading">产品分级经营</h3>
   <button type="button" class="link" data-kpm-guide-open aria-haspopup="dialog" aria-controls="dialog">
    <svg class="kpm-guide-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
@@ -54,21 +58,29 @@ function kpmManagementStructureSection(rows){
    </svg>
    查看经营指引
   </button>
- </header>`+kpmManagementStructureView(rows);
-}
-function kpmManagementView(rows){
- return '<section class="kpm-management" data-management-view="matrix" aria-label="产品经营矩阵"><div class="kpm-management-body"><section class="kpm-management-section" data-kpm-management-section="structure" aria-labelledby="kpm-structure-heading"><div data-kpm-plot-slot></div></section></div></section>';
+ </header>
+ <div data-kpm-plot-slot></div>
+ </section></div></section>`;
 }
 function kpmRenderManagementFacts(rows,gradeRows){
- const structure=$('#matrix.kpm-main #matrix-structure-summary');
- if(structure)structure.innerHTML=kpmManagementStructureSection(gradeRows);
+ const structure=$('#matrix.kpm-main #matrix-structure-summary .kpm-structure-summary');
+ if(structure)structure.innerHTML=kpmManagementStructureView(gradeRows);
 }
 function kpmRenderManagementOnly(){
  if(!$('#matrix.kpm-main .kpm-management'))return;
  withPeriod('matrix',()=>{const rows=kpmRows();kpmRenderManagementFacts(kpmFilterRows(rows,true,false),kpmFilterRows(rows,false,false))});
 }
 
+function kpmGradeDetailTitle(){
+ if(kpmSelectedOperating)return kpmGrades[kpmSelectedOperating]+'明细';
+ if(kpmSelectedGrade!=='all')return kpmSelectedGrade==='unrated'?'未分级明细':kpmSelectedGrade+'级明细';
+ const change=kpmChanges[kpmSelectedChange]??kpmChangeSignals.find(rule=>rule.key===kpmSelectedChange)?.label;
+ return (change||'全部产品')+'明细';
+}
+
 function kpmSyncGradeSelection(section){
+ const heading=section.querySelector('#kpm-details-title'),title=kpmGradeDetailTitle();
+ if(heading.textContent!==title)heading.textContent=title;
  const controls=section.querySelectorAll('.kpm-grade-summary [data-kpm-summary-select],.kpm-structure-summary :is([data-kpm-summary-change],[data-kpm-grade],[data-kpm-operating])');
  for(const button of controls){
   const {kpmSummarySelect,kpmSummaryChange,kpmGrade,kpmOperating}=button.dataset;

@@ -4,7 +4,7 @@ function qcCorrectionSpu(code){
  return key?sampleSpus.find(product=>product.spuCode===key):null;
 }
 function qcOpenCorrectionProduct(row,period){
- const product=qcCorrectionSpu(row.spuCode);
+ const product=row.product||qcCorrectionSpu(row.spuCode);
  if(!product){toast('未找到该 SPU 码对应的产品');return}
  upOpenDetail({spuId:product.spuId,tab:'quality',module:'cost-benefit',...upWindow(period),period});
 }

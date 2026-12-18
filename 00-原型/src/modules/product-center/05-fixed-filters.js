@@ -6,6 +6,8 @@ function pcApplyFixedSelections(reset=false){
  if(manager){kpmFilters.category=pcManagerCategory;pfControlSet($('#newchain'),pcManagerCategory)}
  if(reset)for(const filter of Object.values(gdState.filters)){filter.department=pcFixedDepartment;filter.category=manager?pcManagerCategory:'all'}
 }
+const pcNewAllowedChains=nspAllowedChains;
+nspAllowedChains=function(){return pcChain()===null?pcNewAllowedChains():[pcManagerCategory]};
 const pcGdTableFilters=gdTableFilters,pcGdFilterGroup=gdFilterGroup;
 gdTableFilters=function(...args){const filter=pcGdTableFilters(...args);if(pcIsActive()){filter.department=pcFixedDepartment;if(pcChain()!==null)filter.category=pcManagerCategory}return filter};
 gdFilterGroup=function(label,field,options,base,filter){

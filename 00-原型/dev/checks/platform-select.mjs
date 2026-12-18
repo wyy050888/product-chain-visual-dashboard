@@ -23,7 +23,7 @@ export async function platformSelect(page){
  assert.equal(new Set(await panel().locator('img').evaluateAll(ns=>ns.map(n=>n.src))).size,6,'六平台图标对应唯一');
  await panel().locator('[data-ui-platform-value="快手"]').click();assert.equal(await native.inputValue(),'快手');
  assert.equal(await trigger.innerText(),'快手');assert.equal(await trigger.locator('img').count(),1);
- assert((await page.evaluate(()=>dashboardNewProductsSnapshot())).visible.every(p=>p.salesChannels.includes('快手')));
+ assert((await page.evaluate(()=>dashboardNewProductsSnapshot())).visible.every(p=>p.primarySales?.channel==='快手'));
  await page.locator('#newtop [data-nsp-channel="京东"]').click();assert.equal(await trigger.innerText(),'京东','图表联动同步选中图标');
  await native.selectOption('抖音');assert.equal(await trigger.innerText(),'抖音','原select兼容外部修改');
  await trigger.click();await page.keyboard.press('Escape');assert.equal(await panel().count(),0);assert.equal(await trigger.getAttribute('aria-expanded'),'false');

@@ -34,12 +34,14 @@ function qcPqeSampleTasks(factory,assignee,date){
 // 原型旧版每人每天最多两份纪要。仅同人、同日、同厂的原记录沿用旧待办勾选状态。
 const qcPqeOriginalFileSlots={明驰:0,净界:0,昆凌:1};
 function qcBuildPqeSamples(){
- const products=[],projects=[],accounts=[],files=[];
+ const products=[],projects=[],files=[];
  const months=['2026-09','2026-10','2026-11'];
  const owners=[
   {name:'杨绪平',category:'清洁',factories:['明驰','明泰','睿盛'],product:'吸尘器'},
   {name:'王志振',category:'环境',factories:['净界','昆凌','川洋'],product:'空气循环扇'}
  ];
+ // 样例产品等级固定，切换统计期只改变销量排名。
+ const sampleGrades=['S','A','B','A','C','S','A','B','A','S'];
  for(let index=0;index<33;index++){
   const owner=owners[index<22?0:1];
   const spus=[0,1].map(variant=>({
@@ -51,22 +53,18 @@ function qcBuildPqeSamples(){
     return {date:month+'-19',sold,returned:Math.round(sold*rate/100)};
    })
   }));
-  products.push({name:owner.product+' '+(301+index),owner:owner.name,category:owner.category,
+  products.push({name:owner.product+' '+(301+index),owner:owner.name,category:owner.category,grade:sampleGrades[index%sampleGrades.length],
    launch:index===32?'2026-10-01':'2026-02-01',target:6,spus});
  }
  for(const [index,owner] of owners.entries()){
   for(const [m,month] of months.entries()){
-   const ordinary=index?7:10,count=m===2?(index?16:15):4+m+index;
+   const count=m===2?(index?16:15):4+m+index;
    for(let i=0;i<count;i++){
     const started=month+'-'+String(i+1).padStart(2,'0'),id='PQE-'+started+'-'+index;
-    const completed=i!==count-1,success=completed&&!(index&&i===6);
-    projects.push({id,type:'品质整改',lifecycle:'大于90天老品',kind:i<ordinary?'普通整改':'专项整改',
-     manager:owner.name,category:owner.category,started,status:completed?'已完成':'进行中',success});
-    if(completed){
-     const totalInvestment=380+i*60,income=success?1600+90*i:0;
-     accounts.push({projectId:id,pqmPqe:owner.name,category:owner.category,cycle:'老品',
-      verifiedAt:shiftDate(started,10),totalInvestment,saved:0,gain:income-totalInvestment});
-    }
+    // 按风险记录日期统计红黄灯，不从风险事件生成收益或闭环考核项目。
+    const light=i%2?'黄灯':'红灯',closedAt=i!==count-1?shiftDate(started,10):null;
+    projects.push({id,type:'品质整改',lifecycle:'大于90天老品',manager:owner.name,category:owner.category,started,
+     light,lightFrom:started,completed:closedAt,ledger:[{id:id+'-risk',light,recordedAt:started,closedAt}]});
    }
    const fileCount=m===2?7+index:3+m;
    for(let i=0;i<fileCount;i++){
@@ -80,15 +78,15 @@ function qcBuildPqeSamples(){
    }
   }
  }
- return {products,projects,accounts,files};
+ return {products,projects,files};
 }
 let qcPqeSampleCache,qcPqeDecemberCache;
 function qcPqeSources(range){
  const source=qcPqeSampleCache??=qcBuildPqeSamples();
  if(!qcUsesDecember(range))return source;
  return qcPqeDecemberCache??={
-  projects:qcDecemberRows(source.projects,['started'],range),
-  accounts:qcDecemberRows(source.accounts,['verifiedAt'],range),
+  projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom']),
+   ledger:qcDecemberRows(row.ledger,['recordedAt','closedAt'],range)})),
   products:source.products.map(row=>({...row,spus:row.spus.map(spu=>({...spu,
    sales:qcDecemberRows(spu.sales,['date'],range)}))})),
   files:source.files.map(row=>{

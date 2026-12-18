@@ -49,7 +49,7 @@ function qcLbOrders(rows,range,mode,scope,ledger){
   charts:[
    {...qcLbOrderProgress(plan,actual.map(r=>({band:band(r)})),orderedBands,weekly,dimension),tabs},
    {...qcLbTestResultChart('拍单测试结果',result,orderedBands),tabs},
-   ...qcLbDefectCharts(actual.filter(r=>r.result==='不合格'),scope,qcLbOrderGroup,'单')
+   qcLbScopedPhenChart(actual.filter(r=>r.result==='不合格'),scope.phenomenon,qcLbOrderGroup)
   ],
   headers:qcLbOrderLedgerColumns.map(([label])=>label),entries,filters,
   formatCell:(value,column)=>column===0&&['','-','—'].includes(String(value??'').trim())?'':undefined,

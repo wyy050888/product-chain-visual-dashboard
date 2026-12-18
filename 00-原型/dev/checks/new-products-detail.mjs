@@ -12,6 +12,14 @@ export async function newProductDetail(page){
  await page.locator('#time-new [data-time-value]').selectOption('4',{force:true});
  await verifyNewProductDetail(page);
 }
+async function verifySeriesMarkers(row){
+ const boxes=await row.locator('.nsp-spu-name-row > *').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+ assert.equal(boxes.length,3);
+ const [names,channel,type]=boxes;
+ assert(channel.left>=names.right&&type.left>=channel.right);
+ for(const marker of [channel,type])assert(Math.abs(marker.y+marker.height/2-names.y-names.height/2)<1,'主销渠道和项目类型与整组 SPU 名称垂直居中');
+}
+
 export async function verifyNewProductSeries(page){
  const snapshot=()=>page.evaluate(()=>dashboardNewProductsSnapshot());
  const initial=await snapshot(),series=initial.visible.find(row=>row.members.length>=3);
@@ -20,8 +28,8 @@ export async function verifyNewProductSeries(page){
  const input=page.locator('[data-nsp-search]');
  await input.fill(series.members[1].spuCode);
  const row=page.locator('#newtable tbody tr');
- assert.deepEqual(await row.locator('.nsp-spu-name, .nsp-spu-names li:not(:first-child)').allTextContents(),series.members.map(member=>member.name));
- assert.equal(await row.locator('.nsp-spu-names [data-project-type]').count(),1);
+ assert.deepEqual(await row.locator('.nsp-spu-names li:not(.nsp-spu-more)').allTextContents(),series.members.map(member=>member.name));
+ await verifySeriesMarkers(row);
  assert.equal(await row.locator('td').nth(1).innerText(),series.shortName);
  assert.equal(await row.locator('td').first().evaluate(cell=>getComputedStyle(cell).position),'sticky');
  const alignment=await row.locator('[data-nsp-view]').evaluate(button=>{
@@ -39,11 +47,17 @@ export async function verifyNewProductSeries(page){
  await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();
  const assessment=page.locator('[data-nsp-assessment-table]');
  assert.deepEqual((await assessment.locator('th').allTextContents()).slice(0,2),['SPU系列','产品简称']);
- assert.deepEqual((await assessment.locator('th').allTextContents()).slice(-4),['上市季度','主销渠道','渠道供价','操作']);
+ assert.deepEqual((await assessment.locator('th').allTextContents()).slice(-3),['上市季度','渠道供价','操作']);
+ const channelHelp=assessment.locator('th:first-child .metric-help');
+ await channelHelp.hover();
+ await page.waitForFunction(()=>!document.querySelector('#metric-tooltip').hidden);
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'GSV最高的渠道为主销渠道');
+ await page.mouse.move(0,0);
  assert(await assessment.locator('tbody tr').first().locator('td:first-child [data-project-type]').isVisible(),'项目类型随 SPU 系列展示');
  assert.equal((await page.evaluate(()=>dashboardNewProductAssessmentSnapshot())).rows.filter(row=>row.seriesId===series.seriesId).length,1);
  await page.locator('[data-nsp-assess-search]').fill(series.members[1].name);
  const assessmentRow=assessment.locator('tbody tr').filter({hasText:series.members[1].name});
+ await verifySeriesMarkers(assessmentRow);
  await assessmentRow.locator('[data-nsp-assess-product]').click();
  await page.keyboard.press('Escape');
  assert(await page.locator('.nsp-assessment').isVisible(),'Escape 先关闭 SPU 菜单');

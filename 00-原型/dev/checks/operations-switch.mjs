@@ -5,7 +5,7 @@ export async function operationsSwitch(page){
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  async function switchBoard(label){
-  await page.locator('#chain-menu-trigger').click();
+  await page.locator('#chain-menu-trigger').hover();
   await page.locator('#chain-menu button').getByText(label,{exact:true}).click();
  }
  async function checkSharedSections(){

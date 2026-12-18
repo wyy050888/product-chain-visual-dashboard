@@ -235,6 +235,8 @@ function qcOpenLifecycleCompletion(scope,stage,chain='all',brand=''){
 }
 
 // 收窄岗位视图的筛选项，离开岗位后仍由共用模块提供完整选项。
+const qcNewAllowedChains=nspAllowedChains;
+nspAllowedChains=function(){return qcScope('new')??qcNewAllowedChains()};
 const qcBaseAssessmentMatrix=nspAssessmentMatrix,qcBaseNewTabs=nspRenderScopeTabs;
 nspAssessmentMatrix=function(...args){
  const chains=qcScope('new');

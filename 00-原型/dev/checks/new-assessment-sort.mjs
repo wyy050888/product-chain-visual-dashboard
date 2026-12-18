@@ -23,7 +23,12 @@ export async function newAssessmentSort(page){
  await host.locator('[data-ui-column-handle="0"]').focus();await page.keyboard.press('ArrowRight');
  const colgroup=await host.locator('colgroup').elementHandle(),columnWidth=await host.locator('colgroup col').first().getAttribute('style');
  const expected=data=>{
-  const value=p=>data.sort.key==='launch'?Date.parse(p.actualLaunch):p.successAssessment.facts[{gsv:'gsvCents',profit:'profitRate',returns:'returnRate'}[data.sort.key]];
+  const value=p=>{
+   if(data.sort.key==='launch')return Date.parse(p.actualLaunch);
+   if(data.sort.key==='days')return -Date.parse(p.actualLaunch);
+   if(data.sort.key==='quarter')return Number(p.actualLaunch.slice(0,4))*4+Math.ceil(Number(p.actualLaunch.slice(5,7))/3);
+   return p.successAssessment.facts[{gsv:'gsvCents',profit:'profitRate',returns:'returnRate'}[data.sort.key]];
+  };
   return data.rows.filter(p=>data.result==='all'||p.successAssessment.success===(data.result==='success')).map((row,index)=>({row,index,value:value(row)})).sort((a,b)=>Number.isFinite(a.value)!==Number.isFinite(b.value)?Number.isFinite(a.value)?-1:1:!Number.isFinite(a.value)?a.index-b.index:(data.sort.direction==='asc'?a.value-b.value:b.value-a.value)||a.index-b.index).map(r=>r.row.spuId);
  };
  const verify=async(reuse=true)=>{
@@ -34,11 +39,15 @@ export async function newAssessmentSort(page){
   return data;
  };
  assert.deepEqual((await audit()).sort,{key:'gsv',direction:'desc'});await verify();
- assert.equal(await host.locator('[data-nsp-assess-sort]').count(),4);
- assert.equal(await button('gsv').locator('..').locator('.metric-help').count(),0,'考核GSV表头移除问号及悬浮说明');
+ assert.equal(await host.locator('[data-nsp-assess-sort]').count(),6);
+ for(const key of ['gsv','days']){
+  const header=button(key).locator('..');
+  assert.equal(await header.getAttribute('data-metric-help-disabled'),'');
+  assert.equal(await header.locator('.metric-help').count(),0,'考核表头移除问号及悬浮说明：'+key);
+ }
  await page.locator('[data-nsp-assess-page="2"]').first().click();assert.equal((await verify()).page,2);
  await button('gsv').click();assert.equal((await verify()).page,1,'改变排序回到第一页');
- for(const key of ['profit','returns','launch','gsv']){
+ for(const key of ['profit','returns','launch','days','quarter','gsv']){
   if((await audit()).sort.key!==key)await button(key).click();
   await verify();await button(key).focus();await page.keyboard.press('Enter');await verify();
  }
@@ -59,5 +68,5 @@ export async function newAssessmentSort(page){
  await page.setViewportSize({width:1920,height:1080});await page.locator('#close').click();
  const after=await page.evaluate(()=>dashboardNewProductsSnapshot());assert.deepEqual(after.filters,outer.filters);assert.deepEqual(after.period,outer.period);
  await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();assert.deepEqual((await verify(false)).sort,{key:'gsv',direction:'desc'},'重新打开默认GSV降序');await Promise.all([yearNode,tableNode,sortNode,colgroup].map(handle=>handle.dispose()));
- console.log('通过：考核四列升降序、全量排序后分页、期间/Tab/详情返回保留排序、重开默认GSV、空值/同值/跨年和宽窄屏。');
+ console.log('通过：考核六列升降序、全量排序后分页、期间/Tab/详情返回保留排序、重开默认GSV、空值/同值/跨年和宽窄屏。');
 }

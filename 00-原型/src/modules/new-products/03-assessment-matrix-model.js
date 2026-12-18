@@ -20,7 +20,7 @@ function nspAssessmentMatrix(year,annual,cutoff,filters,{chains:visibleChains=fi
   const end=annual?year+'-12-31':iso(new Date(Date.UTC(year,quarter*3,0)));
   return {quarter,available,ongoing:available&&end>limit,data};
  });
- const labels=[...visibleChains];
+ const labels=visibleChains.filter(name=>(!filters.allowed||filters.allowed.includes(name))&&(!filters.category||pfIncludes(filters.category,name)));
  if(periods.some(p=>p.data?.rows.some(row=>nspAssessmentChain(row)==='未归类')))labels.push('未归类');
  const groups=[{key:'all',label:totalLabel},...labels.map(label=>({key:label,label}))].map(group=>({...group,
   summaries:periods.map(period=>period.data?nspSuccessSummary(nspAssessmentChainRows(period.data,group.key),period.data.assessment):null)}));

@@ -1,13 +1,17 @@
+function nspSeriesHeader(){
+ return 'SPU系列'+nspKpiHelp('SPU系列','GSV最高的渠道为主销渠道');
+}
+
 function nspSpuCell(product,{leading=''}={}){
  const names=product.members.map(member=>member.name);
+ const channel=product.primarySales?.channel;
+ const icon=channel?`<span class="nsp-primary-channel" data-nsp-primary-channel="${esc(channel)}">${rpPlatformMark(channel)}</span>`:'';
  const projectType=esc(product.developmentType==='-'?'—':product.developmentType);
  const typeTag='<span class="nsp-assessment-project-type" data-project-type="'+projectType+'">'+projectType+'</span>';
- const namesMarkup=names.slice(0,3).map((name,index)=>index===0
-  ? '<li class="nsp-spu-name-row"><span class="nsp-spu-name">'+esc(name)+'</span>'+typeTag+'</li>'
-  : '<li>'+esc(name)+'</li>').join('');
+ const namesMarkup=names.slice(0,3).map(name=>'<li>'+esc(name)+'</li>').join('');
  return '<div class="prodname nsp-spu-cell" title="'+esc(names.join('\n'))+'">'+leading+riskThumbnail(names[0])+
-  '<ul class="nsp-spu-names">'+namesMarkup+
-  (names.length>3?'<li class="nsp-spu-more">另有 '+(names.length-3)+' 个 SPU</li>':'')+'</ul></div>';
+  '<div class="nsp-spu-name-row"><ul class="nsp-spu-names">'+namesMarkup+
+  (names.length>3?'<li class="nsp-spu-more">另有 '+(names.length-3)+' 个 SPU</li>':'')+'</ul>'+icon+typeTag+'</div></div>';
 }
 
 function nspGuidePriceText({guidePriceCents,guidePriceMaxCents}){

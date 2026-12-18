@@ -60,6 +60,32 @@ export function verifyEffectiveModel(){
  ctx.brcSuccessSaveRule('quarter','2025-Q1',historical);ctx.upRuleRevision++;
  assert.equal(ctx.nspFirstNaturalQuarterSuccess(product,'2025-06-30').quarter,'2025-Q2');assert.equal(points[0].gsvCents,550000000);
  const saved=JSON.parse(memory.get('dashboard-business-rules-v3'));saved.revision++;memory.set('dashboard-business-rules-v3',JSON.stringify(saved));assert.throws(()=>ctx.brcSuccessDeleteRule('quarter','2027-Q4'),/配置已更新/);
+ verifyLegacySuccessTarget(saved);
+}
+
+function verifyLegacySuccessTarget(saved){
+ const key='new.successRate',storage='dashboard-business-rules-v3';
+ const legacy={...saved,values:{...saved.values,[key]:66,'new.deliveryDays':21}};
+ delete legacy.successTargetRevision;
+ let record=JSON.stringify(legacy);
+ const boot=()=>{
+  const ctx=businessRuleContext({localStorage:{getItem:k=>k===storage?record:null,setItem:(k,v)=>{assert.equal(k,storage);record=v}}});
+  for(const file of ['01-store','01-success-rule-store']){
+   vm.runInContext(fs.readFileSync(new URL('../../src/modules/business-rules/'+file+'.js',import.meta.url),'utf8'),ctx);
+  }
+  return ctx;
+ };
+ assert.equal(boot().brcNumber(key),50);
+ const migrated=JSON.parse(record);
+ assert.equal(migrated.values[key],50);
+ assert.equal(migrated.values['new.deliveryDays'],21);
+ assert.deepEqual(migrated.successTimeline,saved.successTimeline);
+ const reloaded=boot();
+ assert.equal(reloaded.brcRead().revision,saved.revision+1,'刷新不重复迁移');
+ reloaded.brcSuccessSaveTarget(66);
+ assert.equal(boot().brcNumber(key),66,'升级后主动设置的目标仍可保存');
+ legacy.values[key]=75;record=JSON.stringify(legacy);
+ assert.equal(boot().brcNumber(key),75,'其他自定义目标不变');
 }
 
 export async function newSuccessEffectivePeriods(page){

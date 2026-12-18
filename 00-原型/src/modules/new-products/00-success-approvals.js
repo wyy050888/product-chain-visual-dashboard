@@ -55,6 +55,7 @@ function nspSaveApproval(product,assessment,reason,revoke=false){
  // 写入失败保留原状态；撤销只移除本期特批，其他周期和自然成功均不改写。
  try{localStorage.setItem(nspApprovalStorageKey,JSON.stringify(next))}catch(_){throw Error('保存失败，请检查浏览器存储后重试')}
  nspApprovalState=next;nspApprovalRevision++;
+ window.dispatchEvent(new Event('new-approval-updated'));
  return record;
 }
 function nspApprovalAudit(){return JSON.parse(JSON.stringify(nspApprovalState))}

@@ -62,12 +62,26 @@ export async function keyProductDualCards(page){
  const root=page.locator('#matrix'),snap=()=>page.evaluate(()=>dashboardKeyProductsSnapshot());
  await root.locator('.kpm-dual-card').first().waitFor();
  const badges=root.locator('.kpm-dual-card .kpm-structure-level');
+ const detailTitle=root.locator('#kpm-details-title');
+ assert.equal(await root.locator('#kpm-details-title + .kpm-structure-summary').count(),1);
+ assert.equal(await detailTitle.innerText(),'等级上升明细');
+ await root.locator('[data-kpm-summary-change=down]').click();
+ assert.equal(await detailTitle.innerText(),'等级下降明细');
+ await root.locator('[data-kpm-summary-change=up]').click();
+ assert.equal(await detailTitle.innerText(),'等级上升明细');
  assert.deepEqual(await badges.allTextContents(),['S级','A级','B级','C级']);
  assert(await badges.evaluateAll(nodes=>nodes.every(node=>{
   const range=document.createRange();range.selectNodeContents(node);
   const text=range.getBoundingClientRect(),badge=node.getBoundingClientRect();
   return text.left>badge.left&&text.right<badge.right;
  })),'等级文字完整显示在色标内');
+ assert(await root.locator('.kpm-operating-title').evaluateAll(tags=>tags.length===4&&tags.every(tag=>{
+  const level=tag.closest('.kpm-dual-card').dataset.kpmCardGrade;
+  const reference=document.querySelector(`#matrix [data-kpm-summary-select="operating"][value="${level}"] .kpm-grade`);
+  const style=getComputedStyle(tag),expected=getComputedStyle(reference);
+  return style.backgroundColor===expected.backgroundColor&&style.color===expected.color&&
+   style.borderRadius===expected.borderRadius&&tag.offsetWidth===reference.offsetWidth;
+ })),'分级卡片经营标签与分布图的颜色、圆角和宽度一致');
  await verifyOperatingGuide(page,root,snap);
  const verify=async()=>{
   const data=await snap();assert.equal(await root.locator('.kpm-structure-item').count(),6);
@@ -119,9 +133,9 @@ export async function keyProductDualCards(page){
   const number=digits.getBoundingClientRect(),suffix=unit.getBoundingClientRect();
   return number.right<=suffix.left+1&&number.top<suffix.bottom&&suffix.top<number.bottom;
  })),'产品数和单位「个」应始终横向排列');
- for(const [name,labels] of [['等级',['S级','A级','B级','C级']],['经营标签',['头部利润支柱','高销低利','潜力利润品','尾部无竞争力']]]){
+ for(const [name,labels] of [['等级',['S级','A级','B级','C级']],['经营标签',['高销高利','高销低利','低销高利','低销低利']]]){
   const table=summary.getByRole('table',{name,exact:true});
-  assert.deepEqual(await table.locator('thead th').allTextContents(),[name,'GSV（占比）','SPU 数','销量','利润率']);
+  assert.deepEqual(await table.locator('thead th').allTextContents(),[name,'GSV','GSV占比','SPU 数','销量','利润率']);
   assert.deepEqual(await table.locator('tbody th').allTextContents(),labels);
   assert.equal(await table.getByRole('row').count(),5);
   assert.equal(await table.locator('.net-sales-help').getAttribute('data-metric-rule'),'此处为去退后销量');
@@ -138,16 +152,18 @@ export async function keyProductDualCards(page){
    const row=button.locator('xpath=ancestor::tr');
    const cells=await row.locator('td').allTextContents();
    const share=gsv/totalGsv*100;
-   const gsvLabel=number(gsv/1000000,1)+'万 ('+percent(share)+')';
+   const gsvLabel=number(gsv/1000000,1)+'万';
    const salesLabel=sales>10000?number(sales/10000,1).replaceAll(',','')+'万':number(sales,0);
-   assert.deepEqual(cells,[gsvLabel,number(products.length,0)+'个',salesLabel,percent(gsv?profit/gsv*100:null)]);
+   assert.deepEqual(cells,[gsvLabel,percent(share),number(products.length,0)+'个',salesLabel,percent(gsv?profit/gsv*100:null)]);
    assert(await row.locator('.kpm-gsv-track').evaluate((track,share)=>
     track.scrollWidth<=track.clientWidth&&Math.abs(parseFloat(track.firstElementChild.style.getPropertyValue('--share'))-share)<.001,share),'金额和占比完整可见，条形按总 GSV 占比绘制');
    assert.equal(await row.locator('.kpm-distribution-rate.negative').count(),Number(gsv>0&&profit<0));
    await button.click();
+   assert.equal(await detailTitle.innerText(),(await button.locator('.kpm-grade').innerText())+'明细');
    assert.deepEqual((await snap()).visible.map(p=>p.spuId).sort(),products.map(p=>p.spuId).sort());
    assert.equal(await button.getAttribute('aria-pressed'),'true');
    await button.click();
+   assert.equal(await detailTitle.innerText(),'全部产品明细');
   }
  }
  const metric=root.locator('[data-kpm-grade=S]');
@@ -212,7 +228,9 @@ export async function keyProductDualCards(page){
  await root.locator('[data-kpm-expand]').click();
  for(const grade of ['S','A','B','C']){
   await root.locator('[data-kpm-grade='+grade+']').click();assert((await snap()).visible.every(p=>p.level===grade));
+  assert.equal(await detailTitle.innerText(),grade+'级明细');
   await root.locator('[data-kpm-operating='+grade+']').click();
+  assert.equal(await detailTitle.innerText(),(await root.locator('[data-kpm-operating='+grade+'] .kpm-operating-title').innerText())+'明细');
   const actual=await snap(),expected=actual.base.filter(p=>p.level===grade&&ctx.brcProductOperatingMatch(grade,p.assessment.current.profitRate)).map(p=>p.spuId).sort();
   assert.deepEqual(actual.visible.map(p=>p.spuId).sort(),expected);
   await verify();await root.locator('[data-kpm-operating='+grade+']').click();assert.equal((await snap()).grade,'all');
@@ -225,6 +243,12 @@ export async function keyProductDualCards(page){
  const independent=ctx.kpmManagementStructure(rows).find(row=>row.level==='S');assert.equal(independent.count,independent.before);assert.equal(independent.operating.count,1);assert.equal(independent.operating.before,0);
  for(const width of [1920,1440,1100,700,390]){
   await page.setViewportSize({width,height:1080});await verify();
+  assert(await root.locator('.kpm-dual-card').evaluateAll(cards=>cards.every(card=>{
+   const row=card.querySelector('.kpm-operating-metric');
+   const left=row.getBoundingClientRect().left+parseFloat(getComputedStyle(row).paddingLeft);
+   return ['.kpm-structure-level','.kpm-operating-title'].every(selector=>
+    Math.abs(card.querySelector(selector).getBoundingClientRect().left-left)<1);
+  })),'等级和经营标签沿卡片左内边距对齐 '+width);
   const widths=await summary.locator('.kpm-gsv-track').evaluateAll(nodes=>nodes.map(node=>node.scrollWidth<=node.clientWidth+1?node.clientWidth:0));
   assert(widths.length===8&&widths.every(w=>w>0&&Math.abs(w-widths[0])<=1),'两图条形轨道等宽，金额与占比完整显示 '+width);
   const [grade,operating]=await summary.getByRole('table').evaluateAll(tables=>tables.map(table=>table.getBoundingClientRect().toJSON()));

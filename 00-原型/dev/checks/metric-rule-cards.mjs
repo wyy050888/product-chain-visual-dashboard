@@ -8,7 +8,7 @@ export async function metricRuleCards(page){
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  const tip=page.locator('#metric-tooltip');
  const cases=[
-  ['matrix','#matrix.kpm-main>.sectionhead h2>.metric-help','规模等级与经营标签'],
+  ['matrix','#matrix.kpm-main .kpm-distribution h3>[data-kpm-grade-help]','规模等级与经营标签'],
   ['new','[data-nsp-assessment-help]','新品纳入与成功考核'],
   ['suppliers','[data-scp-resource-help]','核心战略合作供应商认定规则'],
   ['suppliers','[data-scp-category-help]','类目准入储备'],

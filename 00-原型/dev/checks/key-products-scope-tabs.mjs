@@ -7,6 +7,15 @@ export async function verifyKeyProductScopeTabs(page){
  await reset();const base=(await snapshot()).rows;
  assert.equal(await root.locator('.kpm-tools [data-kpm-filter="category"],.kpm-tools [data-kpm-filter="season"]').count(),0);
  assert.equal(await root.locator('.kpm-scope-tabs+.matrixlayout').count(),1);
+ const help=root.locator('.kpm-scope-group>.metric-help'),tip=page.locator('#metric-tooltip');
+ assert.equal(await help.count(),1);
+ await help.hover();
+ await tip.waitFor({state:'visible'});
+ assert.match(await tip.textContent(),/选项旁的数字.*筛选周期内有销量.*同一 SPU 只计一次/);
+ assert.doesNotMatch(await tip.textContent(),/原款不计入/);
+ await page.mouse.move(0,0);
+ await tip.waitFor({state:'hidden'});
+ assert.equal(await tab('season','all').getAttribute('aria-pressed'),'true');
  const counts=async()=>{
   const {filters}=await snapshot();
   for(const key of ['season','category'])for(const button of await root.locator(`[data-kpm-scope-filter="${key}"]`).all()){
@@ -30,6 +39,10 @@ export async function verifyKeyProductScopeTabs(page){
  for(const width of [1920,1440,1024,390]){
   await page.setViewportSize({width,height:1080});
   await root.evaluate(el=>window.scrollTo({top:scrollY+el.getBoundingClientRect().top-150,behavior:'instant'}));
+  assert(await help.evaluate(icon=>{
+   const label=icon.nextElementSibling,a=icon.getBoundingClientRect(),b=label.getBoundingClientRect();
+   return label.textContent==='季品'&&a.left>=0&&a.right<b.left&&Math.abs(a.top+a.height/2-b.top-b.height/2)<1;
+  }),'筛选说明位于季品左侧并垂直居中 '+width);
   assert(await root.locator('.kpm-scope-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert(await root.locator('.kpm-scope-tabs').evaluate(e=>e.getBoundingClientRect().bottom<=document.querySelector('#matrix .kpm-sidebar').getBoundingClientRect().top));}
  await page.setViewportSize({width:1920,height:1080});
 }

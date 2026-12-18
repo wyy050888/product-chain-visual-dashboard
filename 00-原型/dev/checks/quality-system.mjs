@@ -92,7 +92,8 @@ export async function qualitySystem(page){
  await assertPeriod('month','2026-11-01');
  await staff.locator('[data-qc-period-picker] [data-lb-mode="week"]').click();
  await assertPeriod('week','2026-10-26');
- const crossMonthRepeat=audit.locator('.qc-cost-summary > div').filter({hasText:'不符合项复发率'}).locator('dd');
+ assert.deepEqual(await board.locator('[data-system-section] .sectionhead h2').allTextContents(),['管理文件','内审稽查','企标文件','品质培训']);
+ const crossMonthRepeat=audit.locator('.qc-cost-summary > div').filter({hasText:'不符整改复发率'}).locator('dd');
  assert.match(await crossMonthRepeat.innerText(),/2026\/11 vs 2026\/10/,'跨月周取周结束日所属月与上月比较');
  await pickWeek(metricTrigger,'2026-11-23');
  await assertPeriod('week','2026-11-23');
@@ -112,9 +113,10 @@ export async function qualitySystem(page){
  }
  assert.equal(await staff.locator('.qc-metrics-table').count(),3);
  assert.equal(await staff.getByRole('region',{name:'品质培训',exact:true}).count(),0);
- assert(await staff.locator('.qc-metrics-table').first().isVisible());
+ assert(await staff.locator('.qc-role-overview').isVisible());
+ assert(await staff.locator('[data-qc-role-person="冯一丹"]').isVisible());
  const auditDetail=audit.locator('[data-lb-results]');
- const repeatCard=audit.locator('.qc-cost-summary > div').filter({hasText:'不符合项复发率'}).locator('dd');
+ const repeatCard=audit.locator('.qc-cost-summary > div').filter({hasText:'不符整改复发率'}).locator('dd');
  assert.equal(await repeatCard.innerText(),'14.3% 2026/11 vs 2026/10');
  assert.equal(await audit.locator('.qc-cost-list-heading h3').innerText(),'未整改闭环问题清单');
  assert.equal(await audit.locator('[data-lb-view], [data-lb-group="status"]').count(),0);
@@ -199,7 +201,7 @@ export async function qualitySystem(page){
  await audit.locator('[data-lb-search]').fill('冷水款布艺清洗机');
  assert.match(await auditDetail.innerText(),/暂无符合条件/);
  await audit.locator('[data-lb-mode="week"]').click();
- assert(await staff.getByRole('region',{name:'文件修订',exact:true}).isVisible());
+ assert(await staff.locator('.qc-role-overview [data-qc-card-section="管理文件"]').isVisible());
  await dimensionButton('分类目').click();
  await fulfillment.locator('.pp-link').filter({hasText:'个护'}).click();
  assert.equal(await auditDetail.locator('tbody').innerText(),auditRows);
@@ -358,6 +360,8 @@ export async function qualitySystem(page){
  assert.deepEqual(await standardDetail.locator('tbody td:nth-child(3),tbody td:nth-child(14),tbody td:nth-child(15)').allTextContents(),['','','']);
  const standardBand=standards.getByRole('group',{name:'产品链',exact:true});
  const missingBand=standardBand.locator('[data-lb-option="--"]');
+ await missingBand.scrollIntoViewIfNeeded();
+ await page.waitForFunction(button=>button.querySelector('span').innerText!=='',await missingBand.elementHandle());
  assert.equal((await missingBand.evaluate(button=>button.firstChild.textContent)).trim(),'--');
  assert.equal(await missingBand.locator('span').innerText(),'1');
  await missingBand.click();
@@ -394,7 +398,8 @@ export async function qualitySystem(page){
  assert.deepEqual(await training.locator('.qc-cost-summary dt').allTextContents(),['计划数 / 已培训','按时培训数','按时完成率','培训总次数','参训覆盖率','考核通过率']);
  assert.deepEqual(await trainingCardValues(),['2 / 1','1','50%','1','90%','88.9%']);
  await tabs.nth(1).click();
- assert.deepEqual(await staff.getByRole('group',{name:'品质培训汇总',exact:true}).locator('[data-qc-summary-value]').allTextContents(),['2 / 1','50%']);
+ assert.deepEqual(await staff.locator('.qc-role-overview [data-qc-card-section="品质培训"] [data-qc-overview-value]').allTextContents(),['2 / 1','50%']);
+ assert.equal(await staff.locator('[data-qc-role-person] [data-qc-card-section="品质培训"]').count(),0);
  const trainingSummary=training.locator('.qc-cost-chart');
  assert.deepEqual(await trainingSummary.locator('h3').allTextContents(),['各价值维度数据']);
  assert.equal(await trainingSummary.getByRole('table').count(),0);

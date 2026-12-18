@@ -129,9 +129,19 @@ export async function inventoryStaleAnalysis(page){
  // 恢复桌面宽度后先等图表滚动完成，避免滚动事件关闭刚触发的提示。
  await mark.scrollIntoViewIfNeeded();
  await mark.focus();await page.keyboard.press('Enter');
- const tooltip=page.locator('#metric-tooltip');await tooltip.waitFor({state:'visible'});assert.match(await tooltip.innerText(),/快照日期/);
+ const tooltip=page.locator('#metric-tooltip');await tooltip.waitFor({state:'visible'});
+ assert.match(await tooltip.locator('header p').innerText(),/^快照日期：[\d/]+$/,'快照日期后不追加口径说明');
  for(const [key,value] of [['stale',point.staleValueCents],['total',point.totalValueCents]])assert.equal(await tooltip.locator('dd[data-trend-key="'+key+'"]').textContent(),format(value,'valueCents'));
  await page.keyboard.press('Escape');
+ for(const [group,side] of [[host.locator('.ip-stale-mark').first(),'right'],[mark,'left']]){
+  await group.hover();
+  await tooltip.waitFor({state:'visible'});
+  const box=await tooltip.boundingBox();
+  const [a,b]=await group.locator('rect:not([fill="transparent"])').evaluateAll(bars=>bars.map(bar=>bar.getBoundingClientRect().toJSON()));
+  const gap=side==='right'?box.x-b.right:a.left-box.x-box.width;
+  assert(Math.abs(gap-10)<1.5,'提示框紧邻当前柱组 '+side);
+  assert(box.y<a.bottom&&box.y+box.height>Math.min(a.top,b.top),'浮层与柱子在垂直方向重叠');
+ }
  await page.evaluate(()=>localStorage.removeItem('dashboard.inventory-snapshots.v1'));await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  console.log('通过：批次60/90/120/150/450边界、守恒、缺失与零、月季年期末快照、持久化、季品筛选、悬浮及宽窄屏；无冗余说明。');
 }

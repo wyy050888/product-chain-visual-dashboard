@@ -1,6 +1,51 @@
 import assert from 'node:assert/strict';
 import {businessRuleContext} from './business-rules-context.mjs';
 
+async function verifyProjectTypes(page,root,initial,snap){
+ const tab=value=>root.locator('[data-kpm-scope-filter="projectType"][data-kpm-scope-value="'+value+'"]');
+ const total=root.locator('[data-kpm-stat-total="spu"]'),tip=page.locator('#metric-tooltip');
+ const card=root.locator('.kpm-statistics-totals>div').filter({has:page.locator('[data-kpm-stat-total="spu"]')});
+ await card.click();
+ await card.locator('dt').click();
+ await card.locator('.kpm-stat-trend').click();
+ assert(await page.locator('#toast').isHidden(),'点击卡片空白、标题和环比不触发跳转提示');
+ const link=card.locator('.kpm-spu-link');
+ const unit=link.locator('.unit');
+ await unit.hover();
+ assert(await link.evaluate(button=>{
+  const style=getComputedStyle(button);
+  return style.textDecorationLine==='underline'&&style.textUnderlineOffset==='3px'&&
+   getComputedStyle(button,'::after').content==='">"'&&getComputedStyle(button.querySelector('.unit')).color===style.color;
+ }),'悬浮在单位上时，SPU 数值、单位和箭头共用一个链接样式');
+ await unit.click();
+ assert.match(await page.locator('#toast').innerText(),/数智罗盘.*首页.*产品结构[\s\S]*商品明细[\s\S]*自研、自选、迭代、整改[\s\S]*产出的新 SPU/);
+ for(const help of ['查看产品筛选数量统计口径','查看项目类型说明']){
+  await root.getByRole('button',{name:help,exact:true}).hover();
+  await tip.waitFor({state:'visible'});
+  if(help==='查看产品筛选数量统计口径'){
+   assert.match(await tip.innerText(),/选项旁的数字.*筛选周期内有销量.*同一 SPU 只计一次/);
+   assert.doesNotMatch(await tip.innerText(),/统计范围|筛选规则|忽略本组/);
+  }else assert.match(await tip.textContent(),/整改.*迭代.*产出的新 SPU.*原款不计入/);
+  await page.mouse.move(0,0);await tip.waitFor({state:'hidden'});
+ }
+ const outputs={迭代:['SPU-SOURCE-019','SPU-SOURCE-027','SPU-SOURCE-041'],整改:['SPU-SOURCE-003']};
+ const types=['自研','自选','迭代','整改','-'];
+ assert.deepEqual(await root.locator('[data-kpm-scope-filter="projectType"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kpmScopeValue)),['all',...types]);
+ for(const type of types){
+  const expected=initial.visible.filter(p=>outputs[type]?outputs[type].includes(p.spuId):
+   !Object.values(outputs).flat().includes(p.spuId)&&(type==='-'?!['自研','自选','迭代','整改'].includes(p.developmentType):p.developmentType===type));
+  assert.equal(Number(await tab(type).locator('span').innerText()),expected.length);
+  await tab(type).click();
+  assert.equal(await tab(type).getAttribute('aria-pressed'),'true');
+  const {visible,size}=await snap();
+  assert.deepEqual(visible.map(p=>p.spuId),expected.map(p=>p.spuId));
+  assert.equal(Number(await total.innerText()),expected.length);
+  assert.deepEqual(await root.locator('#matrixtable .kpm-grade + [data-project-type]').allTextContents(),expected.slice(0,size).map(()=>type));
+ }
+ await tab('all').click();
+ assert.equal(Number(await total.innerText()),initial.rows.length);
+}
+
 export async function keyProductCohorts(page){
  const ctx=businessRuleContext({window:{}});
  await page.clock.setFixedTime(new Date('2026-11-12T04:00:00Z'));
@@ -10,9 +55,16 @@ export async function keyProductCohorts(page){
  const {rows:newProducts}=await page.evaluate(()=>dashboardNewProductsSnapshot());
  const exited=newProducts.find(p=>!p.inNewPool);
  assert(exited&&newProducts.some(p=>p.inNewPool),'样例同时有在池和已出池新品');
+ const rising=root.locator('[data-kpm-summary-change="up"]');
+ assert.equal(await rising.getAttribute('aria-pressed'),'true','首次进入默认选中等级上升');
+ const defaults=await snap();
+ assert.equal(defaults.change,'up');
+ assert.deepEqual(defaults.visible.map(p=>p.spuId).sort(),defaults.base.filter(p=>p.assessment.change==='up').map(p=>p.spuId).sort());
+ await rising.click();
  const initial=await snap();
  assert.equal(initial.change,'all');
  assert.equal(initial.visible.length,initial.rows.length);
+ await verifyProjectTypes(page,root,initial,snap);
  for(const type of ['新品','老品','all']){
   await root.locator('[data-kpm-scope-filter="productType"][data-kpm-scope-value="'+type+'"]').click();
   const {base,visible,size,structure}=await snap();
@@ -29,6 +81,10 @@ export async function keyProductCohorts(page){
   assert.deepEqual((await zoom()).rows.map(p=>p.spuId),initial.base.filter(p=>p.productType===type).map(p=>p.spuId));
   assert.equal((await snap()).filters.productType,'all');
  }
+ await root.locator('[data-kpm-zoom-scope-filter="productType"][data-kpm-scope-value="all"]').click();
+ await root.locator('[data-kpm-zoom-scope-filter="projectType"][data-kpm-scope-value="整改"]').click();
+ assert.deepEqual((await zoom()).rows.map(p=>p.spuId),['SPU-SOURCE-003']);
+ assert.equal((await snap()).filters.projectType,'all');
  await root.locator('[data-kpm-zoom-reset]').click();
  assert.equal((await zoom()).rows.length,initial.rows.length);
  await page.keyboard.press('Escape');

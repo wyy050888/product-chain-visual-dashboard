@@ -6,14 +6,14 @@ export async function verifyNewProductPrices(page){
  const snapshot=()=>page.evaluate(()=>window.dashboardNewProductsSnapshot()),initial=await snapshot(),rows=initial.rows.filter(p=>p.inNewPool);
  const host=page.locator('[data-kpm-price-host=new]'),trigger=host.locator('[data-kpm-price-trigger]'),panel=host.locator('[data-kpm-price-panel]'),min=host.locator('[data-kpm-price-min]'),max=host.locator('[data-kpm-price-max]');
  const choose=async key=>{if(!await trigger.isVisible())await page.locator('[data-nsp-filter-toggle]').click();if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();await host.locator('[data-kpm-price-preset="'+key+'"]').click()};
- const check=async expected=>{const s=await snapshot();assert.deepEqual(s.visible.map(p=>p.spuId).sort(),expected.map(p=>p.spuId).sort());assert.equal(await page.locator('#newcount .list-pagination').getAttribute('data-list-current'),'1');await verifyNewProductOverview(page)};
- assert.match(await page.locator('.nsp-price-distribution h3').innerText(),/^新品价格带分布$/);
+ const check=async expected=>{const s=await snapshot();assert.deepEqual(s.visible.map(p=>p.spuId).sort(),expected.filter(p=>!p.successQuarters.length).map(p=>p.spuId).sort());assert.equal(await page.locator('#newcount .list-pagination').getAttribute('data-list-current'),'1');await verifyNewProductOverview(page)};
+ assert.match(await page.locator('.nsp-price-distribution h4').innerText(),/^新品价格带分布$/);
  const checkPriceLayout=async()=>assert(await page.locator('.nsp-price-distribution').evaluate(chart=>{
   const heading=Array.from(chart.querySelectorAll('.nsp-distribution-head span'),cell=>cell.getBoundingClientRect());
   return chart.scrollWidth<=chart.clientWidth+1&&Array.from(chart.querySelectorAll('[data-nsp-price]')).every(row=>{
-   const [label,track,count,rate]=Array.from(row.children,cell=>cell.getBoundingClientRect());
+   const [label,track,share,count,rate]=Array.from(row.children,cell=>cell.getBoundingClientRect());
    const centered=(field,col)=>Math.abs(field.left+field.right-col.left-col.right)<2;
-   return centered(count,heading[2])&&centered(rate,heading[3])&&(track.top>=label.bottom||label.right<track.left);
+   return centered(share,heading[2])&&centered(count,heading[3])&&centered(rate,heading[4])&&(track.top>=label.bottom||label.right<track.left);
   });
  }),'新品数和利润率与表头对齐，窄屏横条独占一行');
  await checkPriceLayout();
@@ -32,7 +32,7 @@ export async function verifyNewProductPrices(page){
  }
  const keyboardBand=page.locator('[data-nsp-price="under100"]');await keyboardBand.focus();await page.keyboard.press('Enter');await check(rows.filter(p=>Number.isFinite(p.priceCents)&&p.priceCents<10000));
  await page.keyboard.press('Space');await check(rows);assert.equal((await snapshot()).filters.price,'all','原生按钮支持回车选择和空格取消');
- const chosen=rows.find(p=>p.priceCents>0),amount=String(chosen.priceCents/100),height=await page.locator('#new-linked-filter').evaluate(e=>e.clientHeight);
+ const chosen=initial.visible.find(p=>p.priceCents>0),amount=String(chosen.priceCents/100),height=await page.locator('#new-linked-filter').evaluate(e=>e.clientHeight);
  await trigger.click();await min.fill(amount);await max.fill(amount);await check(rows.filter(p=>p.priceCents===chosen.priceCents));
  assert.equal(await page.locator('#new-linked-filter').evaluate(e=>e.clientHeight),height,'自定义区间不增加筛选行');assert(await max.evaluate(e=>e===document.activeElement));
  await max.fill(String(Number(amount)-1));await check([]);assert.match(await host.locator('.kpm-price-error').innerText(),/最低价不能高于最高价/);

@@ -36,13 +36,18 @@ function metricRenderStepsCard(host,rule){
  }
  if(!rule.items?.length)return body;
  const list=metricRuleNode(body,'ol','','ip-overview-rule-steps');
- rule.items.forEach(([title,description,{highlightTitle=false}={}],index)=>{
+ rule.items.forEach(([title,description,{highlightTitle=false,warningText=''}={}],index)=>{
   const item=metricRuleNode(list,'li');
   metricRuleNode(item,'span',String(index+1).padStart(2,'0'),'ip-overview-rule-index').setAttribute('aria-hidden','true');
   const detail=metricRuleNode(item,'div');
   const heading=metricRuleNode(detail,'h5',title,!rule.plainItems&&highlightTitle?'metric-rule-formula-name':'');
   const paragraph=metricRuleNode(detail,'p');
-  if(rule.highlightFormulas&&!rule.plainItems){
+  const warningIndex=warningText?description.indexOf(warningText):-1;
+  if(warningIndex>=0){
+   paragraph.append(description.slice(0,warningIndex));
+   metricRuleNode(paragraph,'span',warningText,'red');
+   paragraph.append(description.slice(warningIndex+warningText.length));
+  }else if(rule.highlightFormulas&&!rule.plainItems){
    const named=metricRenderFormulaLines(paragraph,description);
    if(!named&&description.includes('÷'))heading.classList.add('metric-rule-formula-name');
   }else paragraph.textContent=description;
@@ -69,6 +74,6 @@ function metricRuleTable(host,headers,rows,className=''){
 }
 // 已有专用渲染器的问号可直接触发，不依赖额外的文字占位字段。
 function metricHasRuleCard(help){
- return kpmIsGradeHelp(help)||help.hasAttribute('data-nsp-assessment-help')||
+ return !!help.dataset.qcRule||kpmIsGradeHelp(help)||help.hasAttribute('data-nsp-assessment-help')||
   !!help.dataset.scpResourceHelp||!!help.dataset.scpMaterialHelp||!!help.dataset.scpCategoryHelp||!!help.dataset.scpSourcingHelp;
 }

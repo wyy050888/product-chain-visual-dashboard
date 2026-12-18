@@ -25,6 +25,9 @@ async function verify(page,view,menu){
  }
  const productManagement=productManagementLinks[view];
  if(productManagement){
+  const planning=productManagement.replace('matrix','lifecycle');
+  assert.equal(await page.locator('a[href="'+planning+'"]:visible').innerText(),'产品规划');
+  assert.equal(await page.locator('#lifecycle .sectionhead h2').evaluate(title=>title.firstChild.textContent.trim()),'产品规划');
   assert.equal(await page.locator('a[href="'+productManagement+'"]:visible').innerText(),'产品管理');
   assert.equal(await page.locator('#matrix .sectionhead h2').evaluate(title=>title.firstChild.textContent.trim()),'产品管理');
  }
@@ -43,15 +46,33 @@ export async function pageEntries(page){
  // 菜单实际切换HTML文件，浏览器返回仍恢复原部门。
  await page.goto(new URL('产品中心.html#dp-inventory',base).href);await ready(page);await verify(page,'product',1);
  const trigger=page.locator('#chain-menu-trigger'),chainMenu=page.locator('#chain-menu');
+ await trigger.hover();
+ assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+ await trigger.click();
+ await chainMenu.getByRole('menuitem',{name:'品质中心',exact:true}).hover();
+ assert(await chainMenu.isVisible());
+ const flyout=page.locator('#chain-sections');
+ await flyout.getByRole('menuitem',{name:'品质经营'}).hover();
+ assert.equal(await flyout.getAttribute('aria-label'),'品质中心模块');
+ const qualityTabs=await flyout.locator('button').allTextContents();
+ await page.locator('.head .brand').hover();
+ await chainMenu.waitFor({state:'hidden'});
+ assert(await flyout.isHidden());
+ assert.equal(await trigger.getAttribute('aria-expanded'),'false');
  await trigger.press('ArrowDown');
  assert.deepEqual(await chainMenu.getByRole('menuitem').allTextContents(),['总看板','产品中心','品质中心','研发中心','采购部','供应链中心']);
  await page.keyboard.press('ArrowDown');
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'品质中心','方向键跳过隐藏的项目部入口');
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),'风险预警');
+ await page.keyboard.press('ArrowLeft');
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),'品质中心');
  assert(await chainMenu.getByRole('menuitem',{name:'采购部',exact:true}).isEnabled());
  await page.keyboard.press('End');
  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'供应链中心','End 定位到最后一个看板入口');
  await chainMenu.getByRole('menuitem',{name:'品质中心',exact:true}).click();await ready(page);
  await verify(page,'quality',3);
+ assert.deepEqual(qualityTabs,await page.locator('#quality-department .jumpnav a:visible').allTextContents());
  assert.equal(decodeURIComponent(new URL(page.url()).pathname).split('/').at(-1),'品质中心.html');
  await page.goBack();await ready(page);await verify(page,'product',1);
  // 后台配置退出后回到当前入口；窄屏保留独立页面和菜单。
@@ -63,11 +84,19 @@ export async function pageEntries(page){
  await page.setViewportSize({width:390,height:844});
  await page.goto(new URL('产品中心.html',base).href);await ready(page);await verify(page,'product',1);
  await page.locator('#chain-menu-trigger').click();assert.ok(await page.locator('#chain-menu').isVisible());
+ await chainMenu.getByRole('menuitem',{name:'产品中心',exact:true}).hover();
+ await flyout.waitFor({state:'visible'});
+ const bounds=await flyout.boundingBox();
+ assert(bounds.x>=0&&bounds.x+bounds.width<=390,'窄屏菜单应完整可见');
  await page.setViewportSize({width:1920,height:1080});
  await trigger.press('ArrowDown');
  await chainMenu.getByRole('menuitem',{name:'采购部',exact:true}).press('Enter');
  await page.locator('#purchasing-view #pb-risk').waitFor({state:'visible',timeout:60000});await ready(page);
  assert.equal(await chainMenu.locator('[aria-current="page"]').innerText(),'采购部');
+ const planningLink=page.locator('#purchasing-view a[href="#pb-lifecycle"]:visible');
+ assert.equal(await planningLink.innerText(),'产品规划');
+ await planningLink.click();
+ assert.equal(await page.locator('#pb-lifecycle .sectionhead h2:visible').innerText(),'产品规划');
  await trigger.press('ArrowDown');
  await chainMenu.getByRole('menuitem',{name:'供应链中心',exact:true}).click();
  await page.locator('#plan-shipping').waitFor({state:'visible'});

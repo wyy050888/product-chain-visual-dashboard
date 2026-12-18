@@ -22,3 +22,10 @@ const kpmStrategySamples=[
  {id:'clearance-030',spuId:'SPU-SOURCE-030',category:'clearance',title:'成人圆款眼镜清仓下市',opened:'2026-10-06',planned:'2026-11-15',source:'DEMO-EXIT-030',taskId:'grade-cycle|rescue-030',rescueDecisionAt:'2026-10-05',rescueResult:'未通过',inventory:{initial:2400,remaining:720,value:5040000,at:'2026-10-19'},note:'唯一一次挽救评审未通过，已进入清仓阶段。'},
  {id:'clearance-012',spuId:'SPU-SOURCE-012',category:'clearance',title:'取暖器尾货清仓下市',opened:'2026-09-01',planned:'2026-10-10',effective:'2026-10-09',verifiedAt:'2026-10-10',source:'DEMO-EXIT-012',rescueDecisionAt:'2026-08-30',rescueResult:'未通过',inventory:{initial:1800,remaining:0,value:0,at:'2026-10-09'},delistedAt:'2026-10-09',note:'一次挽救无效，尾货已清完并完成下市。'}
 ];
+// 仅关联项目产出的新 SPU，原款和同款批次不因参与整改或迭代而改类。
+const kpmOutputProjectTypes=new Map();
+for(const {category,spuId,newSpuId} of kpmStrategySamples){
+ if(!newSpuId||newSpuId===spuId)continue;
+ if(category==='iteration')kpmOutputProjectTypes.set(newSpuId,'迭代');
+ if(category==='quality')kpmOutputProjectTypes.set(newSpuId,'整改');
+}

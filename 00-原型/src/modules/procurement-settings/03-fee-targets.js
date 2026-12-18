@@ -1,13 +1,7 @@
 (() => {
-  const route = "#system-fee-targets";
-
-  const pane = smRegisterPage({
-    route,
+  const pane = registerProcurementTarget({
     id: "fee-target-page",
-    markup: `<header class="lt-page-head sm-target-head">
-      <h2 class="sm-page-title">费率目标</h2>
-    </header>
-    <form class="lt-panel" aria-label="费率目标配置" novalidate>
+    markup: `<form class="lt-panel" aria-label="费率目标配置" novalidate>
       <div class="fee-target-table-wrap">
         <table class="cec-table fee-target-table" aria-label="费率目标">
           <thead><tr><th scope="col">费率指标</th><th scope="col">适用范围</th>
@@ -76,6 +70,6 @@
 
   window.addEventListener("storage", event => {
     if (event.key !== procurementFeeTargetStorageKey && event.key !== null) return;
-    if (smActiveRoute === route) readSavedTargets();
+    if (!smHost.hidden && !pane.hidden) readSavedTargets();
   });
 })();

@@ -1,51 +1,46 @@
 import assert from 'node:assert/strict';
 
 export async function verifyNewProductChannelLayout(page){
- for(const width of [1920,1440,1024,390,320]){
+ for(const width of [1920,1440,1280,1024,390,320]){
   await page.setViewportSize({width,height:1080});
   const groups=await page.locator('#newtop').evaluate(overview=>{
-   const measure=selector=>Array.from(overview.querySelectorAll(selector),element=>element.getBoundingClientRect().toJSON());
-   return {operating:measure('.nsp-sales-kpis .newmetric'),assessment:measure('.nsp-project-kpis .newmetric'),charts:measure('.nsp-price-distribution,.nsp-channels')};
-  });
-  for(const [name,rects,count] of [['销售指标',groups.operating,4],['项目指标',groups.assessment,4]]){
-   assert.equal(rects.length,count);
-   const sizes=rects.map(rect=>rect.width);
-   assert(Math.max(...sizes)-Math.min(...sizes)<1,width+'px '+name+'等宽');
-  }
-  assert.equal(groups.charts.length,2);
-  const [price,channel]=groups.charts;
-  if(width>=1024)assert(Math.abs(price.width-channel.width)<1,width+'px 图表等宽');
-  else assert(channel.top>=price.bottom&&Math.abs(price.width-channel.width)<1,width+'px 图表上下排列且等宽');
-  assert(Math.min(...groups.assessment.map(card=>card.top))>Math.max(...groups.operating.map(card=>card.bottom)),'项目指标位于销售指标下方');
-  assert(Math.min(...groups.charts.map(chart=>chart.top))>Math.max(...groups.assessment.map(card=>card.bottom)),'图表区域位于全部指标卡下方');
-  if(width>=1024)assert(Math.abs(price.height-channel.height)<1,'并排两张图等高 '+width);
-  assert(await page.locator('#newtop .nsp-price-distribution').evaluate(panel=>{
-   const [heading,average,list]=[...panel.children].map(n=>n.getBoundingClientRect());
-   return panel.scrollWidth<=panel.clientWidth+1&&average.bottom<=list.top&&(heading.right<=average.left||heading.bottom<=average.top);
-  }),'客单价与标题、图表不重叠 '+width);
-  const chartFrames=await page.locator('#newtop>.nsp-charts>*').evaluateAll(cards=>cards.every(card=>{
-   const style=getComputedStyle(card);
-   const contentHeight=card.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
-   return contentHeight>=304&&style.borderTopWidth==='1px'&&style.borderTopLeftRadius==='10px'&&style.backgroundImage.includes('linear-gradient');
-  }));
-  assert(chartFrames,'两张图采用圆角渐变框并保留绘图空间 '+width);
-  const spacing=await page.locator('#newtop').evaluate(overview=>{
-   const charts=overview.querySelector('.nsp-charts'),details=overview.nextElementSibling;
-   const hasDivider=node=>getComputedStyle(node).borderTopWidth==='1px'&&parseFloat(getComputedStyle(node).paddingTop)>=16;
-   const cards=[...overview.querySelectorAll('.nsp-kpis>.newmetric')];
+   const measure=selector=>Array.from(overview.querySelectorAll(selector),el=>el.getBoundingClientRect().toJSON());
+   const cards=[...overview.querySelectorAll('.newmetric')];
    const balanced=cards.every(card=>{
-    const bounds=card.getBoundingClientRect(),label=card.firstElementChild.getBoundingClientRect(),value=card.querySelector('.num').getBoundingClientRect();
-    return label.right<=value.left&&bounds.right-value.right<=20&&card.scrollWidth<=card.clientWidth+1;
+    const label=card.firstElementChild.getBoundingClientRect(),value=card.querySelector('.num').getBoundingClientRect();
+    return label.right<=value.left&&card.scrollWidth<=card.clientWidth+1;
    });
-   return {chartsDivider:hasDivider(charts),detailsDivider:hasDivider(details),balanced};
+   const frames=[...overview.querySelectorAll('.nsp-charts>section,.nsp-sales-layout>section')].every(panel=>{
+    const style=getComputedStyle(panel);
+    return panel.scrollWidth<=panel.clientWidth+1&&style.borderTopWidth==='1px'&&style.borderTopLeftRadius==='10px'&&style.backgroundImage.includes('linear-gradient');
+   });
+   const divider=node=>getComputedStyle(node).borderTopWidth==='1px'&&parseFloat(getComputedStyle(node).paddingTop)>=16;
+   return {operating:measure('.nsp-sales-kpis .newmetric'),assessment:measure('.nsp-project-kpis .newmetric'),
+    charts:[...measure('.nsp-charts>.nsp-price-distribution'),...measure('.nsp-charts>.kpm-structure-targets')],sales:measure('.nsp-sales-layout>*'),balanced,frames,
+    divided:divider(overview.querySelector('.nsp-overview-section+section'))&&divider(overview.nextElementSibling)};
   });
-  assert.deepEqual(spacing,{chartsDivider:true,detailsDivider:true,balanced:true},'指标分列占用两侧空间，图表与明细各自分隔 '+width);
-  if(width>=1440){
-   for(const group of [groups.operating,groups.assessment,groups.charts])assert(group.every(rect=>rect.top===group[0].top),'桌面同组内容保持在同一行');
+  for(const group of [groups.operating,groups.assessment]){
+   assert.equal(group.length,6);
+   const sizes=group.map(rect=>rect.width);
+   assert(Math.max(...sizes)-Math.min(...sizes)<1,width+'px 指标卡等宽');
+   if(width>=1280)assert.equal(new Set(group.map(rect=>rect.top)).size,2,'桌面每行三张卡');
   }
-  const layout=await page.locator('#newtop .nsp-charts').evaluate(root=>{
-   const sides=[...root.children].map(panel=>[...panel.querySelectorAll('button')]);
-   const aligned=sides[0].every((row,i)=>Math.abs(row.getBoundingClientRect().top-sides[1][i].getBoundingClientRect().top)<1);
+  assert(groups.balanced&&groups.frames&&groups.divided,'卡片标题数值分离，图表无溢出，明细独立分区 '+width);
+  assert(groups.assessment[0].top>groups.sales[1].bottom);
+  assert(groups.charts[0].top>groups.assessment.at(-1).bottom);
+  const [cards,trend,platforms]=groups.sales,[price,structure]=groups.charts;
+  assert(trend.top>cards.bottom&&Math.abs(trend.width-platforms.width)<1,width+'px 销售趋势与平台图等宽');
+  if(width>=1024)assert(trend.right<=platforms.left&&trend.top===platforms.top&&trend.height===platforms.height,width+'px 趋势在左，平台在右');
+  else assert(platforms.top>=trend.bottom&&Math.abs(trend.width-cards.width)<1,width+'px 趋势与平台上下排列');
+  assert(groups.operating.every((card,i)=>{
+   const other=groups.assessment[i];
+   return Math.abs(card.left-other.left)<1&&Math.abs(card.width-other.width)<1&&(width<1280||Math.abs(card.height-other.height)<1);
+  }),width+'px 两组卡片列对齐，桌面等高');
+  assert(Math.abs(structure.width-price.width)<1,width+'px 结构与价格带等宽');
+  if(width>=1024)assert(price.right<=structure.left&&structure.top===price.top&&Math.abs(structure.height-price.height)<1,width+'px 并排等高');
+  else assert(structure.top>=price.bottom,width+'px 上下排列');
+  const layout=await page.locator('#newtop').evaluate(root=>{
+   const sides=['.nsp-channels','.nsp-price-distribution'].map(sel=>[...root.querySelectorAll(sel+' button')]);
    const fits=sides.flat().every(row=>{
     const track=row.querySelector('.nsp-gsv-track'),label=row.querySelector('.nsp-gsv-text'),bar=track.firstElementChild;
     return row.scrollWidth<=row.clientWidth+1&&track.scrollWidth<=track.clientWidth+1&&
@@ -57,9 +52,9 @@ export async function verifyNewProductChannelLayout(page){
     const bars=rows.map(row=>row.querySelector('.nsp-gsv-track i').getBoundingClientRect().width);
     return Math.max(...bars)>0&&bars.every((w,i)=>Math.abs(w-amounts[i]/Math.max(...amounts)*Math.max(...bars))<1);
    });
-   return {aligned,fits,proportional,counts:sides.map(rows=>rows.length),bounded:root.scrollWidth<=root.clientWidth+1&&root.getBoundingClientRect().right<=innerWidth+1&&(innerWidth<390||document.documentElement.scrollWidth<=innerWidth+1)};
+   return {fits,proportional,counts:sides.map(rows=>rows.length),bounded:root.scrollWidth<=root.clientWidth+1&&root.getBoundingClientRect().right<=innerWidth+1&&(innerWidth<390||document.documentElement.scrollWidth<=innerWidth+1)};
   });
-  assert.deepEqual(layout,{aligned:width>=1024,fits:true,proportional:true,counts:[6,6],bounded:true},width+'px 按 GSV 等比绘制且数据完整');
+  assert.deepEqual(layout,{fits:true,proportional:true,counts:[6,6],bounded:true},width+'px 按 GSV 等比绘制且数据完整');
  }
  await page.setViewportSize({width:1920,height:1080});
 }

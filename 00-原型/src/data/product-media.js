@@ -636,6 +636,11 @@ const productMediaAssets = {
   3840,
   1944
  ],
+ "assets/reference-images/konka-kz-tx6.jpeg": [
+  "f71380230b55d462",
+  480,
+  480
+ ],
  "assets/reference-images/pc-initiation-juicer.png": [
   "20948431d872e0eb",
   60,

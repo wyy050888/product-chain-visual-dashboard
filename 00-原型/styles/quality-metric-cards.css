@@ -1,0 +1,84 @@
+#qc-management .qc-role-toolbar{margin:0;padding:0 var(--dashboard-content-inset,18px);border-bottom:1px solid #e5edf6}
+#qc-management .qc-role-toolbar [role="tablist"]{margin-inline-end:auto}
+#qc-management .qc-role-toolbar button{white-space:nowrap}
+#qc-management .qc-role-toolbar [data-qc-refresh-role]{margin:0}
+#qc-management .qc-role-anchors{padding-block-end:10px;border-bottom:1px solid #e5edf6}
+#qc-management .qc-overview-chains{gap:4px;padding-block:9px;border-bottom:1px solid #e5edf6}
+.qc-overview-chains>span{margin-right:4px;padding:2px 6px;border-radius:4px;background:#f5f7fa;color:#72839a;font-size:12px}
+.qc-overview-chains button{padding:4px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:#60758d;font:inherit;font-size:13px;line-height:20px;cursor:pointer;white-space:nowrap}
+.qc-overview-chains button:hover{color:var(--blue);background:#f5f8ff}
+.qc-overview-chains button[aria-pressed="true"]{color:var(--blue);background:#eff5ff;border-color:#dce9fb;font-weight:600}
+#qc-management .qc-role-anchors[hidden],#qc-management .qc-role-toolbar[hidden],.qc-card-groups[hidden]{display:none}
+/* 汇总与个人共用分区，布局适应卡片实际宽度。 */
+#qc-people-metrics{--qc-ink:#18304f;--qc-muted:#536b88;--qc-line:#e4edf7;--qc-accent:#2869dc}
+#qc-metric-all[role="tabpanel"]>[data-qc-metric-panel]:has([data-qc-role-cards]:not([hidden])){border:0;margin-top:0}
+.qc-role-overview,.qc-role-person{container:qc-panel / inline-size}
+.qc-role-overview>.pc-department-groups{display:block}
+:is(.qc-role-overview,.qc-role-person):focus-visible{outline:2px solid #1677ff;outline-offset:2px}
+.qc-summary-role{display:none}
+#qc-metric-all[role="tabpanel"] .qc-summary-role{display:inline;padding-right:12px;border-right:1px solid #c2d7f3}
+.qc-card-groups,.qc-overview-grid{display:grid;gap:18px;padding-top:18px;color:var(--qc-ink);grid-template-columns:minmax(0,1fr)}
+.qc-card-section{min-width:0}
+.qc-card-section>header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-bottom:11px}
+.qc-card-section h4{display:flex;align-items:center;gap:7px;margin:0;color:var(--qc-ink);font-size:15px;line-height:22px;font-weight:650}
+.qc-card-section h4 .pc-metric-icon{color:var(--qc-accent)}
+.qc-card-section>header small{font-size:12px;color:#697e96}
+.qc-card-section .metric-help{flex:none;margin:0 0 0 4px;vertical-align:middle}
+.qc-card-section h4 .metric-help{margin-left:0}
+.qc-card-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:10px}
+.qc-card-metrics>div{min-width:0}
+/* 横排指标沿用产品中心的虚线，仅填充名称与数值间的剩余宽度。 */
+.qc-card-metrics>[data-qc-kind]>dt{order:-1}
+.qc-card-metrics>[data-qc-kind]::before{
+ content:var(--qc-leader,none);flex:1;align-self:center;border-bottom:1px dashed #dce6f2
+}
+.qc-card-metrics dt{color:var(--qc-muted);font-size:13px;line-height:20px;min-width:0;text-wrap:balance}
+.qc-card-metrics dd{margin:0;color:var(--qc-ink);font-size:16px;line-height:1.4;font-weight:600;white-space:nowrap}
+#qc-management .qc-card-metrics dd .link{gap:0;min-height:0;padding:0;font:inherit;font-size:inherit!important}
+.qc-card-metrics dd [data-qc-ledger-cycle] .qc-metric-summary-unit{margin-left:3px}
+.qc-card-metrics dd button:is([data-qc-quality-detail],[data-qc-ledger-cycle]){display:inline-flex;align-items:baseline}
+.qc-card-metrics dd button:is([data-qc-quality-detail],[data-qc-ledger-cycle]):enabled::after{
+ content:">";display:inline-block;margin-left:4px;font-size:13px;font-weight:400
+}
+.qc-card-metrics dd .qc-metric-summary-unit,.qc-metric-result small{font-size:12px;font-weight:400;color:#667c96;line-height:18px}
+.qc-card-metrics .qc-metric-divider{color:#95a6bb;font-weight:400}
+.qc-card-metrics [data-qc-kind="rate"] dd{color:var(--qc-accent)}
+.qc-role-extras:not(:empty),.qc-role-person+.qc-role-person{margin-top:18px}
+
+/* 人员卡和链群切换 */
+.qc-person-chains button{cursor:pointer;border:0;font-family:inherit}
+.qc-person-chains button:is(:hover,[aria-pressed="true"]){color:#185ed5;box-shadow:inset 0 0 0 1px #aacdff;background:#eaf3ff}
+.qc-person-chains button[aria-pressed="true"]{font-weight:600}
+.qc-card-groups>.qc-card-section:only-child,.qc-card-stages{grid-column:1/-1}
+
+/* 环节表保留原始百分比。按时完成用蓝色，合格率用青色。 */
+.qc-stage-scroll{overflow:auto;overscroll-behavior-inline:contain;border:1px solid var(--qc-line);border-radius:8px}
+.qc-stage-table{min-width:345px;width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums}
+#qc-metric-lab .qc-stage-table{min-width:480px}
+.qc-stage-scroll :is(th,td){text-align:center;padding:8px 5px;color:var(--qc-ink);font-weight:500;white-space:nowrap}
+.qc-stage-scroll thead th{background:#f3f7fd;color:#4b6382}
+.qc-stage-scroll tbody tr{border-top:1px solid #eaf0f7}
+.qc-stage-scroll tbody tr:hover{background:#f8fbff}
+.qc-stage-scroll tr>:first-child{text-align:left;padding-left:14px;color:var(--qc-muted)}
+.qc-stage-table tr>:first-child{width:30%}
+.qc-stage-table tr>:last-child{text-align:right;padding-right:14px;width:26%}
+#qc-metric-lab .qc-stage-table tr>:nth-last-child(-n+2){text-align:right;width:24%;padding-right:12px}
+.qc-stage-table tbody td:nth-child(3){font-weight:650}
+.qc-stage-rate{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;width:min(100%,118px);color:#225fba;font-weight:600;--bar:#538ff6}
+.qc-stage-pass{--bar:#29b2a0;color:#107b73}
+.qc-stage-rate i{flex:1;height:5px;border-radius:6px;background:#eaf0f8;margin-right:auto;max-width:calc(100% - 56px)}
+.qc-stage-rate i::before{content:"";display:block;width:clamp(0%,var(--rate),100%);height:100%;background:var(--bar);border-radius:inherit}
+@container qc-panel (min-width:1000px){
+ .qc-card-groups:has(.qc-card-stages){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 24px}
+ .qc-card-groups>.qc-card-stages{grid-column:1;grid-row:1/span 2}
+ #qc-metric-lab .qc-card-groups>.qc-card-stages{grid-row:1/span 3}
+ .qc-card-groups .qc-card-stages{display:flex;flex-direction:column}
+ .qc-card-groups .qc-stage-scroll{display:flex;flex:1}
+ .qc-stage-table{height:100%}
+}
+@container qc-panel (max-width:550px){
+ .qc-stage-scroll :is(th,td){padding:6px 3px;font-size:12px}
+ .qc-stage-scroll tr>:first-child{padding-left:6px}
+ .qc-stage-table tr>:last-child{padding-right:6px}
+ .qc-card-section>header{margin-bottom:8px}
+}

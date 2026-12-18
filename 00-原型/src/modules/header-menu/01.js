@@ -2,6 +2,7 @@
 const chainTrigger = $('#chain-menu-trigger');
 const chainMenu = $('#chain-menu');
 const chainSwitch = chainTrigger.parentElement;
+installChainSections(dashboardPages, closeChainMenu);
 let chainCloseTimer = 0;
 const chainMenuItems = () => [...chainMenu.querySelectorAll('button:not(:disabled):not([hidden])')];
 function closeChainMenu(returnFocus = false) {
@@ -19,7 +20,8 @@ function openChainMenu(focusItem = false) {
     (items.find(item => item.classList.contains('active')) || items[0])?.focus();
   }
 }
-chainTrigger.addEventListener('click', () => {
+chainTrigger.addEventListener('click', event => {
+  if (event.pointerType === 'mouse') return;
   if (chainMenu.hidden) openChainMenu();
   else closeChainMenu();
 });
@@ -49,7 +51,10 @@ chainMenu.addEventListener('click', event => {
   const item = event.target.closest('button:not(:disabled)');
   if (item) closeChainMenu(true);
 });
-chainSwitch.addEventListener('pointerenter', () => clearTimeout(chainCloseTimer));
+chainSwitch.addEventListener('pointerenter', event => {
+  clearTimeout(chainCloseTimer);
+  if (event.pointerType === 'mouse') openChainMenu();
+});
 chainSwitch.addEventListener('pointerleave', () => {
   chainCloseTimer = setTimeout(() => closeChainMenu(), 250);
 });

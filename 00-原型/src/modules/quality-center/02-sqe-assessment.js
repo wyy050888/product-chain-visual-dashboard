@@ -5,6 +5,7 @@ function qcSqeAssessmentRows(year,people){
   for(const [month,records] of Object.entries(qcSqeMonthlyScores[person.name]||{})){
    if(month.slice(0,4)!==year)continue;
    for(const [name,score,grade] of records){
+    if(!qcIncludesChain('people-metrics',qcSqeSampleCategories[name],'sqe'))continue;
     if(!factories.has(name))factories.set(name,new Map());
     factories.get(name).set(month,{score,grade});
    }
@@ -28,7 +29,7 @@ function qcMountSqeAssessment(panel,month,people){
   return `<span class="qc-sqe-stat" data-grade="${grade}"><b class="qc-sqe-grade" data-grade="${grade}">${grade}级</b><span>${selected.length?count+' 家':'—'}</span>${bar}</span>`;
  }).join('');
  const headers=months.map((key,i)=>`<th scope="col"${key===month?' class="qc-sqe-focus" aria-current="true"':''}>${i+1}月</th>`).join('');
- panel.querySelector('.qc-metric-stack').insertAdjacentHTML('beforeend',`<section class="qc-sqe-grades" aria-label="核心整机供应商月度考核" data-preserve-terms>
+ panel.insertAdjacentHTML('beforeend',`<section class="qc-sqe-grades" aria-label="核心整机供应商月度考核" data-preserve-terms>
   <header class="qc-metric-block-title"><h3>核心整机供应商月度考核 <button type="button" class="metric-help" aria-label="查看核心整机供应商月度考核数据源"
    data-qc-rule data-metric-rule-title="数据来源" data-metric-rule="各供应商的月度评分和等级取自《供应商月度考核评分汇总》。" data-metric-emphasis="供应商月度考核评分汇总"
    data-rule-href="https://www.kdocs.cn/l/ctZbRNPBLUE3"></button></h3><input type="search" aria-label="搜索供应商" placeholder="搜索供应商"></header>

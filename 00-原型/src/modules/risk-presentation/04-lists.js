@@ -26,7 +26,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
  const hasPlatformFilter=[0,1,2,6,8].includes(k);
  return rpWithListPeriod(()=>{
   const selected=[3,4].includes(k)?'all':quality?qrState.listPlatform:(rfState.listPlatforms[k]||rpCardPlatform(k));
-  const platformTools=`${hasPlatformFilter?`<label>平台<select ${rpQualityPlatformKinds.includes(k)?'multiple data-drawer-platform-tabs':''} aria-label="榜单平台" id="${platformId}">${rpPlatformOptions(selected,k!==1)}</select></label>`:''}${quality?'<button class="btn small" id="qrb-list-config">配置总退货率目标</button>':k===1?'<div class="rp-shop-config-actions"><button class="btn small" id="rp-core-link-config">配置核心链接</button><button class="btn small" id="rp-shop-type-config">配置店铺类型</button></div>':''}`;
+  const platformTools=`${hasPlatformFilter?`<label>平台<select ${rpQualityPlatformKinds.includes(k)?'multiple data-drawer-platform-tabs':''} aria-label="榜单平台" id="${platformId}">${rpPlatformOptions(selected,k!==1)}</select></label>`:''}${quality?rpViolationListActions():k===1?'<div class="rp-shop-config-actions"><button class="btn small" id="rp-core-link-config">配置核心链接</button><button class="btn small" id="rp-shop-type-config">配置店铺类型</button></div>':''}`;
   riskRankingOpenModal(rpRankingName(k)+(scopeRows?' · 分组SPU明细':' · 完整榜单'),`${platformTools?`<div class="qr-list-tools rp-platform-tools">${platformTools}</div>`:''}<div class="rp-list-tools">${rpFilterTools(k,filters,selected)}</div>${[0,1].includes(k)?rpQualityListChecks(filters):''}${scopeRows?'<div class="rp-group-context">当前分组的SPU明细</div>':''}<div id="${tableId}" class="rp-list-table${k===1?' rp-shop-table':k===2?' rp-loss-table':k===6?' rp-return-table':[3,4].includes(k)?' rp-stock-table':''}"></div><div id="rp-list-pagination"></div>`,false,riskRangeText());
   const host=$('#'+tableId);host.dataset.rpKind=k;
   const page=()=>quality?qrState.listPage:rfState.page,setPage=n=>{if(quality)qrState.listPage=n;else rfState.page=n};
@@ -82,7 +82,10 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
   }setPage(1);fill()};
   for(const input of $$('#dialogbody [data-rp-filter]'))input.addEventListener(input.type==='search'?'input':'change',()=>{filters[input.dataset.rpFilter]=input.type==='checkbox'?input.checked:pfControlValue(input);setPage(1);fill()});
   $('#dialogbody [data-rp-reset]').onclick=()=>{Object.assign(filters,rpDefaultFilters());for(const key of Object.keys(sorts))delete sorts[key];for(const input of $$('#dialogbody [data-rp-filter]')){if(input.type==='checkbox')input.checked=filters[input.dataset.rpFilter];else pfControlSet(input,filters[input.dataset.rpFilter])}const platform=$('#'+platformId);if(platform){pfControlSet(platform,rpQualityPlatformKinds.includes(k)?rpQualityDefaultPlatforms:k===1?'抖音':'all');platform.dispatchEvent(new Event('change',{bubbles:true}))}for(const b of document.querySelectorAll('#dialogbody .pf-attribute [data-pf-attribute-choice]'))b.setAttribute('aria-checked',String(b.dataset.pfAttributeChoice==='all'));const v=document.querySelector('#dialogbody .pf-attribute-value');if(v)v.textContent='全部';setPage(1);fill()};
-  if(quality)$('#qrb-list-config').onclick=()=>toast('跳转数智罗盘配置目标退货率');
+  if(quality){
+   $('#rp-download-violations').onclick=()=>rpDownloadViolations(filters);
+   $('#qrb-list-config').onclick=()=>toast('跳转数智罗盘配置目标退货率');
+  }
   if(k===1){$('#rp-shop-type-config').onclick=shcOpenFromRanking;$('#rp-core-link-config').onclick=()=>smNavigate(klcRoute)}
   fill();if(!scopeRows)riskRankingAttach(k);uiArrangeBusinessFilters($('#dialogbody'));pfMultiMount($('#dialogbody'));
   const setPeriod=()=>{$('#dialogbody').dataset.rankingPeriod=JSON.stringify(rpListState.period)};setPeriod();

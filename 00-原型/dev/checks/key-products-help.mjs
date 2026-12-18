@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 export async function verifyGradeHelp(page){
- const root=page.locator('#matrix'),help=root.locator('.sectionhead h2>.metric-help'),tip=page.locator('#metric-tooltip');
+ const root=page.locator('#matrix'),help=root.locator('.kpm-distribution h3>[data-kpm-grade-help]'),tip=page.locator('#metric-tooltip');
+ assert.equal(await root.locator('.sectionhead h2>.metric-help').count(),0);
+ assert.equal(await help.evaluate(node=>node.parentElement.textContent),'产品等级分布');
  const open=async()=>{await help.evaluate(e=>e.scrollIntoView({behavior:'instant',block:'center'}));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await help.focus();await page.keyboard.press('Enter');await tip.waitFor({state:'visible'})};
  await open();
  assert(await tip.evaluate(e=>e.classList.contains('metric-tooltip-kpm-grade')));
@@ -12,8 +14,8 @@ export async function verifyGradeHelp(page){
    ['≥'+60*factor+' 且 ≤'+300*factor,'B级'],['＜'+60*factor,'C级']
   ]);
   assert.deepEqual(labels,[
-   ['S级','＞12%','头部利润支柱'],['A级','＜12%','高销低利'],
-   ['B级','＞15%','潜力利润品'],['C级','＜12%','尾部无竞争力']
+   ['S级','＞12%','高销高利'],['A级','＜12%','高销低利'],
+   ['B级','＞15%','低销高利'],['C级','＜12%','低销低利']
   ]);
  };
  await checkTable(1);

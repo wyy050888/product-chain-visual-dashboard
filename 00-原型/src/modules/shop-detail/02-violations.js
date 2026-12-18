@@ -1,6 +1,6 @@
 // 店铺与产品使用同一套六平台字段，事件筛选、统计与明细共用原因口径。
 function sdViolationDetail(m,event){
- const product=m.products[0]?.product||{spuId:m.shop.shopId,spuCode:'—',name:m.shop.name,brand:m.shop.brand};
+ const product=event.linkedProduct||{spuId:m.shop.shopId,spuCode:'—',name:m.shop.name,brand:m.shop.brand};
  const types={fine:'罚款',frozen:'资金冻结',offShelf:'下架',drop:'掉权',limited:'限单'};
  const detail=upViolationDetail(product,{...event,shopId:m.shop.shopId,shopName:m.shop.name,platform:m.shop.channel,type:types[event.type]});
  return {...detail,shop:m.shop.name,object:event.object+'\n'+event.objectId,number:event.id,status:event.status,reason:event.reason,action:event.result,

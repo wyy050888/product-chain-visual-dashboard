@@ -15,7 +15,7 @@ const smMenuGroups=[
   ['工作日历维护','work-calendar-page'],['规则配置','business-rule-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
  ]],
  ['目标管理',[
-  ['生命周期目标','lt-target-page'],['降本增效','cec-page'],['供应商目标','st-target-page'],['自选品目标','selection-target-page'],['费率目标','fee-target-page'],['库存周转率目标','turnover-target-page'],['品质目标','qc-target-page']
+  ['产品链目标','lt-target-page'],['产品目标','pt-business-page'],['品质目标','qc-target-page'],['采购目标','st-target-page'],['库存周转率目标','turnover-target-page']
  ]],
  ['权限管理',[['用户管理','system-user-page'],['角色管理','system-role-page'],['人员配置'],['白名单']]],
  ['系统配置',[['菜单管理'],['字典管理']]],
@@ -23,15 +23,17 @@ const smMenuGroups=[
 ];
 function smRenderMenu(){
  const pagesById=new Map([...smPages.values()].map(page=>[page.id,page]));
+ const active=smPages.get(smActiveRoute);
+ const currentId=active?.menuId??active?.id;
  const itemMarkup=([label,id])=>{
   const page=pagesById.get(id);
   if(!page)return `<span class="lt-menu-disabled" role="link" aria-disabled="true">${esc(label)}</span>`;
   const action=page.external?'target="_blank" rel="noopener"':`data-system-route="${page.route}"`;
-  const current=smActiveRoute===page.route?'aria-current="page"':'';
+  const current=currentId===id?'aria-current="page"':'';
   return `<a href="${page.external||page.route}" ${action} ${current}>${esc(label)}</a>`;
  };
  smHost.querySelector('.lt-sidebar').innerHTML=smMenuGroups.map(([group,items])=>
-  `<details class="lt-menu-group" ${['业务配置','目标管理'].includes(group)||items.some(([,id])=>pagesById.get(id)?.route===smActiveRoute)?'open':''}><summary>${esc(group)}<span class="ui-dropdown-icon" aria-hidden="true"></span></summary>${items.map(itemMarkup).join('')}</details>`
+  `<details class="lt-menu-group" ${['业务配置','目标管理'].includes(group)||items.some(([,id])=>id&&id===currentId)?'open':''}><summary>${esc(group)}<span class="ui-dropdown-icon" aria-hidden="true"></span></summary>${items.map(itemMarkup).join('')}</details>`
  ).join('');
 }
 function smRegisterPage(page){
@@ -50,6 +52,9 @@ function smBindTabs(root,tabList,onActivate){
   }
   onActivate?.(tab);
  };
+ smBindTabActions(tabs,activate);
+}
+function smBindTabActions(tabs,activate){
  for(const [index,tab] of tabs.entries()){
   tab.addEventListener('click',()=>activate(tab));
   tab.addEventListener('keydown',event=>{

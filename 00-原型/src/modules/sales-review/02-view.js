@@ -2,13 +2,14 @@
 function msDeltaContent(label,value,tone=''){
  return '<span class="ms-delta-label">'+esc(label)+'</span> <span class="'+tone+'">'+esc(value)+'</span>';
 }
-function msScaleProgress(r){
- const width=Number.isFinite(r.scaleRate)?Math.max(0,Math.min(100,r.scaleRate)):0;
- const hint='时间进度 '+msPercent(r.progress)+'；规模达成 '+msPercent(r.scaleRate)+'；偏差 '+msDeviation(r.scaleDeviation);
- return '<div class="ms-progress" role="progressbar" aria-label="规模达成率" '+(Number.isFinite(r.scaleRate)?'aria-valuenow="'+width+'"':'')+' aria-valuemin="0" aria-valuemax="100" aria-valuetext="'+hint+'"><i style="width:'+width+'%;background:var(--'+msTone(r.scaleDeviation)+')"></i><b class="ms-time-marker" style="left:'+Math.max(0,Math.min(100,r.progress))+'%" aria-hidden="true"></b></div>';
+function msRateProgress(r,key='scale'){
+ const rate=r[key+'Rate'],deviation=r[key+'Deviation'],label=key==='gsv'?'GSV 达成率':'规模达成率';
+ const clamp=n=>Math.max(0,Math.min(100,n)),width=Number.isFinite(rate)?clamp(rate):0;
+ const hint='时间进度 '+msDisplay(r.progress,'%')+'；'+label+' '+msDisplay(rate,'%')+'；偏差 '+msDisplay(deviation,'%',true);
+ return `<div class="ms-progress" role="progressbar" aria-label="${label}" ${Number.isFinite(rate)?'aria-valuenow="'+width+'"':''} aria-valuemin="0" aria-valuemax="100" aria-valuetext="${hint}"><i style="width:${width}%;background:var(--${msTone(deviation)})"></i><b class="ms-time-marker" style="left:${clamp(r.progress)}%" aria-hidden="true"></b></div>`;
 }
 function msScaleCell(r,rowspan=1){
- return '<td class="ms-scale-cell" rowspan="'+rowspan+'"><div class="ms-scale-main"><strong class="'+msTone(r.scaleDeviation)+'">'+msPercent(r.scaleRate)+'</strong>'+msScaleProgress(r)+'</div><small>'+msDeltaContent('偏差',msDeviation(r.scaleDeviation),msTone(r.scaleDeviation))+'</small></td>';
+ return '<td class="ms-scale-cell" rowspan="'+rowspan+'"><div class="ms-scale-main"><strong class="'+msTone(r.scaleDeviation)+'">'+msPercent(r.scaleRate)+'</strong>'+msRateProgress(r)+'</div><small>'+msDeltaContent('偏差',msDeviation(r.scaleDeviation),msTone(r.scaleDeviation))+'</small></td>';
 }
 function msGsvPair(r){
  return '<div class="ms-gsv-pair"><strong class="ms-gsv-actual">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(msMoney(r.target))+'</strong></div>';
@@ -33,6 +34,7 @@ function dashboardBrandLogo(name,size){
  return logo?`<img src="assets/brand-logos/${logo}?v=20261027-square" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async">`:'';
 }
 function msBrandLabel(name){
+ if(name==='其他'||name==='其他品牌')return '<span class="ms-brand-other" data-ms-brand="其他">'+name+'</span>';
  const logo=dashboardBrandLogo(name,32);
  return logo?`<span class="ms-brand-label" data-ms-brand="${esc(name)}">${logo}<span>${esc(name)}</span></span>`:esc(name);
 }
@@ -40,9 +42,8 @@ function msPlatformLabel(name){
  const logo=drawerPlatformLogos[name];
  return logo?'<span class="ms-platform-label"><img src="assets/platform-logos/'+logo+'.png" width="32" height="32" alt="" aria-hidden="true" decoding="async"><span>'+esc(name)+'</span></span>':esc(name);
 }
-function msBreakdownTable(data,view,name,{period,heading}={}){
+function msBreakdownTable(data,view,name,{period,heading,names=view==='brand'?msVisibleBrands:msChannels}={}){
  const facts=new Map(data.map(row=>[row.name,row]));
- const names=view==='brand'?msVisibleBrands:msChannels;
  const rows=names.map(name=>{
   const r=facts.get(name);
   if(!r)return '<tr><th scope="row">'+(view==='platform'?msPlatformLabel(name):msBrandLabel(name))+'</th><td colspan="3" class="muted">暂无数据</td></tr>';
@@ -68,7 +69,7 @@ renderSales=function(){
   title.querySelector('h2').textContent=msPeriodText()+'销售达成管控';
   let progressLabel=title.querySelector('.ms-time-progress');
   if(!progressLabel){progressLabel=document.createElement('span');progressLabel.className='ms-time-progress';title.append(progressLabel)}
-  progressLabel.textContent='时间进度 '+msPercent(msProgress());
+  progressLabel.textContent='时间进度 '+msDisplay(msProgress(),'%');
   msRenderSections(chain===null?sections:sections.filter(section=>section.index===chain));
   root.querySelector('.twocol').hidden=true;$('#sales-dimension-tabs').hidden=true;
   root.querySelector('.sectionhead .note')?.setAttribute('hidden','');

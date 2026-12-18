@@ -22,11 +22,17 @@ function sdModel(shop,state){
  return {shop,current,previous,...operating,previousReturnRate,events};
 }
 function sdEvents(shop,start,end,excludeReviewed=true){
+ const pool=sampleShopProducts(shop);
  return rpShopPeriodEvents(shop,start,end,false,excludeReviewed).map(e=>{
-  const linked=['offShelf','drop'].includes(e.type),pool=sampleShopProducts(shop),productIndex=(Number(e.date.slice(8))+Object.keys(sdEventNames).indexOf(e.type))%Math.max(1,pool.length),product=pool[productIndex];
-  return {...e,id:'WG-'+shop.shopId+'-'+e.date.replaceAll('-','')+'-'+e.type+'-'+e.reasonType,status:'已处罚',
-   object:linked&&product?product.name+' 家用款 官方正品':shop.name,
-   objectId:linked?'链接id：'+String(730000000000+shop.id*1000+productIndex):'店铺id：'+shop.shopId,
+  // 只有演示下架、掉权事件生成样例链接。真实链接无法匹配 SPU 时保留原始链接。
+  const demo=e.source==='demo'&&['offShelf','drop'].includes(e.type)&&!e.linkId&&!e.linkTitle&&!e.spuId&&!e.spuCode;
+  const index=(Number(e.date.slice(8))+Object.keys(sdEventNames).indexOf(e.type))%Math.max(1,pool.length);
+  const linkedProduct=demo?pool[index]:pool.find(p=>e.spuId?p.spuId===e.spuId:e.spuCode&&p.spuCode===e.spuCode);
+  const linkId=e.linkId??(demo?String(730000000000+shop.id*1000+index):'');
+  const linkTitle=e.linkTitle??(demo&&linkedProduct?linkedProduct.name+' 家用款 官方正品':'');
+  return {...e,linkedProduct,linkId,linkTitle,id:e.violationId??e.number??('WG-'+shop.shopId+'-'+e.date.replaceAll('-','')+'-'+e.type+'-'+e.reasonType),status:'已处罚',
+   object:linkTitle||linkedProduct?.name||shop.name,
+   objectId:linkId?'链接id：'+linkId:'店铺id：'+shop.shopId,
    reason:e.reason||({fine:'商品宣传与实际交付不符',frozen:'售后争议待核对',offShelf:'商品信息不规范',drop:'品质体验未达标',limited:'履约异常'}[e.type]),
    result:['fine','frozen'].includes(e.type)?sdEventNames[e.type]+' '+pfMoneyYuan(e.amount):sdEventNames[e.type]
   };

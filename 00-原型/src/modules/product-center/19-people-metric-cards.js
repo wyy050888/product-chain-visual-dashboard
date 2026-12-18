@@ -1,6 +1,7 @@
+const pcMetricDivider='<span class="ms-value-divider">/</span>';
 function pcMetricValue(key,value,format){
  if(Array.isArray(value)){
-  const slash=' <span class="ms-value-divider">/</span> ';
+  const slash=' '+pcMetricDivider+' ';
   if(pcProjectRiskMetrics.some(([riskKey])=>key===riskKey)){
    return value.map((number,index)=>`<span class="pc-metric-light ${index===0?'is-red':'is-yellow'}">${esc(fmt(number))}</span>`).join(slash);
   }
@@ -12,6 +13,7 @@ function pcMetricValue(key,value,format){
  return esc(fmt(value))+unit;
 }
 
+const pcRiskShortLabels={lights:'项目数',newLights:'新增风险',closedLights:'闭环风险'};
 function pcMetricItem([key,name,,format],data,group){
  const value=data[key];
  let content=pcMetricValue(key,value,format);
@@ -20,43 +22,67 @@ function pcMetricItem([key,name,,format],data,group){
  }
  if(data.targets&&Object.hasOwn(data.targets,key)){
   const target=data.targets[key];
-  const tone=Number.isFinite(value)&&Number.isFinite(target)?(value<target?'is-below':value>target?'is-above':''):'';
   const unit=format?'<small>'+esc(format)+'</small>':'';
-  content=`<span class="pc-planning-comparison"><span>实际 <b class="${tone}">${pcMetricValue(key,value)}</b></span><span>目标 <b>${pcMetricValue(key,target)}</b></span>${unit}</span>`;
+  content=`<span class="pc-planning-comparison" data-result="${pcTargetResult(value,target)}" aria-label="实际 ${value??'—'}，目标 ${target??'未配置'}"><span><b>${pcMetricValue(key,value)}</b></span><span><b>${pcMetricValue(key,target)}</b></span>${unit}</span>`;
  }
  const meter=group==='system'&&Number.isFinite(value)
   ?`<span class="pc-metric-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,value))}%"></i></span>`:'';
- return `<div data-pc-metric="${esc(key)}"><dt>${esc(name)}</dt><dd>${content}</dd>${meter}</div>`;
+ const label=group==='risk'?pcRiskShortLabels[key]:esc(name);
+ return `<div data-pc-metric="${esc(key)}"><dt>${label}</dt><dd>${content}</dd>${meter}</div>`;
 }
 
+function pcLaunchStrip(metrics,data){
+ return '<dl class="pc-launch-strip" data-metric-help-disabled>'+metrics.map(([key,name,verb])=>{
+  const {rate,passed,total}=data[key],target=data.targets[key];
+  const targetText='目标 ≥ '+target+'%';
+  const status=pcTargetResult(rate,target);
+  // 按卡片显示精度计算，避免浮点尾差或出现 -0%。
+  const gap=status==='below'?Number((Number(fmt(rate,1))-target).toFixed(2)):0;
+  const badge=gap<0?`<em class="pc-launch-gap">差额 ${gap}%</em>`:'';
+  const detail=total?verb+' '+passed+' / '+total:'暂无考核对象';
+  return `<div data-pc-metric="${key}" data-result="${status}" title="${detail}">
+   <dt>${esc(data.label)} ${name}</dt><dd><strong>${rate===null?'—':msPercent(rate)}</strong><span>${targetText}</span>${badge}</dd>
+   <div class="pc-launch-track" aria-hidden="true"><i style="width:${rate??0}%"></i><b style="left:${target}%"></b></div>
+   <small>${detail}</small>
+  </div>`;
+ }).join('')+'</dl>';
+}
 function pcMetricGroupBody(group,rows,data){
  const items=row=>row.map(metric=>pcMetricItem(metric,data,group)).join('');
+ if(group==='launch')return pcLaunchStrip(rows[0],data);
+ if(group==='risk')return `<dl class="pc-project-lights">${items(rows[0])}</dl>`;
  if(group!=='projects')return rows.map(row=>`<dl class="pc-metric-grid">${items(row)}</dl>`).join('');
  // 共用行列标题，保留每个 dt 的完整指标名，方便读屏。
- const headings=pcProjectTypes.map(([,type])=>`<span>${esc(type)}</span>`).join('');
- return `<div class="pc-project-matrix-head" aria-hidden="true"><span></span>${headings}</div>
+ const wideTotal=[data.targets.totalStarted,data.targets.totalLaunched].some(value=>value>=1000);
+ return `<div class="pc-life-body${wideTotal?' has-wide-total':''}"><div><div class="pc-project-matrix-head" aria-hidden="true"><span></span><span>自研</span><span>自选</span><span>合计</span></div>
   ${['立项数','上品数'].map((label,index)=>`<dl class="pc-project-matrix-row" data-label="${label}">${items(rows[index])}</dl>`).join('')}
-  <dl class="pc-project-lights">${items(rows[2])}</dl>`;
+  </div><dl class="pc-life-extras">${items(rows[2])}</dl></div>`;
 }
 
 function pcMetricIcon(group){
  const paths={
   department:'M3 21h18M6 21V3h12v18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5',
-  projects:'M3 7h18v13H3zM8 7V4h8v3M3 11l9 3 9-3M12 12v4',
-  planning:'M3 3v18h18M7 16v-5m5 5V6m5 10V3',
+  launch:'M4 16l6-6 4 4 7-9m-6 0h6v6M3 20h18',
+  projects:'M5 7a8.5 8.5 0 0 1 15 3M5 3v4h4M19 17a8.5 8.5 0 0 1-15-3m15 7v-4h-4M9 10l3-2 3 2v4l-3 2-3-2z',
+  risk:'M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM12 7v5m0 4v.1',
+  planning:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6M7 12V9m3 3V6m3 6v-2',
   system:'M3 20V4h7l2 3h9v13zM3 10h18',
-  operations:'M3 4h18v16H3zM3 9h18M8 9v11'
+  operations:'M3 4h15v11H9l-5 4v-4H3zM7 8h7m-7 3h4m10-3v10h-2v3l-5-3h-3'
  };
  return `<svg class="pc-metric-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[group]}"/></svg>`;
 }
-function pcMetricSections(values){
+function pcMetricSections(values,rules=pcMetricGroupRules){
  const sections=Object.entries(pcMetricGroups).map(([group,{label,rows}])=>{
-  const data=values[group];
-  if(!data)return '';
-  const rule=pcMetricGroupRules[group];
+  const raw=values[group];
+  if(!raw)return '';
+  const data=group==='projects'?{...pcProjectTotals(raw),targets:pcProjectTotals(raw.targets)}:raw;
+  const definition=rules[group];
+  const rule=typeof definition==='function'?definition(data):definition;
   const help=rule?qcRuleHelpButton('查看'+label+'指标口径',rule):'';
+  const context=group==='projects'?(pcPeopleState.mode==='week'?'本周实际 / 本月目标':'实际 / 目标'):group==='planning'&&data.targets?'实际 / 目标':'';
+  const legend=group==='risk'?'<span class="pc-risk-legend"><i class="is-red">红灯</i><i class="is-yellow">黄灯</i></span>':'';
   return `<section class="pc-metric-group" data-pc-metric-group="${group}" aria-label="${esc(label)}">
-   <h4>${pcMetricIcon(group)}${esc(label)}${help}</h4>${pcMetricGroupBody(group,rows,data)}
+   <div class="pc-group-title"><h4>${pcMetricIcon(group)}${esc(label)}${help}</h4>${context?'<span>'+context+'</span>':legend}</div>${pcMetricGroupBody(group,rows,data)}
   </section>`;
  }).join('');
  return `<div class="pc-department-groups">${sections}</div>`;

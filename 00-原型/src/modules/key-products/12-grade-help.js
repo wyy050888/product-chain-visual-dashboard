@@ -1,5 +1,5 @@
 // 规模与经营标签分开说明，与六卡使用同一份运行规则。
-function kpmIsGradeHelp(help){return help.matches('#matrix.kpm-main>.sectionhead h2>.metric-help')}
+function kpmIsGradeHelp(help){return help.hasAttribute('data-kpm-grade-help')}
 function kpmGradePeriodLabel(period){
  const {mode,year,value}=period;
  if(mode==='year')return year+'年 · 年度门槛';

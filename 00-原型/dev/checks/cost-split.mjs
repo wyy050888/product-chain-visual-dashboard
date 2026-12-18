@@ -23,9 +23,16 @@ const researchRows=(rows,buffer=actual)=>fillImportWorkbookRows(buffer,6,rows,{s
 async function download(page,selector){const pending=page.waitForEvent('download');await page.locator(selector).click();const file=await pending;return {name:file.suggestedFilename(),buffer:fs.readFileSync(await file.path())}}
 
 export async function costConfig(page){await isolated(page,async()=>{
- assert.equal(await page.locator('#cec-page h2').innerText(),'降本增效');
+ assert.equal(await page.locator('#cec-page h2').innerText(),'产品链目标');
+ assert.equal(await page.locator('#cec-page .sm-page-tabs [aria-selected=true]').innerText(),'降本增效');
  assert.deepEqual(await page.locator('.cec-tabs button').allTextContents(),['实际值','目标值']);
  assert.equal(await page.locator('#cec-tab-actual').getAttribute('aria-selected'),'true');
+ const mode=await page.locator('.cec-tabs').boundingBox(),departments=await page.locator('#cec-departments').boundingBox();
+ assert(departments.x>mode.x+mode.width&&Math.abs(departments.y+departments.height/2-mode.y-mode.height/2)<2,'部门标签位于实际值与目标值右侧，垂直居中');
+ const searchBox=await page.locator('#cec-query').boundingBox(),resetBox=await page.locator('#cec-reset').boundingBox();
+ const tabRow=await page.locator('#cec-page .cec-tab-row').boundingBox();
+ assert(searchBox.x>=departments.x+departments.width&&Math.abs(searchBox.y+searchBox.height/2-mode.y-mode.height/2)<2);
+ assert(Math.abs(resetBox.x+resetBox.width-tabRow.x-tabRow.width)<2,'重置按钮对齐工具栏右边缘');
  assert.equal(await page.locator('[data-cec-project]').count(),20);assert.equal(await page.locator('[data-cec-department]').count(),10);assert.equal(await page.locator('[data-cec-expand],#cec-body [rowspan],#cec-department').count(),0);
  assert.equal(await page.locator('#cec-head th').count(),17);assert.doesNotMatch(await page.locator('#cec-head').innerText(),/目标/);
  await page.locator('[data-cec-department=research]').click();await page.locator('#cec-query').fill('工艺');

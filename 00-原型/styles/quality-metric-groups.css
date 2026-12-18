@@ -1,0 +1,63 @@
+/* 实验室、体系：同类指标对齐，长字段按容器换行。 */
+.qc-card-section:is([data-qc-card-section="市场问题机分析"],[data-qc-card-section="品质培训"]){--qc-accent:#087e79}
+.qc-card-section:is([data-qc-card-section="竞品测试"],[data-qc-card-section="企标文件"]){--qc-accent:#6258be}
+:is(#qc-metric-system,#qc-metric-lab) .qc-card-groups .qc-card-metrics{gap:0 22px}
+:is(#qc-metric-system,#qc-metric-lab) .qc-card-groups .qc-card-metrics>div{
+ --qc-leader:"";display:flex;gap:8px;align-items:center;padding:7px 0
+}
+@container qc-panel (min-width:1000px){
+ /* 人员卡右栏按三组测试的指标数量分配高度。 */
+ #qc-metric-lab .qc-card-groups:has(> :nth-child(4)){grid-template-rows:minmax(76px,1fr) minmax(152px,2fr) minmax(76px,1fr)}
+ #qc-metric-lab .qc-card-groups:not(:has(> :nth-child(4)))>.qc-card-section:not(.qc-card-stages){align-self:center}
+ #qc-metric-system .qc-card-groups{grid-template-columns:1.15fr 1fr .9fr;column-gap:26px}
+ #qc-metric-system .qc-card-groups>.qc-card-section:not(:first-child) .qc-card-metrics{grid-template-columns:1fr}
+}
+@container qc-panel (width < 560px){
+ :is(#qc-metric-system,#qc-metric-lab) .qc-card-groups .qc-card-metrics{grid-template-columns:1fr}
+}
+
+/* 体系的岗位汇总用横向指标条，窄屏按可用宽度换行。 */
+#qc-metric-system .qc-overview-grid .qc-card-metrics{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:12px 0;
+ padding:15px 0;background:linear-gradient(110deg,#f1f6ff,#fafcff);border:1px solid var(--qc-line);border-radius:9px
+}
+#qc-metric-system .qc-overview-grid .qc-card-metrics>div{padding-inline:clamp(8px,1vw,16px)}
+#qc-metric-system .qc-overview-grid .qc-card-metrics>div+div{border-left:1px solid #dce7f5}
+#qc-metric-system .qc-overview-grid .qc-card-metrics dd{margin-top:7px;font-size:20px;line-height:26px}
+@container qc-panel (min-width:840px){
+ #qc-metric-system .qc-overview-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+}
+@container qc-panel (840px <= width < 1060px){
+ #qc-metric-system .qc-overview-grid>.qc-card-section:first-child .qc-card-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container qc-panel (min-width:1060px){
+ #qc-metric-system .qc-overview-grid>[data-qc-card-section="管理文件"] .qc-card-metrics{grid-template-columns:1.25fr 1.1fr repeat(4,1fr)}
+}
+@container qc-panel (1060px <= width < 1200px){
+ #qc-metric-system .qc-overview-grid .qc-card-metrics>div{padding-inline:8px}
+}
+
+/* 验厂：两项通过率并列，下方按审核环节对齐数量。 */
+@container qc-panel (min-width:1080px){
+ #qc-metric-sqe :is(.qc-card-groups,.qc-overview-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+}
+#qc-metric-sqe .qc-card-section{container:qc-audit / inline-size}
+.qc-audit-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.qc-audit-stats{padding:12px 14px;border-radius:8px;background:linear-gradient(110deg,#f1f6ff,#f8fbff);font-variant-numeric:tabular-nums}
+.qc-audit-heading,.qc-audit-basis{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.qc-audit-heading{font-size:13px;color:var(--qc-muted)}
+.qc-audit-heading>span:last-child{font-size:21px;font-weight:600;line-height:26px}
+.qc-audit-basis{margin-top:6px;font-size:12px;color:#627895;line-height:18px}
+.qc-audit-basis b{color:var(--qc-ink);font-weight:600}
+.qc-audit-basis small{font-size:inherit}
+.qc-audit-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums}
+.qc-audit-table tr>:first-child{width:32%}
+.qc-audit-table tr>:is(th,td){padding-block:7px}
+@container qc-audit (width < 510px){
+ .qc-audit-list{grid-template-columns:minmax(0,1fr)}
+ .qc-audit-stats{padding:10px 12px}
+}
+@container qc-audit (width < 320px){
+ .qc-audit-table tr>:first-child{width:36%;padding-left:7px}
+ .qc-audit-table tr>:is(th,td){font-size:12px;padding-inline:3px}
+}

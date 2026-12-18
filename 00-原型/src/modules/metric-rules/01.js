@@ -122,8 +122,7 @@ function metricDefinition(label, element) {
     if (monthly[label]) return monthly[label];
   }
   const compact = label.replace(/\s+/g, '').replace(/[（(](?:万元|元|件|项|个|%|百分比)[）)]/g, '');
-  if(compact===moduleNames.matrix&&element?.closest('#matrix,#dp-matrix,#pb-matrix')){
-    if(element.closest('#matrix.kpm-main'))return kpmGradeHelpText();
+  if(compact===moduleNames.matrix&&element?.closest('#dp-matrix,#pb-matrix')){
     return '上架超过120天的产品，按近30天销售额'+config.high+'万元和利润率'+config.profit+'%的分界划分ABCD类别。';
   }
   const normalized = compact.replace(/^(?:本季度|本年度|季度|年度|月度|累计|季|月|年)(?=目标|销售额|规模达成率|完成率|数据差额|实际完成|累计完成|交付及时率|降本实际达成|累计降本实际达成)/, '');

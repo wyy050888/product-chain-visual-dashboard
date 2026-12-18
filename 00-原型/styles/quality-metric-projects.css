@@ -1,0 +1,83 @@
+/* PQM、PQE：品质结果、投入和风险分组展示。 */
+.qc-card-section:is([data-qc-card-section="新品品质"],[data-qc-card-section="老品品质"]){container:qc-quality / inline-size}
+.qc-card-section:is([data-qc-card-section="新品品质"],[data-qc-card-section="老品品质"]) .qc-card-metrics{
+ grid-template-columns:repeat(6,minmax(0,1fr))
+}
+/* 上行对齐指标和实际值，下行对齐数量和目标。 */
+.qc-card-metrics [data-qc-kind="quality-rate"]{
+ grid-column:span 3;order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:auto auto;align-items:center;align-content:center;gap:7px 8px;
+ padding:12px 14px;background:linear-gradient(115deg,#f1f6ff,#f8fbff);border-radius:8px
+}
+.qc-card-metrics [data-qc-kind="quality-rate"] dt{display:flex;align-items:center}
+.qc-card-metrics [data-qc-kind="quality-rate"] dd:not(.qc-product-counts){
+ grid-column:2;text-align:right;font-size:20px;line-height:26px
+}
+.qc-card-metrics [data-qc-kind="quality-rate"] .qc-metric-result{grid-row:1/3;display:grid;grid-template-rows:subgrid;justify-items:end;align-items:center}
+.qc-card-section .qc-card-metrics dd.qc-product-counts{
+ grid-area:2/1;display:flex;gap:14px;font-size:12px;font-weight:400;line-height:18px;color:#627895
+}
+.qc-product-counts b{color:#304b6e;font-weight:600}
+:is([data-qc-card-section="新品品质"],[data-qc-card-section="老品品质"]) .qc-card-metrics>[data-qc-kind]:not([data-qc-kind="quality-rate"]){
+ --qc-leader:"";display:flex;align-items:center;gap:8px;grid-column:span 2;
+ padding:6px clamp(10px,1vw,20px);border-right:1px solid var(--qc-line);align-content:center
+}
+:is([data-qc-card-section="新品品质"],[data-qc-card-section="老品品质"]) .qc-card-metrics>[data-qc-kind]:last-child{border-right:0}
+.qc-grade-metric{grid-column:1/-1;order:-2}
+.qc-grade-metric dd{margin-top:6px}
+.qc-grade-rates{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px;line-height:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.qc-grade-rates :is(th,td){padding:5px;text-align:center;color:#243d5a}
+.qc-grade-rates tr>:first-child{text-align:left;width:22%;padding-left:9px}
+.qc-grade-rates thead th{font-size:12px;font-weight:400;color:#60758f}
+.qc-grade-rates tbody tr:first-child>*{background:#edf4ff;font-weight:650}
+.qc-grade-rates tbody tr:first-child td:last-child{color:#195cc4}
+.qc-grade-rates tbody tr:last-child>*{border-top:1px solid var(--qc-line)}
+.qc-grade-rates [data-grade]:not([data-grade=""]){display:inline-block;min-width:32px;border-radius:5px;text-align:center;font-size:12px}
+.qc-grade-rates [data-grade="S"]{background:#e2f1eb;color:#166b50}
+.qc-grade-rates [data-grade="A"]{background:#fcf1dc;color:#996619}
+.qc-card-risks .qc-card-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:11px 0;border:1px solid #f0e8dc;border-radius:8px;background:linear-gradient(110deg,#fffcf6,#fffbf8)}
+.qc-card-risks .qc-card-metrics>div{display:grid;gap:4px;align-content:center;padding-inline:clamp(8px,1vw,18px)}
+.qc-card-risks .qc-card-metrics>div+div{border-left:1px solid #eee4d8}
+.qc-card-risks .qc-card-metrics dd{font-size:18px}
+.qc-card-risks .qc-card-metrics .orange{color:#b87306}
+.qc-card-risks h4 .pc-metric-icon{color:#bb7714}
+.qc-card-risks .qc-metric-divider{margin-inline:3px}
+/* 左侧仅增加老品分级表，右侧仍用两张闭环率卡和三列整改数据。 */
+@container qc-quality (min-width:820px){
+ .qc-card-section[data-qc-card-section="老品品质"] .qc-card-metrics:has(.qc-grade-metric){
+  grid-template-columns:clamp(250px,100% - 605px,34%) repeat(6,minmax(0,1fr))
+ }
+ .qc-card-metrics .qc-grade-metric{grid-area:1/1/3/2;align-self:center;padding-right:10px}
+}
+@container qc-quality (width < 720px) or (820px <= width < 1080px){
+ .qc-card-section:is([data-qc-card-section="新品品质"],[data-qc-card-section="老品品质"]) .qc-card-metrics>[data-qc-kind]:not([data-qc-kind="quality-rate"]){
+  padding-inline:6px;gap:5px
+ }
+}
+@container qc-quality (width < 570px){
+ .qc-card-metrics [data-qc-kind="quality-rate"]{padding:8px}
+ .qc-card-metrics [data-qc-kind="quality-rate"] dt{font-size:12px}
+ .qc-card-metrics [data-qc-kind="quality-rate"] .qc-product-counts{column-gap:6px}
+}
+@container qc-quality (width < 550px){
+ .qc-card-section:is([data-qc-card-section="新品品质"],[data-qc-card-section="老品品质"]) .qc-card-metrics>[data-qc-kind]:not([data-qc-kind="quality-rate"]){grid-column:1/-1;border-right:0}
+}
+@container qc-quality (width < 510px){
+ .qc-card-metrics [data-qc-kind="quality-rate"]{grid-column:1/-1;padding:10px 8px}
+}
+@container qc-panel (width < 480px){
+ .qc-card-risks .qc-card-metrics{grid-template-columns:1fr;padding:5px 12px}
+ .qc-card-risks .qc-card-metrics>div{--qc-leader:"";display:flex;align-items:center;gap:8px;padding:4px 0;border:0}
+}
+/* PQE 岗位汇总与个人卡共用整行布局，宽屏下项目管理独立成栏。 */
+@container qc-panel (min-width:1140px){
+ #qc-metric-pqe :is(.qc-overview-grid,.qc-person-groups){grid-template-columns:minmax(0,3fr) minmax(275px,1fr);gap:24px}
+ #qc-metric-pqe .qc-card-risks{display:flex;flex-direction:column}
+ #qc-metric-pqe .qc-card-risks .qc-card-metrics{flex:1;grid-template-columns:1fr;padding:0 14px}
+ #qc-metric-pqe .qc-card-risks .qc-card-metrics>div{--qc-leader:"";display:flex;align-items:center;gap:8px;padding:7px 0}
+ #qc-metric-pqe .qc-card-risks .qc-card-metrics>div+div{border-left:0;border-top:1px solid #eee4d8}
+ #qc-metric-pqe .qc-card-risks dd :is(.red,.orange){display:inline-block;min-width:30px;text-align:center;border-radius:5px;background:#ffedef}
+ #qc-metric-pqe .qc-card-risks dd .orange{background:#fff2d7}
+ #qc-metric-pqe .qc-card-metrics>[data-qc-kind="quality-rate"] dd.qc-metric-result{font-size:22px}
+ #qc-metric-pqe .qc-card-metrics>:is([data-qc-kind="count"],[data-qc-kind="money"]) dd{font-size:21px}
+}

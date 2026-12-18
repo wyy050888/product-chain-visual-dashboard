@@ -17,13 +17,18 @@ export async function businessRuleNewSections(page){
   let actual=await runtime();assert.equal(actual.grade650,baseRuntime.grade650);assert.equal(actual.aiGrade650,baseRuntime.aiGrade650);assert.equal(actual.gradeHelp,baseRuntime.gradeHelp);
   for(const group of ['new','products','shops','stock']){await page.locator(`[data-brc-tab="${group}"]`).click();assert.equal(await page.locator('#brc-cards [data-brc-field^="grades."],#brc-cards [data-brc-op^="grades."]').count(),0);assert.equal(await page.getByRole('tab',{name:'SABC规则',exact:true}).count(),0)}
   await page.locator('[data-brc-tab="new"]').click();await page.locator('[data-brc-new-tab="identify"]').click();await page.locator('[data-brc-field="new.exitDays"]').fill('46');await page.locator('[data-brc-new-tab="delivery"]').click();assert.equal((await snap()).draft['new.exitDays'],46,'保留其他新品页签未保存内容');
+  const deliveryRate=page.locator('[data-brc-field="new.deliveryRate"]');
+  assert.equal(await deliveryRate.inputValue(),'100');
+  await deliveryRate.fill('96');
   await page.locator('[data-brc-field="new.deliveryDays"]').fill('20');await save();
+  assert.equal((await snap()).values['new.deliveryRate'],96);
   const persisted=await page.evaluate(()=>JSON.parse(localStorage.getItem('dashboard-business-rules-v3')));assert(Object.keys(persisted.values).every(key=>!key.startsWith('grades.')));assert(Object.keys(persisted.conditions).every(key=>!key.startsWith('grades.')));assert.equal(persisted.values['new.deliveryDays'],20);assert.equal(persisted.values['new.exitDays'],46);
   actual=await runtime();assert.equal(actual.grade650,baseRuntime.grade650);assert.equal(actual.aiGrade650,baseRuntime.aiGrade650);assert.equal(actual.aiPrompt,baseRuntime.aiPrompt);
   await page.locator('[data-brc-field="new.deliveryDays"]').fill('21');
   await page.evaluate(()=>location.hash='#new');
   const timely=page.locator('[data-nsp-delivery-mode="quarter"]');
   assert.match(await timely.innerText(),/新品上市及时率/);
+  assert.equal(await timely.locator('.nsp-success-target').innerText(),'目标 ≥96%');
   const help=timely.locator('.metric-help');await help.hover();
   const tip=page.locator('#metric-tooltip');await tip.waitFor({state:'visible'});
   assert.match(await tip.innerText(),/实际上市项目数 ÷ 应上市项目数 × 100%/);

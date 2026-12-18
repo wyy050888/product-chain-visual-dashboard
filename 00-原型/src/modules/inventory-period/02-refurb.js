@@ -52,6 +52,19 @@ function ipRefurbSummary(records,end,start=records[0]?.refurbStart||''){
 function ipRefurbRateCell(row){
  return `<button type="button" class="ip-refurb-rate" aria-label="查看${esc(row.name)}翻新天数分布" aria-expanded="false" aria-controls="ip-refurb-distribution" data-ip-refurb-name="${esc(row.name)}" data-ip-refurb-summary="${esc(JSON.stringify(row.refurb))}">${Number.isFinite(row.refurbRate)?fmt(row.refurbRate,1)+'%':'—'}<span class="ip-refurb-arrow ui-chevron-right" aria-hidden="true"></span></button>`;
 }
-function ipRefurbCard(model,units){
- return `<article class="up-stock-card stock-balance-card stock-summary-card stock-refurb-card" data-stock-card="refurb"><div class="stock-card-head"><h4>翻新闭环率${ipOverviewHelp('refurb')}</h4><span class="stock-summary-label" data-up-basic>未翻新件数${upBalanceHelp('unrefurbishedUnits','未翻新件数')}</span></div><div class="stock-refurb-main"><strong data-stock-refurb-rate="${model.rate??''}">${ipRefurbRateCell({name:'当前筛选合计',refurb:model,refurbRate:model.rate})}</strong><span class="stock-refurb-pending" aria-label="未翻新件数"><span><b data-stock-refurb-pending>${stockQuantity(units)}</b></span></span></div></article>`;
+function ipDeliveryAndRefurbCard({delivery,metricPeriod,refurb,unrefurbishedUnits}){
+ const tone=ipSignal('delivery',delivery,metricPeriod.mode);
+ const delivered=numberSignal(Number.isFinite(delivery)?fmt(delivery,1)+'%':'—',tone);
+ return `<article class="up-stock-card stock-balance-card stock-summary-card stock-refurb-card" data-stock-card="refurb">
+  <div class="stock-card-head">
+   <h4>${ipOverviewRules.delivery.title}${ipOverviewHelp('delivery')}</h4>
+   <h4>翻新闭环率${ipOverviewHelp('refurb')}</h4>
+   <h4>未翻新件数${upBalanceHelp('unrefurbishedUnits','未翻新件数')}</h4>
+  </div>
+  <div class="stock-refurb-main">
+   <strong class="ip-signal ${tone==='none'?'muted':tone}" data-stock-delivery="${delivery??''}">${delivered}</strong>
+   <strong data-stock-refurb-rate="${refurb.rate??''}">${ipRefurbRateCell({name:'当前筛选合计',refurb,refurbRate:refurb.rate})}</strong>
+   <strong data-stock-refurb-pending>${stockQuantityMarkup(unrefurbishedUnits)}</strong>
+  </div>
+ </article>`;
 }

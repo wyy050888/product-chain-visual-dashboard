@@ -30,7 +30,7 @@ function qcLbSampleChartScope(id,dimension,scope,choices){
   matches:row=>selected==='all'||qcLbSampleGroup[dimension](row)===selected,
   controls:{
    sampleChart:id,inlineOptions:true,
-   tabs:{attribute:'data-lb-sample-dimension',options:qcLbCategoryBrandDimensions,selected:dimension,label:'样机测试分组',inHeader:true},
+   tabs:{attribute:'data-lb-sample-dimension',options:qcLbCategoryBrandDimensions,selected:dimension,label:'新品测试分组',inHeader:true},
    selector:{label:dimension==='category'?'类目':'品牌',selected,options:[['all','全部'],...values.map(value=>[value,value])],
     presentation:'buttons',attribute:'data-lb-sample-option'}
   }
@@ -67,7 +67,7 @@ function qcLbSamples(rows,range,chartScopes,stage){
  const {numerator:passed,denominator}=qcLabSamplePassRate(done);
  const failed=done.filter(r=>r.result==='不合格').length;
  const charts=[
-  {...qcLbTestProgress('样机测试进度',progress.filter(entry=>progressScope.matches(entry.r)),qcLbPrototypeStages,'总任务'),
+  {...qcLbTestProgress('新品测试进度',progress.filter(entry=>progressScope.matches(entry.r)),qcLbPrototypeStages,'总任务'),
    ...progressScope.controls,fullWidth:false},
   {...qcLbTestResultChart('样机各阶段测试结果',results,qcLbPrototypeStages),...resultScope.controls}
  ];
@@ -85,7 +85,7 @@ function qcLbSamples(rows,range,chartScopes,stage){
   qcLbKpi('合格率',qcLbRatio(passed,denominator))
  ],charts,
  headers:columns.map(([label])=>label),entries,
- filters:[qcLbGroup('band','阶段',qcLbPrototypeStages)],search:'搜索产品 / 型号 / 测试编号 / 测试人',title:'未完成样机测试清单'};
+ filters:[qcLbGroup('band','阶段',qcLbPrototypeStages)],search:'搜索产品 / 型号 / 测试编号 / 测试人',title:'未完成新品测试清单'};
 }
 function qcLbCompetitors(rows,range){
  const scope=rows.filter(r=>r.source==='竞品'),tasks=scope.filter(r=>qcLbIn(r.tested,range));
@@ -117,32 +117,10 @@ function qcLbDefectSelector(label,selected,values,attribute){
  return {label,selected,options:[['all','全部'],...values.map(value=>[value,value])],presentation:'buttons',attribute};
 }
 
-function qcLbDefectCharts(bad,scope,groupOf,unit){
- const {dimension,category,brand}=scope.phenomenon;
+function qcLbScopedPhenChart(bad,{dimension,category,brand},groupOf){
  const byBrand=dimension==='brand',selected=byBrand?brand:category;
  const scoped=bad.filter(r=>selected==='all'||groupOf(r,dimension)===selected);
- const repeatScope=bad.filter(r=>scope.repeat==='all'||groupOf(r,'category')===scope.repeat);
- const groups=new Map();
- for(const row of repeatScope){
-  const key=groupOf(row,'category');
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push(row);
- }
- const repeats=new Map();
- for(const rows of groups.values()){
-  for(const [name,count] of qcLbPhenCounts(rows).entries){
-   if(count>=2)repeats.set(name,(repeats.get(name)||0)+count);
-  }
- }
- const total=qcLbPhenCounts(repeatScope).total;
- const repeated=[...repeats].sort(([a,x],[b,y])=>y-x||a.localeCompare(b,'zh-CN'));
- return [
-  {...qcLbPhenChart(scoped),inlineOptions:true,
-   tabs:{attribute:'data-lb-defect-phen-dimension',options:qcLbCategoryBrandDimensions,selected:dimension,label:'不良现象分组',inHeader:true},
-   selector:qcLbDefectSelector(byBrand?'品牌':'类目',selected,byBrand?qcLbBrandOptions:qcLbProductCategories,'data-lb-defect-phen-option')},
-  {title:'重复缺陷占比',sub:'同类目同一现象涉及至少 2 '+unit,labels:['重复缺陷占比'],percentBase:total,
-   rows:repeated.map(([name,count])=>[name,[count],count+' 次 · '+qcLbRatio(count,total)]),
-   readOnly:true,empty:'本期无重复缺陷',inlineOptions:true,
-   selector:qcLbDefectSelector('类目',scope.repeat,qcLbProductCategories,'data-lb-defect-repeat-category')}
- ];
+ return {...qcLbPhenChart(scoped),inlineOptions:true,fullWidth:true,
+  tabs:{attribute:'data-lb-defect-phen-dimension',options:qcLbCategoryBrandDimensions,selected:dimension,label:'不良现象分组',inHeader:true},
+  selector:qcLbDefectSelector(byBrand?'品牌':'类目',selected,byBrand?qcLbBrandOptions:qcLbProductCategories,'data-lb-defect-phen-option')};
 }

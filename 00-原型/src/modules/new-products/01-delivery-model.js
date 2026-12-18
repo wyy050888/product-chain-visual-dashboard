@@ -25,9 +25,10 @@ function nspDeliveryRange({annual,start,end:cutoff}){
  return {...period,cutoff,partial:period.end>cutoff};
 }
 function nspDeliverySummary(assessment=nspSuccessPeriod(),source=sampleProjectSource){
- const category=pfControlValue($('#newchain'));
+ const category=pfControlValue($('#newchain')),origin=nspSelectedOrigin();
  // 品牌、类目是项目可直接映射字段；不以SPU销量、分级、销售状态反推项目范围。
- const projects=source.filter(p=>pfIncludes(category,pfCategory(p))&&pfIncludes(nspFilters.brand,p.brand));
+ const projects=source.filter(p=>pfIncludes(category,pfCategory(p))&&pfIncludes(nspFilters.brand,p.brand)
+  &&(origin==='all'||(p.origin??nspOriginSamples.get(p.id))===origin));
  return {...nspDeliveryAssessment(projects,nspDeliverySamples,nspDeliveryRange(assessment)),label:assessment.label,annual:assessment.annual};
 }
 

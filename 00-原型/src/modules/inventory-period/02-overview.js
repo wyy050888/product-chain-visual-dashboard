@@ -14,6 +14,21 @@ function ipOverviewSummary(records,balance){
 function ipOverviewCard({key,title,help='',quantity,value='',valueLabel='货值',className=''}){
  return `<article class="up-stock-card stock-balance-card stock-summary-card ${className}" data-stock-card="${key}"><div class="stock-card-head"><h4>${title}${help}</h4>${value?`<span class="stock-summary-label" data-up-basic>${valueLabel}</span>`:''}</div><div class="stock-summary-body"><div class="up-stock-card-value primary">${quantity}</div>${value?`<div class="stock-summary-worth"><div>${value}</div></div>`:''}</div></article>`;
 }
+// 周转目标只按周期取值，筛选链群和季品仅影响实际周转率。
+function ipTurnTargetText(scope){
+ const target=loadInventoryTurnoverTargets()[scope];
+ return Number.isFinite(target)?target+' 次':'—';
+}
+function ipTurnTarget({mode,year,value}){
+ if(mode!=='quarter'&&mode!=='year')return '';
+ const scope=mode==='quarter'?year+'-Q'+value:String(year);
+ return `<span class="ip-turn-target">目标 <b data-ip-turn-target="${scope}">${ipTurnTargetText(scope)}</b></span>`;
+}
+document.addEventListener('pb:turnover-targets-updated',()=>{
+ for(const node of document.querySelectorAll('[data-ip-turn-target]')){
+  node.textContent=ipTurnTargetText(node.dataset.ipTurnTarget);
+ }
+});
 function ipOverviewCards(model,balance){
  const share=value=>`<small class="stock-card-share">（${Number.isFinite(value)?fmt(value,1)+'%':'—'}）</small>`;
  const quantity=(key,value,ratio)=>`<strong data-stock-quantity="${key}" data-stock-raw="${value??''}">${stockQuantityMarkup(value)}</strong>${ratio===undefined?'':share(ratio)}`;
@@ -28,8 +43,6 @@ function ipOverviewCards(model,balance){
  ];
  const stock=definitions.map(([key,title,rule,countKey,valueKey])=>ipOverviewCard({key,title,help:upBalanceHelp(rule,title),quantity:quantity(countKey,balance[countKey]),value:worth(valueKey,balance[valueKey])})).join('');
  const turnTone=ipSignal('turn',model.turn,model.metricPeriod.mode);
- const turn=ipOverviewCard({key:'turn',title:ipOverviewRules.turn.title,help:ipOverviewHelp('turn'),quantity:`<strong class="ip-signal ${turnTone==='none'?'muted':turnTone}" data-stock-turn="${model.turn??''}">${numberSignal(Number.isFinite(model.turn)?fmt(model.turn,2):'—',turnTone)}${Number.isFinite(model.turn)?'<span class="unit">次</span>':''}</strong>`,className:'stock-summary-single'});
- const deliveryTone=ipSignal('delivery',model.delivery,model.metricPeriod.mode);
- const delivery=ipOverviewCard({key:'delivery',title:ipOverviewRules.delivery.title,help:ipOverviewHelp('delivery'),quantity:`<strong class="ip-signal ${deliveryTone==='none'?'muted':deliveryTone}" data-stock-delivery="${model.delivery??''}">${numberSignal(Number.isFinite(model.delivery)?fmt(model.delivery,1)+'%':'—',deliveryTone)}</strong>`,className:'stock-summary-single'});
- return `<div class="stock-overview-cards">${stock}<div class="stock-period-cards">${turn}${delivery}${ipStockoutCard(model.stockout)}</div>${ipRefurbCard(model.refurb,model.unrefurbishedUnits)}</div>`;
+ const turn=ipOverviewCard({key:'turn',title:ipOverviewRules.turn.title,help:ipOverviewHelp('turn'),quantity:`<strong class="ip-signal ${turnTone==='none'?'muted':turnTone}" data-stock-turn="${model.turn??''}">${numberSignal(Number.isFinite(model.turn)?fmt(model.turn,2):'—',turnTone)}${Number.isFinite(model.turn)?'<span class="unit">次</span>':''}</strong>${ipTurnTarget(model.metricPeriod)}`,className:'stock-summary-single'});
+ return `<div class="stock-overview-cards">${stock}<div class="stock-period-cards">${turn}${ipStockoutCard(model.stockout)}</div>${ipDeliveryAndRefurbCard(model)}</div>`;
 }

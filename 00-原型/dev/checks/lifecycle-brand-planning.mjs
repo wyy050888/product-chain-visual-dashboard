@@ -120,6 +120,7 @@ export async function lifecycleBrandPlanning(page){
  assert.equal(await parentInput.inputValue(),parent);
  await page.goto(url);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+ await card(0).click(); // 返回自研上品，默认选中的是自研立项。
  await toggle.click();
  assert.equal(await brand.locator('td').nth(1).innerText(),'13个');
  const added=table.locator('[data-pc-life-brand-row][data-chain="2"][data-brand="新增品牌"]');

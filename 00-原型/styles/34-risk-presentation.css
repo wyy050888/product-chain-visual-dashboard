@@ -40,8 +40,7 @@
 #dialogbody .rp-list-tools {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 #dialogbody .rp-list-tools>label:not(.unified-input-group) {display:flex;align-items:center;gap:8px;color:#8290a6;font-size:12px}
 #dialogbody .rp-platform-tools {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-#dialogbody .rp-platform-tools :is(#qrb-list-config,.rp-shop-config-actions) {margin-left:auto}
-#dialogbody .rp-shop-config-actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#dialogbody .rp-platform-tools :is(.rp-violation-actions,.rp-shop-config-actions) {margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #dialogbody .rp-list-tools>label:not(.unified-input-group) :is(select,input) {font-size:12px;height:32px;min-height:32px}
 #dialogbody .rp-list-tools [data-rp-reset] {margin-left:auto;white-space:nowrap;font-size:12px}
 .rp-group-context {color:#8c99ae;font-size:12px;margin:12px 0}

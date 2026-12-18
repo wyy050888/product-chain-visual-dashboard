@@ -78,8 +78,8 @@ function qcSysAudit(range,mode,category='all',dimension='chain'){
  const recurrenceSource=findings===qcSysFindings?findings:[...qcDecemberAuditHistory(qcSysFindings),...findings.filter(r=>r.date.startsWith(qcDecember.month))];
  const [, , repeat]=qcSystemAuditValues(new Set(recurrenceSource.map(r=>r.owner)),repeatMonth,'month',recurrenceSource);
  return {
-  cards:[['执行情况抽查覆盖率',qcLbRatio(coverage.size,qcSystemAuditCategories.length)],['体系核查不符合项总量',raw.length,'项'],
-   ['不符合项整改关闭率',qcLbRatio(rows.filter(x=>x.status==='已闭环').length,rows.length)],['不符合项复发率',qcMetricPercent(repeat),comparison]],
+  cards:[['执行情况抽查覆盖率',qcLbRatio(coverage.size,qcSystemAuditCategories.length)],[qcSystemAuditLabels.count,raw.length,'项'],
+   [qcSystemAuditLabels.closure,qcLbRatio(rows.filter(x=>x.status==='已闭环').length,rows.length)],[qcSystemAuditLabels.repeat,qcMetricPercent(repeat),comparison]],
   charts,
   entries:rows.filter(row=>row.status==='未闭环'),title:'未整改闭环问题清单',
   originalCells:true,previewColumns:[2,3,6,7,9,14],tableClass:'qc-audit-issues',

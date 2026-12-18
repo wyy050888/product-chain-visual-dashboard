@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 115 130" aria-hidden="true"><defs>
+ <linearGradient id="front1" x1="5%" y1="100%" x2="80%" y2="0%"><stop stop-color="#009781"/><stop offset=".62" stop-color="#4fdabe"/><stop offset="1" stop-color="#c9fff9"/></linearGradient>
+ <linearGradient id="side1" x2="100%" y2="12%"><stop stop-color="#4fdabe"/><stop offset=".42" stop-color="#009781"/><stop offset="1" stop-color="#4fdabe"/></linearGradient>
+ <linearGradient id="top1" x2="100%" y2="60%"><stop stop-color="#c9fff9"/><stop offset="1" stop-color="#4fdabe"/></linearGradient>
+ <radialGradient id="ground1"><stop stop-color="#009781" stop-opacity=".33"/><stop offset="1" stop-color="#4fdabe" stop-opacity="0"/></radialGradient>
+ </defs><ellipse cx="55" cy="105" rx="53" ry="12" fill="url(#ground1)"/><g transform="translate(2,4)"><path d="M8 50a43 24 0 1 0 86 0v22a43 24 0 1 1-86 0Z" fill="url(#side1)"/>
+ <path d="M94 50A43 24 0 1 1 41 26L51 50Z" fill="url(#front1)" stroke="#d5fff9" stroke-width="1.2"/>
+ <path d="M39 51a12 7 0 1 0 24 0a12 7 0 1 0-24 0" fill="#e0fff8"/>
+ <path d="M55 34v11l42 2V34L46 10v11Z" fill="url(#side1)"/><path d="M55 34 46 10A43 24 0 0 1 98 34Z" fill="url(#top1)" stroke="white"/></g></svg>

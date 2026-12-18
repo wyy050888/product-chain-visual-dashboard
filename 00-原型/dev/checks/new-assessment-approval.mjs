@@ -43,6 +43,7 @@ export async function newAssessmentApproval(page){
   assert(!data.matrix.periods[3].members.some(p=>p.spuId===id),'季度特批后Q4不重复纳入');
   await showAction(id,'revoke');await page.keyboard.press('Escape');assert.equal((await state()).records.length,1,'取消撤销保留特批');
   const mainAfter=await page.evaluate(()=>dashboardNewProductsSnapshot());assert.equal(mainAfter.success.total,outerBefore.success.total-1,'外侧本季分母同步退出');
+  assert(!mainAfter.visible.some(p=>p.spuId===id),'季度特批后立即移出未成功明细');
   await mode('year');data=await audit();assert.equal(data.summary.success,annualBefore.summary.success,'季度特批不增加年度成功');assert(!record(data,id).successAssessment.success);
   await showAction(id,'approve');assert.match(await page.locator('.nsp-approval-dialog').innerText(),/2026年度/);await reason().fill('年度单独确认');await confirm();
   data=await audit();assert.equal(data.summary.success,annualBefore.summary.success+1);assert.equal((await state()).records.length,2);

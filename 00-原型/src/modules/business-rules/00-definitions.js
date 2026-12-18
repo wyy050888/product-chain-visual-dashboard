@@ -77,7 +77,10 @@ brcDefine('new','新品销售成功率',[
  ['new.quarterGsv','四季品季度GSV',500,'万元','≥',0,1000000000],['new.yearGsv','四季品年度GSV',2000,'万元','≥',0,1000000000],['new.seasonGsv','季节品GSV',750,'万元','≥',0,1000000000],
  ['new.profit','利润率',12,'%','≥',-100,100],['new.return','总退',60,'%','≤'],['new.successRate','销售成功率目标',50,'%']
 ]);
-brcDefine('new','新品上线及时率',[['new.deliveryDays','大货交付允许延后',15,'天','≤',0,365,true]]);
+brcDefine('new','新品上线及时率',[
+ ['new.deliveryDays','大货交付允许延后',15,'天','≤',0,365,true],
+ ['new.deliveryRate','上市及时率目标',100,'%']
+]);
 brcDefine('new','新品判定',[['new.exitDays','首次成功季度结束后出池',30,'天','≥',0,365,true]]);
 brcDefine('products','净利润率预估',[
  ['finance.deduction','利润率扣减',10,'%','－',0,100]

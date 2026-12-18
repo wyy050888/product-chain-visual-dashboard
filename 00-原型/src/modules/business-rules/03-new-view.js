@@ -2,7 +2,7 @@
 const brcNewSections=[
  {id:'identify',title:'新品判定',keys:['new.exitDays']},
  {id:'success',title:'新品销售成功率',keys:['new.quarterGsv','new.yearGsv','new.seasonGsv','new.profit','new.return','new.successRate']},
- {id:'delivery',title:'新品上市及时率',keys:['new.deliveryDays']}
+ {id:'delivery',title:'新品上市及时率',keys:['new.deliveryDays','new.deliveryRate']}
 ];
 let brcActiveNewSection='identify';
 function brcNewHelp(label,text){return `<span class="metric-help" role="button" tabindex="0" aria-label="${esc(label)}" data-metric-rule="${esc(text)}"></span>`}
@@ -25,7 +25,8 @@ function brcNewSuccessTable(annual){
 function brcNewSectionContent(id){
  if(id==='identify')return brcNewGroup('出池',brcNewParameter('new.exitDays','销售首次成功季度结束后','出池'));
  if(id==='success')return brcSuccessWorkspace();
- return brcNewParameter('new.deliveryDays','大货交付允许延后','','保存后，同时用于总看板新品上市及时率及运营罗盘“产品研发 → 项目管理 → 项目总览 → 统计看板”的上市及时率；按大货交付任务的计划日期与实际完成日期比较，项目内当期全部应交付任务均在允许延后天数内完成才算及时。');
+ return brcNewParameter('new.deliveryRate','上市及时率目标 ≥','','用于新品专项、产品中心部门汇总和人员卡片。')
+  +brcNewParameter('new.deliveryDays','大货交付允许延后','','按大货交付任务的计划日期与实际完成日期比较，项目内当期全部应交付任务均在允许延后天数内完成才算及时。');
 }
 function brcRenderNewSections(){
  return brcRenderSections('new');

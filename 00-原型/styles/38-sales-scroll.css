@@ -1,95 +1,180 @@
-/* 每个范围的标题、指标与明细共用一个外框。 */
-#sales .ms-sections-host{display:grid;gap:20px;min-width:0}
-#sales .ms-scope-section{--ms-scope-rule:#e1e9f5;min-width:0;overflow:hidden;border:1px solid #d9e4f3;border-radius:10px;background:#fff}
-#sales .ms-scope-overview{display:grid;grid-template-columns:clamp(164px,11.46vw,220px) minmax(0,1fr);border-bottom:1px solid var(--ms-scope-rule)}
-#sales .ms-scope-heading{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 20px;background:linear-gradient(115deg,#f0f6ff,#e8f0ff);border-inline-end:1px solid #dce7f9}
-#sales .ms-scope-heading h3{margin:0;color:#203b56;font-size:var(--type-section);font-weight:var(--weight-heading)}
-#sales .ms-scope-heading::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:3px;height:31px;transform:translateY(-50%);border-radius:0 3px 3px 0;background:#3b77de}
-#sales .ms-scope-art{--ms-art-light:#e0eafb;--ms-art-deep:#d4e2f8;--ms-art-core:12px;--ms-art-rim:7px;position:absolute;z-index:-1;inset:0 0 0 auto;width:clamp(0px,calc(100% - 116px),104px);overflow:hidden;pointer-events:none;mask-image:radial-gradient(ellipse 125% 120% at right bottom,#000 22%,#000d 55%,transparent 100%)}
-#sales .ms-scope-art>:is(svg,.ms-company-scope-glyph){position:absolute;right:-36px;bottom:-47px;width:132px;height:132px;overflow:visible}
-#sales .ms-scope-art svg g>*{vector-effect:non-scaling-stroke}
-#sales .ms-scope-art-light{stroke:var(--ms-art-light);stroke-width:calc(var(--ms-art-core) + 2 * var(--ms-art-rim))}
-#sales .ms-scope-art-deep{stroke:var(--ms-art-deep);stroke-width:var(--ms-art-core)}
-/* 双框使用与链群图标相同的深浅两层，保留原有斜向连接线。 */
-#sales .ms-company-scope-glyph::before,#sales .ms-company-scope-glyph::after{content:"";position:absolute;z-index:1;box-sizing:border-box;width:36.67%;height:36.67%;border:var(--ms-art-core) solid var(--ms-art-deep);border-radius:9px;background:#eaf2ff;box-shadow:0 0 0 var(--ms-art-rim) var(--ms-art-light)}
-#sales .ms-company-scope-glyph::before{left:20%;top:20%}
-#sales .ms-company-scope-glyph::after{right:20%;bottom:20%}
-#sales .ms-company-scope-glyph i{position:absolute;left:50%;top:50%;width:36.67%;height:var(--ms-art-core);transform:translate(-50%,-50%) rotate(45deg);background:var(--ms-art-deep);box-shadow:0 0 0 var(--ms-art-rim) var(--ms-art-light)}
-#sales [data-ms-section="0"] .ms-scope-art svg{bottom:-30px}
-#sales .ms-scope-metrics{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr) minmax(0,1.14fr) minmax(0,.54fr);gap:clamp(8px,.9vw,16px);padding:clamp(14px,1.05vw,20px) clamp(12px,1.2vw,22px);background:#f3f7fd}
-#sales .ms-summary-group{min-width:0;align-self:start}
-#sales .ms-scope-label{color:#71849b;font-size:var(--type-data);line-height:1.6}
-#sales .ms-scope-number{display:flex;align-items:baseline;gap:6px;min-width:0;margin:8px 0 4px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
-#sales .ms-scope-unit{color:#8390a5;font-size:var(--type-meta)}
-#sales .ms-scope-divider{color:#71839a;font-size:var(--type-primary-data)}
-#sales .ms-scope-number>strong{font-size:24px;font-weight:var(--weight-heading);color:var(--color-primary-data)}
-#sales .ms-scope-number>:is([data-ms-metric="target"],[data-ms-metric="targetMargin"]){color:#71839a;font-size:16px;font-weight:var(--weight-regular)}
-#sales .ms-scope-number>strong.green{color:var(--green)}
-#sales .ms-scope-number>strong.orange{color:var(--orange)}
-#sales .ms-scope-number>strong.red{color:var(--red)}
-#sales .ms-scope-number>strong.muted{color:var(--muted)}
-#sales .ms-scope-delta{display:block;color:#71849b;font-size:var(--type-meta);line-height:18px;white-space:nowrap}
-#sales [data-ms-group="scale"] .ms-scope-number{align-items:center;gap:10px}
-#sales [data-ms-group="scale"] .ms-progress{flex:0 1 130px;min-width:30px;height:5px;margin:0}
-#sales [data-ms-group="scale"] .ms-time-marker{height:9px}
-#sales .ms-scope-tables{--ms-table-header-height:48px;--ms-table-row-height:72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
-#sales .ms-scope-breakdown{min-width:0}
+/* 公司三卡，链群横排。各范围各自响应可用宽度。 */
+#sales .ms-sections-host{--ms-rule:#dce6f5;--ms-ink:#1a324e;--ms-sub:#617793;display:grid;gap:20px;min-width:0;color:var(--ms-ink);font-variant-numeric:tabular-nums}
+#sales .ms-sections-host:has(.ms-scope-tables:not([hidden])){row-gap:32px}
+#sales .ms-scope-section{min-width:0;background:#fff;container-type:inline-size}
+#sales .ms-scope-heading,#sales .ms-scope-art,#sales .ms-scope-number{display:flex;align-items:center;gap:9px}
+#sales .ms-scope-heading h3{margin:0;white-space:nowrap;color:var(--ms-ink)}
+#sales .ms-scope-art{justify-content:center;color:#2565ee}
+#sales .ms-scope-metrics,#sales .ms-revenue{display:grid;align-items:center;min-width:0}
+#sales .ms-revenue{grid-template-columns:1.24fr 1fr}
+#sales .ms-summary-group{min-width:0;white-space:nowrap}
+#sales .ms-scope-label{color:#516a8b;font-size:13px;line-height:20px}
+#sales .ms-scope-number{margin:3px 0;line-height:1.36;gap:6px}
+#sales .ms-scope-number>strong{font-weight:600;font-size:21px;letter-spacing:-.35px}
+#sales .ms-scope-number :is([data-ms-metric="sale"],[data-ms-metric="sku"]) span{font-size:14px;font-weight:400;margin-left:4px}
+#sales .ms-scope-number>:is([data-ms-metric="target"],[data-ms-metric="targetMargin"]),#sales .ms-divider{color:var(--ms-sub);font-size:14px;font-weight:400;letter-spacing:0}
+#sales :is([data-ms-group="gsv"],[data-ms-group="margin"]) .ms-scope-number{align-items:baseline}
+#sales .ms-scope-delta{line-height:18px;font-size:12px;color:var(--ms-sub)}
+#sales .ms-scope-delta i{display:inline-block;width:1px;height:12px;vertical-align:middle;margin:0 12px;background:#cedaea}
+#sales .ms-scope-delta strong{font-weight:400}
+#sales .ms-sections-host .ms-delta-label{color:var(--ms-sub)}
+#sales .ms-sections-host .ms-progress{height:5px;margin-top:0;background:#e7edf6}
+#sales .ms-sections-host .ms-time-marker{height:9px;width:1.5px;background:#677e9c}
+#sales .ms-scope-number .ms-progress{width:clamp(36px,6.3cqw,113px);margin-left:7px;min-width:26px}
+#sales .ms-company .ms-scope-heading{margin:0 0 13px}
+#sales .ms-company [data-ms-group="sku"]{margin-left:auto;display:flex;align-items:center;gap:10px}
+#sales .ms-company [data-ms-group="sku"] .ms-scope-number{margin:0}
+#sales .ms-company .ms-scope-metrics{grid-template-columns:1.28fr 1fr 1fr;gap:16px;align-items:stretch}
+#sales .ms-company .ms-scope-metrics>*{display:grid;align-content:center;min-height:130px;padding:16px clamp(14px,1.25cqw,22px);border-radius:9px;border:1px solid #d5e4ff;background:var(--ms-icon) right 16px center / min(6cqw,106px) auto no-repeat,linear-gradient(108deg,#fff 4%,var(--ms-tint))}
+#sales .ms-company .ms-revenue{--ms-icon:url(../assets/icons/sales-gsv.svg);--ms-tint:#f1f6ff;padding-right:calc(6cqw + 18px)}
+#sales .ms-company [data-ms-group="margin"]{--ms-icon:url(../assets/icons/sales-margin.svg);--ms-tint:#effaf7;border-color:#d5ede8}
+#sales .ms-company [data-ms-group="scaleRate"]{--ms-icon:url(../assets/icons/sales-scale.svg);--ms-tint:#f5f3ff;border-color:#e5e2fc}
+#sales .ms-company .ms-scope-metrics .ms-scope-label{font-weight:600;color:#395575;font-size:16px}
+#sales .ms-company .ms-scope-metrics .ms-scope-number{margin:6px 0;line-height:1.28}
+#sales .ms-company .ms-scope-metrics .ms-scope-number>strong:not([data-ms-metric="target"]){font-size:clamp(24px,1.8cqw,32px);font-weight:650}
+#sales .ms-company [data-ms-metric="sale"]{color:#2464ee}
+#sales .ms-company [data-ms-group="gsvRate"]{border-left:1px solid var(--ms-rule);padding-left:1.45cqw}
+#sales .ms-company .ms-scope-number .ms-progress{width:4.6cqw}
+#sales .ms-company .ms-scope-delta{font-size:14px;line-height:20px}
+#sales .ms-breakdown-toggle{display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 13px;border:1px solid #d5e3f8;border-radius:6px;background:#fff;color:#2565e7;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+#sales .ms-breakdown-toggle:hover{border-color:#a7c6ff;background:#f3f8ff}
+#sales .ms-breakdown-toggle::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#sales .ms-breakdown-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#sales:not(:has(.ms-sections-host)) .ms-breakdown-toggle,#sales .ms-scope-tables[hidden]{display:none}
+#sales .ms-chain .ms-scope-overview{display:grid;grid-template-columns:15.2% 1fr;background:linear-gradient(#fff 25%,#fbfdff);border:1px solid var(--ms-rule);border-radius:10px;overflow:hidden;box-shadow:0 2px 5px #18347703}
+#sales .ms-chain .ms-scope-heading{isolation:isolate;position:relative;display:grid;grid-template-columns:auto auto;place-content:center start;gap:3px 14px;padding-left:1.5cqw;background:linear-gradient(102deg,var(--ms-wash),transparent 99%);overflow:hidden}
+#sales .ms-chain-waves{position:absolute;inset:0;width:100%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent 38%,#000 76%,transparent 99%)}
+#sales .ms-chain .ms-scope-heading h3{font-size:19px;font-weight:650;color:#1b344d;line-height:26px}
+#sales .ms-chain .ms-scope-art{grid-row:1/3;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#fff,#ffffffb9);border:1px solid white;color:var(--ms-accent);box-shadow:0 3px 10px #1739640b,inset 0 -2px 4px #ffffff80}
+#sales .ms-chain .ms-scope-art svg{width:27px;height:27px}
+#sales .ms-chain [data-ms-group=sku]{display:flex;align-items:baseline;gap:6px}
+#sales .ms-chain [data-ms-group=sku] .ms-scope-number{margin:0;line-height:20px}
+#sales .ms-chain [data-ms-group=sku] :is(.ms-scope-label,strong,span){font-size:12px;color:#607590;letter-spacing:0;font-weight:400}
+#sales .ms-chain [data-ms-group=sku] strong{font-size:13px;font-weight:600;color:#435671}
+#sales .ms-chain .ms-scope-metrics{grid-template-columns:1.05fr repeat(3,1fr);min-height:100px;padding-right:10px}
+/* 为实际值预留统一列宽，避免千分位或 100% 推动右侧目标和进度条。 */
+#sales .ms-chain .ms-scope-metrics .ms-summary-group{display:grid;align-items:center;grid-template-columns:var(--ms-actual-width,90px) minmax(0,130px);gap:1.75cqw;padding:0 1.4cqw 0 2.4cqw}
+#sales .ms-chain [data-ms-group="gsv"]{--ms-actual-width:112px}
+#sales .ms-chain .ms-scope-metrics .ms-summary-group+.ms-summary-group{border-left:1px solid #e7edf6}
+#sales .ms-chain .ms-scope-metrics .ms-scope-label{font-size:14px;line-height:22px;color:#425c79;font-weight:500}
+#sales .ms-chain .ms-scope-metrics .ms-scope-number{margin:4px 0 0;line-height:29px;color:#102137}
+#sales .ms-chain .ms-scope-metrics .ms-scope-number strong{font-size:22px}
+#sales .ms-chain-side{display:grid;gap:7px;font-size:13px;color:var(--ms-sub)}
+#sales .ms-chain-reference,#sales .ms-chain-side .ms-scope-delta{display:flex;align-items:center;justify-content:space-between;gap:5px;line-height:19px;font-size:13px}
+#sales .ms-chain-reference strong{font-weight:400;color:#526b89;font-size:14px}
+#sales .ms-chain-side .ms-scope-delta>span:last-child{font-size:14px}
+#sales .ms-chain-side .ms-progress{width:100%;margin-block:7px}
+#sales .ms-chain-side .ms-progress>i{position:relative}
+#sales .ms-chain-side .ms-progress>i::after{content:"";position:absolute;right:0;top:50%;transform:translate(50%,-50%);width:7px;height:7px;border-radius:50%;border:1px solid #fff;background:inherit;box-shadow:0 0 0 1px #152d4510}
+
+/* 品牌与平台同步显隐，展开时六行对齐。 */
+#sales .ms-scope-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+#sales .ms-chain .ms-scope-tables{margin-top:8px}
+#sales .ms-scope-breakdown{min-width:0;border:1px solid var(--ms-rule);border-radius:9px;overflow:hidden}
 #sales .ms-scope-breakdown .ms-table-scroll:focus-visible{outline-offset:-2px}
-#sales .ms-scope-breakdown .ms-scale-main>.ms-progress{order:-1}
-#sales .ms-scope-breakdown .ms-data-table tbody tr{height:var(--ms-table-row-height)}
-#sales .ms-scope-breakdown .ms-data-table :is(td,th){padding-block:9px}
-#sales .ms-scope-breakdown .ms-data-table thead th{height:var(--ms-table-header-height);padding-block:0;background:#f4f7fc;font-weight:var(--weight-medium)}
-#sales .ms-scope-breakdown .ms-data-table thead th:first-child{color:#203b56;font-size:var(--type-card);font-weight:var(--weight-heading)}
-#sales .ms-scope-breakdown .ms-data-table td>small{margin-top:4px;line-height:15px;font-size:var(--type-meta)}
-@media(min-width:1101px){
- #sales .ms-summary-group+.ms-summary-group{border-inline-start:1px solid var(--ms-scope-rule);padding-inline-start:clamp(8px,.9vw,16px)}
- #sales .ms-scope-breakdown+.ms-scope-breakdown{border-inline-start:1px solid var(--ms-scope-rule)}
- #sales [data-ms-breakdown-view="platform"]>.ms-table-scroll{max-height:calc(var(--ms-table-header-height) + 5 * var(--ms-table-row-height));overflow-y:auto}
- #sales [data-ms-breakdown-view="platform"] thead th{position:sticky;top:0;z-index:2}
+#sales .ms-scope-table{min-width:630px}
+#sales .ms-scope-table :is(td,th){padding:0 13px;border-bottom-color:#eaf0fa}
+#sales .ms-scope-table thead th{height:40px;background:#f5f8fd;font-size:13px;color:var(--ms-sub)}
+#sales .ms-scope-table thead th:first-child{font-weight:600;color:var(--ms-ink);font-size:15px;width:17%}
+#sales .ms-scope-table thead th:nth-child(2){width:23%}
+#sales .ms-scope-table thead th:last-child{width:22%}
+#sales .ms-with-share{min-width:712px}
+#sales .ms-with-share thead th:first-child{width:15%}
+#sales .ms-with-share thead th:nth-child(2){width:20%}
+#sales .ms-with-share thead th:nth-child(3){width:11%}
+#sales .ms-with-share thead th:nth-child(4){width:15%}
+#sales .ms-with-share thead th:last-child{width:21%}
+#sales .ms-scope-table tbody tr{height:72px}
+#sales .ms-scope-table tbody tr:hover{background:#f5f9ff}
+#sales :is(.ms-brand-label,.ms-platform-label,.ms-brand-other){display:inline-flex;vertical-align:middle;align-items:center;gap:9px;white-space:nowrap}
+#sales :is(.ms-brand-label,.ms-platform-label)>img{width:24px;height:24px;object-fit:contain;flex:none;border-radius:4px}
+#sales .ms-brand-other::before{content:"•••";width:24px;line-height:24px;text-align:center;border-radius:4px;background:#eef3fa;color:#7085a2}
+#sales .ms-row-value,#sales .ms-brand-share-value{font-size:14px;line-height:20px;color:var(--ms-ink)}
+#sales .ms-row-value strong{font-weight:600}
+#sales .ms-row-value .ms-target{color:var(--ms-sub)}
+#sales .ms-row-value .ms-rate{color:#000}
+#sales .ms-scale-cell .ms-row-value{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+#sales .ms-row-value .ms-progress{flex:0 1 78px;min-width:22px}
+#sales .ms-scope-table td>small{margin-top:4px;line-height:16px;white-space:nowrap}
+
+@container (max-width:1580px){
+ #sales .ms-with-share{min-width:674px}
+ #sales .ms-scope-table :is(th,td){padding-inline:5px}
+ #sales .ms-scope-table :is(th,td):first-child{padding-left:10px}
+ #sales .ms-scope-table :is(th,td):last-child{padding-right:10px}
+ #sales .ms-scope-table thead th:nth-child(2){width:25%}
+ #sales .ms-with-share thead th:nth-child(2){width:23%}
+ #sales .ms-with-share thead th:nth-child(3){width:11%}
+ #sales .ms-with-share thead th:nth-child(4){width:14%}
+ #sales .ms-with-share thead th:last-child{width:18%}
 }
-@media(min-width:1440px){
- #sales .ms-summary-group{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
- #sales .ms-scope-label{grid-column:1/-1}
- #sales .ms-scope-delta{align-self:center;justify-self:end;padding-inline-end:clamp(0px,calc(7.5vw - 108px),36px)}
- #sales [data-ms-group="scale"] .ms-progress{flex-basis:230px}
+@container (max-width:1430px){
+ #sales .ms-company .ms-scope-metrics{grid-template-columns:1.56fr 1fr 1fr;gap:10px}
+ #sales .ms-company .ms-scope-metrics>*{background-size:5cqw auto,cover;background-position:right 9px center,center}
+ #sales .ms-company .ms-revenue{padding-right:calc(5cqw + 12px);grid-template-columns:minmax(226px,1.28fr) 1fr}
+ #sales .ms-company .ms-scope-number .ms-progress{width:3.3cqw}
+ #sales .ms-company .ms-scope-delta{font-size:12px}
+ #sales .ms-chain .ms-scope-heading{column-gap:9px;padding-left:1cqw}
+ #sales .ms-chain .ms-scope-metrics .ms-summary-group{padding:0 1.2cqw;gap:1cqw}
+ #sales .ms-chain .ms-scope-metrics .ms-scope-number strong{font-size:20px}
 }
-@media(max-width:1100px){
- #sales .ms-scope-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container (max-width:1370px){
+ #sales .ms-scope-table{min-width:538px}
+ #sales .ms-with-share{min-width:555px}
+ #sales .ms-scope-table thead th:not(:first-child){font-size:12px!important}
+ #sales .ms-scope-table :is(td,th){padding-inline:3px}
+ #sales .ms-scope-table :is(.ms-row-value,.ms-brand-share-value){font-size:13px}
+ #sales .ms-scope-table :is(.ms-brand-label,.ms-platform-label,.ms-brand-other){gap:7px;font-size:12px!important}
+ #sales .ms-scope-table thead th:first-child{width:18%}
+ #sales .ms-scope-table thead th:nth-child(2){width:26%}
+ #sales .ms-scope-table thead th:last-child{width:19%}
+ #sales .ms-scope-table thead th:nth-last-child(2){width:21%}
+ #sales .ms-with-share thead th:first-child{width:17.4%}
+ #sales .ms-with-share thead th:nth-child(2){width:22%}
+ #sales .ms-with-share thead th:nth-child(3){width:9.6%}
+ #sales .ms-with-share thead th:nth-child(4){width:14%}
+ #sales .ms-with-share thead th:nth-last-child(2){width:20%}
+ #sales .ms-with-share thead th:last-child{width:17%}
+ #sales .ms-scale-cell .ms-row-value{gap:5px}
+}
+@container (max-width:1130px){
  #sales .ms-scope-tables{grid-template-columns:minmax(0,1fr)}
- #sales .ms-scope-breakdown+.ms-scope-breakdown{border-top:1px solid var(--ms-scope-rule)}
 }
-@media(max-width:700px){
- #sales .ms-scope-overview{grid-template-columns:minmax(0,1fr)}
- #sales .ms-scope-heading{border-inline-end:0;border-bottom:1px solid var(--ms-scope-rule)}
+@container (max-width:1230px){
+ #sales .ms-chain .ms-scope-overview{grid-template-columns:19% 1fr}
+ #sales .ms-chain .ms-scope-metrics{grid-template-columns:1fr 1fr;gap:16px 0;padding:16px 0}
+ #sales .ms-chain .ms-scope-metrics .ms-summary-group{grid-template-columns:minmax(0,1fr) minmax(110px,42%);padding:0 3cqw}
+ #sales .ms-chain .ms-scope-metrics .ms-summary-group:nth-child(odd){border-left:0}
 }
-@media(max-width:480px){
- #sales .ms-scope-metrics{grid-template-columns:minmax(0,1fr)}
- #sales .ms-summary-group+.ms-summary-group{padding-top:8px;border-top:1px solid var(--ms-scope-rule)}
+@container (max-width:925px){
+ #sales .ms-chain .ms-scope-overview{grid-template-columns:1fr}
+ #sales .ms-chain .ms-scope-heading{padding:10px 14px;background-size:260px 100%;background-repeat:no-repeat}
+ #sales .ms-chain-waves{width:260px}
 }
-#sales .ms-detail-table{min-width:520px}
-#sales .ms-detail-table th:first-child{width:20%}
-#sales .ms-detail-table th:nth-child(2){width:26%}
-#sales .ms-detail-table th:nth-child(3){width:25%}
-#sales .ms-detail-table th:last-child{width:auto}
-#sales .ms-detail-table :is(th,td){border-bottom-color:#eef2f7}
-:is(#sales,.pc-project-metrics) :is(.ms-gsv-pair,.ms-margin-pair){display:block;width:auto;max-width:none;white-space:nowrap}
-#sales :is(.ms-gsv-pair,.ms-margin-pair){text-align:right}
-:is(#sales .ms-detail-table,.pc-project-metrics) :is(.ms-gsv-actual,.ms-margin-actual){font-weight:600}
-:is(#sales .ms-detail-table,.pc-project-metrics) :is(.ms-gsv-target,.ms-margin-target){font-weight:400;color:#6f829b}
-#sales :is(.ms-brand-label,.ms-platform-label){display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap}
-#sales :is(.ms-brand-label,.ms-platform-label)>img{width:28px;height:28px;object-fit:contain;flex:none}
-#sales .ms-brand-label>img{background:#fff;border-radius:4px}
-#sales .ms-chain-brand-table{min-width:548px}
-#sales .ms-chain-brand-table th:first-child{width:17%}
-#sales .ms-chain-brand-table th:nth-child(2){width:24%}
-#sales .ms-chain-brand-table th:nth-child(3){width:12%}
-#sales .ms-chain-brand-table th:nth-child(4){width:22%}
-@media(max-width:1500px){
- #sales .ms-chain-brand-table :is(th,td){padding-inline:5px}
- #sales .ms-chain-brand-table th:first-child{width:17%;padding-left:10px}
- #sales .ms-chain-brand-table :is(th,td):last-child{padding-right:10px}
- #sales .ms-chain-brand-table th:nth-child(2){width:25%}
- #sales .ms-chain-brand-table th:nth-child(3){width:13%}
- #sales .ms-chain-brand-table th:nth-child(4){width:23%}
+@container (max-width:560px){
+ #sales .ms-chain .ms-scope-metrics{grid-template-columns:minmax(0,1fr)}
+ #sales .ms-chain .ms-scope-metrics .ms-summary-group{padding:0 10px}
+ #sales .ms-chain .ms-scope-metrics .ms-summary-group+.ms-summary-group{border-left:0}
+ #sales .ms-chain .ms-scope-metrics .ms-scope-number strong{font-size:18px}
+ #sales .ms-chain-waves{max-width:100%}
 }
-#sales .ms-brand-share-value{display:block;font-variant-numeric:tabular-nums;font-weight:var(--weight-medium);color:var(--color-primary-data)}
+@container (max-width:1100px){
+ #sales .ms-company .ms-scope-metrics>*{background:linear-gradient(108deg,#fff,var(--ms-tint));padding-right:14px}
+ #sales .ms-company .ms-scope-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sales .ms-company .ms-revenue{grid-column:1/-1;grid-template-columns:1fr 1fr}
+ #sales .ms-scope-number .ms-progress{width:9cqw}
+}
+@container (max-width:765px){
+ #sales .ms-company [data-ms-group="gsvRate"]{padding-left:12px}
+}
+@container (max-width:520px){
+ #sales .ms-company .ms-scope-metrics,#sales .ms-chain .ms-scope-metrics,#sales .ms-company .ms-revenue{grid-template-columns:minmax(0,1fr);gap:12px}
+ #sales .ms-company [data-ms-group="gsvRate"]{padding:10px 0 0;border:0;border-top:1px solid var(--ms-rule)}
+ #sales .ms-scope-number .ms-progress{width:25cqw}
+ #sales .ms-company [data-ms-group="sku"]{gap:4px}
+ #sales .ms-company [data-ms-group="sku"] strong{font-size:17px}
+}
+@container (max-width:270px){
+ #sales .ms-company [data-ms-group="gsv"] .ms-scope-number{gap:3px}
+ #sales .ms-company .ms-scope-metrics [data-ms-group="gsv"] .ms-scope-number>strong[data-ms-metric="sale"]{font-size:21px}
+}

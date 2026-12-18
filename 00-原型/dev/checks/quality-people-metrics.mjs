@@ -1,20 +1,41 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {checkQualityDetails} from './quality-detail-drawers.mjs';
 
 const pqmStages=['标准制定','审厂','功能手板评审','T0阶段评审','T1阶段评审','安规认证','封样评审','首单复盘'];
 const labStages=['竞品测试','自研-功能手板','自选-功能手板','自研-T0','自研-T1','自研-封样','自选-封样'];
 
 function verifyMetricModels(){
  const ctx=vm.createContext({window:{},qcIncludesChain:(_,chain)=>chain==='清洁',ppDate:date=>date,
-  qcUsesDecember:()=>false,qcDecemberRows:rows=>rows,qcPqmCutoff:'2026-11-30',qcLabSnapshotDate:'2026-11-25',
+  qcUsesDecember:()=>false,qcDecemberRows:rows=>rows,qcPqmCutoff:'2026-11-30',qcDecember:{asOf:'2026-12-03'},qcLabSnapshotDate:'2026-11-25',
   ppRiskLights:['红灯','黄灯'],qcPqmTaskNames:[],pcProjectRiskMetrics:[],qcPqmDevelopmentTypes:['自研开发','自选开发','产品迭代']});
  for(const file of ['project-panorama/10-risk-events-model.js','quality-center/02-metric-definitions.js','quality-center/02-pqm-metrics.js',
   'quality-center/02-lab-metrics.js','quality-center/02-lab-special-model.js','quality-center/02-system-values.js','quality-center/02-sqe-records.js',
-  'quality-center/02-sqe-metrics.js','quality-center/02-pqe-data.js','quality-center/02-pqe-metrics.js'])
+  'quality-center/02-sqe-metrics.js','quality-center/02-sqe-assessment.js','quality-center/02-system-records.js',
+  'quality-center/02-system-metrics.js','quality-center/02-pqe-data.js','quality-center/04-correction-model.js','quality-center/02-pqe-metrics.js'])
   vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
  const start='2026-11-01',end='2026-11-30';
  const range=[start,end],due='2026-11-20';
+ const q4=['2026-10-01','2026-12-17'];
+ const person={name:'窦辉身',chain:'清洁',group:'pqm'};
+ ctx.filterCatalog={normalizeChain:s=>s};
+ const [,normal,,invested,profit]=ctx.qcCorrectionValues(person,'新品',q4);
+ const detail=ctx.qcCorrectionScope('新品普通整改','清洁',q4,{owner:person.name}).rows;
+ assert.deepEqual(Array.from(detail,p=>p.id),['n06']);
+ assert.deepEqual([normal.numerator,normal.denominator,invested.amount,profit.amount],[1,1,255900,5723.09]);
+ const sample=detail[0];
+ for(const cycle of ['新品','老品']){
+  const project={...sample,id:'a',started:'2026-10-25',correctionType:cycle+'普通整改',closureDue:start,closed:start};
+  const pending={...project,started:start,closed:null};
+  const [ledger,ordinary,special]=ctx.qcCorrectionValues(person,cycle,range,[
+   project,{...project,id:'b',trend:[20]},{...project,id:'c',closureDue:end,closed:'2026-12-01'},
+   {...pending,id:'d',closureDue:due},{...pending,id:'e',closureDue:'2026-12-01'},{...pending,id:'f',closureDue:null}
+  ]);
+  assert.equal(ledger.count,3,'立项数独立按立项日期统计');
+  assert.deepEqual([ordinary.numerator,ordinary.denominator],[1,4],'按计划闭环日归期，含逾期和失败，排除未到期及无计划日期的项目');
+  assert.equal(special.denominator,0);
+ }
  const actualDates=['2026-10-31',start,end,'2026-12-01',''];
  ctx.qcPqmTaskNames=['审厂'];
  const tasks=actualDates.map((actual,index)=>({name:'审厂',category:'清洁',quality:'甲',type:'自研开发',
@@ -50,9 +71,22 @@ function verifyMetricModels(){
  assert.deepEqual([lab[24],lab[25]?.numerator,lab[25]?.denominator],[3,1,3],'市场问题机按记录类目归链，合格率分母为全部已测试');
  const [planControlled,systemOnTime]=ctx.qcSystemCompletionValues(tasks,'due','actual');
  assert.deepEqual([planControlled,systemOnTime.numerator,systemOnTime.denominator],['5 / 4',2,5],'体系指标按计划归期，实际完成时间非空即计入完成');
- const auditRates=period=>Array.from(ctx.qcSqeValues({name:'裴龙飞'},period).filter((_,index)=>index%3===2),ctx.qcMetricPercent);
- assert.deepEqual(auditRates(range),['83.3%','75%','75%'],'三类验厂通过率的分母均为已审数');
- assert.deepEqual(auditRates([end,end]),['—','—','—'],'待审不计入分母，无已审记录时显示破折号');
+ const auditRates=(period,chain='环境')=>Array.from(ctx.qcSqeValues({name:'裴龙飞',group:'sqe',chain},period).filter(v=>v?.denominator!==undefined),ctx.qcMetricPercent);
+ assert.deepEqual(auditRates(range),['—','—','—','—'],'仅授权清洁时不能统计环境的提需');
+ const includesChain=ctx.qcIncludesChain;
+ ctx.qcIncludesChain=(_,chain)=>chain==='环境';
+ assert.deepEqual(auditRates(range),['50%','100%','50%','100%'],'只计算环境链群的提需和终审');
+ ctx.qcIncludesChain=()=>true;
+ assert.deepEqual(auditRates(range,''),['62.5%','60%','83.3%','60%'],'红线以全部提需为分母，终审以红线符合数为分母');
+ assert.deepEqual(auditRates([end,end]),['0%','—','0%','—'],'红线待审计入提需，无红线符合时终审显示破折号');
+ ctx.qcIncludesChain=includesChain;
+ assert.deepEqual(Array.from(ctx.qcSqeAssessmentRows('2026',[{name:'裴龙飞'}]),row=>row[0]),['净界','川洋']);
+ Object.assign(ctx,{qcPeopleState:{mode:'month'},qcSysFileRows:[],shiftDate:ctx.ppEventDateOffset,dateRangeMonthShift:()=>'2026-10'});
+ const systemBlock=chain=>Array.from(ctx.qcSystemValues([{name:'冯一丹'}],range,chain).slice(6),v=>v?.count??(v?.denominator!=null?ctx.qcMetricPercent(v):v));
+ assert.deepEqual(systemBlock(''),[1,'100%','100%','1 / 1','100%'],'仅汇总授权的清洁链群稽查和企标记录');
+ assert.deepEqual(systemBlock('环境'),[0,'—','—','0 / 0','—'],'不能通过选择其他链群扩大授权范围');
+ const split=ctx.qcSqeAuditValues([{redLine:'符合',juliang:'审核通过',brand:'审核通过',finalResult:'待审'},{redLine:'  '}]);
+ assert.deepEqual([split[3].numerator,split[3].denominator,split[6].numerator,split[6].denominator],[1,2,0,1],'最终结果独立于聚量和品牌方审核');
 
  const types=['自研开发','自选开发','产品迭代','品质整改','研发创新','自选开发','产品迭代'];
  const rows=types.map((type,id)=>{
@@ -64,11 +98,38 @@ function verifyMetricModels(){
   const results=ctx.qcPqmRiskValues({name},rows,[start,end]);
   for(const {lights} of results)assert.deepEqual([...lights],expected);
  }
- const account={cycle:'新品',category:'清洁',pqmPqe:'甲',verifiedAt:start,totalInvestment:900,saved:100,gain:240};
- const accounts=[account,{...account,verifiedAt:end,totalInvestment:500,saved:0,gain:-500},
-  ...[{cycle:'老品'},{pqmPqe:'乙'},{category:'环境'},{verifiedAt:null},{verifiedAt:'2026-12-01'}].map(change=>({...account,...change}))];
- assert.deepEqual(Array.from(ctx.qcAccountValues({name:'甲'},accounts,[start,end],'新品'),v=>v.amount),[1400,-260]);
- assert.deepEqual(Array.from(ctx.qcAccountValues({name:'甲'},accounts,[start,end],'老品'),v=>v.amount),[900,240]);
+ const old={type:'品质整改',lifecycle:'大于90天老品',category:'清洁',manager:'甲',light:'红灯',started:'2026-10-01',lightFrom:'2026-10-01',
+  ledger:[{light:'黄灯',recordedAt:'2026-10-25',closedAt:start},{light:'红灯',recordedAt:end}]};
+ const projects=[{},{light:'黄灯',completed:end,started:start},{type:'自研开发'},{lifecycle:'90天内新品'},{lifecycle:null},{manager:'乙'},{category:'环境'}]
+  .map((fields,id)=>({...old,id,...fields}));
+ ctx.shiftDate=ctx.ppEventDateOffset;
+ const launchSample=(launch,returns)=>({
+  launch,review:ctx.shiftDate(launch,15),target:6,
+  spus:[{daily:[
+   {date:ctx.shiftDate(launch,59),sold:100,returned:60},
+   {date:ctx.shiftDate(launch,60),sold:60,returned:returns},
+   {date:ctx.shiftDate(launch,90),sold:100,returned:60}
+  ]},{daily:[{date:ctx.shiftDate(launch,89),sold:40,returned:1}]}]
+ });
+ const pool=[launchSample('2026-08-03',5),launchSample('2026-08-04',5),launchSample('2026-09-02',6),
+  launchSample('2026-09-05',5),launchSample('2026-09-06',5)];
+ const result90=period=>({...ctx.qcPqmLaunchMetrics(pool,period)[1]});
+ assert.deepEqual(result90(range),{numerator:1,denominator:2},'按 T+89 归期，含月初月末，合并所有 SPU 的 T+60 至 T+89 日报，等于目标达标');
+ assert.deepEqual(result90(['2026-12-01','2026-12-31']),{numerator:1,denominator:1},'截至日报当日已到期才计入');
+ assert.deepEqual(result90(['2026-10-01','2026-12-31']),{numerator:3,denominator:4},'季度按到期新品汇总');
+ const rankedProducts=Array.from({length:51},(_,i)=>({
+  name:String(i),launch:'2026-01-01',target:6,spus:[{sales:[{date:start,sold:i+1,returned:0}]}]
+ }));
+ const top=ctx.qcPqeTopProducts(rankedProducts,range);
+ assert.deepEqual([top.length,top[0].sold,top.at(-1).sold],[50,51,2],'按销售量取前50款，排除第51名');
+ const emptyGrade=ctx.qcPqeReturnRates(top).byGrade.S;
+ assert.equal(ctx.qcMetricPercent(emptyGrade),'—','未分级老品计入整体，无入选老品的等级不显示 0%');
+ ctx.qcPqeSources=()=>({projects,products:[],accounts:[]});
+ const pqeLights=ctx.qcPqeValues({name:'甲'},range).slice(-3);
+ assert.deepEqual(Array.from(pqeLights,v=>[...v.lights]),[[1,0],[2,0],[0,2]],'PQE 仅统计本人授权链群的老品整改，按期末和事件日期分别统计');
+ const [,november,,cost,gain]=ctx.qcCorrectionValues(person,'新品',range);
+ assert.deepEqual([november.numerator,november.denominator,cost.amount,gain.amount],[1,1,255900,5723.09]);
+ assert.equal(ctx.qcCorrectionValues({...person,name:'其他'},'新品',range)[4].amount,0);
  const file={id:'A',filename:'明驰 2026-11-30 周复盘会议纪要.docx',uploadedAt:'2026-12-01'};
  const minutes=ctx.qcPqeMinutes([file,{...file,id:'B'},...['明驰 2026-11-31','未知 2026-11-30','明驰 2026-12-01']
   .map(prefix=>({...file,filename:prefix+' 周复盘会议纪要.docx'}))],[start,'2026-11-30']);
@@ -106,8 +167,8 @@ async function metricValues(panel,name,chain){
 async function verifyAccountTips(panel,cycle){
  const tip=panel.page().locator('#metric-tooltip.metric-rule-card');
  for(const [label,formula] of [
-  ['整改总投入','单项总投入 = 单台增加成本 × 销量（含工厂承担部分）'],
-  ['实际盈亏','Σ 所选项目「整改盈亏」']
+  ['整改总投入','单项总投入 = 单量 ×（原始单件成本 + 改善新增单件成本）'],
+  ['实际盈亏','Σ 所选项目「总盈亏」']
  ]){
   const button=panel.getByRole('button',{name:'查看'+label+'指标口径',exact:true});
   await button.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
@@ -117,7 +178,7 @@ async function verifyAccountTips(panel,cycle){
   assert((await tip.locator('.ip-overview-rule-summary').innerText()).includes(formula));
   assert.equal(await tip.getByRole('link',{name:'《整改核算收益清单》'}).getAttribute('href'),'https://www.kdocs.cn/l/coMNYIj785V5');
   assert.deepEqual(await tip.locator('li h5').allTextContents(),['统计范围','人员关联']);
-  assert.match(await tip.innerText(),new RegExp('验证完成月份 ∈ 筛选日期覆盖月份[\\s\\S]*'+cycle+'[\\s\\S]*PQM/PQE'));
+  assert.match(await tip.innerText(),new RegExp('与整改收益明细一致[\\s\\S]*'+cycle+'[\\s\\S]*PQM/PQE'));
   await button.press('Escape');
  }
 }
@@ -243,7 +304,7 @@ async function verifyMetricTitles(panel){
    above:title.getBoundingClientRect().bottom<=grid.getBoundingClientRect().top,
    matching:title.textContent.trim()===label,
    duplicate:[...grid.querySelectorAll('thead th')].some(cell=>cell.textContent.trim()===label&&
-    (label!=='内审稽核'||!cell.matches('[scope="colgroup"][colspan="3"]')))
+    (label!=='内审稽查'||!cell.matches('[scope="colgroup"][colspan="3"]')))
   };
  }));
  assert(titles.length&&titles.every(({above,matching,duplicate})=>above&&matching&&!duplicate),JSON.stringify(titles));
@@ -288,15 +349,225 @@ export async function qualityPeopleMetrics(page){
  const section=page.locator('#qc-management'),range=section.locator('[data-qc-period-picker]');
  assert.equal(await section.getByRole('button',{name:'刷新数据源',exact:true}).count(),0);
  await section.locator('[data-qc-people-view="metrics"]').click();
+ assert.equal(await range.locator('[data-qc-period-mode="quarter"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await range.locator('[data-qc-period-value]').inputValue(),'4');
+ await range.locator('[data-qc-period-mode="month"]').click();
+ await range.locator('[data-qc-period-value]').selectOption('11');
+ assert.deepEqual(await section.locator('.qc-role-toolbar [role="tab"]').allTextContents(),
+  ['全部','PQM','PQE','SQE','实验室工程师','体系工程师']);
  const refresh=section.locator('.pc-people-toolbar').getByRole('button',{name:'刷新数据源',exact:true});
  assert(await refresh.isVisible());
+ await section.locator('[data-qc-metric-all]').click();
+ assert.equal(await section.locator('.qc-role-overview:visible').count(),5);
+ assert.deepEqual(await section.locator('[data-qc-metric-panel]:visible').evaluateAll(panels=>panels.map(panel=>panel.dataset.qcMetricPanel)),
+  ['pqm','pqe','sqe','lab','system']);
+ const labOverview=section.locator('#qc-role-lab-summary');
+ assert.equal(await labOverview.getByText('重复缺陷闭环率（按链群）',{exact:true}).count(),0);
+ assert.equal(await labOverview.locator('[data-qc-card-section="店铺拍单测试"]').getByText('重复缺陷闭环率',{exact:true}).count(),1);
+ assert.equal(await section.locator('[data-qc-role-person]:visible').count(),0);
+ const chainFilter=section.locator('.qc-overview-chains');
+ const selectChain=name=>chainFilter.getByRole('button',{name,exact:true}).click();
+ const summaryRoles=()=>section.locator('[data-qc-metric-panel]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.qcMetricPanel));
+ assert.deepEqual(await chainFilter.locator('button').allTextContents(),['全部','清洁','厨电','环境','个护&健康']);
+ const pqmSummary=section.locator('#qc-role-pqm-summary');
+ const launchAll=await pqmSummary.locator('.pc-department-groups').innerText();
+ await selectChain('厨电');
+ assert.deepEqual(await summaryRoles(),['pqm','pqe','sqe','lab','system']);
+ const checkChainSections=async (audit,standard,bases)=>{
+  const sections=section.locator('#qc-role-system-summary [data-qc-card-section]');
+  assert.deepEqual(await sections.evaluateAll(nodes=>nodes.map(n=>n.dataset.qcCardSection)),['内审稽查','企标文件']);
+  assert.deepEqual(await sections.first().locator('dd').allTextContents(),audit);
+  assert.deepEqual(await sections.last().locator('dd').allTextContents(),standard);
+  const sqe=section.locator('#qc-role-sqe-summary');
+  assert.deepEqual(await sqe.locator('.qc-audit-basis>span').allTextContents(),bases);
+  assert.equal(await sqe.locator('.qc-audit-table tbody tr').count(),6);
+ };
+ await checkChainSections(['1 项','0%','0%'],['1 / 0','0%'],['通过 1 / 提需 2','最终通过 1 / 红线符合 1','通过 1 / 提需 1','最终通过 0 / 红线符合 1']);
+ const day90=pqmSummary.locator('[data-qc-quality-detail="day90"]');
+ assert.equal(await day90.innerText(),'100%');
+ assert.notEqual(await pqmSummary.locator('.pc-department-groups').innerText(),launchAll);
+ await day90.click();
+ const chainDrawer=page.locator('#dialogbody .qc-quality-detail');
+ assert.equal(await chainDrawer.locator('[data-qcd-filter=chain][aria-pressed=true]').getAttribute('value'),'厨电');
+ assert.equal(await chainDrawer.locator('[data-qcd-state="全部"] span').innerText(),'1');
+ await page.keyboard.press('Escape');
+ await chainDrawer.waitFor({state:'hidden'});
+ await checkQualityDetails(page,pqmSummary.locator('[data-qc-kind="quality-rate"]').nth(2),[['closure','新品','普通整改']]);
+ await selectChain('清洁');
+ assert.deepEqual(await summaryRoles(),['pqm','pqe','sqe','lab','system']);
+ await checkChainSections(['1 项','100%','100%'],['1 / 1','100%'],['通过 2 / 提需 2','最终通过 0 / 红线符合 2','通过 2 / 提需 2','最终通过 1 / 红线符合 2']);
+ await selectChain('环境');
+ assert.deepEqual(await summaryRoles(),['pqm','pqe','sqe','lab','system']);
+ await checkChainSections(['1 项','100%','0%'],['1 / 1','0%'],['通过 1 / 提需 2','最终通过 1 / 红线符合 1','通过 1 / 提需 2','最终通过 1 / 红线符合 1']);
+ await selectChain('个护&健康');
+ await checkChainSections(['1 项','0%','0%'],['0 / 0','—'],['通过 1 / 提需 2','最终通过 1 / 红线符合 1','通过 1 / 提需 1','最终通过 1 / 红线符合 1']);
+ await selectChain('全部');
+ assert.equal(await pqmSummary.locator('.pc-department-groups').innerText(),launchAll);
+ assert.equal(await summaryRoles().then(roles=>roles.length),5);
+ const auditColumns=['已审数','通过数','待审数'];
+ const checkAuditCards=async scope=>{
+  const cards=scope.locator('.qc-audit-stats:visible');
+  assert.deepEqual(await cards.locator('.qc-audit-heading>span:first-child').allTextContents(),
+   ['整机','零部件'].flatMap(kind=>['红线审核通过率',kind+'终审通过率']));
+  assert.deepEqual(await cards.locator('small').allTextContents(),['目标 50%','目标 60%','目标 50%','目标 60%']);
+  assert.deepEqual(await cards.locator('.qc-audit-heading .green').allTextContents(),['62.5%','60%','83.3%','60%']);
+  assert.deepEqual(await cards.locator('.qc-audit-basis>span').allTextContents(),
+   ['通过 5 / 提需 8','最终通过 3 / 红线符合 5','通过 5 / 提需 6','最终通过 3 / 红线符合 5']);
+  const tables=scope.locator('.qc-audit-table:visible');
+  assert.deepEqual(await tables.locator('thead th').allTextContents(),Array(2).fill(['审核环节',...auditColumns]).flat());
+  assert.deepEqual(await tables.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.cells].map(cell=>cell.textContent))),
+   [['红线审核','6','5','2'],['聚量审核','5','5','0'],['品牌方审核','4','3','1'],
+    ['红线审核','5','5','1'],['聚量审核','4','3','1'],['品牌方审核','3','3','0']]);
+  assert(await cards.evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+1)),'审核指标不得溢出');
+ };
+ await checkAuditCards(section.locator('#qc-role-sqe-summary'));
+ const productCounts=scope=>scope.locator('.qc-product-counts').evaluateAll(rows=>rows.map(row=>
+  [...row.querySelectorAll('b')].map(n=>Number(n.textContent))));
+ for(const role of ['pqm','pqe','lab','sqe','system']){
+  await section.locator(`[data-qc-metric="${role}"]`).click();
+  assert(await chainFilter.isHidden());
+  const panel=section.locator(`#qc-metric-${role}`);
+  assert(await panel.locator('.qc-role-overview').isVisible());
+  assert.equal(await panel.locator('.qc-role-overview > .qc-card-groups').count(),['pqm','lab'].includes(role)?1:0,'PQM 和实验室汇总沿用人员卡布局');
+  for(const card of await panel.locator('[data-qc-role-person]').all()){
+   const tabs=card.locator('[data-qc-card-chain]');
+   if(await card.locator('[data-qc-card-chain-panel]').count()===1){
+    assert.equal(await tabs.count(),0,'单链群无切换入口');
+   }else{
+    assert.equal(await tabs.first().innerText(),'全部');
+    assert.equal(await tabs.first().getAttribute('aria-pressed'),'true');
+    assert.equal(await card.locator('[data-qc-card-chain-panel]:visible').count(),1);
+   }
+  }
+  assert(await panel.locator('[data-qc-role-person]:visible').count()>0,role+' 显示人员卡');
+  if(role==='lab'){
+   const layouts=await panel.locator('.qc-card-groups:visible').evaluateAll(groups=>groups.map(group=>{
+    const origin=group.getBoundingClientRect();
+    return Object.fromEntries([...group.children].map(section=>{
+     const rect=section.querySelector('h4').getBoundingClientRect();
+     return [section.dataset.qcCardSection,[Math.round(rect.left-origin.left),Math.round(rect.top-origin.top)]];
+    }));
+   }));
+   assert.deepEqual(await labOverview.locator('.qc-stage-table thead th').allTextContents(),['环节','总任务','已测试','按时完成率','合格率']);
+   assert.deepEqual(await labOverview.locator('.qc-stage-table tbody th').allTextContents(),
+    ['自研-功能手板','自选-功能手板','自研-T0','自研-T1','自研-封样','自选-封样']);
+   assert.deepEqual(await labOverview.locator('[data-qc-card-section]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcCardSection)),
+    ['竞品测试','新品测试','店铺拍单测试','市场问题机分析']);
+   assert.deepEqual(await panel.locator('.qc-person-groups:visible .qc-stage-table').first().locator('thead th').allTextContents(),['环节','总任务','已测试','按时完成率','合格率']);
+   // 部分人员只负责部分测试，缺少的分区不留空位。
+   const fullCards=layouts.filter(layout=>Object.keys(layout).length===4);
+   assert(fullCards.length>1);
+   assert(fullCards[0]['新品测试'][0]<fullCards[0]['竞品测试'][0]);
+   for(const layout of fullCards)assert.deepEqual(layout,fullCards[0],'实验室岗位汇总和人员卡各区标题对齐');
+   const labCard=panel.locator('[data-qc-role-person="韩强强"]');
+   const labTabs=labCard.locator('[data-qc-card-chain]');
+   const shop='[data-qc-card-section="店铺拍单测试"]';
+   const shopLabels=await labOverview.locator(shop+' dt>span').allTextContents();
+   const personalShops=panel.locator('.qc-person-groups '+shop);
+   assert(await personalShops.count()>0);
+   for(const labels of await personalShops.evaluateAll(nodes=>nodes.map(node=>
+    [...node.querySelectorAll('dt>span')].map(label=>label.textContent)))){
+    assert.deepEqual(labels,shopLabels,'个人全部与单链群均保留重复缺陷闭环率');
+   }
+   const counts=await labCard.locator('[data-qc-card-chain-panel]').evaluateAll(panels=>panels.map(p=>
+    [...p.querySelectorAll('.qc-stage-table tbody tr')].reduce((n,row)=>n+Number(row.cells[1].textContent),0)));
+   assert(counts.length>=3);
+   assert.equal(counts[0],counts.slice(1).reduce((a,b)=>a+b,0),'全部合计本人各链群测试任务');
+   await labTabs.nth(1).click();
+   assert.equal(await labCard.locator('[data-qc-card-chain-panel]:visible').getAttribute('data-qc-card-chain-panel'),'1');
+   await labTabs.first().click();
+   assert.equal(await labCard.locator('[data-qc-card-chain-panel]:visible').getAttribute('data-qc-card-chain-panel'),'0');
+  }
+  if(role==='system'){
+   for(const card of [panel.locator('.qc-role-overview'),panel.locator('[data-qc-role-person="冯一丹"]')]){
+    const stats=card.locator('[data-qc-card-section="内审稽查"]');
+    assert.deepEqual(await stats.locator('dt').allTextContents(),['体系核查不符','不符整改关闭率','不符整改复发率']);
+    assert.deepEqual(await stats.locator('dd').allTextContents(),['4 项','50%','25%']);
+   }
+  }
+  if(role==='sqe'){
+   await checkAuditCards(panel.locator('.qc-role-overview'));
+   await checkAuditCards(panel.locator('[data-qc-role-person="裴龙飞"]'));
+  }
+  if(role==='pqe'){
+   await checkQualityDetails(page,panel.locator('[data-qc-role-person="杨绪平"] .qc-person-groups:visible'),[['closure','老品','普通整改'],['closure','老品','专项整改']]);
+   assert.deepEqual(await productCounts(panel.locator('.qc-role-overview')),[[1,1],[3,1]]);
+   assert.deepEqual(await productCounts(panel.locator('[data-qc-role-person="杨绪平"] .qc-person-groups:visible')),[[1,1],[2,1]]);
+   assert.deepEqual(await productCounts(panel.locator('[data-qc-role-person="王志振"] .qc-person-groups:visible')),[[0,0],[1,0]]);
+   for(const card of await panel.locator('.qc-role-overview,[data-qc-role-person] .qc-person-groups:visible').all()){
+    assert.deepEqual(await card.locator('.qc-metric-result small').allTextContents(),['目标 100%','目标 100%']);
+    assert.deepEqual(await card.locator('[data-qc-kind="quality-rate"] dt>span').allTextContents(),['普通整改闭环率','专项整改闭环率']);
+   }
+   const gradeRows=scope=>scope.locator('.qc-grade-rates tbody tr').evaluateAll(rows=>
+    rows.map(row=>[...row.cells].map(cell=>cell.textContent.trim())));
+   assert.deepEqual(await gradeRows(panel.locator('.qc-role-overview')),[
+    ['整体','32','30','93.8%'],['S级','10','9','90%'],['A级','13','12','92.3%']
+   ]);
+   assert.deepEqual(await gradeRows(panel.locator('[data-qc-role-person="杨绪平"] .qc-person-groups:visible')),[
+    ['整体','22','21','95.5%'],['S级','7','7','100%'],['A级','9','8','88.9%']
+   ]);
+   assert.deepEqual(await gradeRows(panel.locator('[data-qc-role-person="王志振"] .qc-person-groups:visible')),[
+    ['整体','10','9','90%'],['S级','3','2','66.7%'],['A级','4','4','100%']
+   ]);
+   const risks=panel.locator('.qc-role-overview .qc-card-risks');
+   assert.equal(await risks.locator('small').textContent(),'仅统计老品整改项目');
+   assert.equal(await risks.locator('dd').count(),3);
+   for(const card of await panel.locator('[data-qc-role-person] .qc-person-groups:visible').all())assert.equal(await card.locator('.qc-card-risks dd').count(),3);
+  }
+ }
+ await section.locator('[data-qc-metric="pqm"]').click();
+ const pqmOverview=section.locator('#qc-role-pqm-summary');
+ const launch=pqmOverview.locator('h3 + .pc-department-groups [data-pc-metric-group="launch"]');
+ assert.equal((await launch.locator('h4').textContent()).trim(),'新品表现');
+ assert.deepEqual(await launch.locator('dt').allTextContents(),['Q4 新品销售成功率','Q4 新品上市及时率','Q4 新品目标成本达标率']);
+ assert.equal(await launch.locator('.pc-launch-track').count(),3);
+ assert.deepEqual(await pqmOverview.locator('[data-qc-card-section]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcCardSection)),['新品开发','新品品质','项目管理']);
+ assert.deepEqual(await pqmOverview.locator('.qc-stage-table thead th').allTextContents(),['环节','总任务','已完成','按时完成率']);
+ assert.equal(await pqmOverview.locator('.qc-stage-table tbody tr').count(),8);
+ assert.equal(await pqmOverview.locator('[data-qc-card-section="新品品质"] [data-qc-overview-value]').count(),7);
+ assert.deepEqual(await productCounts(pqmOverview),[[12,7],[11,5],[2,1],[2,1]],'闭环率统计当期应闭环项目，含上月立项的普通整改');
+ const pqmTargets=['目标 100%','目标 70%','目标 100%','目标 100%'];
+ assert.deepEqual(await pqmOverview.locator('.qc-metric-result small').allTextContents(),pqmTargets);
+ assert.deepEqual(await pqmOverview.locator('.qc-metric-result > .red').allTextContents(),['58.3%','45.5%','50%','50%']);
+ await checkQualityDetails(page,pqmOverview,[['first'],['day90'],['closure','新品','普通整改'],['closure','新品','专项整改']]);
+ const anchors=section.getByRole('navigation',{name:'岗位人员指标导航'});
+ await anchors.getByRole('link',{name:'王明洋',exact:true}).click();
+ const person=section.locator('[data-qc-role-person="王明洋"]');
+ assert.equal(await anchors.getByRole('link',{name:'王明洋',exact:true}).getAttribute('aria-current'),'location');
+ assert(await person.evaluate(node=>document.activeElement===node));
+ assert.deepEqual(await person.locator('[data-qc-card-chain]').allTextContents(),['全部','厨电','个护&健康']);
+ const combined=person.locator('.qc-person-groups:visible');
+ assert.deepEqual(await productCounts(combined),[[4,2],[3,1],[0,0],[1,0]]);
+ assert.equal(await combined.locator('[data-qc-quality-detail="day90"]').innerText(),'33.3%','厨电 1/1 与个护 0/2 合并后按 1/3 计算');
+ assert.deepEqual(await combined.locator('.qc-stage-table tbody tr').first().locator('td').allTextContents(),['4','4','75%']);
+ await checkQualityDetails(page,combined,[['first'],['day90'],['closure','新品','普通整改'],['closure','新品','专项整改']]);
+ await person.getByRole('button',{name:'厨电',exact:true}).click();
+ assert.deepEqual(await person.locator('.qc-person-groups:visible .qc-metric-result > .green').allTextContents(),['100%','100%'],'达到目标即标绿');
+ await person.getByRole('button',{name:'个护&健康',exact:true}).click();
+ assert.equal(await person.getByRole('button',{name:'个护&健康',exact:true}).getAttribute('aria-pressed'),'true');
+ assert.deepEqual((await productCounts(person.locator('.qc-person-groups:visible'))).slice(0,2),[[2,0],[2,0]]);
+ assert.equal(await person.locator('.qc-person-groups:visible [data-qc-card-section="新品品质"] [data-qc-person-value]').count(),7);
+ assert.deepEqual(await person.locator('.qc-person-groups:visible .qc-metric-result small').allTextContents(),pqmTargets);
+ assert.deepEqual(await person.locator('.qc-person-groups:visible .qc-metric-result > .red').allTextContents(),['0%','0%','0%']);
+ assert.equal(await person.locator('.qc-person-groups:visible .qc-metric-result').nth(2).locator('.muted').textContent(),'—','没有到期的普通整改不显示百分比');
+ assert.equal(await section.getByRole('button',{name:'人员对比表',exact:true}).count(),0);
+ await refresh.click();
+ assert(await section.locator('#qc-role-pqm-summary').isVisible());
+ assert(await anchors.isVisible());
+ assert.equal(await section.locator('[data-qc-role-comparison]:visible').count(),0);
+ // 表格不再有页面入口，以下单独验证表格组件的取数、滚动与列宽。
+ const mountComparisonFixture=()=>page.addStyleTag({content:`
+  #qc-management [data-qc-role-cards],#qc-management .qc-role-anchors{display:none!important}
+  #qc-management [data-qc-role-comparison]{display:block!important}
+ `});
+ await mountComparisonFixture();
  await section.locator('[data-qc-metric-all]').click();
  const populatedRoles=await section.locator('[data-qc-metric-panel]:visible:has(.qc-metrics-table)').evaluateAll(
   panels=>panels.map(panel=>panel.dataset.qcMetricPanel).sort());
  assert.deepEqual(populatedRoles,['lab','pqe','pqm','sqe','system'],'全部岗位应展示指标表');
  await section.locator('[data-qc-metric="pqm"]').click();
  const scrolling=await section.evaluate(async host=>{
-  const toolbar=host.querySelector('#qc-people-metrics .pc-people-toolbar');
+  const toolbar=host.querySelector('.qc-role-toolbar');
   const head=host.querySelector('#qc-metric-pqm .qc-metrics-table thead');
   const original=window.scrollY;
   const positions=()=>[toolbar,head].map(element=>element.getBoundingClientRect().top);
@@ -311,7 +582,7 @@ export async function qualityPeopleMetrics(page){
   return {distance,deltas:before.map((top,index)=>top-after[index])};
  });
  assert(scrolling.distance>100,'滚动应将第一张表的表头带到模块标题上方');
- assert(scrolling.deltas.every(delta=>Math.abs(delta-scrolling.distance)<2),'岗位栏和指标表头应随页面纵向滚动');
+ assert(scrolling.deltas[0]<scrolling.distance&&Math.abs(scrolling.deltas[1]-scrolling.distance)<2,'岗位栏吸顶，指标表头随页面滚动');
  const checkedTables=new Set();
  const role=async key=>{
   await section.locator('[data-qc-metric="'+key+'"]').click();
@@ -341,7 +612,7 @@ export async function qualityPeopleMetrics(page){
    assert(chains.length&&chains.every(({chain,text,count,span,rows})=>
     ['清洁','厨电','环境','个护&健康'].includes(chain)&&text===chain&&count===1&&span===rows),key+' 同一链群的人员行共用一个链群单元格');
   }
-  assert.equal(await panel.locator('.qc-metrics-table thead .metric-help:not([data-qc-rule])').count(),key==='pqm'?3:0);
+  assert.equal(await panel.locator('.qc-metrics-table thead .metric-help:not([data-qc-rule])').count(),['pqm','pqe'].includes(key)?3:0);
   const cards=await panel.locator('.qc-metric-block .qc-metric-block-title [data-qc-rule],.qc-metrics-table thead [data-qc-rule]').evaluateAll(buttons=>buttons.map(button=>{
    button.click();
    const tooltip=document.querySelector('#metric-tooltip');
@@ -362,7 +633,7 @@ export async function qualityPeopleMetrics(page){
  };
  const pqm=await role('pqm');
  assert.deepEqual(await pqm.locator('.qc-metrics-scroll').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label'))),['新品开发','新品品质','项目管理']);
- const originalPqm=await pqm.locator('table').first().elementHandle();
+ const originalPqm=await pqm.locator('.qc-metrics-table').first().elementHandle();
  const peer=await page.locator('#new .sectionhead').elementHandle();
  await refresh.click();
  assert.equal(await originalPqm.evaluate(table=>table.isConnected),false,'部门刷新应重新计算当前岗位');
@@ -396,7 +667,7 @@ export async function qualityPeopleMetrics(page){
   '按时完成任务数 = 已完成中实际结束日期 ≤ 计划结束日期的任务数'
  ]);
  await developmentHelp.press('Escape');
- const singleHeads=pqm.locator('thead tr:first-child th[scope="col"]:not(.qc-fixed-person,.qc-fixed-chain)');
+ const singleHeads=pqm.locator('.qc-metrics-table thead tr:first-child th[scope="col"]:not(.qc-fixed-person,.qc-fixed-chain)');
  assert.deepEqual((await singleHeads.allTextContents()).map(text=>text.trim()),['首批品质成功率','上市90天退货率达成率','新品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏','项目红 / 黄灯数','新增红 / 黄灯风险数','闭环红 / 黄灯风险数']);
  await verifyAccountTips(pqm,'新品');
  assert(await singleHeads.evaluateAll(heads=>heads.every(head=>{
@@ -415,6 +686,11 @@ export async function qualityPeopleMetrics(page){
  await tooltip.waitFor({state:'visible'});
  assert.match(await tooltip.innerText(),/应复盘新品数/);
  await help.press('Escape');
+ const reviewHelp=pqm.getByRole('button',{name:'查看上市90天退货率达成率指标口径',exact:true});
+ await reviewHelp.hover();
+ await tooltip.waitFor({state:'visible'});
+ assert.match(await tooltip.innerText(),/达标新品数 ÷ 应复盘新品数 × 100%.*上市日 T \+ 89 天.*T\+60 至 T\+89.*近30天总退货率 ≤ 目标退货率/s);
+ await reviewHelp.press('Escape');
  const pqmNovember=await metricValues(pqm,'王明洋','厨电');
  const personalCare=await metricValues(pqm,'王明洋','个护&健康');
  assert.equal(pqmNovember.length,26);
@@ -424,15 +700,15 @@ export async function qualityPeopleMetrics(page){
  assert.deepEqual(taskResult(pqmNovember,0),['2','2','50%']);
  assert.deepEqual(taskResult(personalCare,0),['2','2','100%']);
  assert.deepEqual(taskResult(pqmNovember,4),['2','2','50%']);
- assert.deepEqual(pqmNovember.slice(16,21),['100%','50%','2 个','0%','0%']);
- assert.deepEqual(personalCare.slice(16,21),['0%','0%','2 个','100%','0%']);
+ assert.deepEqual(pqmNovember.slice(16,21),['100%','100%','0 个','—','—']);
+ assert.deepEqual(personalCare.slice(16,21),['0%','0%','1 个','—','0%']);
  const total=await metricValues(pqm,'汇总');
  const moneyRows=await pqm.getByRole('region',{name:'新品品质',exact:true}).locator('tbody:not(.pc-data-total) tr').evaluateAll(rows=>
   rows.map(row=>Array.from(row.querySelectorAll('td:not(.qc-fixed-chain)')).slice(-2).map(cell=>cell.textContent.trim())));
  for(const [i,cell] of total.slice(21,23).entries()){
   const yuan=s=>Number(s.replaceAll(',','').replace(/ 元$/,''));
-  assert.match(cell,/^-?[\d,]+ 元$/);
-  assert.equal(yuan(cell),moneyRows.reduce((sum,row)=>sum+yuan(row[i]),0));
+  assert.match(cell,/^-?[\d,]+\.\d{2} 元$/);
+  assert.equal(Math.round(yuan(cell)*100),moneyRows.reduce((sum,row)=>sum+Math.round(yuan(row[i])*100),0));
  }
  assert.deepEqual(taskResult(total,0),['11','10','63.6%']);
  assert.deepEqual(total.slice(-3),['17 / 16','23 / 23','23 / 23']);
@@ -441,11 +717,11 @@ export async function qualityPeopleMetrics(page){
  await verifyLedger(page,pqm,'2026-11-01','2026-11-30','窦辉身','清洁');
 
  const lab=await role('lab');
- assert.deepEqual(await lab.locator('.qc-metrics-scroll').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label'))),['竞品测试','样机测试','店铺拍单测试','市场问题机分析']);
+ assert.deepEqual(await lab.locator('.qc-metrics-scroll').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label'))),['竞品测试','新品测试','店铺拍单测试','市场问题机分析']);
  const competitorTable=lab.getByRole('region',{name:'竞品测试',exact:true});
  assert.deepEqual(await competitorTable.locator('thead th:not(.qc-fixed-person,.qc-fixed-chain)').allTextContents(),['总任务 / 已测试','按时完成率']);
  assert.deepEqual(await lab.getByRole('group',{name:'竞品测试汇总',exact:true}).locator('h4').allTextContents(),['总任务 / 已测试','按时完成率']);
- const sampleTable=lab.getByRole('region',{name:'样机测试',exact:true});
+ const sampleTable=lab.getByRole('region',{name:'新品测试',exact:true});
  await verifyTaskGroups(sampleTable,labStages.slice(1),{qualified:true,progressLabel:'总任务/已测试'});
  assert.deepEqual(await lab.locator('.qc-development-legend span').allTextContents(),['总任务','已测试','按时完成率','合格率']);
  const shopTable=lab.getByRole('region',{name:'店铺拍单测试',exact:true});
@@ -478,7 +754,7 @@ export async function qualityPeopleMetrics(page){
  const sampleHeaders=sampleTable.locator('thead tr:first-child th[data-metric-help-disabled]');
  const shopMetrics=['总任务 / 已测试','合格率','缺陷闭环率','重复缺陷闭环率'];
  assert.deepEqual(await sampleHeaders.allTextContents(),labStages.slice(1));
- const sampleHelp=lab.locator('.qc-metric-block-title').getByRole('button',{name:'查看样机测试指标口径',exact:true});
+ const sampleHelp=lab.locator('.qc-metric-block-title').getByRole('button',{name:'查看新品测试指标口径',exact:true});
  await sampleHelp.evaluate(async button=>{
   button.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
   await new Promise(requestAnimationFrame);
@@ -521,36 +797,28 @@ export async function qualityPeopleMetrics(page){
  assert.deepEqual((await metricValues(lab,'汇总')).slice(-2),['83','30.1%']);
  const sqe=await role('sqe');
  assert.deepEqual((await sqe.locator('.qc-metric-block-title h3').allTextContents()).map(label=>label.trim()),['新供应商验厂（整机）','新供应商验厂（零部件）','核心整机供应商月度考核']);
- const wholeAudit=sqe.getByRole('region',{name:'新供应商验厂（整机）',exact:true});
- assert.equal(await wholeAudit.locator('thead tr').count(),2);
- assert.deepEqual((await wholeAudit.locator('thead th[scope="colgroup"]').allTextContents()).map(label=>label.trim()),['基线审核','品牌方审核（整机工厂）']);
- assert.deepEqual((await wholeAudit.locator('thead tr:last-child th').allTextContents()).map(label=>label.trim()),['已审数','未审数','通过率','已审数','未审数','通过率']);
- assert.equal(await wholeAudit.locator('thead .metric-help').count(),0);
- const wholeHelp=sqe.locator('.qc-metric-block-title').getByRole('button',{name:'查看新供应商验厂（整机）指标口径',exact:true});
- await wholeHelp.hover();
- const wholeTip=page.locator('#metric-tooltip.metric-rule-card');
- await wholeTip.waitFor();
- assert.deepEqual(await wholeTip.locator('li h5').allTextContents(),['基线审核','品牌方审核（整机工厂）']);
- const rulesByAudit=await wholeTip.locator('li p').allInnerTexts();
- assert.deepEqual(rulesByAudit.map(rule=>rule.split('\n').map(line=>line.slice(0,3))),
-  [['已审数','未审数','通过率'],['已审数','未审数','通过率']]);
- assert(rulesByAudit.every(rule=>rule.endsWith('÷ 已审数 × 100%')));
- assert.match(await wholeTip.innerText(),/红线审核结论 =「符合」[\s\S]*审厂结果 =「审核通过」/);
- assert.equal(await wholeTip.getByRole('link',{name:'《整机供应商审核清单》'}).getAttribute('href'),'https://www.kdocs.cn/l/chpiY3OJgMdV');
- await wholeHelp.press('Escape');
- const componentAudit=sqe.getByRole('region',{name:'新供应商验厂（零部件）',exact:true});
- assert.equal(await componentAudit.locator('thead tr').count(),2);
- const componentGroup=componentAudit.locator('thead th[scope="colgroup"]');
- assert.equal((await componentGroup.innerText()).trim(),'供应商审核（零部件工厂）');
- assert.equal(await componentGroup.getAttribute('colspan'),'3');
- assert.deepEqual((await componentAudit.locator('thead tr:last-child th').allTextContents()).map(label=>label.trim()),['已审数','未审数','通过率']);
- const componentHelp=sqe.locator('.qc-metric-block-title').getByRole('button',{name:'查看新供应商验厂（零部件）指标口径',exact:true});
- await componentHelp.hover();
- await wholeTip.waitFor();
- assert.match(await wholeTip.locator('.ip-overview-rule-summary').innerText(),/÷ 已审数 × 100%/);
- await componentHelp.press('Escape');
- assert.deepEqual(await metricValues(sqe,'裴龙飞'),['6','2','83.3%','4','4','75%','4','2','75%']);
- assert.deepEqual(await metricValues(sqe,'汇总'),await metricValues(sqe,'裴龙飞'));
+ for(const kind of ['整机','零部件']){
+  const title='新供应商验厂（'+kind+'）';
+  const audit=sqe.getByRole('region',{name:title,exact:true});
+  assert.equal(await audit.locator('thead tr').count(),2);
+  assert.deepEqual((await audit.locator('thead th[scope="colgroup"]').allTextContents()).map(label=>label.trim()),
+   ['红线审核',kind+'终审','聚量审核','品牌方审核']);
+  assert.deepEqual((await audit.locator('thead tr:last-child th').allTextContents()).map(label=>label.trim()),
+   [...auditColumns,'通过率','红线符合数','最终通过数','通过率',...auditColumns,...auditColumns]);
+  assert.equal(await audit.locator('thead .metric-help').count(),0);
+  const help=sqe.locator('.qc-metric-block-title').getByRole('button',{name:'查看'+title+'指标口径',exact:true});
+  await help.hover();
+  const tip=page.locator('#metric-tooltip.metric-rule-card');
+  await tip.waitFor();
+  assert.deepEqual(await tip.locator('li h5').allTextContents(),['红线审核','聚量审核、品牌方审核',kind+'终审']);
+  assert.match(await tip.innerText(),/通过数 ÷（已审数 \+ 待审数）.*目标 ≥ 50%[\s\S]*最终通过数 ÷ 红线符合数.*目标 ≥ 60%/);
+  assert.equal(await tip.getByRole('link',{name:'《'+kind+'供应商审核清单》'}).getAttribute('href'),'https://www.kdocs.cn/l/chpiY3OJgMdV');
+  await help.press('Escape');
+ }
+ assert.deepEqual(await metricValues(sqe,'汇总'),[
+  '6','5','2','62.5%','5','3','60%','5','5','0','4','3','1',
+  '5','5','1','83.3%','5','3','60%','4','3','1','3','3','0']);
+ assert.deepEqual((await metricValues(sqe,'裴龙飞','环境')).slice(0,7),['1','1','1','50%','1','1','100%']);
  const chart=sqe.locator('.qc-sqe-grades');
  const sqeSuppliers=await chart.getByRole('rowheader').allTextContents();
  assert.equal((await chart.getByRole('heading').innerText()).trim(),'核心整机供应商月度考核');
@@ -587,8 +855,10 @@ export async function qualityPeopleMetrics(page){
  await year.click();await range.locator('[data-ui-year-value="2026"]').click();
  await range.getByRole('button',{name:'月',exact:true}).click();
  await value.selectOption('10');
- assert.deepEqual(await metricValues(sqe,'裴龙飞'),['2','0','100%','1','1','100%','1','0','0%']);
- assert.deepEqual(await metricValues(sqe,'汇总'),await metricValues(sqe,'裴龙飞'));
+ assert.deepEqual(await metricValues(sqe,'汇总'),[
+  '2','2','0','100%','2','1','50%','1','1','1','1','1','0',
+  '1','1','0','100%','1','0','0%','1','0','0','0','0','0']);
+ assert.deepEqual((await metricValues(sqe,'裴龙飞','清洁')).slice(0,7),['1','1','0','100%','1','0','0%']);
  assert.equal(await chart.locator('tbody .qc-sqe-focus').first().innerText(),'—');
  assert.match(await chart.innerText(),/2026年10月等级分布[\s\S]*当月暂无考核记录/);
  await role('lab');
@@ -604,11 +874,11 @@ export async function qualityPeopleMetrics(page){
  assert(await range.isVisible());
  await value.selectOption('11');
  const groupLabels=await system.locator('.qc-metric-block-title h3').allTextContents();
- assert.deepEqual(groupLabels.map(s=>s.trim()),['文件修订','内审稽核','企业标准','品质培训']);
- const revision=system.getByRole('region',{name:'文件修订',exact:true});
+ assert.deepEqual(groupLabels.map(s=>s.trim()),['管理文件','内审稽查','企标文件','品质培训']);
+ const revision=system.getByRole('region',{name:'管理文件',exact:true});
  assert.deepEqual((await revision.locator('th[scope="colgroup"]').allTextContents()).map(label=>label.trim()),['文件修订落地','受控分类归档数']);
  assert.equal(await revision.locator('thead .metric-help').count(),0);
- const revisionHelp=system.locator('.qc-metric-block-title').getByRole('button',{name:'查看文件修订指标口径',exact:true});
+ const revisionHelp=system.locator('.qc-metric-block-title').getByRole('button',{name:'查看管理文件指标口径',exact:true});
  await revisionHelp.hover();
  const revisionTip=page.locator('#metric-tooltip.metric-rule-card');
  await revisionTip.waitFor();
@@ -618,20 +888,20 @@ export async function qualityPeopleMetrics(page){
  await revisionHelp.press('Escape');
  const completionColumns=['计划数 / 已受控','按时完成率'];
  assert.deepEqual(await revision.locator('thead tr:last-child th').allTextContents(),[...completionColumns,'流程','SOP','表单','制度']);
- const standard=system.getByRole('region',{name:'企业标准',exact:true});
+ const standard=system.getByRole('region',{name:'企标文件',exact:true});
  assert.deepEqual(await standard.locator('thead th').allTextContents(),['人员',...completionColumns]);
  assert.equal(await system.getByRole('region',{name:'品质培训',exact:true}).count(),0);
  const training=system.getByRole('group',{name:'品质培训汇总',exact:true});
  assert.deepEqual(await training.locator('h4').allTextContents(),['计划数 / 已培训','按时完成率']);
- const auditMetrics=['体系核查不符合项总量','不符合项整改关闭率','不符合项复发率'];
- const audit=system.getByRole('region',{name:'内审稽核',exact:true});
+ const auditMetrics=['体系核查不符','不符整改关闭率','不符整改复发率'];
+ const audit=system.getByRole('region',{name:'内审稽查',exact:true});
  assert.equal(await audit.locator('thead tr').count(),2);
- assert.equal(await audit.locator('thead th[scope="colgroup"][colspan="3"]').innerText(),'内审稽核');
+ assert.equal(await audit.locator('thead th[scope="colgroup"][colspan="3"]').innerText(),'内审稽查');
  assert.equal(await audit.locator('thead .qc-fixed-person').getAttribute('rowspan'),'2');
  assert.deepEqual(await audit.locator('thead tr:last-child th').allTextContents(),auditMetrics);
- assert.deepEqual(await system.getByRole('group',{name:'内审稽核汇总',exact:true}).locator('h4').allTextContents(),auditMetrics);
+ assert.deepEqual(await system.getByRole('group',{name:'内审稽查汇总',exact:true}).locator('h4').allTextContents(),auditMetrics);
  const novemberSystem=['8 / 6','50%','4','2','1','0',
-  '4','50%','25%','3 / 2','33.3%','5 / 4','60%'];
+  '4 项','50%','25%','3 / 2','33.3%','5 / 4','60%'];
  assert.deepEqual(await metricValues(system,'冯一丹'),novemberSystem.slice(0,-2));
  assert.deepEqual(await metricValues(system,'汇总'),novemberSystem);
  await range.getByRole('button',{name:'季',exact:true}).click();
@@ -641,6 +911,7 @@ export async function qualityPeopleMetrics(page){
  assert.deepEqual(q3.slice(-2),['0 / 0','—']);
  await value.selectOption('4');
  const q4=await metricValues(system,'汇总');
+ assert.equal(q4[6],'5 项');
  assert.equal(q4[8],'20%','第四季度五条记录中有一条在第三季度有同类目同问题分类记录');
  await range.getByRole('button',{name:'年',exact:true}).click();
  const annual=await metricValues(system,'汇总');
@@ -648,34 +919,36 @@ export async function qualityPeopleMetrics(page){
  assert.equal(annual[8],'16.7%','年度与上一自然年比较');
  assert.deepEqual(annual.slice(-2),['6 / 5','66.7%'],'同名培训分别计数，延期和未开展培训不计入按时完成数');
  const pqe=await role('pqe');
- const idlePqm=await pqm.locator('table').first().elementHandle();
+ const idlePqm=await pqm.locator('.qc-metrics-table').first().elementHandle();
  const originalPqe=await pqe.locator('.qc-metrics-table').first().elementHandle();
  await refresh.click();
  assert.equal(await originalPqe.evaluate(table=>table.isConnected),false);
  assert(await idlePqm.evaluate(table=>table.isConnected),'切换岗位后刷新应保留其他岗位的结果');
  assert.equal(await value.count(),0,'切换岗位后沿用年度范围');
  const yearTotals=await metricValues(pqe,'汇总');
- assert.equal(yearTotals[1],'51 个','全年累计 9、10、11 月立项，12 月无立项');
+ assert.equal(yearTotals[1],'19 个','按老品整改清单中的实际立项日期统计');
  const summaryMeetings=pqe.locator('[data-qc-minutes-person="汇总"] b');
  assert(Number(await summaryMeetings.textContent())>15);
  await range.getByRole('button',{name:'季',exact:true}).click();
  await value.selectOption('3');
  const q3Pqe=await metricValues(pqe,'汇总');
- assert.equal(q3Pqe[1],'9 个','第三季度只有 9 月有立项');
+ assert.equal(q3Pqe[1],'2 个','第三季度包含七、八月各一项老品整改');
  assert.equal(await summaryMeetings.textContent(),'6');
  await verifyLedger(page,pqe,'2026-07-01','2026-09-30','汇总','','老品');
  await value.selectOption('4');
- assert.equal((await metricValues(pqe,'汇总'))[1],'42 个','第四季度累计 10、11 月立项，12 月无立项');
+ assert.equal((await metricValues(pqe,'汇总'))[1],'11 个','第四季度只计有立项日期的老品项目');
  await range.getByRole('button',{name:'月',exact:true}).click();
  await value.selectOption('11');
- assert.equal(await pqe.locator('.qc-metrics-table').count(),1);
+ assert.equal(await pqe.locator('.qc-metrics-table').count(),2);
  const oldProduct=pqe.getByRole('region',{name:'老品品质',exact:true});
  const meetings=pqe.getByRole('group',{name:'复盘次数',exact:true});
  assert.deepEqual((await oldProduct.locator('thead tr:last-child th:not(.qc-fixed-person,.qc-fixed-chain)').allTextContents()).map(s=>s.trim()),
-  ['销售量Top30 老品退货率达标率','老品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏']);
+  ['销售量Top50 老品退货率达标率','老品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏']);
  await verifyAccountTips(pqe,'老品');
- assert.deepEqual(await metricValues(pqe,'杨绪平'),['95.5%','15 个','100%','80%','10,780 元','19,810 元']);
- assert.deepEqual(await metricValues(pqe,'汇总'),['93.3%','31 个','94.1%','85.7%','22,780 元','39,120 元']);
+ assert.deepEqual(await metricValues(pqe,'杨绪平','清洁'),['95.5%','1 个','—','50%','780,660.00 元','23,765.02 元','2 / 1','8 / 7','7 / 7']);
+ assert.equal((await metricValues(pqe,'王志振'))[0],'90%');
+ assert.deepEqual(await metricValues(pqe,'汇总'),['93.8%','3 个','100%','33.3%','986,695.00 元','23,724.49 元','3 / 3','16 / 15','15 / 14']);
+ await verifyRiskTips(pqe,'11','30');
  const counts=meetings.locator('[data-qc-minutes-person]');
  assert.deepEqual(await counts.evaluateAll(buttons=>buttons.map(button=>[
   button.querySelector('span').textContent,button.querySelector('.rp-platform-count').textContent
@@ -815,6 +1088,7 @@ export async function qualityPeopleMetrics(page){
  await page.reload();
  await page.locator('.jumpnav a[href="#qc-management"]').click();
  await section.locator('[data-qc-people-view="metrics"]').click();
+ await mountComparisonFixture();
  await project.locator('table.ui-table-widths').waitFor();
  assert.deepEqual(await fixedWidths(),expectedWidths,'旧列宽偏好不能改变人员与链群的列宽');
  assert.equal(await metricWidth(),resizedWidth,'已保存的指标列宽仍然有效');

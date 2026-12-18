@@ -1,11 +1,17 @@
 
 const inventoryTurnoverTargetStorageKey = "procurement-inventory-turnover-targets-v1";
+// 仅初始化未配置的原型，已有设置（含手动清空）以保存记录为准。
+const inventoryTurnoverInitialTargets = {
+  "2026-Q1": 2.5, "2026-Q2": 2.5, "2026-Q3": 2.5, "2026-Q4": 2.5, "2026": 10
+};
 let inventoryTurnoverTargetDatabase;
 let inventoryTurnoverTargetSnapshot = readLegacyInventoryTurnoverTargetStore();
 
 function readLegacyInventoryTurnoverTargetStore() {
   try {
-    const record = JSON.parse(localStorage.getItem(inventoryTurnoverTargetStorageKey) || "{}");
+    const stored = localStorage.getItem(inventoryTurnoverTargetStorageKey);
+    if (stored === null) return inventoryTurnoverInitialTargets;
+    const record = JSON.parse(stored);
     return record && typeof record === "object" && !Array.isArray(record) ? record : {};
   } catch {
     return {};

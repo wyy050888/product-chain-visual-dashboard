@@ -1,7 +1,7 @@
 // 原型台账样例。一条稽核记录对应一个不符合项，一条实际培训记录对应一次课程。
 const qcSystemDemo=(()=>{
  const owner='冯一丹';
- const document=(level,status,due,controlled='')=>({owner,level,status,due,controlled});
+ const document=(level,status,due,controlled='',category='')=>({owner,level,status,due,controlled,category});
  const finding=(date,category,problem,verification='待验证')=>({owner,date,category,problem,verification});
  const course=(planned,date,title,dimension,expected,attended,passed,status='已开展')=>({
   lecturer:owner,planned,date,title,dimension,expected,attended,passed,status
@@ -18,10 +18,10 @@ const qcSystemDemo=(()=>{
    document('表单','IP5 更新','2026-11-21','2026-11-18'),
    document('表单','新增','2026-11-25'),
    document('表单','取消','2026-11-12','2026-11-10'),
-   document('企业标准','新增','2026-11-12','2026-11-12'),
-   document('企业标准','旧版更新','2026-11-19','2026-11-24'),
-   document('企业标准','新增','2026-11-27'),
-   document('企业标准','取消','2026-11-04','2026-11-03')
+   document('企业标准','新增','2026-11-12','2026-11-12','清洁'),
+   document('企业标准','旧版更新','2026-11-19','2026-11-24','环境'),
+   document('企业标准','新增','2026-11-27','','厨电'),
+   document('企业标准','取消','2026-11-04','2026-11-03','个护')
   ],
   findings:[
    finding('2025-12-10','个护','受控记录缺失','闭环'),

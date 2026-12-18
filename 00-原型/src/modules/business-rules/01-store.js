@@ -2,6 +2,8 @@
 const BRC_STORAGE='dashboard-business-rules-v3',BRC_PREVIOUS_STORAGE='dashboard-business-rules-v2',BRC_LEGACY_STORAGE='dashboard-business-rules-v1';
 // 本次仅一次重置旧新品成功方案；升级后新增、编辑的规则正常保留。
 const BRC_SUCCESS_DEFAULT_REVISION=1;
+// 目标与季度、年度考核条件分开升级，修改目标不重置已保存的生效期间。
+const BRC_SUCCESS_TARGET_REVISION=1;
 const brcFixedConditionKeys=new Set([
  'quality.worsenReturn','quality.worsenReceived',
  'stock.warning.warehouse','stock.warning.netSales','stock.warning.coverageDays'
@@ -24,14 +26,23 @@ function brcRead(){
   for(const key of brcFixedConditionKeys)values[key]=brcDefaults[key];
   const defaults=brcDefaultConditions(values),conditions=brcExpandLegacyFallbacks(Object.fromEntries(Object.entries(defaults).map(([key,c])=>[key,data.version>=2&&data.conditions?.[key]&&!brcFixedConditionKeys.has(key)&&!(upgradeReturns&&returnKeys.has(key))&&!key.startsWith('grades.')&&!(upgradeShopReturns&&key==='shops.returnExcess')?brcNormalizeCondition(data.conditions[key]):c])));
   brcNormalizeGradeAxes(conditions,defaults);
-  const projected=brcProjectValues(values,conditions);return brcValidate(projected,conditions)?null:{version:3,returnRuleRevision:1,deliveryRuleRevision:1,shopReturnRuleRevision:1,revision:data.revision,values:projected,conditions,successDefaultRevision:data.successDefaultRevision||0,successTimeline:brcSuccessReadTimeline(data.successDefaultRevision===BRC_SUCCESS_DEFAULT_REVISION?data.successTimeline:null,conditions,projected),updatedAt:String(data.updatedAt||'')};
+  const projected=brcProjectValues(values,conditions);
+  if(brcValidate(projected,conditions))return null;
+  return {
+   version:3,returnRuleRevision:1,deliveryRuleRevision:1,shopReturnRuleRevision:1,
+   revision:data.revision,values:projected,conditions,updatedAt:String(data.updatedAt||''),
+   successDefaultRevision:data.successDefaultRevision||0,successTargetRevision:data.successTargetRevision||0,
+   successTimeline:brcSuccessReadTimeline(data.successDefaultRevision===BRC_SUCCESS_DEFAULT_REVISION?data.successTimeline:null,conditions,projected)
+  };
  }catch(_){return null}
 }
 let brcSaved=brcRead()||{version:3,returnRuleRevision:1,deliveryRuleRevision:1,shopReturnRuleRevision:1,revision:0,values:{...brcDefaults},conditions:brcDefaultConditions(brcDefaults),updatedAt:''};
 // 默认季度、年度各一套显式生效规则。
 brcSaved.successTimeline??=brcSuccessReadTimeline(null,brcSaved.conditions,brcSaved.values);
-if(brcSaved.successDefaultRevision!==BRC_SUCCESS_DEFAULT_REVISION){
- const next={...brcSaved,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION};
+const brcUpgradeSuccessTarget=!brcSaved.successTargetRevision&&brcSaved.values['new.successRate']===66;
+if(brcSaved.successDefaultRevision!==BRC_SUCCESS_DEFAULT_REVISION||brcUpgradeSuccessTarget){
+ const next={...brcSaved,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION,successTargetRevision:BRC_SUCCESS_TARGET_REVISION};
+ if(brcUpgradeSuccessTarget)next.values={...next.values,'new.successRate':brcDefaults['new.successRate']};
  if(brcRead()){
   try{brcPersistRules({...next,revision:brcSaved.revision+1})}catch(_){brcSaved=next}
  }else brcSaved=next;
@@ -48,7 +59,7 @@ function brcCommit(group,draft,draftConditions=brcDefaultConditions(draft)){
  return brcPersistRules(next);
 }
 function brcPersistRules(next){
- next={...next,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION};
+ next={...next,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION,successTargetRevision:BRC_SUCCESS_TARGET_REVISION};
  // 只持久化本系统维护的规则；SABC配置不写入本地规则存储。
  const owned=entries=>Object.fromEntries(Object.entries(entries).filter(([key])=>!key.startsWith('grades.')));
  try{localStorage.setItem(BRC_STORAGE,JSON.stringify({...next,values:owned(next.values),conditions:owned(next.conditions)}))}catch(_){throw Error('保存失败，请检查浏览器存储空间')}

@@ -3,6 +3,15 @@
   "authorization": "用户允许同品牌同品类高清示意图，不保证同型号。",
   "sources": [
     {
+      "id": "konka-kz-tx6",
+      "brand": "康佳",
+      "category": "剃须刀",
+      "page": "https://www.ibits.tw/zh-TW/products/konka%E5%BA%B7%E4%BD%B3-%E8%BF%B7%E4%BD%A0%E9%9B%BB%E5%8B%95%E5%88%AE%E9%AC%8D%E5%88%80-kz-tx6",
+      "url": "https://cdn-general.cybassets.com/media/W1siZiIsIjM0NTgxL3Byb2R1Y3RzLzYyMTY1Nzg5LzE3NjM2MTA0MDNfZTdkOTYxOGIyYzUzMzU5ODYyZTQuanBlZyJdLFsicCIsInRodW1iIiwiNDgweDQ4MCJdXQ.jpeg?sha=91fc3378b97c7b4b",
+      "file": "assets/reference-images/konka-kz-tx6.jpeg",
+      "kind": "same-model"
+    },
+    {
       "id": "konka-nose",
       "brand": "康佳",
       "category": "鼻毛修剪器",

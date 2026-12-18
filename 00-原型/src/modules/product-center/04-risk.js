@@ -13,8 +13,8 @@ rpRowsForPlatform=function(kind,...args){
  if(pcChain()===null)return pcNativeRiskRows(kind,...args);
  return pcRiskScopeRows(kind,pcUnscoped(()=>pcNativeRiskRows(kind,...args)));
 };
-rpListRows=function(kind){
- return kind===0?pcRiskScopeRows(kind,pcUnscoped(()=>pcNativeListRows(kind))):pcNativeListRows(kind);
+rpListRows=function(kind,...args){
+ return kind===0?pcRiskScopeRows(kind,pcUnscoped(()=>pcNativeListRows(kind,...args))):pcNativeListRows(kind,...args);
 };
 openRisk=function(kind,...args){
  return pcIsActive()&&pcRiskSharedKinds.includes(kind)?rpOpenList(kind,true):pcOpenRisk(kind,...args);

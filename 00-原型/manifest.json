@@ -798,6 +798,10 @@
       "module": "顶部菜单与部门切换"
     },
     {
+      "file": "src/modules/header-menu/02-sections.js",
+      "module": "看板二级导航"
+    },
+    {
       "file": "src/modules/metric-rules/01.js",
       "module": "指标口径字典"
     },
@@ -1257,6 +1261,10 @@
       "module": "六榜表头吸附与生命周期清理"
     },
     {
+      "file": "src/modules/risk-presentation/04-violation-export.js",
+      "module": "产品违规榜全平台链接明细下载"
+    },
+    {
       "file": "src/modules/risk-presentation/04-lists.js",
       "module": "六榜字段与分层展示"
     },
@@ -1421,6 +1429,18 @@
       "module": "新品 SPU 名单和详情选择"
     },
     {
+      "file": "src/modules/new-products/02-sales-overview.js",
+      "module": "新品专项管控"
+    },
+    {
+      "file": "src/modules/unified-product/07-sales-combo.js",
+      "module": "销售趋势组合图"
+    },
+    {
+      "file": "src/modules/new-products/02-sales-trend.js",
+      "module": "新品销售趋势"
+    },
+    {
       "file": "src/modules/new-products/02-view.js",
       "module": "新品专项管控"
     },
@@ -1549,6 +1569,10 @@
     {
       "file": "src/modules/system-management/01-shell.js",
       "module": "系统管理共用外壳与路由"
+    },
+    {
+      "file": "src/modules/system-management/01-target-tabs.js",
+      "module": "目标管理共用页签与产品链目标"
     },
     {
       "file": "src/modules/system-management/02-role-permissions.js",
@@ -1683,6 +1707,10 @@
       "module": "关键产品价格分布与经营概览布局"
     },
     {
+      "file": "src/modules/key-products/35-sales-trend.js",
+      "module": "产品管理销售趋势"
+    },
+    {
       "file": "src/modules/key-products/35-product-statistics.js",
       "module": "产品管理SPU和SKU统计"
     },
@@ -1797,6 +1825,10 @@
     {
       "file": "src/modules/supplier-planning/05-controller.js",
       "module": "供应链采购资源管控"
+    },
+    {
+      "file": "src/modules/procurement-settings/00-target-tabs.js",
+      "module": "采购目标页签与原有链接"
     },
     {
       "file": "src/modules/supplier-targets/02-view.js",
@@ -2401,6 +2433,10 @@
       "module": "产品中心员工卡片十二月演示数据"
     },
     {
+      "file": "src/modules/product-center/22-people-outcomes.js",
+      "module": "产品中心新品考核与生命周期目标"
+    },
+    {
       "file": "src/modules/product-center/08-metrics-view.js",
       "module": "产品中心人员管理周期与指标视图"
     },
@@ -2585,6 +2621,18 @@
       "module": "品质中心人员指标表格"
     },
     {
+      "file": "src/modules/quality-center/03-quality-detail-model.js",
+      "module": "退货考核与整改闭环明细取数"
+    },
+    {
+      "file": "src/modules/quality-center/03-quality-detail.js",
+      "module": "退货考核与整改闭环抽屉"
+    },
+    {
+      "file": "src/modules/quality-center/03-metric-cards.js",
+      "module": "品质中心岗位汇总与人员卡片"
+    },
+    {
       "file": "src/modules/quality-center/03-correction-ledger.js",
       "module": "整改立项台账跳转提示"
     },
@@ -2633,6 +2681,10 @@
       "module": "品质违规年度目标存储"
     },
     {
+      "file": "src/modules/quality-center/04-role-targets.js",
+      "module": "品质岗位目标"
+    },
+    {
       "file": "src/modules/quality-center/04-correction-targets-editor.js",
       "module": "系统管理品质目标配置"
     },
@@ -2643,6 +2695,18 @@
     {
       "file": "src/modules/quality-center/05-return-trend.js",
       "module": "整改项目近60天退货率"
+    },
+    {
+      "file": "src/modules/quality-center/05-correction-table.js",
+      "module": "品质整改收益明细列与单元格"
+    },
+    {
+      "file": "src/modules/quality-center/05-correction-link.js",
+      "module": "整改闭环率定位与立项范围"
+    },
+    {
+      "file": "src/modules/quality-center/05-correction-plans.js",
+      "module": "整改立项与产品规划联动"
     },
     {
       "file": "src/modules/quality-center/05-correction-view.js",
@@ -2781,11 +2845,36 @@
       "module": "工作日历维护"
     },
     {
+      "file": "src/modules/product-targets/01-model.js",
+      "module": "产品目标取数"
+    },
+    {
+      "file": "src/modules/product-targets/02-editor.js",
+      "module": "产品经营目标"
+    },
+    {
+      "file": "src/modules/product-targets/03-people-grid.js",
+      "module": "人员目标分配表"
+    },
+    {
+      "file": "src/modules/product-targets/03-people-table.js",
+      "module": "个人计划季度明细表"
+    },
+    {
+      "file": "src/modules/product-targets/04-people-editor.js",
+      "module": "个人计划维护"
+    },
+    {
+      "file": "src/modules/product-targets/05-import.js",
+      "module": "个人计划模板及导入"
+    },
+    {
       "file": "src/modules/startup/02-render.js",
       "module": "统一首屏渲染"
     }
   ],
   "styles": [
+    {"file": "styles/product-targets.css"},
     {
       "file": "styles/procurement-targets.css"
     },
@@ -2922,6 +3011,9 @@
       "file": "styles/19-header.css"
     },
     {
+      "file": "styles/19-chain-sections.css"
+    },
+    {
       "file": "styles/20-presentation.css"
     },
     {
@@ -3015,6 +3107,9 @@
     },
     {
       "file": "styles/48-new-products.css"
+    },
+    {
+      "file": "styles/48-sales-trend.css"
     },
     {
       "file": "styles/48-assessment-matrix.css"
@@ -3174,12 +3269,32 @@
       "module": "产品中心共用布局与专属卡片"
     },
     {
+      "file": "styles/88-product-outcomes.css",
+      "module": "产品中心新品与生命周期指标布局"
+    },
+    {
       "file": "styles/quality-correction-trends.css",
       "module": "品质整改趋势折线图"
     },
     {
       "file": "styles/quality-center.css",
       "module": "品质中心看板、岗位指标及整改台账"
+    },
+    {
+      "file": "styles/quality-metric-cards.css",
+      "module": "品质中心岗位汇总与人员卡片"
+    },
+    {
+      "file": "styles/quality-detail.css",
+      "module": "品质考核明细抽屉"
+    },
+    {
+      "file": "styles/quality-metric-projects.css",
+      "module": "品质中心新品、老品及项目风险"
+    },
+    {
+      "file": "styles/quality-metric-groups.css",
+      "module": "品质中心实验室、体系及验厂指标"
     },
     {
       "file": "styles/quality-weekly.css",
@@ -3251,6 +3366,7 @@
   ],
   "images": [
     "assets/reference-images/image1.png",
+    "assets/reference-images/konka-kz-tx6.jpeg",
     "assets/reference-images/image2.png",
     "assets/reference-images/image3.png",
     "assets/reference-images/image4.png",
@@ -3862,6 +3978,9 @@
     "assets/product-media/f0b8596f19f9825d-112.webp",
     "assets/product-media/f0b8596f19f9825d-224.webp",
     "assets/product-media/f0b8596f19f9825d-full.webp",
+    "assets/product-media/f71380230b55d462-112.webp",
+    "assets/product-media/f71380230b55d462-224.webp",
+    "assets/product-media/f71380230b55d462-full.webp",
     "assets/product-media/f8a3e0233ea97f97-112.webp",
     "assets/product-media/f8a3e0233ea97f97-224.webp",
     "assets/product-media/f8a3e0233ea97f97-full.webp",

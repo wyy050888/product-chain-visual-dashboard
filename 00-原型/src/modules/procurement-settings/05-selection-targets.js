@@ -25,26 +25,21 @@ function selectionMonthlyTargetValue(period, stage, chain) {
   return Number.isSafeInteger(saved) && saved >= 0 ? saved : selectionBaseTarget(stage, period, chain);
 }
 (() => {
-  const route = "#system-selection-targets";
   const [year, month] = dashboardToday().split("-").map(Number);
   let period = { mode: "month", year, value: month };
   let displayedYearOptions = "";
   const importHeaders = ["年月", "链群", ...Array.from(selectionTargetMetrics.values(), label => "目标" + label)];
 
-  const pane = smRegisterPage({
-    route,
+  const pane = registerProcurementTarget({
     id: "selection-target-page",
-    markup: `<header class="lt-page-head sm-target-head">
-      <h2 class="sm-page-title">自选品目标</h2>
-      <div class="selection-target-period lt-year-field" role="group" aria-label="目标年月">
+    controls: `<div class="selection-target-period lt-year-field" role="group" aria-label="目标年月">
         <select id="selection-target-year" aria-label="目标年度"></select>
         <select id="selection-target-month" aria-label="目标月份">
           ${Array.from({ length: 12 }, (_, index) =>
             `<option value="${index + 1}">${index + 1} 月</option>`).join("")}
         </select>
-      </div>
-    </header>
-    <form class="lt-panel" id="selection-target-form" novalidate>
+      </div>`,
+    markup: `<form class="lt-panel" id="selection-target-form" novalidate>
       <div class="cec-actions selection-target-actions" role="group" aria-label="自选品目标数据操作">
         ${smDataAction("import", "导入", 'id="selection-target-import" aria-haspopup="dialog"')}
         ${smDataAction("download", "下载模板", 'id="selection-target-template"')}
@@ -329,6 +324,6 @@ function selectionMonthlyTargetValue(period, stage, chain) {
     } catch {
       return;
     }
-    if (smActiveRoute === route) syncSelectionForm();
+    if (!smHost.hidden && !pane.hidden) syncSelectionForm();
   });
 })();

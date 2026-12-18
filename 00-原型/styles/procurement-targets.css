@@ -1,12 +1,8 @@
 #selection-target-page .selection-target-actions { margin-bottom: 16px; }
   #selection-target-import-dialog [data-selection-import-confirm]:disabled { opacity: .55; cursor: not-allowed; }
-  #lt-system #selection-target-page > .lt-page-head {
-    display: flex;
-    flex-wrap: wrap;
-    min-height: 56px;
-    height: auto;
-    gap: 8px 16px;
-    padding-block: 10px;
+  @media (min-width: 701px) and (max-width: 900px) {
+    #lt-system #selection-target-page > .lt-page-head { gap: 12px; padding-inline: 14px; }
+    #lt-system #selection-target-page .sm-page-tabs { gap: 12px; }
   }
   #selection-target-page .selection-target-period {
     display: flex;

@@ -47,7 +47,7 @@ function uiImportWorkbookParts(headers,rows,{required=[],conditional={},layout={
  const cell=(value,column,row,style,header=false)=>{
   // 仅显式指定的金额列写为数值；标识、年度和日期继续保留为文本。
   if(!header&&layout.numericColumns?.includes(column)&&/^-?\d+(?:\.\d+)?$/.test(String(value)))return `<c r="${uiTemplateColumn(column)}${row}" t="n" s="${style===2?9:style===5?10:8}"><v>${uiTemplateXml(value)}</v></c>`;
-  return `<c r="${uiTemplateColumn(column)}${row}" t="inlineStr" s="${style}"><is>${header?uiTemplateHeaderXml(value,requiredNames.has(value)||!!conditional[value],conditional[value],'FFFFFFFF',true):'<t xml:space="preserve">'+uiTemplateXml(value)+'</t>'}</is></c>`;
+  return `<c r="${uiTemplateColumn(column)}${row}" t="inlineStr" s="${style}"><is>${header&&!layout.dataExport?uiTemplateHeaderXml(value,requiredNames.has(value)||!!conditional[value],conditional[value],'FFFFFFFF',true):'<t xml:space="preserve">'+uiTemplateXml(value)+'</t>'}</is></c>`;
  };
  const line=(values,row,style,height,header=false,outline='')=>`<row r="${row}" ht="${height}" customHeight="1"${outline}>${values.map((value,column)=>cell(value,column,row,style,header)).join('')}</row>`;
  const instructions=guide.length?['填写说明',...guide]:[];
@@ -55,11 +55,12 @@ function uiImportWorkbookParts(headers,rows,{required=[],conditional={},layout={
  const sample=example.length?[...example]:null;if(sample)sample[0]='【示例】'+String(sample[0]??'');
  const start=headerRow+(sample?2:1);
  const detailRows=layout.groupedDetailRows||[],hasOutline=detailRows.some(Boolean);
- const dataRows=(rows.length?rows:[headers.map(()=>'')]).map((values,index)=>{
+ const dataRows=(rows.length||layout.dataExport?rows:[headers.map(()=>'')]).map((values,index)=>{
   const outline=detailRows[index]?' outlineLevel="1"':'';
   return line(values,start+index,layout.rowStyles?.[index]||0,layout.rowHeight||26,false,outline);
  }).join('');
  const data=guideRows+line(headers,headerRow,4,guide.length?(layout.headerHeight||42):34,true)+(sample?line(sample,headerRow+1,5,layout.rowHeight||42):'')+dataRows;
+ const filter=layout.dataExport&&rows.length?`<autoFilter ref="A${headerRow}:${lastColumn}${start+rows.length-1}"/>`:'';
  const merges=instructions.length?`<mergeCells count="${instructions.length}">${instructions.map((_,index)=>`<mergeCell ref="A${index+1}:${lastColumn}${index+1}"/>`).join('')}</mergeCells>`:'';
  const cols=headers.map((label,index)=>`<col min="${index+1}" max="${index+1}" width="${layout.widths?.[index]||Math.min(34,Math.max(14,label.length*2+4+(conditional[label]?12:0)))}" customWidth="1"/>`).join('');
  return {
@@ -68,7 +69,7 @@ function uiImportWorkbookParts(headers,rows,{required=[],conditional={},layout={
   'xl/workbook.xml':`<workbook xmlns="${ns}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="导入模板" sheetId="1" r:id="rId1"/></sheets></workbook>`,
   'xl/_rels/workbook.xml.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
   'xl/styles.xml':`<styleSheet xmlns="${ns}"><fonts count="3"><font><sz val="11"/><color rgb="FF304C70"/><name val="Microsoft YaHei"/></font><font><sz val="11"/><color rgb="FFFFFFFF"/><name val="Microsoft YaHei"/><b/></font><font><sz val="16"/><color rgb="FF1E3A5F"/><name val="Microsoft YaHei"/><b/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['FFF4F7FC','FF294D79','FFFFFCF3','FFDFEAF7'].map(color=>`<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="11">${[[0,0],[0,2],[0,5],[0,0],[1,3],[0,4],[2,0],[0,2],[0,0],[0,5],[0,4]].map(([font,fill],index)=>`<xf numFmtId="${index>=8?4:49}" fontId="${font}" fillId="${fill}" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1" applyFont="1"><alignment vertical="center" ${index>=8?'horizontal="right"':''} wrapText="1"/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-  'xl/worksheets/sheet1.xml':`<worksheet xmlns="${ns}">${hasOutline?'<sheetPr><outlinePr summaryBelow="0"/></sheetPr>':''}<sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" ${layout.frozenColumns?`xSplit="${layout.frozenColumns}"`:""} topLeftCell="${uiTemplateColumn(layout.frozenColumns||0)}${headerRow+1}" activePane="${layout.frozenColumns?"bottomRight":"bottomLeft"}" state="frozen"/></sheetView></sheetViews>${hasOutline?'<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/>':''}<cols>${cols}</cols><sheetData>${data}</sheetData>${merges}</worksheet>`
+  'xl/worksheets/sheet1.xml':`<worksheet xmlns="${ns}">${hasOutline?'<sheetPr><outlinePr summaryBelow="0"/></sheetPr>':''}<sheetViews><sheetView workbookViewId="0"><pane ySplit="${headerRow}" ${layout.frozenColumns?`xSplit="${layout.frozenColumns}"`:""} topLeftCell="${uiTemplateColumn(layout.frozenColumns||0)}${headerRow+1}" activePane="${layout.frozenColumns?"bottomRight":"bottomLeft"}" state="frozen"/></sheetView></sheetViews>${hasOutline?'<sheetFormatPr defaultRowHeight="15" outlineLevelRow="1"/>':''}<cols>${cols}</cols><sheetData>${data}</sheetData>${filter}${merges}</worksheet>`
  };
 }
 // 单表入口保持兼容，多表复用同一套单元格样式与填写说明布局。

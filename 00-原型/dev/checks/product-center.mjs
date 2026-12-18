@@ -28,7 +28,7 @@ function verifyInitiationWarningDates(){
  assert.deepEqual(Array.from(rows('2026-11-25',[cloud,{...cloud,id:'late',targetCompletionDate:'2026-11-12'},
   {...cloud,id:'sooner',targetCompletionDate:'2026-11-27'}],[demand]),row=>row.id),['late','demand','sooner','cloud']);
 }
-const common=['#ai .gd-card','#sales .ms-scope-section','#new .nsp-layout','#projects .pp-layout','#matrix .matrixlayout','#inventorymetrics>:first-child'];
+const common=['#ai .gd-card','#sales .ms-scope-section','#new .nsp-layout','#projects .pp-layout','#matrix .matrixlayout'];
 async function ready(page){await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))}
 async function styles(page){return page.evaluate(selectors=>Object.fromEntries(selectors.map(selector=>{
  const node=document.querySelector(selector);if(!node)return [selector,null];const style=getComputedStyle(node);
@@ -121,7 +121,7 @@ export async function productCenter(page){
   assert.deepEqual(await page.locator('#ai [data-gd-department]:visible').evaluateAll(nodes=>nodes.map(n=>[n.dataset.gdDepartment,n.getAttribute('aria-pressed')])),[['产品中心','true']]);
   assert.equal(await page.locator('#projects [data-pp-filter="department"]').count(),1);
   assert.equal(await page.locator('#projects .pp-events .pp-card-head button[data-pp-event-department]').count(),5);
-  assert.ok(await page.locator('.pp-distribution .pp-dept-options').isVisible());
+  assert.ok(await page.locator('.pp-blocker-departments .pp-dept-options').isVisible());
   assert.ok(await page.locator('.pp-departments .pp-dept-options').isVisible());
   const analysisTabs=page.locator('#pp-ai').getByRole('tablist',{name:'风险分析部门'});
   assert.deepEqual(await analysisTabs.getByRole('tab').allTextContents(),['产品中心']);
@@ -132,7 +132,7 @@ export async function productCenter(page){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'页面无横向溢出');
  }
  await page.setViewportSize({width:1920,height:1080});
- assert.deepEqual((await facts(page)).products,original.products);assert.deepEqual((await facts(page)).inventory,original.inventory);
+ assert.deepEqual((await facts(page)).products,original.products);assert.deepEqual((await facts(page)).inventory,[],'产品中心总监未勾选库存管控');
  assert.deepEqual((await facts(page)).projects,original.projects,'总监项目范围与总看板一致');
  const riskNavigation=page.getByRole('navigation',{name:'风险榜快速定位'});
  await riskNavigation.getByRole('button',{name:'立项规划预警',exact:true}).click();
@@ -506,7 +506,7 @@ export async function productCenter(page){
  await page.setViewportSize({width:1920,height:1080});
  await page.locator('a[href="#dp-management"]').click();
  const people=page.locator('#dp-management');
- assert.equal(await people.getByRole('tab',{name:'人员评分'}).count(),0);
+ assert.equal(await people.getByRole('tab',{name:'人员评分'}).count(),1);
  const edit=people.getByRole('button',{name:'配置人员',exact:true});
  assert.equal(await edit.count(),0);
  await verifyPeopleMetricCards(page);

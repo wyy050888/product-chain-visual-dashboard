@@ -45,7 +45,7 @@
   const procurementModuleLabels = new Map([
     ["#pb-management", "部门管理"],
     ["#pb-projects", "项目进度"],
-    ["#pb-lifecycle", "产品生命周期"],
+    ["#pb-lifecycle", "产品规划"],
     ["#pb-suppliers", "供应商管理"]
   ]);
   const procurementRiskCategories = [

@@ -140,6 +140,70 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
 #matrix.kpm-main .kpm-guide-icon{width:18px;height:18px;padding:2px;border-radius:5px;color:#fff;background:linear-gradient(140deg,#508df7,#8072f9)}
 #dialog.drawer.business-drawer:has(>#dialogbody>.kpm-operating-guide){width:min(520px,100vw)}#dialog.business-drawer:has(>#dialogbody>.kpm-operating-guide) .drawer-tabs:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;min-height:0;margin:16px 24px 0;padding:0;border:1px solid #dbe3ef;border-radius:6px}#dialog.business-drawer:has(>#dialogbody>.kpm-operating-guide) .drawer-tabs button{padding:8px 0}#dialog.business-drawer:has(>#dialogbody>.kpm-operating-guide) .drawer-tabs button+button{border-inline-start:1px solid #dbe3ef}#dialog.business-drawer:has(>#dialogbody>.kpm-operating-guide) .drawer-tabs button.selected{background:#edf5ff}.kpm-operating-guide h3{padding:10px 12px;border-radius:6px;background:#f4f7fc;font-size:var(--type-section);color:#203951}.kpm-operating-guide dl{margin:8px 0 0}.kpm-operating-guide dl>div{padding:14px 12px;border-bottom:1px solid var(--line)}.kpm-operating-guide dl>div:last-child{border-bottom:0}.kpm-operating-guide dt{color:#203951;font-size:var(--type-body);font-weight:600}.kpm-operating-guide dd{margin:4px 0 0;color:#526680;font-size:var(--type-body);line-height:1.7}@media(max-width:700px){#dialog.business-drawer:has(>#dialogbody>.kpm-operating-guide) .drawer-tabs:not([hidden]){margin-inline:16px}}
 </style>
+<style>.head.portal-header #chain-menu > button[aria-haspopup="menu"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.head.portal-header #chain-menu > button[aria-haspopup="menu"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+  opacity: .7;
+}
+.head.portal-header #chain-sections {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  width: 220px;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid #e5ebf4;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 26px #263e6826;
+}
+.head.portal-header #chain-sections[hidden],
+.head.portal-header #chain-menu[hidden] + #chain-sections { display: none; }
+.head.portal-header #chain-sections button {
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #34425b;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+}
+.head.portal-header #chain-menu > button[aria-expanded="true"],
+.head.portal-header #chain-sections button:is(:hover,:focus-visible) {
+  background: #f0f5ff;
+  color: #1966ff;
+}
+.head.portal-header #chain-sections button[aria-current] {
+  background: #eaf2ff;
+  color: #1966ff;
+  font-weight: 500;
+}
+@media (max-width: 590px) {
+  .head.portal-header #chain-menu {
+    position: fixed;
+    left: 6px;
+    width: min(158px, 41vw);
+  }
+  .head.portal-header #chain-sections { width: min(220px, 59vw - 12px); }
+  .head.portal-header #chain-menu > button[aria-haspopup="menu"] { padding-inline: 8px; }
+}
+</style>
 
 <style id="plan-shipping-dashboard-style">
   main.page[data-plan-shipping-open] > :not(#plan-shipping, #plan-shipping-navigation) { display: none !important; }
@@ -2195,13 +2259,13 @@ html[data-dashboard-boot="error"] .boot-mark i{animation:none;background:#91a5c4
 <main class="page" aria-busy="true" inert>
 <div class="heading"><div><div class="inline"><h1>产品链总看板</h1><span class="tag">公司全局视图</span></div><p>让经营结果可衡量，让全链路风险可追踪。</p></div><div class="tools"><span class="tag orange">演示数据</span><div id="globaltime"></div><button class="btn" id="rules">⚙ 指标口径</button></div></div>
 <div class="global-time-summary"><span id="globaltimehint"></span><div class="inline"><button class="link" id="timerules">时间口径说明</button><button class="link" id="syncall">全部同步全局</button></div></div>
-<div class="jumpnav" aria-label="板块快速定位"><a href="#risk">风险预警</a><a href="#ai">AI 总诊断</a><a href="#sales">销售达成</a><a href="#new">新品专项</a><a href="#projects">项目进度</a><a href="#lifecycle">产品生命周期</a><a href="#matrix">关键产品</a><a href="#inventory">库存管控</a><a href="#suppliers">供应链采购</a><a href="#cost">降本增效</a></div>
+<div class="jumpnav" aria-label="板块快速定位"><a href="#risk">风险预警</a><a href="#ai">AI 总诊断</a><a href="#sales">销售达成</a><a href="#new">新品专项</a><a href="#projects">项目进度</a><a href="#lifecycle">产品规划</a><a href="#matrix">关键产品</a><a href="#inventory">库存管控</a><a href="#suppliers">供应链采购</a><a href="#cost">降本增效</a></div>
 <section class="section risk-section" id="risk"><div class="sectionhead"><div class="titlegroup"><h2>全局高危预警<svg class="risk-title-alert" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" fill-opacity=".1"/><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.6v5.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14" r="1" fill="currentColor"/></svg></h2><span class="tag red">优先处理</span><span class="sub">6 大风险榜单 · TOP 6</span></div><div class="inline"><span class="note" id="snapshot"></span></div></div><div class="riskrail" id="riskrail"></div><div class="riskfoot"></div></section>
 <section class="section ai-section" id="ai"><div class="sectionhead"><div class="titlegroup"><span class="ai-logo ai-title-label" aria-hidden="true"><b>AI</b></span><h2>全局 AI 总诊断</h2><span class="sub" id="aitime">链群 × 部门 × 链主 · 明细直接展开</span></div><button class="link" id="refreshai">↻ 刷新诊断</button></div><div id="ai-inline-controls"></div><div class="aigrid" id="aigrid"></div><div id="ai-inline-summary" aria-live="polite"></div><div id="ai-inline-details"></div><p id="ai-inline-foot"></p></section>
 <section class="section" id="sales"><div class="sectionhead"><div class="titlegroup"><h2>季度销售达成管控</h2><span class="sub">从公司大盘，定位每一条业务链</span></div><span class="note">金额单位：万元 <span class="period"></span></span></div><div class="summarygrid" id="salescards"></div><div class="twocol"><div><div class="charthead"><h3>四大链群销售额</h3><div class="legend"><span><i></i>季度销售额</span><span><i class="target"></i>季度目标</span></div></div><div id="saleschart"></div></div><div><div class="charthead"><h3>季度规模达成率</h3><span class="note">按完整季度目标计算</span></div><div id="attainchart"></div><p class="note" id="thresholdnote"></p></div></div></section>
 <section class="section" id="new"><div class="sectionhead"><div class="titlegroup"><h2>新品专项管控</h2><span class="tag">上架 ≤ 120 天</span></div><div class="inline"><span class="note">仅纳入已有销售数据的新品</span><span hidden><select id="newchain" aria-label="新品链群"></select></span></div></div><div class="nsp-scope-tabs"><div id="nsp-season-tabs" class="tabs nsp-season-tabs" role="group" aria-label="新品季品筛选"></div><div id="nsp-category-tabs" class="tabs nsp-category-tabs" role="group" aria-label="新品链群筛选，可多选"></div><div id="nsp-project-tabs" class="tabs nsp-project-tabs" role="group" aria-label="新品项目类型筛选"></div></div><div class="nsp-layout"><div id="newtop" class="newtop"></div><div class="nsp-details"><h3 id="nsp-details-title" class="nsp-details-title">新品明细</h3><div class="tablewrap" id="newtable"></div><div class="tablefoot"><span id="newcount"></span><button class="link" id="newall">查看全部新品 →</button></div></div></div></section>
 <section class="section" id="projects"><div class="sectionhead"><div class="titlegroup"><h2>项目红绿灯全景管控</h2><span class="sub">计划推进 · 卡点归因 · 责任闭环</span></div><div class="inline"><select id="projectchain" aria-label="项目业务链群"></select><select id="projecttype" aria-label="项目类型"><option value="全部">全部项目类型</option></select></div></div><div class="statrow" id="projectstats"></div><div class="segprogress" id="projectprogress"></div><div class="contextstrip"><div class="tabs" id="projecttabs"></div><input id="projectsearch" type="search" placeholder="项目名称" aria-label="项目搜索" style="width:210px;max-width:100%"></div><div class="tablewrap" id="projecttable"></div><div class="tablefoot"><span id="projectcount"></span><div class="pagination" id="projectpages"></div></div><div class="subheading"><h3>分责任部门红灯归因</h3><span class="note">按卡点责任部门归因，同一项目只计一次</span></div><div class="deptgrid" id="departments"></div></section>
-<section class="section" id="lifecycle"><div class="sectionhead"><div class="titlegroup"><h2>产品全生命周期管控</h2><span class="sub">8 大业务规划 · 季度与年度双线跟踪</span></div><span class="note period"></span></div><div class="lifecards" id="lifecards"></div><div class="lifehead"><h3 id="lifetitle"></h3><div class="tabs" id="lifetabs"><button data-view="summary">汇总视图</button><button data-view="chain" class="active">分链群视图</button></div></div><div class="tablewrap" id="lifetable"></div><p class="note" style="margin-top:10px">上品计划按量产完成时间统计；立项规划按立项评审完成时间统计。</p></section>
+<section class="section" id="lifecycle"><div class="sectionhead"><div class="titlegroup"><h2>产品规划</h2><span class="sub">8 大业务规划 · 季度与年度双线跟踪</span></div><span class="note period"></span></div><div class="lifecards" id="lifecards"></div><div class="lifehead"><h3 id="lifetitle"></h3><div class="tabs" id="lifetabs"><button data-view="summary">汇总视图</button><button data-view="chain" class="active">分链群视图</button></div></div><div class="tablewrap" id="lifetable"></div><p class="note" style="margin-top:10px">上品计划按量产完成时间统计；立项规划按立项评审完成时间统计。</p></section>
 
 <section class="section" id="matrix"><div class="sectionhead"><div class="titlegroup"><h2>关键产品管控</h2><span class="tag">上架 ＞ 120 天</span><span class="sub">销售 × 利润 · 四象限经营策略</span></div><button class="link" data-rules>查看分层规则 ⓘ</button></div><div class="matrixlayout"><div class="matrixplot"><div id="matrixchart"></div><div class="matrixlegend"><span>近30天销售额（万元）</span></div></div><div class="matrixlist"><div class="tabs" id="matrixtabs"></div><div class="tablewrap" id="matrixtable" style="margin-top:15px"></div><p class="note" style="margin-top:12px">各类别独立 TOP 10；20–60 万元（含边界）保留在观察区。</p></div></div></section>
 <section class="section" id="inventory"><div class="sectionhead"><div class="titlegroup"><h2>全品类库存管控</h2></div><span class="note" id="inventorydate"></span></div><div class="inventorymetrics" id="inventorymetrics"></div><div id="inventory-stale-analysis" class="ip-stale-analysis" aria-label="呆滞库存分布与趋势"></div><div id="inventory-brand-shares" class="ip-brand-shares" aria-label="库存货值品牌构成"></div><div id="inventorytable" class="ip-tables"></div><section id="inventory-stagnant-top" class="ip-stagnant-panel" aria-label="呆滞产品Top10"></section></section>
@@ -7505,12 +7569,18 @@ function q_(e,t,a,r=["year","quarter","month","day"],minDate=""){const{mode:n,ye
 
 
 const inventoryTurnoverTargetStorageKey = "procurement-inventory-turnover-targets-v1";
+// 仅初始化未配置的原型，已有设置（含手动清空）以保存记录为准。
+const inventoryTurnoverInitialTargets = {
+  "2026-Q1": 2.5, "2026-Q2": 2.5, "2026-Q3": 2.5, "2026-Q4": 2.5, "2026": 10
+};
 let inventoryTurnoverTargetDatabase;
 let inventoryTurnoverTargetSnapshot = readLegacyInventoryTurnoverTargetStore();
 
 function readLegacyInventoryTurnoverTargetStore() {
   try {
-    const record = JSON.parse(localStorage.getItem(inventoryTurnoverTargetStorageKey) || "{}");
+    const stored = localStorage.getItem(inventoryTurnoverTargetStorageKey);
+    if (stored === null) return inventoryTurnoverInitialTargets;
+    const record = JSON.parse(stored);
     return record && typeof record === "object" && !Array.isArray(record) ? record : {};
   } catch {
     return {};
@@ -7562,7 +7632,7 @@ const V3="#system-lifecycle-targets";zm({route:V3,id:"lt-target-page",title:"生
  <div class="lt-data-body"><div class="lt-import-intro"><p>同链群、同计划按季度更新；空白保留原值，0保存为零目标。年度目标自动汇总。</p><button type="button" class="link" data-lt-template>下载模板</button></div>
  <label class="lt-data-upload"><strong>选择目标文件</strong><span>支持 .xlsx、.csv，最大5MB；Excel读取第一个工作表</span><input type="file" id="lt-import-file" accept=".xlsx,.csv" aria-label="选择目标文件"></label>
  <div id="lt-import-result" aria-live="polite"></div><p id="lt-import-error" role="alert"></p></div>
- <footer><span>整批校验通过后生效</span><div><button type="button" class="btn" data-lt-import-close>取消</button><button type="button" class="btn lt-data-primary" id="lt-import-confirm" disabled>确认导入</button></div></footer>`,Tn.showModal();const e=Number(Tn.dataset.year);og({dialog:Tn,input:b("#lt-import-file"),button:b("#lt-import-confirm"),parse:l(t=>oO(t,e),"parse"),commit:l((t,a)=>lO(t,a.name),"commit"),done:l(()=>{B3(),kt.error="",Ry(),Ia()},"done")})}l(HX,"ltOpenTargetImport");function B3(){zT++,TT=null,Tn.close()}l(B3,"ltCloseTargetImport");function VX(){return Iw("生命周期目标")}l(VX,"ltOpenTargetHistory");function _se(e){_b(["原始行号","字段","错误原因"],e.errors.map(t=>[t.row,t.field,t.message]),"生命周期目标-"+e.year+"-导入错误")}l(_se,"ltDownloadImportErrors"),b("#lt-target-page").addEventListener("click",e=>{const t=e.target.closest("button");t&&(t.hasAttribute("data-lt-download")&&M8(),t.hasAttribute("data-lt-import")&&HX(),t.dataset.ltHistory==="import"&&VX())}),Tn.addEventListener("cancel",e=>{e.preventDefault(),B3()}),Tn.addEventListener("click",e=>{e.target.closest("[data-lt-import-close]")&&B3(),e.target.closest("[data-lt-template]")&&M8(Number(Tn.dataset.year))});function G3(e,t,a){return`<label class="shc-filter"><span>${t}</span><select data-shc-filter="${e}" aria-label="配置筛选${t}"><option value="all">全部</option>${a.map(r=>{const[n,i]=Array.isArray(r)?r:[r,r];return`<option value="${h(n)}" ${Fe[e]===n?"selected":""}>${h(i)}</option>`}).join("")}</select></label>`}l(G3,"shcFilterSelect");function BX(){const e=eu();b("#shc-platforms").innerHTML=["all",...pv].map(t=>`<button type="button" data-shc-platform="${t}" aria-pressed="${Fe.platform===t}" class="${Fe.platform===t?"active":""}">${t==="all"?"全平台":Bs(t)+"<span>"+t+"</span>"}<small>${e.filter(a=>t==="all"||a.channel===t).length}</small></button>`).join("")}l(BX,"shcRenderPlatforms");function Uh(){const e=o8();Fe.page=Math.max(1,Math.min(Fe.page,Math.ceil(e.length/E("shc-pages",20))||1));const t=e.slice((Fe.page-1)*E("shc-pages",20),Fe.page*E("shc-pages",20));b("#shc-results").innerHTML=`<table class="shc-table"><colgroup><col style="width:140px"><col><col style="width:140px"><col style="width:200px"><col style="width:160px"></colgroup><thead><tr><th>平台</th><th>店铺信息</th><th>品牌</th><th>店铺分类</th><th>是否考核店铺</th></tr></thead><tbody>${t.length?t.map(a=>`<tr data-shc-row="${h(Zc(a))}"><td><span class="shc-platform">${Bs(a.channel)}<span>${a.channel}</span></span></td><td><b>${h(a.name)}</b><small>ID：${h(a.shopId)}</small></td><td>${h(a.brand)}</td><td><select data-shc-category="${h(Zc(a))}" aria-label="店铺分类：${h(a.name)}">${(a.shopCategory===Va.pending?'<option value="" selected disabled>无分类</option>':"")+Va.allowed(a.channel).map(r=>`<option ${a.shopCategory===r?"selected":""}>${r}</option>`).join("")}</select></td><td><button type="button" class="shc-switch" role="switch" aria-checked="${a.assessed}" aria-label="是否考核：${h(a.name)}" data-shc-assessed="${h(Zc(a))}"><i aria-hidden="true"></i></button><span class="shc-switch-text">${a.assessed?"是":"否"}</span></td></tr>`).join(""):'<tr><td colspan="5" class="shc-empty">暂无符合条件的店铺</td></tr>'}</tbody></table>`,wt(b("#shc-pages"),e.length,Fe.page,a=>{Fe.page=a,Uh()}),b("#shc-error").textContent=Fe.error}l(Uh,"shcRenderTable");function K3(){b("#shc-return").hidden=!Fe.returnList,BX(),b("#shc-filters").innerHTML=`<input type="search" data-shc-search aria-label="搜索店铺名称/店铺ID" placeholder="搜索店铺名称/店铺ID" value="${h(Fe.query)}">${G3("brand","品牌",[...new Set(eu().map(e=>e.brand))])}${G3("category","店铺分类",Va.options(Fe.platform))}${G3("assessed","是否考核",[["yes","是"],["no","否"]])}<button type="button" class="link" data-shc-reset>重置</button>`,Uh()}l(K3,"shcRenderPage");const PT="#system-shop-config";function GX(){const e={抖音:"douyin",快手:"kuaishou",视频号:"wechat",天猫:"tmall",京东:"jd",拼多多:"pdd"},t=e[be.listPlatforms[1]]||"douyin",a=new URL("数智罗盘/店铺配置.html",document.baseURI);a.searchParams.set("platform",t),window.open(a.href,"_blank","noopener")}l(GX,"shcOpenFromRanking");function ET(e,t,a){const r=hL(e,t);Fe.error=r.ok?"":r.error,r.ok&&(DT.postMessage({type:"metadata",store:go}),we()),Uh(),[...b("#shc-results").querySelectorAll(a==="category"?"[data-shc-category]":"[data-shc-assessed]")].find(i=>(i.dataset.shcCategory||i.dataset.shcAssessed)===e)?.focus({preventScroll:!0})}l(ET,"shcUpdate"),document.addEventListener("input",e=>{e.target.matches("#shc-filters [data-shc-search]")&&(Fe.query=e.target.value,Fe.page=1,Uh())}),document.addEventListener("change",e=>{const t=e.target;t.matches("#shc-filters [data-shc-filter]")?(Fe[t.dataset.shcFilter]=t.value,Fe.page=1,Uh()):t.matches("#shc-results [data-shc-category]")&&ET(t.dataset.shcCategory,{shopCategory:t.value},"category")}),document.addEventListener("click",e=>{const t=e.target.closest("#shc-content button");if(t){if(t.hasAttribute("data-shc-platform"))Fe.platform=t.dataset.shcPlatform,Va.options(Fe.platform).includes(Fe.category)||(Fe.category="all"),Fe.page=1,K3();else if(t.hasAttribute("data-shc-reset"))Object.assign(Fe,s8(),{page:1,error:""}),K3();else if(t.hasAttribute("data-shc-assessed"))ET(t.dataset.shcAssessed,{assessed:t.getAttribute("aria-checked")!=="true"},"assessed");else if(t.id==="shc-return"&&Fe.returnList){const a=Fe.returnList;Fe.returnList=null,ml("#risk"),vh(1,!1,null,a)}}}),window.shopConfigAudit=()=>({pageOpen:Xi===PT,state:{platform:Fe.platform,query:Fe.query,brand:Fe.brand,category:Fe.category,assessed:Fe.assessed,page:Fe.page},rows:eu().map(({id:e,shopId:t,channel:a,name:r,brand:n,shopCategory:i,assessed:s})=>({id:e,shopId:t,channel:a,name:r,brand:n,shopCategory:i,assessed:s})),filtered:o8().map(e=>Zc(e)),saved:JSON.parse(JSON.stringify(go))});function W3(){try{const e=JSON.parse(localStorage.getItem(Tg)||"null"),t=Va.store(e);if(JSON.stringify(t)===JSON.stringify(go))return;go=t,Xc++,we(),Xi===PT&&K3(),IT(),!b("#overlay").hidden&&b("#rf-list-table.rp-shop-table")&&vh(1,!1)}catch{}}l(W3,"shcRefreshExternal"),window.addEventListener("storage",e=>{e.key===Tg&&W3()}),window.addEventListener("focus",W3);const DT=new BroadcastChannel("compass-shop-metadata");DT.onmessage=e=>{if(e.data?.type==="metadata")try{localStorage.setItem(Tg,JSON.stringify(e.data.store)),W3()}catch{}};function IT(){const e=b(".sd-detail");if(!e)return;const t=eu().find(r=>String(r.shopId)===e.dataset.sdShop&&r.channel===e.dataset.sdPlatform),a=e.querySelector("[data-sd-category]");t&&a&&(a.textContent=t.shopCategory)}l(IT,"shcRefreshDetail"),b("#dialogbody").addEventListener("drawer:restored",()=>{const e=b("#rf-list-table.rp-shop-table");e?.upRefresh&&Number(e.dataset.shcRevision)!==Xc&&e.upRefresh(),IT()});const Pm={S:"头部利润支柱",A:"高销低利",B:"潜力利润品",C:"尾部无竞争力"},Pr={query:"",brand:"all",category:"all",season:"all",price:"all",min:"",max:""},Q3=Object.freeze({key:"sales",direction:"desc"}),Ld={...Q3},Ua={value:1,key:""};function Hh(){return E("matrix-product-pager",10)}l(Hh,"kpmPageSize");function dc(){const e=mc(),t=De(),a=q(t.start,-1),r=q(t.start,-qe(t.start,t.end)-1),n=ii({start:q(R,-29),end:R},()=>new Map(Vt().map(i=>[i.spuId,Ps(i)])));return Ye(!1).flatMap(i=>{const s=oe(i),o=s.cohort==="new"?Kq(i,t.end):null;if(o?.inNewPool)return[];const d=re(s,t.start,t.end,e),p=n.get(i.spuId)||null,{gmvCents:c,refundCents:m,gsvCents:u,profitRate:g,profitCents:f,sales:x,returned:y,received:w,returnRate:k,receivedRate:v}=d,S={gmvCents:c,refundCents:m,gsvCents:u,profitRate:g,profitCents:f,sales:x,returned:y,received:w,netSales:x-y,returnRate:k,receivedRate:v},j=S.gsvCents/1e6,C=S.profitRate,A={...i,sales:j,profit:C,guidePriceCents:We(s).guidePriceCents},M=Z3(s,t.end,e,z("matrix").mode,t.start),L=M.current.level;o&&Gq(o.poolExitDate,M.previous.end)&&(M.previous={...M.previous,level:null,inNewPool:!0},M.change=L?"new":"pending");const P=q(t.end,-29),I=t.start===P?d:re(s,P,t.end,e),J=I.sales>0?Math.round(I.gmvCents/I.sales):null,F=re(s,r,a,e),W={gsvCents:F.gsvCents,sales:F.sales,returned:F.returned,received:F.received,returnRate:F.returnRate,receivedRate:F.receivedRate,netSales:F.sales-F.returned,profitRate:F.profitRate},Z=nm({product:s},{platform:e,start:t.start,end:t.end});return[{...A,returnRate:k??0,receivedRate:v,units:x,facts:S,stock:p,level:L,assessment:M,priceCents:J,category:qt(i),season:or(i).attribute,brand:or(i).brand,previous:W,...Z,state:Yq(i.state,p),stockRisks:ah(p)}]})}l(dc,"kpmRows");function zn(e,t=!0,a=!0,r=Pr){const n=r.query.trim().toLocaleLowerCase();return e.filter(i=>(!n||[i.name,i.spuCode,i.model].some(s=>String(s||"").toLocaleLowerCase().includes(n)))&&Oy(i,r)&&ye(r.brand,i.brand)&&ye(r.category,i.category)&&ye(r.season,i.season)&&(!t||Zi==="all"||(i.level||"unrated")===Zi)&&(!t||!en||i.level===en&&Oc(i.level,i.assessment.current.profitRate))&&(!a||bZ(i,fl)))}l(zn,"kpmFilterRows");let Zi="all",en=null;function KX(e,t){return{sales:e.facts.gsvCents,profit:e.facts.profitRate,units:e.facts.netSales,returns:e.facts.returnRate,received:e.facts.receivedRate,unreceived:Wr(e.facts),total:e.stock?.totalUnits,warehouse:e.stock?.warehouse,coverage:e.stock?.coverage15,days:e.days,guidePrice:e.guidePriceCents}[t]}l(KX,"kpmValue");function J3(e){return _r(zn(e),Ld,KX)}l(J3,"kpmSortedRows"),window.dashboardKeyProductsSnapshot=()=>D("matrix",()=>{const e=dc();return{scope:Dm,platforms:mc(),period:{...z("matrix")},range:De(),gradeRules:Hb(z("matrix").mode),change:fl,filters:{...Pr},grade:Zi,operating:en,structure:Ly(zn(e,!1,!1)),sort:{...Ld},page:Ua.value,size:Hh(),rows:e,base:zn(e,!1,!1),visible:J3(e)}});const LT=Object.freeze([{max:5e7,radius:5},{max:3e8,radius:7},{max:1e9,radius:9},{max:1/0,radius:11}].map(Object.freeze));function WX(e,t=z("matrix").mode){const a=Qw(t);return LT.findIndex(r=>e<r.max*a)}l(WX,"kpmBubbleTier");function OT(e,t=!1){return LT[e].radius*(t?1.2:1)}l(OT,"kpmBubbleRadius");const pc=new Map;let Od={};const zy={S:"#009a29",A:"var(--orange)",B:"#7c8eec",C:"#e98191",unrated:"#98a5b6"};function QX(){return Object.entries(Pm).map(([e,t])=>'<span class="'+e+'"><i></i><i style="opacity:.28"></i>'+e+"级</span>").join("")}l(QX,"kpmChartLegend");function NT(e){const t=e.assessment.current;return{...e,facts:t,sales:t.gsvCents/1e6,profit:t.profitRate}}l(NT,"kpmChartRow");function JX(e){return cc.flatMap(t=>Nb(t,null,e).flatMap(a=>cn(ur()[ql(t).profit]).map(r=>({grade:t,sales:a,profit:r}))))}l(JX,"kpmChartOperatingRegions");function FT(e,t){const a=l(P=>P.assessment.current.sales>0&&Number.isFinite(P.assessment.current.gsvCents)&&Number.isFinite(P.assessment.current.profitRate),"valid"),r=e.filter(a).map(NT),n=t.filter(a).map(NT);pc.clear();for(const P of r)pc.set(P.spuId,P);Od={...De(),label:co(z("matrix"))};const s=Hb(z("matrix").mode),o=Object.values(s),d=[...new Set(o.flatMap(P=>P.salesRanges.flatMap(I=>[I.lo,I.hi])).filter(Number.isFinite))],p=[...new Set([0,...cc.flatMap(P=>cn(ur()[ql(P).profit]).flatMap(I=>[I.lo,I.hi])).filter(Number.isFinite)])],c=62,m=738,u=42,g=438,f=Math.floor(Math.min(0,...n.map(P=>P.sales*1.08))),x=Math.ceil(Math.max(Math.max(1,...d)*1.4,...n.map(P=>P.sales*1.08))),y=Math.ceil(Math.max(26,...p.map(P=>Math.abs(P)*1.5),...n.map(P=>Math.abs(P.profit)*1.12))/5)*5,w=-y,k=l(P=>c+(P-f)/(x-f)*(m-c),"x"),v=l(P=>g-(P-w)/(y-w)*(g-u),"y"),S={S:"#f0f8f3",A:"#fffbf0",B:"#f1f4ff",C:"#fff3f5"},j={S:"#cce8d6",A:"#fff0bd",B:"#dbe3ff",C:"#f8dce4"},C=cc.flatMap(P=>s[P].regions.map(({sales:I,profit:J})=>{const F=k(Math.max(f,I.lo)),W=v(Math.min(y,J.hi));return[P,F,W,k(Math.min(x,I.hi))-F,v(Math.max(w,J.lo))-W]}).filter(([,I,J,F,W])=>F>0&&W>0)),A=JX(z("matrix").mode).map(({grade:P,sales:I,profit:J})=>{const F=k(Math.max(f,I.lo)),W=v(Math.min(y,J.hi));return[P,F,W,k(Math.min(x,I.hi))-F,v(Math.max(w,J.lo))-W]}).filter(([,P,I,J,F])=>J>0&&F>0),M=[...new Set([f,0,...d,x])].sort((P,I)=>P-I),L=[...new Set([w,0,...p,y])].sort((P,I)=>P-I);return`<svg viewBox="0 0 760 490" role="group" aria-label="SABC产品经营矩阵" data-x-min="${f}" data-x-max="${x}" data-y-min="${w}" data-y-max="${y}">
+ <footer><span>整批校验通过后生效</span><div><button type="button" class="btn" data-lt-import-close>取消</button><button type="button" class="btn lt-data-primary" id="lt-import-confirm" disabled>确认导入</button></div></footer>`,Tn.showModal();const e=Number(Tn.dataset.year);og({dialog:Tn,input:b("#lt-import-file"),button:b("#lt-import-confirm"),parse:l(t=>oO(t,e),"parse"),commit:l((t,a)=>lO(t,a.name),"commit"),done:l(()=>{B3(),kt.error="",Ry(),Ia()},"done")})}l(HX,"ltOpenTargetImport");function B3(){zT++,TT=null,Tn.close()}l(B3,"ltCloseTargetImport");function VX(){return Iw("生命周期目标")}l(VX,"ltOpenTargetHistory");function _se(e){_b(["原始行号","字段","错误原因"],e.errors.map(t=>[t.row,t.field,t.message]),"生命周期目标-"+e.year+"-导入错误")}l(_se,"ltDownloadImportErrors"),b("#lt-target-page").addEventListener("click",e=>{const t=e.target.closest("button");t&&(t.hasAttribute("data-lt-download")&&M8(),t.hasAttribute("data-lt-import")&&HX(),t.dataset.ltHistory==="import"&&VX())}),Tn.addEventListener("cancel",e=>{e.preventDefault(),B3()}),Tn.addEventListener("click",e=>{e.target.closest("[data-lt-import-close]")&&B3(),e.target.closest("[data-lt-template]")&&M8(Number(Tn.dataset.year))});function G3(e,t,a){return`<label class="shc-filter"><span>${t}</span><select data-shc-filter="${e}" aria-label="配置筛选${t}"><option value="all">全部</option>${a.map(r=>{const[n,i]=Array.isArray(r)?r:[r,r];return`<option value="${h(n)}" ${Fe[e]===n?"selected":""}>${h(i)}</option>`}).join("")}</select></label>`}l(G3,"shcFilterSelect");function BX(){const e=eu();b("#shc-platforms").innerHTML=["all",...pv].map(t=>`<button type="button" data-shc-platform="${t}" aria-pressed="${Fe.platform===t}" class="${Fe.platform===t?"active":""}">${t==="all"?"全平台":Bs(t)+"<span>"+t+"</span>"}<small>${e.filter(a=>t==="all"||a.channel===t).length}</small></button>`).join("")}l(BX,"shcRenderPlatforms");function Uh(){const e=o8();Fe.page=Math.max(1,Math.min(Fe.page,Math.ceil(e.length/E("shc-pages",20))||1));const t=e.slice((Fe.page-1)*E("shc-pages",20),Fe.page*E("shc-pages",20));b("#shc-results").innerHTML=`<table class="shc-table"><colgroup><col style="width:140px"><col><col style="width:140px"><col style="width:200px"><col style="width:160px"></colgroup><thead><tr><th>平台</th><th>店铺信息</th><th>品牌</th><th>店铺分类</th><th>是否考核店铺</th></tr></thead><tbody>${t.length?t.map(a=>`<tr data-shc-row="${h(Zc(a))}"><td><span class="shc-platform">${Bs(a.channel)}<span>${a.channel}</span></span></td><td><b>${h(a.name)}</b><small>ID：${h(a.shopId)}</small></td><td>${h(a.brand)}</td><td><select data-shc-category="${h(Zc(a))}" aria-label="店铺分类：${h(a.name)}">${(a.shopCategory===Va.pending?'<option value="" selected disabled>无分类</option>':"")+Va.allowed(a.channel).map(r=>`<option ${a.shopCategory===r?"selected":""}>${r}</option>`).join("")}</select></td><td><button type="button" class="shc-switch" role="switch" aria-checked="${a.assessed}" aria-label="是否考核：${h(a.name)}" data-shc-assessed="${h(Zc(a))}"><i aria-hidden="true"></i></button><span class="shc-switch-text">${a.assessed?"是":"否"}</span></td></tr>`).join(""):'<tr><td colspan="5" class="shc-empty">暂无符合条件的店铺</td></tr>'}</tbody></table>`,wt(b("#shc-pages"),e.length,Fe.page,a=>{Fe.page=a,Uh()}),b("#shc-error").textContent=Fe.error}l(Uh,"shcRenderTable");function K3(){b("#shc-return").hidden=!Fe.returnList,BX(),b("#shc-filters").innerHTML=`<input type="search" data-shc-search aria-label="搜索店铺名称/店铺ID" placeholder="搜索店铺名称/店铺ID" value="${h(Fe.query)}">${G3("brand","品牌",[...new Set(eu().map(e=>e.brand))])}${G3("category","店铺分类",Va.options(Fe.platform))}${G3("assessed","是否考核",[["yes","是"],["no","否"]])}<button type="button" class="link" data-shc-reset>重置</button>`,Uh()}l(K3,"shcRenderPage");const PT="#system-shop-config";function GX(){const e={抖音:"douyin",快手:"kuaishou",视频号:"wechat",天猫:"tmall",京东:"jd",拼多多:"pdd"},t=e[be.listPlatforms[1]]||"douyin",a=new URL("数智罗盘/店铺配置.html",document.baseURI);a.searchParams.set("platform",t),window.open(a.href,"_blank","noopener")}l(GX,"shcOpenFromRanking");function ET(e,t,a){const r=hL(e,t);Fe.error=r.ok?"":r.error,r.ok&&(DT.postMessage({type:"metadata",store:go}),we()),Uh(),[...b("#shc-results").querySelectorAll(a==="category"?"[data-shc-category]":"[data-shc-assessed]")].find(i=>(i.dataset.shcCategory||i.dataset.shcAssessed)===e)?.focus({preventScroll:!0})}l(ET,"shcUpdate"),document.addEventListener("input",e=>{e.target.matches("#shc-filters [data-shc-search]")&&(Fe.query=e.target.value,Fe.page=1,Uh())}),document.addEventListener("change",e=>{const t=e.target;t.matches("#shc-filters [data-shc-filter]")?(Fe[t.dataset.shcFilter]=t.value,Fe.page=1,Uh()):t.matches("#shc-results [data-shc-category]")&&ET(t.dataset.shcCategory,{shopCategory:t.value},"category")}),document.addEventListener("click",e=>{const t=e.target.closest("#shc-content button");if(t){if(t.hasAttribute("data-shc-platform"))Fe.platform=t.dataset.shcPlatform,Va.options(Fe.platform).includes(Fe.category)||(Fe.category="all"),Fe.page=1,K3();else if(t.hasAttribute("data-shc-reset"))Object.assign(Fe,s8(),{page:1,error:""}),K3();else if(t.hasAttribute("data-shc-assessed"))ET(t.dataset.shcAssessed,{assessed:t.getAttribute("aria-checked")!=="true"},"assessed");else if(t.id==="shc-return"&&Fe.returnList){const a=Fe.returnList;Fe.returnList=null,ml("#risk"),vh(1,!1,null,a)}}}),window.shopConfigAudit=()=>({pageOpen:Xi===PT,state:{platform:Fe.platform,query:Fe.query,brand:Fe.brand,category:Fe.category,assessed:Fe.assessed,page:Fe.page},rows:eu().map(({id:e,shopId:t,channel:a,name:r,brand:n,shopCategory:i,assessed:s})=>({id:e,shopId:t,channel:a,name:r,brand:n,shopCategory:i,assessed:s})),filtered:o8().map(e=>Zc(e)),saved:JSON.parse(JSON.stringify(go))});function W3(){try{const e=JSON.parse(localStorage.getItem(Tg)||"null"),t=Va.store(e);if(JSON.stringify(t)===JSON.stringify(go))return;go=t,Xc++,we(),Xi===PT&&K3(),IT(),!b("#overlay").hidden&&b("#rf-list-table.rp-shop-table")&&vh(1,!1)}catch{}}l(W3,"shcRefreshExternal"),window.addEventListener("storage",e=>{e.key===Tg&&W3()}),window.addEventListener("focus",W3);const DT=new BroadcastChannel("compass-shop-metadata");DT.onmessage=e=>{if(e.data?.type==="metadata")try{localStorage.setItem(Tg,JSON.stringify(e.data.store)),W3()}catch{}};function IT(){const e=b(".sd-detail");if(!e)return;const t=eu().find(r=>String(r.shopId)===e.dataset.sdShop&&r.channel===e.dataset.sdPlatform),a=e.querySelector("[data-sd-category]");t&&a&&(a.textContent=t.shopCategory)}l(IT,"shcRefreshDetail"),b("#dialogbody").addEventListener("drawer:restored",()=>{const e=b("#rf-list-table.rp-shop-table");e?.upRefresh&&Number(e.dataset.shcRevision)!==Xc&&e.upRefresh(),IT()});const Pm={S:"高销高利",A:"高销低利",B:"低销高利",C:"低销低利"},Pr={query:"",brand:"all",category:"all",season:"all",price:"all",min:"",max:""},Q3=Object.freeze({key:"sales",direction:"desc"}),Ld={...Q3},Ua={value:1,key:""};function Hh(){return E("matrix-product-pager",10)}l(Hh,"kpmPageSize");function dc(){const e=mc(),t=De(),a=q(t.start,-1),r=q(t.start,-qe(t.start,t.end)-1),n=ii({start:q(R,-29),end:R},()=>new Map(Vt().map(i=>[i.spuId,Ps(i)])));return Ye(!1).flatMap(i=>{const s=oe(i),o=s.cohort==="new"?Kq(i,t.end):null;if(o?.inNewPool)return[];const d=re(s,t.start,t.end,e),p=n.get(i.spuId)||null,{gmvCents:c,refundCents:m,gsvCents:u,profitRate:g,profitCents:f,sales:x,returned:y,received:w,returnRate:k,receivedRate:v}=d,S={gmvCents:c,refundCents:m,gsvCents:u,profitRate:g,profitCents:f,sales:x,returned:y,received:w,netSales:x-y,returnRate:k,receivedRate:v},j=S.gsvCents/1e6,C=S.profitRate,A={...i,sales:j,profit:C,guidePriceCents:We(s).guidePriceCents},M=Z3(s,t.end,e,z("matrix").mode,t.start),L=M.current.level;o&&Gq(o.poolExitDate,M.previous.end)&&(M.previous={...M.previous,level:null,inNewPool:!0},M.change=L?"new":"pending");const P=q(t.end,-29),I=t.start===P?d:re(s,P,t.end,e),J=I.sales>0?Math.round(I.gmvCents/I.sales):null,F=re(s,r,a,e),W={gsvCents:F.gsvCents,sales:F.sales,returned:F.returned,received:F.received,returnRate:F.returnRate,receivedRate:F.receivedRate,netSales:F.sales-F.returned,profitRate:F.profitRate},Z=nm({product:s},{platform:e,start:t.start,end:t.end});return[{...A,returnRate:k??0,receivedRate:v,units:x,facts:S,stock:p,level:L,assessment:M,priceCents:J,category:qt(i),season:or(i).attribute,brand:or(i).brand,previous:W,...Z,state:Yq(i.state,p),stockRisks:ah(p)}]})}l(dc,"kpmRows");function zn(e,t=!0,a=!0,r=Pr){const n=r.query.trim().toLocaleLowerCase();return e.filter(i=>(!n||[i.name,i.spuCode,i.model].some(s=>String(s||"").toLocaleLowerCase().includes(n)))&&Oy(i,r)&&ye(r.brand,i.brand)&&ye(r.category,i.category)&&ye(r.season,i.season)&&(!t||Zi==="all"||(i.level||"unrated")===Zi)&&(!t||!en||i.level===en&&Oc(i.level,i.assessment.current.profitRate))&&(!a||bZ(i,fl)))}l(zn,"kpmFilterRows");let Zi="all",en=null;function KX(e,t){return{sales:e.facts.gsvCents,profit:e.facts.profitRate,units:e.facts.netSales,returns:e.facts.returnRate,received:e.facts.receivedRate,unreceived:Wr(e.facts),total:e.stock?.totalUnits,warehouse:e.stock?.warehouse,coverage:e.stock?.coverage15,days:e.days,guidePrice:e.guidePriceCents}[t]}l(KX,"kpmValue");function J3(e){return _r(zn(e),Ld,KX)}l(J3,"kpmSortedRows"),window.dashboardKeyProductsSnapshot=()=>D("matrix",()=>{const e=dc();return{scope:Dm,platforms:mc(),period:{...z("matrix")},range:De(),gradeRules:Hb(z("matrix").mode),change:fl,filters:{...Pr},grade:Zi,operating:en,structure:Ly(zn(e,!1,!1)),sort:{...Ld},page:Ua.value,size:Hh(),rows:e,base:zn(e,!1,!1),visible:J3(e)}});const LT=Object.freeze([{max:5e7,radius:5},{max:3e8,radius:7},{max:1e9,radius:9},{max:1/0,radius:11}].map(Object.freeze));function WX(e,t=z("matrix").mode){const a=Qw(t);return LT.findIndex(r=>e<r.max*a)}l(WX,"kpmBubbleTier");function OT(e,t=!1){return LT[e].radius*(t?1.2:1)}l(OT,"kpmBubbleRadius");const pc=new Map;let Od={};const zy={S:"#009a29",A:"var(--orange)",B:"#7c8eec",C:"#e98191",unrated:"#98a5b6"};function QX(){return Object.entries(Pm).map(([e,t])=>'<span class="'+e+'"><i></i><i style="opacity:.28"></i>'+e+"级</span>").join("")}l(QX,"kpmChartLegend");function NT(e){const t=e.assessment.current;return{...e,facts:t,sales:t.gsvCents/1e6,profit:t.profitRate}}l(NT,"kpmChartRow");function JX(e){return cc.flatMap(t=>Nb(t,null,e).flatMap(a=>cn(ur()[ql(t).profit]).map(r=>({grade:t,sales:a,profit:r}))))}l(JX,"kpmChartOperatingRegions");function FT(e,t){const a=l(P=>P.assessment.current.sales>0&&Number.isFinite(P.assessment.current.gsvCents)&&Number.isFinite(P.assessment.current.profitRate),"valid"),r=e.filter(a).map(NT),n=t.filter(a).map(NT);pc.clear();for(const P of r)pc.set(P.spuId,P);Od={...De(),label:co(z("matrix"))};const s=Hb(z("matrix").mode),o=Object.values(s),d=[...new Set(o.flatMap(P=>P.salesRanges.flatMap(I=>[I.lo,I.hi])).filter(Number.isFinite))],p=[...new Set([0,...cc.flatMap(P=>cn(ur()[ql(P).profit]).flatMap(I=>[I.lo,I.hi])).filter(Number.isFinite)])],c=62,m=738,u=42,g=438,f=Math.floor(Math.min(0,...n.map(P=>P.sales*1.08))),x=Math.ceil(Math.max(Math.max(1,...d)*1.4,...n.map(P=>P.sales*1.08))),y=Math.ceil(Math.max(26,...p.map(P=>Math.abs(P)*1.5),...n.map(P=>Math.abs(P.profit)*1.12))/5)*5,w=-y,k=l(P=>c+(P-f)/(x-f)*(m-c),"x"),v=l(P=>g-(P-w)/(y-w)*(g-u),"y"),S={S:"#f0f8f3",A:"#fffbf0",B:"#f1f4ff",C:"#fff3f5"},j={S:"#cce8d6",A:"#fff0bd",B:"#dbe3ff",C:"#f8dce4"},C=cc.flatMap(P=>s[P].regions.map(({sales:I,profit:J})=>{const F=k(Math.max(f,I.lo)),W=v(Math.min(y,J.hi));return[P,F,W,k(Math.min(x,I.hi))-F,v(Math.max(w,J.lo))-W]}).filter(([,I,J,F,W])=>F>0&&W>0)),A=JX(z("matrix").mode).map(({grade:P,sales:I,profit:J})=>{const F=k(Math.max(f,I.lo)),W=v(Math.min(y,J.hi));return[P,F,W,k(Math.min(x,I.hi))-F,v(Math.max(w,J.lo))-W]}).filter(([,P,I,J,F])=>J>0&&F>0),M=[...new Set([f,0,...d,x])].sort((P,I)=>P-I),L=[...new Set([w,0,...p,y])].sort((P,I)=>P-I);return`<svg viewBox="0 0 760 490" role="group" aria-label="SABC产品经营矩阵" data-x-min="${f}" data-x-max="${x}" data-y-min="${w}" data-y-max="${y}">
   <text x="${c}" y="20" class="kpm-axis-title kpm-axis-profit">利润率（%）</text>
   <rect data-kpm-unmatched-area x="${c}" y="${u}" width="${m-c}" height="${g-u}" rx="6" fill="#f1f4f8" stroke="#e3e9f1"/>
   ${C.map(([P,I,J,F,W])=>`<rect data-quadrant="${P}" aria-label="${P}级产品" x="${I}" y="${J}" width="${F}" height="${W}" fill="${S[P]}" stroke="${zy[P]}" stroke-opacity=".2"/>`).join("")}
@@ -15148,7 +15218,151 @@ window.addEventListener("storage", event => {
   if ([null, selectionTargetStorageKey, procurementFeeTargetStorageKey].includes(event.key)) syncBoardSettings();
 });
 
+// 已挂载的看板直接读取当前可见的导航。跨页面时只传 Tab 标识，交给目标页原有的导航处理。
+function installChainSections(pages, closeMenu) {
+  const menu = document.getElementById('chain-menu');
+  const buttons = [...menu.querySelectorAll('button')];
+  const labels = {
+    risk:'风险预警', ai:'AI 总诊断', management:'部门管理', sales:'销售达成', new:'新品专项',
+    projects:'项目进度', lifecycle:'产品规划', matrix:'产品管理', inventory:'库存管控',
+    suppliers:'供应链采购', cost:'降本增效', 'people-rating':'人员评分',
+    'cost-benefit':'品质经营', 'cost-efficiency':'成本管控'
+  };
+  const tabs = (prefix, keys, overrides = {}) => keys.split(' ').map(key => [prefix + key, overrides[key] || labels[key]]);
+  const catalog = {
+    director: tabs('', 'risk ai sales new projects lifecycle matrix inventory suppliers cost people-rating'),
+    product: tabs('dp-', 'risk ai management sales new projects lifecycle matrix inventory'),
+    quality: tabs('qc-', 'risk ai management new projects cost-benefit lifecycle matrix cost'),
+    research: tabs('rd-department-', 'risk ai management new projects lifecycle matrix inventory', {
+      risk:'研发部高危预警榜单 TOP6', ai:'研发部AI 全局智能诊断'
+    }),
+    procurement: tabs('pb-', 'risk ai management cost-efficiency new projects lifecycle matrix', {matrix:'关键产品'}),
+    supply: [['management','计划管理部'], ['fulfillment','订单管理部'], ['shipping','发货部']]
+  };
+  const procurement = pages.find(page => page.view === 'procurement');
+  const entries = [...pages, {view:'supply', menu:6, file:procurement.file + '#plan-shipping'}];
+  const tabId = node => node.dataset.psDept || node.hash.slice(1);
+  const visibleTabs = () => [...document.querySelectorAll('.jumpnav a, .dp-nav-links a, .dp-nav-links [data-ps-dept]')]
+    .filter(node => node.getClientRects().length);
+  function activate(id) {
+    const tab = visibleTabs().find(node => tabId(node) === id);
+    tab?.click();
+    return !!tab;
+  }
+  window.addEventListener('dashboard:ready', () => {
+    const url = new URL(location.href);
+    const id = url.searchParams.get('dashboard-tab');
+    if (!id) return;
+    url.searchParams.delete('dashboard-tab');
+    history.replaceState(history.state, '', url);
+    requestAnimationFrame(() => activate(id));
+  }, {once:true});
+
+  const panel = document.createElement('div');
+  panel.id = 'chain-sections';
+  panel.setAttribute('role', 'menu');
+  panel.hidden = true;
+  menu.after(panel);
+  let owner, switchTimer;
+  function hide() {
+    clearTimeout(switchTimer);
+    owner?.setAttribute('aria-expanded', 'false');
+    owner = null;
+    panel.hidden = true;
+  }
+  function place() {
+    if (!owner) return;
+    const rect = menu.getBoundingClientRect();
+    const base = menu.parentElement.getBoundingClientRect();
+    const right = rect.right + panel.offsetWidth <= innerWidth - 6;
+    panel.style.left = (right ? rect.right : rect.left - panel.offsetWidth) - base.left + 'px';
+    panel.style.top = Math.max(rect.top, Math.min(owner.getBoundingClientRect().top - 7,
+      innerHeight - panel.offsetHeight - 8)) - base.top + 'px';
+  }
+  function open(entry, button) {
+    hide();
+    if (menu.hidden || button.disabled) return;
+    const current = button.classList.contains('active') ? visibleTabs() : [];
+    const items = current.length ? current.map(tab => [tabId(tab), tab.textContent.trim()]) : catalog[entry.view];
+    owner = button;
+    owner.setAttribute('aria-expanded', 'true');
+    panel.setAttribute('aria-label', button.textContent.trim() + '模块');
+    panel.replaceChildren(...items.map(([id, label], index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.textContent = label;
+      if (current[index]?.matches('.is-current, .active, [aria-selected="true"]')) item.setAttribute('aria-current', 'location');
+      item.onclick = () => {
+        closeMenu(true);
+        if (current.length && activate(id)) return;
+        if (button.hasAttribute('data-local-dashboard')) {
+          button.click();
+          requestAnimationFrame(() => activate(id));
+          return;
+        }
+        const url = new URL(entry.file, location.href);
+        const account = new URLSearchParams(location.search).get('dashboard-account');
+        if (account !== null) url.searchParams.set('dashboard-account', account);
+        url.searchParams.set('dashboard-tab', id);
+        location.assign(url.href);
+      };
+      return item;
+    }));
+    panel.hidden = false;
+    panel.scrollTop = 0;
+    place();
+  }
+  for (const entry of entries) {
+    const button = buttons[entry.menu];
+    if (!button || button.hidden || entry.retired || !catalog[entry.view]) continue;
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      clearTimeout(switchTimer);
+      if (!owner) open(entry, button);
+      // 鼠标斜向进入二级菜单时，短暂经过相邻部门不切换。
+      else if (owner !== button) switchTimer = setTimeout(() => open(entry, button), 125);
+    });
+    button.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      open(entry, button);
+      panel.firstElementChild?.focus();
+    });
+  }
+  panel.addEventListener('pointerenter', () => clearTimeout(switchTimer));
+  panel.addEventListener('keydown', event => {
+    const items = [...panel.children], i = items.indexOf(event.target);
+    if (event.key === 'ArrowLeft') { owner?.focus(); hide(); }
+    else if (event.key === 'Escape') closeMenu(true);
+    else if (event.key === 'Home') items[0].focus();
+    else if (event.key === 'End') items.at(-1).focus();
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      items[(i + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  menu.addEventListener('focusin', event => { if (event.target !== owner) hide(); });
+  document.getElementById('chain-menu-trigger').addEventListener('pointerenter', hide);
+  new MutationObserver(() => { if (menu.hidden) hide(); }).observe(menu, {attributes:true, attributeFilter:['hidden']});
+  window.addEventListener('resize', place);
+}
+
 const openProcurementFromMenu = installPlanShippingDashboard();
+// 采购和供应链共用旧版菜单，复用其展开逻辑和移出延时。
+const boardMenuTrigger = document.getElementById('chain-menu-trigger');
+const openBoardMenu = Rj;
+installChainSections(Nw, Uo);
+boardMenuTrigger.parentElement.addEventListener('pointerenter', event => {
+  if (event.pointerType === 'mouse') openBoardMenu();
+});
+boardMenuTrigger.addEventListener('click', event => {
+  if (event.pointerType === 'mouse') event.stopImmediatePropagation();
+}, true);
 // 直接进入供应链时，采购部的数据和四个共享模块留到首次进入采购部再初始化。
 const openPurchasing = kp;
 let purchasingReady = false;
@@ -18763,7 +18977,7 @@ table.cw-cost-warning-table {
   const procurementModuleLabels = new Map([
     ["#pb-management", "部门管理"],
     ["#pb-projects", "项目进度"],
-    ["#pb-lifecycle", "产品生命周期"],
+    ["#pb-lifecycle", "产品规划"],
     ["#pb-suppliers", "供应商管理"]
   ]);
   const procurementRiskCategories = [

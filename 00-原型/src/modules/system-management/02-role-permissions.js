@@ -172,6 +172,7 @@ function rmExampleDashboardAccess(board,kind){
   }
   if(director&&item.type==='shared'&&!item.departmentOnly)access.scopes[item.id]='full';
   const granted=item.type==='brand'?(board.id==='product'||board.id==='quality'&&director):item.type==='report'?director:rmHasModuleScope(item,access);
+  if(director&&board.id==='product'&&item.id===rmInventoryModule.id)continue;
   if(granted&&!item.departmentOnly)access.modules.push(item.id);
  }
  if(director&&!board.department)access.reportScope=[...rmReportNames];

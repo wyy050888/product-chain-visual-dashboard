@@ -8,26 +8,34 @@ const ipStockoutDemoSnapshots=[
 
 function ipStockoutModel(records,range,history=ipStockoutDemoSnapshots,today=dashboardToday()){
  const products=new Map(records.map(record=>[record.spuId,upIdentity(record)]));
- const rowsBySku=new Map();
+ const rowsBySpu=new Map();
  // T 日结算 T−1，历史期间仍包含期末当天。实时库存不能代替历史日终库存。
  const yesterday=shiftDate(today,-1),end=range.cutoff<yesterday?range.cutoff:yesterday;
- const dated=new Map(history.filter(row=>row.skuId).map(row=>[row.skuId+'|'+row.date,row]));
- for(const {spuId,skuId,date,warehouse,salesState,clearance} of dated.values()){
+ // 同一规格当天重复上报取最后一条，先合并日终库存，再按整款判断。
+ const daily=new Map();
+ for(const row of history){
+  const {spuId,skuId,date}=row;
+  if(!products.has(spuId)||!skuId||!ipSnapshotDate(date)||date<range.start||date>end)continue;
+  const key=spuId+'|'+date;
+  if(!daily.has(key))daily.set(key,{spuId,date,skus:new Map()});
+  daily.get(key).skus.set(skuId,row);
+ }
+ for(const {spuId,date,skus} of daily.values()){
   const identity=products.get(spuId);
-  if(!identity||!ipSnapshotDate(date)||date<range.start||date>end||!Number.isFinite(warehouse)||warehouse<0)continue;
-  if(upProduct(identity).actualLaunch>date||clearance!==false||!salesState||['清仓','清仓品','下架','下架品','下市','下市品','已下市','已下架'].includes(salesState))continue;
-  // SPU 按截至断货日（含）的近 30 天分级，旗下 SKU 继承该等级。
+  if(!identity||upProduct(identity).actualLaunch>date)continue;
+  const balances=[...skus.values()];
+  if(balances.some(({warehouse,salesState,clearance})=>!Number.isFinite(warehouse)||warehouse<0||
+   clearance!==false||!salesState||['清仓','清仓品','下架','下架品','下市','下市品','已下市','已下架'].includes(salesState)))continue;
   const level=kpmGradeAssessment(identity,date,'all','recent30').level;
   if(!level||level==='C')continue;
-  const sku=upSkuOperatingRows(identity,shiftDate(date,-14),date).find(row=>row.skuId===skuId);
-  if(!sku)continue;
-  const coverage=upStockCoverageDays(warehouse,sku.netSales/15);
-  if(!Number.isFinite(coverage)||coverage>=1)continue;
-  if(!rowsBySku.has(skuId))rowsBySku.set(skuId,{spuId,skuId,skuCode:sku.code,name:sku.name,productName:identity.name,dates:[]});
-  rowsBySku.get(skuId).dates.push(date);
+  const warehouse=balances.reduce((sum,row)=>sum+row.warehouse,0);
+  const {coverage15}=upSellableStock(identity,warehouse,date);
+  if(!Number.isFinite(coverage15)||coverage15>=1)continue;
+  if(!rowsBySpu.has(spuId))rowsBySpu.set(spuId,{spuId,spuCode:identity.spuCode,name:identity.name,dates:[]});
+  rowsBySpu.get(spuId).dates.push(date);
  }
- const rows=Array.from(rowsBySku.values(),row=>({...row,dates:row.dates.sort().reverse(),count:row.dates.length}))
-  .sort((a,b)=>b.count-a.count||b.dates[0].localeCompare(a.dates[0])||a.skuId.localeCompare(b.skuId));
+ const rows=Array.from(rowsBySpu.values(),row=>({...row,dates:row.dates.sort().reverse(),count:row.dates.length}))
+  .sort((a,b)=>b.count-a.count||b.dates[0].localeCompare(a.dates[0])||a.spuId.localeCompare(b.spuId));
  return {rows,count:targetSum(rows.map(row=>row.count)),start:range.start,end};
 }
 
@@ -49,10 +57,10 @@ function ipStockoutCard({count}){
 }
 
 function ipOpenStockout(model,period){
- openModal('爆款断货 SKU 明细',`<article class="ip-stockout-drawer">
-  <p class="nsp-unsold-notice">断货明细为演示数据。按断货发生日统计，同一 SKU 同一天计 1 天。</p>
+ openModal('爆款断货 SPU 明细',`<article class="ip-stockout-drawer">
+  <p class="nsp-unsold-notice">断货明细为演示数据。按断货发生日统计，同一 SPU 同一天只计 1 天。</p>
   <div class="ip-stockout-toolbar nsp-unsold-toolbar">
-   <input type="search" aria-label="搜索产品名称或SKU编码" placeholder="搜索产品名称 / SKU编码">
+   <input type="search" aria-label="搜索产品名称或SPU编码" placeholder="搜索产品名称 / SPU编码">
    <div data-ip-stockout-period></div>
   </div>
   <div class="tablewrap nsp-unsold-table ip-stockout-table"></div>
@@ -63,15 +71,15 @@ function ipOpenStockout(model,period){
  let page=1,rows=[];
  const render=()=>{
   const query=search.value.trim().toLocaleLowerCase();
-  const visible=rows.filter(row=>[row.name,row.skuCode].some(value=>value.toLocaleLowerCase().includes(query)));
+  const visible=rows.filter(row=>[row.name,row.spuCode].some(value=>value.toLocaleLowerCase().includes(query)));
   const size=listPageSize('ip-stockout'),offset=(page-1)*size;
   const time=date=>`<time datetime="${esc(date)}">${esc(date)}</time>`;
   host.innerHTML=table(['产品名称','断货天数','断货日期'],visible.slice(offset,offset+size).map(row=>[
-   `<div class="prodname">${riskThumbnail(row.productName)}<div><strong>${esc(row.name)}</strong><small>SKU码：${esc(row.skuCode)}</small></div></div>`,
+   `<div class="prodname">${riskThumbnail(row.name)}<div><strong>${esc(row.name)}</strong><small>SPU码：${esc(row.spuCode)}</small></div></div>`,
    fmt(row.count)+' 天',
    '<div class="ip-stockout-dates">'+ipStockoutDateRanges(row.dates).map(([first,last])=>'<span>'+time(first)+(first===last?'':' 至 '+time(last))+'</span>').join('')+'</div>'
   ]));
-  if(!visible.length)host.querySelector('tbody').innerHTML='<tr><td class="empty" colspan="3">当前筛选下暂无断货 SKU</td></tr>';
+  if(!visible.length)host.querySelector('tbody').innerHTML='<tr><td class="empty" colspan="3">当前筛选下暂无断货 SPU</td></tr>';
   mountListPager(pager,visible.length,page,next=>{page=next;render()},'ip-stockout');
  };
  root.ipUpdateStockout=(next,nextPeriod)=>{

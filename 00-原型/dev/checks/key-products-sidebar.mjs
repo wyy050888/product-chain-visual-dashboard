@@ -29,12 +29,12 @@ export async function keyProductSidebar(page){
  assert.equal(await root.locator('.kpm-management .kpm-price-distribution').count(),0);
 
  const priceChart=root.locator('.kpm-price-distribution'),average=root.locator('.kpm-statistics-totals .kpm-price-average');
- assert.deepEqual(await priceChart.locator('.kpm-price-heading span').allTextContents(),['价格带','GSV（占比）','SPU 数','利润率']);
+ assert.deepEqual(await priceChart.locator('.kpm-price-heading span').allTextContents(),['价格带','GSV','GSV占比','SPU 数','利润率']);
  assert.equal(await priceChart.locator('.kpm-price-average,.metric-help').count(),0);
  await average.locator('.metric-help').hover();
  const tooltip=page.locator('#metric-tooltip');
  await tooltip.waitFor({state:'visible'});
- assert.match(await tooltip.innerText(),/平均客单价 = GSV ÷ 去退后销量\s+差额 = 平均客单价 − 目标客单价/);
+ assert.match(await tooltip.innerText(),/^计算规则\s+平均客单价 = GSV ÷ 去退后销量$/);
  const counts=async rows=>{
   const total=rows.reduce((sum,p)=>sum+p.facts.gsvCents,0);
   const sales=rows.reduce((sum,p)=>sum+p.facts.netSales,0);
@@ -57,7 +57,7 @@ export async function keyProductSidebar(page){
    }
    const gsv=items.reduce((n,p)=>n+p.facts.gsvCents,0),profit=items.reduce((n,p)=>n+p.facts.profitCents,0);
    assert.equal(await band.locator('[data-kpm-price-gsv]').innerText(),format(gsv/1000000,1)+'万');
-   assert.equal(await band.locator('[data-kpm-price-share]').innerText(),total>0?format(gsv/total*100,1)+'%':'—');
+   assert.equal(await band.locator('.kpm-gsv-track + [data-kpm-price-share]').innerText(),total>0?format(gsv/total*100,1)+'%':'—');
    assert.equal(await band.locator('[data-kpm-price-margin]').innerText(),gsv?format(profit/gsv*100,1)+'%':'—');
    bars.push([gsv,await band.locator('.kpm-gsv-track i').evaluate(el=>el.getBoundingClientRect().width)]);
   }
@@ -65,7 +65,7 @@ export async function keyProductSidebar(page){
   if(max>0)assert(longest>0&&bars.every(([amount,width])=>Math.abs(width-Math.max(0,amount)/max*longest)<1),'价格带横条按 GSV 比例绘制');
  };
  await counts(original.rows);
- for(const label of ['GSV（占比）','利润率']){await root.locator('.kpm-price-heading').getByText(label,{exact:true}).hover();await tooltip.waitFor({state:'hidden'});assert(await page.locator('#metric-tooltip').isHidden(),'悬浮价格带指标不显示提示：'+label)}
+ for(const label of ['GSV','GSV占比','利润率']){await root.locator('.kpm-price-heading').getByText(label,{exact:true}).hover();await tooltip.waitFor({state:'hidden'});assert(await page.locator('#metric-tooltip').isHidden(),'悬浮价格带指标不显示提示：'+label)}
  for(const [key] of bands){const before=await snapshot();await root.locator('[data-kpm-price-band="'+key+'"]').click();assert.deepEqual(await snapshot(),before,'价格带条形只展示，不筛选明细');await counts(original.rows)}
  await root.locator('[data-kpm-grade=S]').click();await counts(original.rows);await clearKeyProductFilters(page);
  await root.locator('[data-kpm-filter=brand]').selectOption([original.rows[0].brand],{force:true});await counts(original.rows.filter(p=>p.brand===original.rows[0].brand));await clearKeyProductFilters(page);

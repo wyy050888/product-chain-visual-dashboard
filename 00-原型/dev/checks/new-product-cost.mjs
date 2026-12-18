@@ -49,10 +49,10 @@ export async function newProductCost(page){
  await page.reload({waitUntil:'domcontentloaded'});
  await page.setViewportSize({width:1920,height:1080});
  await page.locator('a[href="#new"]').click();
- const cards=page.locator('#newtop .nsp-kpis .newmetric'),card=page.locator('#newtop .nsp-cost-kpi');
+ const cards=page.locator('#newtop .nsp-project-kpis .newmetric'),card=page.locator('#newtop .nsp-cost-kpi');
  await card.waitFor();
  const colors=await cards.evaluateAll(els=>els.map(el=>getComputedStyle(el,'::before').backgroundColor));
- assert.deepEqual(colors,['blue','blue','purple','purple','blue','blue','purple','purple'].map(c=>c==='blue'?'rgb(109, 152, 214)':'rgb(139, 130, 214)'));
+ assert.deepEqual(colors,['purple','purple','blue','purple','purple','blue'].map(c=>c==='blue'?'rgb(109, 152, 214)':'rgb(139, 130, 214)'));
  await card.locator('.metric-help').hover();
  const tip=page.locator('#metric-tooltip');
  await tip.waitFor({state:'visible'});
@@ -60,7 +60,7 @@ export async function newProductCost(page){
  assert.deepEqual(await tip.locator('dt').allTextContents(),['统计周期','项目范围']);
  assert.match(await tip.locator('.nsp-tip-formula').innerText(),/达成项目数 ÷ 纳入项目总数/);
  assert.equal(await tip.locator('.nsp-tip-note').count(),0);
- assert.match(await card.innerText(),/Q4新品目标成本达成率/);
+ assert.match(await card.innerText(),/Q4新品目标成本达标率/);
  assert.equal(await card.locator('.nsp-success-target').innerText(),'目标 ≥95%');
  assert.equal(await card.locator('.num').textContent(),'75.0%');
  const link=card.locator('[data-nsp-cost-open]');
@@ -68,14 +68,27 @@ export async function newProductCost(page){
  assert.doesNotMatch(await card.innerText(),/81\.3%/);
  await page.mouse.move(0,0);
  await tip.waitFor({state:'hidden'});
+ await card.hover();
+ assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+ assert.equal(await link.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+ for(const area of [card,card.locator('.num'),card.locator('small')]){
+  await area.click();
+  assert.equal(await page.locator('#overlay').isVisible(),false,'点击卡片空白、达标率或统计数不应展开抽屉');
+ }
  await link.click();
- const drawer=page.locator('.nsp-cost-drawer');
+ const drawer=page.locator('#dialog.drawer .nsp-cost-drawer');
  await drawer.waitFor();
  assert.equal(await page.locator('#drawer-tabs').isVisible(),false);
  assert.equal(await drawer.locator('.nsp-cost-note').count(),0);
- assert.match(await page.locator('#dialogtitle').innerText(),/Q4新品目标成本达成率明细/);
+ assert.match(await page.locator('#dialogtitle').innerText(),/Q4新品目标成本达标率明细/);
  assert.doesNotMatch(await page.locator('#dialog').innerText(),/示例|样例|模拟数据/);
- assert.deepEqual(await drawer.locator('th').allTextContents(),['产品名称','采购','封样报价时间','产品版本','目标工厂供价','最终工厂供价','差额']);
+ assert.deepEqual(await drawer.locator('th').allTextContents(),['产品名称','采购','封样报价时间','产品版本','目标工厂供价','最终工厂供价','差额','操作']);
+ const views=drawer.getByRole('button',{name:'查看',exact:true});
+ assert.equal(await views.count(),8,'每个项目仅一个查看入口');
+ assert.equal(await drawer.locator('td.nsp-cost-action').first().getAttribute('rowspan'),'2');
+ await views.first().click();
+ assert.match(await page.locator('#toast:visible').innerText(),/跳转项目详情.*Q75/);
+ assert(await drawer.isVisible());
  assert.deepEqual(await drawer.locator('[data-cost-filter]').evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent.trim())),['全部','已达成','未达成','缺少报价']);
  const centers=await drawer.locator('.nsp-cost-tools').evaluate(el=>[...el.children].map(node=>{
   const r=node.getBoundingClientRect();return r.top+r.height/2;
@@ -123,6 +136,9 @@ export async function newProductCost(page){
  const search=drawer.locator('input[type=search]');
  await search.fill('袁野');
  assert.deepEqual(await drawer.locator('.nsp-cost-buyer').allTextContents(),['袁野','袁野']);
+ assert.equal(await views.count(),2);
+ await views.last().press('Enter');
+ assert.match(await page.locator('#toast:visible').innerText(),/跳转项目详情.*M9/);
  await search.fill('不存在的项目编号');
  assert(await drawer.locator('.nsp-cost-empty').isVisible());
  await search.fill('');
@@ -133,14 +149,15 @@ export async function newProductCost(page){
  const year=card.locator('[data-nsp-cost-open="year"]');
  await year.waitFor();
  assert.equal(await year.innerText(),'查看年度明细');
- assert.match(await card.innerText(),/26年新品目标成本达成率/);
+ assert.match(await card.innerText(),/26年新品目标成本达标率/);
  assert.equal(await card.locator('.nsp-success-target').innerText(),'目标 ≥95%');
  assert.equal(await card.locator('.num').textContent(),'81.3%');
  await year.press('Enter');
  await drawer.waitFor();
- assert.match(await page.locator('#dialogtitle').innerText(),/26年新品目标成本达成率明细/);
+ assert.match(await page.locator('#dialogtitle').innerText(),/26年新品目标成本达标率明细/);
  assert.equal(await page.locator('#drawer-tabs').isVisible(),false);
  assert.equal(await status.count(),16);
+ assert.equal(await views.count(),16);
  assert.deepEqual(await drawer.locator('[data-cost-filter] > span').allTextContents(),['16','13','3','1']);
  await page.keyboard.press('Escape');
  await drawer.waitFor({state:'hidden'});
@@ -150,4 +167,29 @@ export async function newProductCost(page){
   assert.equal(await link.innerText(),'查看季度明细');
   assert.equal(await card.locator('.num').textContent(),'75.0%');
  }
+ await page.locator('[data-nsp-project="自选"]').click();
+ await page.locator('[data-nsp-origin="运营提需"]').click();
+ await page.locator('[data-nsp-season="冬季品"]').click();
+ await link.click();
+ const field=key=>drawer.locator('[data-nsp-scope="'+key+'"]');
+ const choice=(key,value)=>field(key).locator('[data-nsp-choice="'+value+'"]');
+ assert.equal(await drawer.locator('.nsp-drawer-scope select').count(),0);
+ for(const [key,value] of [['season','冬季品'],['developmentType','自选'],['origin','运营提需']]){
+  assert.equal(await choice(key,value).getAttribute('aria-pressed'),'true');
+ }
+ assert(await drawer.locator('.nsp-cost-empty').isVisible(),'空范围仍可调整筛选');
+ await choice('season','all').click();
+ assert.deepEqual(await drawer.locator('[data-cost-filter] > span').allTextContents(),['1','1','0','0']);
+ assert.match(await drawer.locator('[data-cost-state]').innerText(),/M9/);
+ await choice('developmentType','自研').click();
+ assert(await field('origin').isHidden());
+ assert.equal(await choice('origin','all').getAttribute('aria-pressed'),'true');
+ await choice('category','清洁').click();
+ await choice('category','环境').click();
+ assert.deepEqual(await drawer.locator('[data-cost-filter] > span').allTextContents(),['3','2','1','1']);
+ assert.equal(await views.count(),3);
+ await page.locator('#close').click();
+ assert.equal(await page.locator('[data-nsp-origin="运营提需"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-nsp-season="冬季品"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await card.locator('.num').textContent(),'—');
 }

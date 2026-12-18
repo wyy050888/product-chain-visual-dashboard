@@ -17,7 +17,7 @@ function qcLbMount(sectionMap,director){
   const orders=key==='lab-orders';
   const sampleScopes={dimension:'category',progress:{},result:{}};
   const specialScope={dimension:orders?'platform':'category',improvementDimension:'category',
-   phenomenon:{dimension:'category',category:'all',brand:'all'},repeat:'all'};
+   phenomenon:{dimension:'category',category:'all',brand:'all'}};
   let model;
   function buildModel(){
    const range=qcLbPeriod(s.mode,s.date);
@@ -90,13 +90,12 @@ function qcLbMount(sectionMap,director){
     section.querySelector('[data-lb-fault-improvement-dimension="'+dimension+'"]')?.focus({preventScroll:true});
     return;
    }
-   const {lbDefectPhenDimension,lbDefectPhenOption,lbDefectRepeatCategory}=b.dataset;
-   if(lbDefectPhenDimension||lbDefectPhenOption||lbDefectRepeatCategory){
+   const {lbDefectPhenDimension,lbDefectPhenOption}=b.dataset;
+   if(lbDefectPhenDimension||lbDefectPhenOption){
     if(lbDefectPhenDimension)specialScope.phenomenon.dimension=lbDefectPhenDimension;
-    else if(lbDefectPhenOption)specialScope.phenomenon[specialScope.phenomenon.dimension]=lbDefectPhenOption;
-    else specialScope.repeat=lbDefectRepeatCategory;
-    const attribute=lbDefectPhenDimension?'data-lb-defect-phen-dimension':lbDefectPhenOption?'data-lb-defect-phen-option':'data-lb-defect-repeat-category';
-    const value=lbDefectPhenDimension||lbDefectPhenOption||lbDefectRepeatCategory;
+    else specialScope.phenomenon[specialScope.phenomenon.dimension]=lbDefectPhenOption;
+    const attribute=lbDefectPhenDimension?'data-lb-defect-phen-dimension':'data-lb-defect-phen-option';
+    const value=lbDefectPhenDimension||lbDefectPhenOption;
     paint();
     section.querySelector('['+attribute+'="'+CSS.escape(value)+'"]')?.focus({preventScroll:true});
     return;

@@ -2,9 +2,16 @@ const qcPqmTaskNames=['标准制定','审厂','功能手板评审','T0阶段评�
 const qcPqmDevelopmentTypes=['自研开发','自选开发','产品迭代'];
 const qcPqmCutoff='2026-11-30';
 
+// 为不同复盘批次指定同链群的演示产品档案，考核仍读取各批次自己的日报。
+function qcDemoProductId(chain,cycle,index){
+ const cohort=cycle==='新品'?'new':'old';
+ const products=sampleSpus.filter(p=>p.chain===chain&&p.cohort===cohort);
+ return products[index%products.length]?.spuId;
+}
+
 // 项目、任务和全公司销售日报使用固定演示日期，同一笔记录可跨月复盘。
 function qcPqmBuildSamples(){
- const projects=[],tasks=[],launches=[],accounts=[];
+ const projects=[],tasks=[],launches=[];
  const assignments=[
   ['王明洋',1,'随行豆浆机','康佳','厨电类'],['王明洋',3,'折叠挂烫机','苏泊尔','个护类'],
   ['程相杰',2,'循环扇','创维','环境类'],['张茗淳',2,'加湿暖风机','创维','环境类'],
@@ -17,7 +24,8 @@ function qcPqmBuildSamples(){
     const seed=monthIndex*12+index*2+batch,day=3+(index+monthIndex)%7+batch*15;
     const launch=month+'-'+String(day).padStart(2,'0'),category=chains[chain];
     const id='PQM-'+(seed+1),name=brand+series+' '+(101+seed),type=qcPqmDevelopmentTypes[seed%3];
-    const shared={category,name,brand,quality,manager:quality};
+    const spuId=qcDemoProductId(chain,'新品',monthIndex*4+batch+(index===3||index===5?2:0));
+    const shared={category,name,brand,quality,manager:quality,spuId};
     const started=shiftDate(launch,-52),review=shiftDate(launch,15);
     if(started>qcPqmCutoff)continue;
     const completed=review<=qcPqmCutoff?review:null;
@@ -39,7 +47,7 @@ function qcPqmBuildSamples(){
     const spus=[0,1].map(variant=>{
      const daily=[];
      for(let age=0;age<=89;age++){
-      const date=shiftDate(launch,age);if(date>qcPqmCutoff)break;
+      const date=shiftDate(launch,age);if(date>qcDecember.asOf)break;
       const sold=24+(seed*7+age*3)%33+((seed+variant)%2)*20;
       const returned=Math.round(sold*(3+(seed+variant*3)%7)/100);
       daily.push({date,sold,returned});
@@ -51,16 +59,8 @@ function qcPqmBuildSamples(){
     const opened=shiftDate(launch,2),closeDate=shiftDate(opened,7+seed%11);
     if(opened>qcPqmCutoff)continue;
     const closed=seed%4!==0&&closeDate<=qcPqmCutoff?closeDate:null;
-    // 模拟整改核算收益清单。一条记录对应一个已验证项目，金额单位为元。
-    if(closed){
-     const income=seed%5===0?0:2400+(seed%9)*850,totalInvestment=600+(seed%6)*180;
-     accounts.push({projectId:id+'-整改',cycle:'新品',verifiedAt:closed,pqmPqe:quality,category,
-      totalInvestment,saved:0,gain:income-totalInvestment});
-    }
-    projects.push({...shared,productCategory,id:id+'-整改',type:'品质整改',lifecycle:'90天内新品',
-     correctionKind:batch?'专项整改':'普通整改',started:opened,completed:closed,success:Boolean(closed&&seed%5!==0),
-     stage:closed?'整改效果验证':'样机制作与测试',massPlan:shiftDate(opened,15),
-     objectives:{returnRate:{target:'≤6%'}},electronics:'电子工程师'+(index+1),structure:'结构工程师'+(index+1),
+    // 项目红黄灯及台账事件专用，整改考核与核算统一读取整改项目清单。
+    projects.push({...shared,id:id+'-整改',type:'品质整改',lifecycle:'90天内新品',started:opened,completed:closed,
      light:['红灯','黄灯','绿灯'][(seed+monthIndex)%3],lightFrom:opened,ledger:risks(opened,closed)});
    }
   }
@@ -72,7 +72,7 @@ function qcPqmBuildSamples(){
   projects.push({id:row.id,manager:row.owner,quality:row.quality,category:adapted.category,type:adapted.type,started:row.started,
    light:row.projectState==='进行中'?adapted.status:null,lightFrom:'2026-10-10',completed:adapted.actual,ledger:adapted.ledger});
  }
- return {projects,tasks,launches,accounts};
+ return {projects,tasks,launches};
 }
 let qcPqmSampleCache,qcPqmDecemberCache;
 function qcPqmSources(range){
@@ -80,13 +80,16 @@ function qcPqmSources(range){
  if(!qcUsesDecember(range))return source;
  return qcPqmDecemberCache??={
   tasks:qcDecemberRows(source.tasks,['plannedStart','due','actual'],range),
-  accounts:qcDecemberRows(source.accounts,['verifiedAt'],range),
-  projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom','massPlan']),
+  projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom']),
    ledger:qcDecemberRows(row.ledger||[],['recordedAt','closedAt'],range)})),
-  launches:source.launches.map(row=>{
+  // 90 天复盘保留实际上市日和逐日销量，仅首批复盘沿用 12 月演示日期。
+  launches:source.launches,
+  firstReviewLaunches:source.launches.map(row=>{
    const product=qcDecemberRecord(row,['launch','review']);
-   return {...product,spus:row.spus.map(spu=>({...spu,daily:spu.daily.map(day=>({
-    ...day,date:day.date<row.review?product.launch:product.review
+   // 按复盘日期平移整个首批窗口，保留 T+15 及每一天与上市日的间隔。
+   const launch=shiftDate(product.review,-15);
+   return {...product,launch,spus:row.spus.map(spu=>({...spu,daily:spu.daily.filter(day=>day.date<=qcPqmCutoff).map((day,age)=>({
+    ...day,date:shiftDate(launch,age)
    }))}))};
   })
  };

@@ -1,4 +1,4 @@
-// 目标与完成台账独立：修改目标只更新差额，历史实际完成数不随目标变化。
+// 目标与完成台账独立：修改目标会更新差额和达成率，历史实际完成数不随目标变化。
 function ltDashboardActive(){const section=document.getElementById('lifecycle');return $('#lifecycle')===section&&!section.hidden}
 const ltChainCategories=filterCatalog.chainByIndex.map(name=>[ltCategories.indexOf(name)]);
 function ltDashboardRows(stage,p=periodFor('lifecycle')){
@@ -14,10 +14,16 @@ function ltDashboardTotals(stage,p=periodFor('lifecycle')){
 function ltTargetText(meta){return meta?.state==='complete'?fmt(meta.value):'—'}
 const ltCountUnit='<small class="lt-count-unit">个</small>';
 function ltCount(value){return Number.isFinite(value)?fmt(value)+ltCountUnit:'—'}
-function ltDeviation(actual,target,withUnit=false){
+function ltDeviation(actual,target){
  if(!Number.isFinite(target))return '—';
  const value=actual-target,tone=value<0?'red':value>0?'green':'muted';
- return `<span class="lt-deviation ${tone}">${value>0?'+':''}${fmt(value)}</span>${withUnit?ltCountUnit:''}`;
+ return `<span class="lt-deviation ${tone}">${value>0?'+':''}${fmt(value)}</span>`;
+}
+function ltAchievement(actual,target){
+ if(!Number.isFinite(actual)||!Number.isFinite(target)||target<=0)return '—';
+ const rate=actual*100/target,tone=brcBandTone('attainment',rate);
+ const label={green:'绿灯',yellow:'黄灯',red:'红灯',gray:'未判灯'}[tone];
+ return `<span class="lt-achievement ${tone}" title="${label}">${fmt(rate,1)}%</span>`;
 }
 const ltCardSlash='<span class="lt-card-divider" aria-hidden="true"> / </span>';
 function ltCardMetrics(complete,target,deviation){
@@ -47,6 +53,6 @@ function ltMainCards(period){
  }).join('');
 }
 function ltMainCells(row,annual){
- const cells=(actual,target)=>[ltCount(target),ltCount(actual),ltDeviation(actual,target,true)];
+ const cells=(actual,target)=>[ltCount(target),ltCount(actual),ltAchievement(actual,target)];
  return [esc(row.name),...cells(row.actual,row.target),...(annual?[]:cells(row.yearActual,row.yearTarget))];
 }

@@ -40,7 +40,7 @@
 .new-product-thumb>.new-product-badge{
  position:absolute;top:-5px;left:-4px;pointer-events:none;
  display:grid;place-items:center;width:22px;height:20px;
- border-radius:4px 4px 8px 4px;background:#007f58;color:#fff;
+ border-radius:4px 4px 8px 4px;background:#e02424;color:#fff;
  font-size:13px;font-weight:700;line-height:1;
 }
 .up-hero .new-product-badge{width:26px;height:24px;font-size:15px;border-bottom-right-radius:10px}

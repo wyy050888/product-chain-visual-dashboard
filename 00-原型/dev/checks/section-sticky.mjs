@@ -119,7 +119,7 @@ export async function productSectionSticky(page){
  const personnel=await measure(page,'dp-management');
  assert(personnel.top>=personnel.nav-1&&personnel.top<personnel.nav+50,'人员管理锚点不被导航遮挡');
  await scroll(page,personnel.documentTop-personnel.nav+60);
- await page.locator('#dp-management [data-pc-people-mode="week"]').click();await frames(page);
+ await page.locator('#dp-management [data-pc-people-mode="month"]').click();await frames(page);
  const filtered=await measure(page,'dp-management');
  assert(Math.abs(filtered.top-filtered.nav)<1.5,'人员日期切换后保持吸顶');
  await page.evaluate(()=>document.documentElement.classList.add('dashboard-fullscreen'));await frames(page);

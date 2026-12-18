@@ -14,17 +14,17 @@ function ppAnalysisSelection(rows,department=ppAnalysisState.department,mode=ppA
  const records=group?group.records:light?facts.activeRecords.filter(entry=>entry.project.status===light):facts.records;
  // 全局条件改变后，已不存在的根因回到全部台账。
  if(department===ppAnalysisState.department&&mode===ppAnalysisState.mode&&!group&&!light&&mode!=='all'){ppAnalysisState.mode='all';ppAnalysisState.page=1}
- return {facts,group,records};
+ const filteredRecords=ppRiskSorted(ppRiskFiltered(records,ppAnalysisState.filters,ppAnalysisRiskLights),ppAnalysisState.sort);
+ return {facts,group,records,filteredRecords};
 }
-function ppAnalysisLedgerRows(selection){return ppRiskSorted(ppRiskFiltered(selection.records,ppAnalysisState.filters,ppAnalysisRiskLights),ppAnalysisState.sort)}
 function ppAnalysisLedger(selection){
- const records=ppAnalysisLedgerRows(selection);
+ const records=selection.filteredRecords;
  ppAnalysisState.page=Math.max(1,Math.min(ppAnalysisState.page,Math.max(1,Math.ceil(records.length/ppAnalysisPageSize()))));
  const offset=(ppAnalysisState.page-1)*ppAnalysisPageSize(),visible=records.slice(offset,offset+ppAnalysisPageSize());
  return `<div class="pp-analysis-ledger-scroll" tabindex="0" aria-label="部门风险台账，可横向滚动">${ppRiskTableMarkup(visible,ppAnalysisState.sort,{start:offset,sortAttribute:'data-pp-analysis-sort',rowAttribute:'data-pp-analysis-row',emptyText:selection.records.length?'暂无符合条件的风险记录':'暂无相关记录'})}</div>`;
 }
 function ppAnalysisPager(selection){
- return listPager(ppAnalysisLedgerRows(selection).length,ppAnalysisState.page,ppAnalysisPageSize(),{sizeKey:'pp-analysis',attr:'data-pp-analysis-page'});
+ return listPager(selection.filteredRecords.length,ppAnalysisState.page,ppAnalysisPageSize(),{sizeKey:'pp-analysis',attr:'data-pp-analysis-page'});
 }
 function ppMountAnalysisFilters(){
  const form=$('#pp-analysis-filters');
@@ -46,7 +46,12 @@ function ppSelectAnalysis(department,mode='all',focus=''){
 function ppRefreshAnalysisLedger(focus='',resetScroll=false){
  const container=$('#pp-analysis-ledger-results'),scroll=container?.querySelector('.pp-analysis-ledger-scroll')?.scrollLeft||0;
  if(!container)return;
- withPeriod('projects',()=>{const selection=ppAnalysisSelection(ppAnalysisRows());container.innerHTML=ppAnalysisLedger(selection);$('#pp-analysis-pages').innerHTML=ppAnalysisPager(selection)});
+ withPeriod('projects',()=>{
+  const selection=ppAnalysisSelection(ppAnalysisRows());
+  $('#pp-analysis-count').textContent=selection.filteredRecords.length;
+  container.innerHTML=ppAnalysisLedger(selection);
+  $('#pp-analysis-pages').innerHTML=ppAnalysisPager(selection);
+ });
  container.querySelector('.pp-analysis-ledger-scroll').scrollLeft=scroll;if(resetScroll)container.querySelector('.pp-analysis-ledger-scroll').scrollTop=0;
  if(focus)$('#pp-analysis-panel').querySelector(focus)?.focus({preventScroll:true});
 }
@@ -70,4 +75,7 @@ document.addEventListener('keydown',event=>{
  const current=departments.indexOf(tab.dataset.ppAnalysisDepartment),count=departments.length,index=event.key==='Home'?0:event.key==='End'?count-1:(current+(event.key==='ArrowRight'?1:count-1))%count,name=departments[index];
  ppSelectAnalysis(name,'all','[data-pp-analysis-department="'+name+'"]');
 });
-window.projectAnalysisAudit=()=>withPeriod('projects',()=>{const selection=ppAnalysisSelection(ppAnalysisRows());return {state:{...ppAnalysisState},pageSize:ppAnalysisPageSize(),...selection,filteredRecords:ppAnalysisLedgerRows(selection)}});
+window.projectAnalysisAudit=()=>withPeriod('projects',()=>{
+ const selection=ppAnalysisSelection(ppAnalysisRows());
+ return {state:{...ppAnalysisState},pageSize:ppAnalysisPageSize(),...selection};
+});

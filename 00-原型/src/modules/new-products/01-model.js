@@ -1,7 +1,11 @@
 // 新品明细以产品简称为一行，渠道筛选保留全渠道业绩。
-const nspFilters={query:'',brand:'all',channel:'all',status:'all',developmentType:'all',success:'all',season:'all',price:'all',min:'',max:'',launchStart:'',launchEnd:''};
+const nspFilters={query:'',brand:'all',channel:'all',status:'all',developmentType:'all',origin:'all',season:'all',price:'all',min:'',max:'',launchStart:'',launchEnd:''};
+const nspOrigins=['运营提需','采购自推','产品提需'];
+function nspSelectedOrigin(filters=nspFilters){
+ return filters.developmentType==='自选'?filters.origin??'all':'all';
+}
 function nspPageSize(){return listPageSize('newcount',10)}
-const nspSort={key:'launch',direction:'asc'};
+const nspSort={key:'days',direction:'desc'};
 const nspSortValues={launch:p=>Date.parse(p.actualLaunch),days:p=>p.days,gsv:p=>p.current.gsvCents,
  netSales:p=>p.current.sales-p.current.returned,profit:p=>p.current.profitRate,
  returns:p=>p.current.returnRate,received:p=>p.current.receivedRate,unreceived:p=>upUnreceivedRate(p.current),warehouse:p=>p.sellableStock.warehouse,guidePrice:p=>p.guidePriceCents};
@@ -35,7 +39,7 @@ function nspRows(range=null){
   // 价格带沿用关键产品：截止日近30天成交金额÷未扣退销量，不随季度长度改变。
   const priceFacts=upSummary(identity,shiftDate(b.cutoff,-29),b.cutoff,'all'),priceCents=priceFacts.sales>0?Math.round(priceFacts.gmvCents/priceFacts.sales):null;
   const platformFacts=qrPlatforms.map(platform=>upSummary(identity,b.start,b.cutoff,platform));
-  // 新品渠道展示实际有历史销售的平台，不经过内部销售大区字典过滤。
+  // 历史销售平台供台账核对，主销渠道在系列合并后判定。
   const salesChannels=qrPlatforms.filter(platform=>upSummary(identity,p.actualLaunch,b.cutoff,platform).sales>0);
   const stock=stockBySpu.get(p.spuId),sellableStock={...upSellableStock(identity,stock?.warehouse??null,DATA_CUTOFF,stock?.totalUnits??null),warehouseValueCents:stock?.warehouseValueCents??null};
   // 延期按实际上线日与计划日比较，不受当前统计季度影响。
@@ -50,35 +54,52 @@ function nspRows(range=null){
   if(seriesRows.has(series.seriesId))continue;
   const members=series.members.map(member=>bySpu.get(member.spuId)).filter(Boolean);
   const product={...nspMergeSeriesRows(members),seriesId:series.seriesId,shortName:series.shortName,developmentType:series.developmentType,
+   origin:series.developmentType==='自选'?series.origin??nspOriginSamples.get(series.seriesId):null,
    members:members.map(({spuId,spuCode,name,model,actualLaunch})=>({spuId,spuCode,name,model,actualLaunch}))};
   const successAssessment=nspSuccessFact(product,successPeriod),pool=nspPoolStatus(product,b.cutoff);
-  seriesRows.set(product.seriesId,{...product,...pool,successAssessment,salesSuccess:successAssessment.success});
+  const primarySales=nspPrimarySalesDetails(product,successPeriod);
+  seriesRows.set(product.seriesId,{...product,...pool,primarySales,successAssessment,salesSuccess:successAssessment.success});
  }
  const rows=[...seriesRows.values()].sort((a,b)=>a.actualLaunch.localeCompare(b.actualLaunch)||a.spuCode.localeCompare(b.spuCode));
  return dxDepth?rows:nspRowsCache.set(key,rows);
 }
-function nspCategoryRows(season=nspFilters.season,range=null){
- const selected=pfControlValue($('#newchain'));
+function nspAllowedChains(){return null}
+function nspDrawerFilters(){
+ const allowed=nspAllowedChains(),selected=pfSelected(pfControlValue($('#newchain')));
+ const category=allowed===null?selected:allowed.filter(value=>selected.includes(value));
+ return {...nspFilters,category:category.length?category:'all',allowed};
+}
+function nspCategoryRows(season=nspFilters.season,range=null,selected=pfControlValue($('#newchain'))){
  return nspRows(range).filter(p=>pfIncludes(selected,p.category)&&pfIncludes(season,pfIdentity(p).attribute));
 }
 // 搜索筛选共用同一产品范围；考核纳入与在池分布仍按各自业务口径计算。
-// 主表成功状态固定读取历史季度记录；年度复核独立展示。
-function nspDisplaySuccess(product){return product.successQuarters.length>0}
 function nspFilterRows(rows,filters=nspFilters){
- const query=filters.query.trim().toLocaleLowerCase();
+ const query=filters.query.trim().toLocaleLowerCase(),origin=nspSelectedOrigin(filters);
  return rows.filter(p=>(!query||nspMatchesProduct(p,query))
   &&kpmPriceMatch(p,filters)&&pfIncludes(filters.brand,p.brand)
-  &&(filters.channel==='all'||p.salesChannels.includes(filters.channel))
+  &&(filters.channel==='all'||p.primarySales?.channel===filters.channel)
   &&(!filters.launchStart||p.actualLaunch>=filters.launchStart)
   &&(!filters.launchEnd||p.actualLaunch<=filters.launchEnd)
   &&(filters.status==='all'||p.salesStates.includes(filters.status))
   &&pfIncludes(filters.developmentType,p.developmentType)
-  &&(filters.success==='all'||nspDisplaySuccess(p)===(filters.success==='成功')));
+  &&(origin==='all'||p.origin===origin));
 }
-// 成功率卡片忽略自身成功状态，避免选中成功后分母缩成成功数量。
-function nspSuccessScope(rows){return nspFilterRows(rows,{...nspFilters,success:'all',launchStart:'',launchEnd:''})}
+// 上市日期筛选不改变考核名单。
+function nspSuccessScope(rows){
+ // 日、月明细按所选期间取主销渠道，考核卡与抽屉均按截止日所在季度取。
+ if(nspFilters.channel!=='all'&&!['quarter','year'].includes(periodFor('new').mode)){
+  const {start,end}=nspSuccessPeriod();
+  rows=nspCategoryRows(nspFilters.season,{start,cutoff:end});
+ }
+ return nspFilterRows(rows,{...nspFilters,launchStart:'',launchEnd:''});
+}
+function nspPoolRows(rows,filters=nspFilters){return nspFilterRows(rows,filters).filter(p=>p.inNewPool)}
+// 顶部筛选计数和跟进明细共用未成功名单，销售概览仍按在池范围统计。
+function nspUnsuccessfulRows(rows,filters=nspFilters){
+ return nspPoolRows(rows,filters).filter(p=>!p.successQuarters.length);
+}
 function nspVisibleRows(rows){
- const filtered=nspFilterRows(rows).filter(p=>p.inNewPool);
+ const filtered=nspUnsuccessfulRows(rows);
  // 先对全部筛选结果排序再分页；使用原始数值，缺失值始终置后。
  return rpSortRows(filtered,nspSort,(p,key)=>nspSortValues[key](p));
 }
@@ -91,14 +112,6 @@ function nspOperatingTotals(rows){
  }
  const averagePriceCents=netSales>0?Math.round(gsvCents/netSales):null;
  return {averagePriceCents,gsvCents:rows.length?gsvCents:null,profitRate:gsvCents>0?profitCents/gsvCents*100:null};
-}
-function nspGsvShare(gsvCents,period){
- if(!Number.isFinite(gsvCents))return null;
- const {start,cutoff}=bounds(period),category=pfControlValue($('#newchain'));
- // 分母取同期间、同链群的全量经营台账，保留其他商品作为占比基准。
- const total=productRows(false).filter(p=>pfIncludes(category,pfCategory(p)))
-  .reduce((sum,p)=>sum+upSummary(upIdentity(p),start,cutoff).gsvCents,0);
- return total>0?gsvCents/total*100:null;
 }
 function nspComparison(value,previous,{margin=false}={}){
  if(margin)return rpProfitRateComparison(value,previous);

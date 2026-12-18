@@ -4,7 +4,7 @@ export async function clearKeyProductFilters(page){
  let state=await snapshot();
  if(state.filters.query)await root.locator('[data-kpm-search]').fill('');
  if(state.filters.brand!=='all')await root.locator('[data-kpm-filter="brand"]').selectOption('all',{force:true});
- for(const key of ['category','season','productType'])if(state.filters[key]!=='all')await root.locator('[data-kpm-scope-filter="'+key+'"][data-kpm-scope-value="all"]').click();
+ for(const key of ['category','season','productType','projectType'])if(state.filters[key]!=='all')await root.locator('[data-kpm-scope-filter="'+key+'"][data-kpm-scope-value="all"]').click();
  const price=root.locator('[data-kpm-price-host="main"]');
  if(state.filters.min||state.filters.max){
   if(await price.locator('[data-kpm-price-trigger]').getAttribute('aria-expanded')!=='true')await price.locator('[data-kpm-price-trigger]').click();

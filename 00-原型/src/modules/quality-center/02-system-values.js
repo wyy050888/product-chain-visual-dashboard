@@ -41,11 +41,13 @@ function qcSystemAuditValues(names,range,mode,findings){
  const comparable=row=>row.category&&row.problem;
  const priorIssues=new Set(valid.filter(row=>comparable(row)&&qcPqmWithin(row.date,previous)).map(issueKey));
  const repeated=repeatBase.filter(row=>comparable(row)&&priorIssues.has(issueKey(row))).length;
- return [current.length,
+ return [{count:current.length,unit:'项'},
   qcMetricRatio(current.filter(row=>qcSystemAuditClosed(row.verification)).length,current.length),qcMetricRatio(repeated,repeatBase.length)];
 }
 
-function qcSystemValues(people,range){
+function qcSystemValues(people,range,chain=''){
+ const inScope=row=>qcPqmVisibleChain({group:'system',chain},
+  ['个护','健康'].includes(row.category)?'个护&健康':row.category);
  const names=new Set(people.map(person=>person.name));
  const policies=qcSysFileRows.filter(row=>row[2].trim()==='制度').map(row=>({
   level:'制度',owner:row[8].trim(),status:row[10].trim(),due:row[17],controlled:row[19]
@@ -54,10 +56,10 @@ function qcSystemValues(people,range){
   .filter(row=>names.has(row.owner)&&!qcSystemCancelled(row.status));
  const due=documents.filter(row=>qcPqmWithin(row.due,range));
  const archive=documents.filter(row=>qcPqmWithin(row.controlled,range));
- const standards=due.filter(row=>row.level==='企业标准');
+ const standards=due.filter(row=>row.level==='企业标准'&&inScope(row));
  const findings=qcUsesDecember(range)?[...qcDecemberAuditHistory(qcSystemDemo.findings),...qcDecemberRows(qcSystemDemo.findings,['date'],range)]:qcSystemDemo.findings;
  return [...qcSystemCompletionValues(due.filter(row=>qcSystemDocumentLevels.includes(row.level)),'due','controlled'),
   ...qcSystemDocumentLevels.map(level=>archive.filter(row=>row.level===level).length),
-  ...qcSystemAuditValues(names,range,qcPeopleState.mode,findings),
+  ...qcSystemAuditValues(names,range,qcPeopleState.mode,findings.filter(inScope)),
   ...qcSystemCompletionValues(standards,'due','controlled')];
 }

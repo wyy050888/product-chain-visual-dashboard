@@ -16,7 +16,8 @@ export async function qualityViolationTargets(page){
    assert(await editor.getByRole('tabpanel',{name:'整改目标'}).isVisible());
    await editor.getByRole('tab',{name:'整改目标'}).press('ArrowRight');
   }
-  assert(await editor.getByRole('tabpanel',{name:'违规目标'}).isVisible());
+  assert(await editor.getByRole('tabpanel',{name:'违规考核'}).isVisible());
+  assert(await editor.getByRole('columnheader',{name:'年度考核次数'}).isVisible());
  };
  const selectYear=async(select,value)=>{
   await select.locator('..').locator(':scope > .ui-year-trigger').click();
@@ -42,7 +43,7 @@ export async function qualityViolationTargets(page){
      Math.abs(box.left-bounds[i%3].left)<1&&getComputedStyle(cards[i]).backgroundImage.includes('linear-gradient'));
   }),file+' 标题在卡片上方，六张渐变卡等宽三列两排');
  }
- assert.deepEqual(await detailLabels(),['次数','次数 / 26年目标','26年目标']);
+ assert.deepEqual(await detailLabels(),['次数','次数 / 26年考核','26年考核']);
  assert.deepEqual(await targets(),['12次','12次']);
  assert(await summary.evaluate(host=>{
   const actual=host.querySelector('[data-rp-summary="offShelf"] .rp-quality-summary-value');
@@ -84,7 +85,7 @@ export async function qualityViolationTargets(page){
  await fill(inputs[0],'');
  await page.evaluate(()=>localStorage.setItem('quality-violation-target-v1:2026:fine','99'));
  await page.reload();
- await editor.getByRole('tab',{name:'违规目标'}).click();
+ await editor.getByRole('tab',{name:'违规考核'}).click();
  await selectYear(year,2025);
  assert.deepEqual(await Promise.all(inputs.map(input=>input.inputValue())),['','1']);
  await selectYear(year,2026);
@@ -96,7 +97,7 @@ export async function qualityViolationTargets(page){
  const controls=board.locator('[data-rp-board-date="0"]');
  await controls.locator('[data-drawer-time-mode="year"]').click();
  await selectYear(controls.locator('[data-drawer-time-year]'),2025);
- assert.deepEqual(await detailLabels(),['次数','次数 / 25年目标','25年目标']);
+ assert.deepEqual(await detailLabels(),['次数','次数 / 25年考核','25年考核']);
  assert.deepEqual(await targets(),['—','1次']);
  for(const width of [1920,1280,1024,820,600,390,320]){
   await page.setViewportSize({width,height:1000});
@@ -112,6 +113,6 @@ export async function qualityViolationTargets(page){
  await summary.waitFor({state:'visible'});
  assert.deepEqual(await targets(),['—','1次'],'刷新目标不改已选统计年度');
  await selectYear(controls.locator('[data-drawer-time-year]'),2026);
- assert.deepEqual(await detailLabels(),['次数','次数 / 26年目标','26年目标']);
+ assert.deepEqual(await detailLabels(),['次数','次数 / 26年考核','26年考核']);
  assert.deepEqual(await targets(),['0次','4次'],'同页保存后返回看板即展示新值');
 }

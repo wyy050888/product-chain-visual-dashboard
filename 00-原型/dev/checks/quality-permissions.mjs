@@ -163,13 +163,15 @@ export async function qualityPermissions(page){
  assert.equal(await home.getByRole('tab',{name:'人员评分',exact:true}).count(),0);
  assert.deepEqual([...new Set(await home.locator('#qc-metric-pqm tbody:not(.pc-data-total) .qc-fixed-person').allTextContents())],['魏涛','窦辉身']);
  const metrics=home.getByRole('tabpanel',{name:'关键指标大盘'});
- const roleTabs=metrics.getByRole('tablist',{name:'岗位',exact:true});
+ const roleTabs=home.locator('#qc-management').getByRole('tablist',{name:'岗位',exact:true});
  await roleTabs.getByRole('tab',{name:'全部',exact:true}).click();
  const allMetrics=metrics.getByRole('tabpanel',{name:'全部',exact:true});
  assert.equal(await allMetrics.locator('[data-qc-metric-panel]:visible').count(),5);
  assert.deepEqual([...new Set(await allMetrics.locator('#qc-metric-pqm tbody:not(.pc-data-total) .qc-fixed-person').allTextContents())],['魏涛','窦辉身']);
  await home.locator('[data-qc-metric="sqe"]').click();
- assert.equal(await home.locator('#qc-metric-sqe tbody .qc-fixed-person, #qc-metric-sqe .qc-sqe-grades').count(),0);
+ const sqe=home.locator('#qc-metric-sqe');
+ assert.deepEqual(await sqe.locator('tbody[data-qc-metric-chain]').evaluateAll(rows=>rows.map(row=>row.dataset.qcMetricChain)),['清洁','清洁']);
+ assert.deepEqual(await sqe.locator('.qc-sqe-grades tbody th').allTextContents(),['净界','川洋']);
  await home.locator('[data-qc-metric="pqm"]').click();
  await home.getByRole('tab',{name:'人员周报',exact:true}).click();
  assert.deepEqual(await home.locator('[data-qc-weekly-person]').allTextContents(),['魏涛','窦辉身']);
@@ -326,7 +328,7 @@ export async function qualityPermissions(page){
  assert.deepEqual(names,['屈晨晨','宋文豪','韩强强'].sort());
  const metricTab=home.getByRole('tab',{name:'关键指标大盘',exact:true});
  await metricTab.click();
- assert.deepEqual(await roleTabs.getByRole('tab').allTextContents(),['PQM 品质链主']);
+ assert.deepEqual(await roleTabs.getByRole('tab').allTextContents(),['PQM']);
  const pqmPeople=()=>home.locator('#qc-metric-pqm tbody:not(.pc-data-total) .qc-fixed-person').allTextContents().then(names=>[...new Set(names)]);
  assert.deepEqual(await pqmPeople(),['魏涛','窦辉身']);
 
@@ -340,7 +342,7 @@ export async function qualityPermissions(page){
  });
  await page.goto(account.href);
  await metricTab.click();
- assert.deepEqual(await roleTabs.getByRole('tab').allTextContents(),['全部','PQM 品质链主','实验室工程师']);
+ assert.deepEqual(await roleTabs.getByRole('tab').allTextContents(),['全部','PQM','实验室工程师']);
  assert.deepEqual(await pqmPeople(),['魏涛','窦辉身'],'实验室全链授权不扩大 PQM 数据范围');
 
  await page.evaluate(()=>{

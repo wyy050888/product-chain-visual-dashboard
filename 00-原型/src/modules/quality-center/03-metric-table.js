@@ -27,7 +27,7 @@ function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
 }
 function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
  const ruleButton=(group,label)=>{
-  if(group.projectRiskKey)return ppHelp(label,qcPqmProjectRiskHelp(group.projectRiskKey,range));
+  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };
  const singleHeading=group=>group.columns.length===1&&group.columns[0]===group.label;
@@ -57,7 +57,12 @@ function qcMetricColumnTotal(values){
  const first=values[0];
  if(values.length===1)return first;
  const sum=read=>values.reduce((total,value)=>total+read(value),0);
- if(first?.denominator!==undefined)return qcMetricRatio(sum(v=>v.numerator),sum(v=>v.denominator));
+ if(first?.denominator!==undefined){
+  const total=qcMetricRatio(sum(v=>v.numerator),sum(v=>v.denominator));
+  if(first.byGrade)total.byGrade=Object.fromEntries(Object.keys(first.byGrade).map(grade=>
+   [grade,qcMetricColumnTotal(values.map(v=>v.byGrade[grade]))]));
+  return total;
+ }
  if(first?.completed!==undefined)return {total:sum(v=>v.total),completed:sum(v=>v.completed)};
  if(first?.lights)return {lights:[sum(v=>v.lights[0]),sum(v=>v.lights[1])]};
  if(first?.action==='ledger')return {...first,count:sum(v=>v.count)};
@@ -67,10 +72,22 @@ function qcMetricColumnTotal(values){
  return '—';
 }
 
-function qcMetricValue(value,person,{compactUnits=false}={}){
+function qcTargetTone(value,targetPercent){
+ if(!(value?.denominator>0)||!Number.isFinite(value.numerator))return 'muted';
+ // 用原始分子分母判断达标，避免显示值四舍五入后误判。
+ return value.numerator*100>=value.denominator*targetPercent?'green':'red';
+}
+function qcTargetPercent(value,targetPercent,attribute=''){
+ const tone=qcTargetTone(value,targetPercent);
+ return `<span class="${tone}" ${attribute}>${tone==='muted'?'—':qcMetricPercent(value)}</span>`;
+}
+
+function qcMetricValue(value,person,{compactUnits=false,targetPercent}={}){
+ if(targetPercent!=null&&value?.denominator!==undefined)return qcTargetPercent(value,targetPercent);
  const unit=label=>compactUnits?` <span class="qc-metric-summary-unit">${label}</span>`:` ${label}`;
  if(value?.denominator!==undefined)return qcMetricPercent(value);
- if(value?.amount!==undefined)return `${esc(fmt(value.amount))}${unit('元')}`;
+ if(value?.amount!==undefined)return `${esc(fmt(value.amount,2))}${unit('元')}`;
+ if(value?.unit&&Number.isFinite(value.count))return `${esc(fmt(value.count))}${unit(esc(value.unit))}`;
  if(value?.lights){
   const [red,yellow]=value.lights;
   return `<span class="red">${esc(fmt(red))}</span>${qcMetricDivider}<span class="orange">${esc(fmt(yellow))}</span>`;
@@ -97,7 +114,7 @@ function qcMetricSummaryCards(groups,columns,totals,label){
    const heading=group.columnHeading||column;
    const showLabel=group.columns.length>1||heading!==group.label;
    const value=totals[index++];
-   return `<div>${showLabel?`<span class="qc-metric-summary-label">${esc(qcMetricSlashText(heading))}</span>`:''}<div class="qc-metric-summary-value" data-qc-summary-value>${qcMetricValue(value,{name:'汇总'},{compactUnits:true})}</div></div>`;
+   return `<div>${showLabel?`<span class="qc-metric-summary-label">${esc(qcMetricSlashText(heading))}</span>`:''}<div class="qc-metric-summary-value" data-qc-summary-value>${qcMetricValue(value,{name:'汇总'},{compactUnits:true,targetPercent:group.targetPercent})}</div></div>`;
   }).join('');
   const layoutClass={fillGroup:' qc-metric-summary-filled',inlineGroup:' qc-metric-summary-inline'}[group.summaryLayout]
    ||(group.columns.length>1?' qc-metric-summary-filled':'');
@@ -151,9 +168,26 @@ function qcRosterByChain(roster){
  return Array.from(byChain,([chain,members])=>[chain,[...members]]);
 }
 
-function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain,chainColumns=new Map(),label='岗位指标明细'){
+function qcMetricRows(roster,valuesFor,chainColumns){
+ return qcRosterByChain(roster).map(([chain,members])=>[chain,members.map(member=>{
+  const person={...member,chain};
+  const values=valuesFor(person).slice();
+  for(const [index,rates] of chainColumns)values.splice(index,0,rates.get(chain)??qcMetricRatio(0,0));
+  return {person,values};
+ })]);
+}
+
+function qcMetricTotals(rows,columns,summaryValues,chainColumns){
+ const values=rows.flatMap(([,members])=>members.map(member=>member.values));
+ if(!values.length)return summaryValues??null;
+ return summaryValues??columns.map((_,index)=>qcMetricColumnTotal(chainColumns.has(index)
+  ?[...chainColumns.get(index).values()]:values.map(row=>row[index])));
+}
+
+function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain,chainColumns=new Map(),label='岗位指标明细',rows=qcMetricRows(roster,valuesFor,chainColumns)){
  const count=columns.length;
  const hasRules=Boolean(groups);
+ const targets=groups?.flatMap(group=>group.columns.map(()=>group.targetPercent));
  const metricWidths=(groups||[{columns}]).flatMap(group=>group.columns.map(column=>{
   const heading=qcMetricSlashText(group.columnHeading||column);
   const hasHelp=group.columns.length>1?metricDefinition(column):!group.hideGroupHelp&&(group.help||group.projectRiskKey);
@@ -163,23 +197,18 @@ function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,show
  }));
  const metricsMinWidth=metricWidths.reduce((width,columnWidth)=>width+columnWidth,0);
  const metricCols=metricWidths.map(width=>`<col class="qc-metric-column" style="--qc-column-min-width:${width}px">`).join('');
- const rows=[];
- const bodies=qcRosterByChain(roster).filter(([,members])=>members.length).map(([chain,members])=>{
+ const bodies=rows.filter(([,members])=>members.length).map(([chain,members])=>{
   const scope=showChain?` data-qc-metric-chain="${esc(chain)}"`:'';
   const span=` rowspan="${members.length}"`;
   const chainCell=showChain?`<th scope="rowgroup" class="qc-fixed-chain"${span}>${esc(chain)}</th>`:'';
-  return `<tbody${scope}>${members.map((member,i)=>{
-   const person={...member,chain};
-   const cells=valuesFor(person);
-   for(const [index,rates] of chainColumns)cells.splice(index,0,rates.get(chain)??qcMetricRatio(0,0));
-   rows.push(cells);
+  return `<tbody${scope}>${members.map(({person,values:cells},i)=>{
    const values=cells.map((value,index)=>chainColumns.has(index)
     ?(i===0?`<td${span} title="已闭环重复缺陷数 / 重复缺陷总数：${value.numerator} / ${value.denominator}">${qcMetricPercent(value)}</td>`:'')
-    :`<td${value?.completed!==undefined?' class="qc-metric-progress"':''}>${qcMetricValue(value,person)}</td>`).join('');
+    :`<td${value?.completed!==undefined?' class="qc-metric-progress"':''}>${qcMetricValue(value,person,{targetPercent:targets?.[index]})}</td>`).join('');
    return `<tr><th scope="row" class="qc-fixed-person">${esc(person.name)}</th>${i===0?chainCell:''}${values}</tr>`;
   }).join('')}</tbody>`;
  }).join('');
- const totals=rows.length?(summaryValues||columns.map((_,index)=>qcMetricColumnTotal(chainColumns.has(index)?[...chainColumns.get(index).values()]:rows.map(row=>row[index])))):null;
+ const totals=qcMetricTotals(rows,columns,summaryValues,chainColumns);
  const summary=totals?(groups?.[0]?.summaryLayout==='taskChart'?qcTaskSummaryChart(groups,totals,label):qcMetricSummaryCards(groups,columns,totals,label)):'';
  const empty=`<tbody><tr><td colspan="${count+(showChain?2:1)}" class="empty">当前范围内暂无人员</td></tr></tbody>`;
  const fixedPrefix=showChain?'--qc-person-width --qc-chain-width':'--qc-person-width';
@@ -199,21 +228,26 @@ function qcMetricTableGroups(groups){
  return tables;
 }
 
-function qcMetricTable(role,range){
+function qcMetricBoard(role,range,chain=''){
  const model=qcMetricModels[role],showChain=model.showChain!==false;
- const allowed=qcMetricRoster(role,{byRecord:Boolean(model.roster)});
- // 先确定岗位人员范围，实验室按记录类目为同一人员分链。
+ const allowed=qcMetricRoster(role,{byRecord:Boolean(model.roster||(chain&&model.chainSections))});
+ // 记录有类目的岗位，按业务记录分链，不按人员默认链群排除跨链记录。
  const people=[...new Set(allowed.flatMap(([,members])=>members))];
  const records=model.records?.(range);
- const totals=model.summary?.(people,range);
+ const totals=model.summary?.(people,range,chain);
  const personValues=new Map();
  let valueStart=0,columnStart=0;
- const tables=qcMetricTableGroups(model.groups).map(({label,section,groups})=>{
+ const blocks=qcMetricTableGroups(qcApplyRoleTargets(model.groups,role,range)).map(({label,section,groups})=>{
   const [first]=groups;
   const columns=groups.flatMap(group=>group.columns);
   const chainColumns=new Map(groups.filter(group=>group.chainRates)
    .map(group=>[columns.indexOf(group.label),group.chainRates(range,records)]));
-  const roster=model.roster?.(people,records,label,chainColumns)??(showChain?allowed:[[[null],people]]);
+  let roster=model.roster?.(people,records,label,chainColumns)??(showChain?allowed:[[[null],people]]);
+  // 实验室按测试记录归属链群。先取得各分区名单，再筛选人员和链群共用的指标。
+  if(chain){
+   roster=roster.filter(([labels])=>labels.includes(chain)).map(([,members])=>[[chain],members]);
+   for(const [i,rates] of chainColumns)chainColumns.set(i,new Map([[chain,rates.get(chain)??qcMetricRatio(0,0)]]));
+  }
   // 链群指标由表格按链群插入，不占用个人指标数组的位置。
   const valueEnd=valueStart+(first.summaryOnly?0:columns.length-chainColumns.size);
   const valuesFor=person=>{
@@ -221,18 +255,28 @@ function qcMetricTable(role,range){
    if(!personValues.has(key))personValues.set(key,model.values(person,range,records));
    return personValues.get(key).slice(valueStart,valueEnd);
   };
-  const summaryValues=totals?.slice(columnStart,columnStart+columns.length);
-  const grid=first.summaryOnly?qcMetricSummaryCards(groups,columns,summaryValues,label):
-   qcMetricGrid(roster,qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly}),
-    columns,valuesFor,groups,summaryValues,showChain,chainColumns,label);
+  const rows=first.summaryOnly?[]:qcMetricRows(roster,valuesFor,chainColumns);
+  const summary=qcMetricTotals(rows,columns,totals?.slice(columnStart,columnStart+columns.length),chainColumns);
   valueStart=valueEnd;
   columnStart+=columns.length;
+  return {label,section,groups,columns,rows,chainColumns,summary};
+ });
+ // 取完原始列区间后再筛分区，避免隐藏前面的分区导致汇总列错位。
+ const visible=chain&&model.chainSections?blocks.filter(block=>model.chainSections.includes(block.label)):blocks;
+ return {allowed,showChain,blocks:visible};
+}
+
+function qcMetricTable({showChain,blocks},range){
+ const tables=blocks.map(({label,section,groups,columns,rows,chainColumns,summary})=>{
+  const [first]=groups;
+  const grid=first.summaryOnly?qcMetricSummaryCards(groups,columns,summary,label):
+   qcMetricGrid(null,qcMetricHeaders(groups,range,showChain,{showSections:false,columnsOnly:!section||first.columnsOnly}),
+    columns,null,groups,summary,showChain,chainColumns,label,rows);
   const rule=section?first.sectionHelp:first.help;
   const help=rule?qcRuleHelpButton('查看'+label+'指标口径',rule,label):'';
   const note=first.sectionNote?`<small class="qc-metric-section-note">${esc(first.sectionNote)}</small>`:'';
   const widthClass=first.halfWidth?' qc-metric-block-half':'';
   return `<div class="qc-metric-block${widthClass}" data-preserve-terms><header class="qc-metric-block-title"><h3>${esc(qcMetricSlashText(label))}${help}</h3>${note}</header>${grid}</div>`;
  });
- if(role==='pqe')tables.push(qcPqeMeetingPanel(allowed,range));
  return `<div class="qc-metric-stack">${tables.join('')}</div>`;
 }

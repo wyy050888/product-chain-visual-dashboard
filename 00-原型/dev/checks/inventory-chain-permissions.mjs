@@ -16,8 +16,24 @@ export async function inventoryChainPermissions(page){
   await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  }
  await open('产品中心.html');
+ const inventory=page.locator('#inventory'),link=page.locator('.pc-navigation-toolbar a[href="#dp-inventory"]');
+ assert(await inventory.isHidden()&&await link.isHidden(),'产品中心总监不展示库存管控及导航');
  await setProductCenterRole(page,'owner');
+ assert(await inventory.isVisible()&&await link.isVisible(),'产品中心链主展示库存管控及导航');
  const available=selector=>page.locator(`${selector} [data-ip-chain]`).evaluateAll(nodes=>nodes.map(node=>node.dataset.ipChain));
+ assert.deepEqual(await available('#inventory'),['环境']);
+ // 模拟库存管控原先只授权给产品中心总监的旧配置。
+ await page.evaluate(()=>{
+  const product=modules=>({modules,scopes:{inventory:'full'},departments:{},reportScope:[]});
+  localStorage.setItem('pc-system-roles-v1',JSON.stringify([
+   {id:1,code:'director',status:'enabled',dashboards:{product:product(['inventory'])}},
+   {id:2,code:'chain-owner',status:'enabled',dashboards:{product:product([])}}
+  ]));
+ });
+ await open('产品中心.html');
+ assert(await inventory.isHidden()&&await link.isHidden());
+ await setProductCenterRole(page,'owner');
+ assert(await inventory.isVisible()&&await link.isVisible());
  assert.deepEqual(await available('#inventory'),['环境']);
  await page.evaluate(({user,boards})=>{
   const dashboards=Object.fromEntries(boards.map(id=>[id,{modules:['inventory'],scopes:{inventory:'chain'},departments:{},reportScope:[]}]));

@@ -28,7 +28,9 @@ function ltCommitTargetChanges(year,changes,metadata){
   yearData.revision=(yearData.revision||0)+1;yearData.updatedAt=at;
  }
  const entry={id:crypto.randomUUID(),at,actor:'管理员账户',year,...metadata,changes:ltClone(changes),errors:metadata.errors||[]};
- next.history.unshift(entry);ltPersist(next);return entry;
+ next.history.unshift(entry);ltPersist(next);
+ if(changes.length)window.dispatchEvent(new Event('lifecycle-targets-updated'));
+ return entry;
 }
 const ltImportHeaders=['年度','链群','计划','Q1','Q2','Q3','Q4'];
 function ltDownloadTargets(year=ltEditor.year){

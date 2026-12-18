@@ -81,7 +81,7 @@ export async function riskPlatformCards(page){
  await verifyShopPlatformIsolation(page);await verifyProductPlatformIsolation(page);await checkSelection(['抖音','天猫']);
  assert.deepEqual(await board(0).locator('.rp-quality-summary dt').allTextContents(),['总违规次数','总违规产品','平台罚款','资金冻结','链接下架','链接掉权']);
  assert.deepEqual(await board(0).locator('[data-rp-summary-target]').evaluateAll(nodes=>nodes.map(node=>node.closest('[data-rp-summary]').dataset.rpSummary)),['frozen','offShelf']);
- assert.equal(await summaryPeriod(),'全平台合计（品质违规） 近30天');
+ assert.equal(await summaryPeriod(),'全平台合计（品质违规） 近30日');
  const initialSummary=await checkSummary();
  assert(initialSummary.products>6,'汇总覆盖前六张卡片之外的产品');
  assert.equal(await page.locator('#riskrail .rp-quality-summary').count(),1,'仅产品违规榜显示汇总');

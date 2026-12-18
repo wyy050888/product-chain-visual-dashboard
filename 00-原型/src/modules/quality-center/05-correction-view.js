@@ -1,50 +1,57 @@
-const qcCostState={mode:'quarter',date:'',category:'all',metric:'',status:'',sort:'completionMonth',direction:'asc',page:1};
+const qcCostState={mode:'quarter',date:'',category:'all',metric:'',status:'',sort:'investedAt',direction:'asc',page:1};
 
 const qcCostSeries=qcCorrectionStatuses.map(([key,label])=>({key,label}));
-const qcCostSortKeys={
- '整改完成月份':'completionMonth','整改成本':'costChange','月度销量':'monthlySales','总投入':'totalInvestment','工厂承担节省':'saved',
- '整改前总退':'before','盈亏点退货率下降':'reduction','实际退货率下降':'actualReduction','实际盈亏':'gain'
-};
 
 function qcCostDetailRows(data,start,end){
  const {metric,sort,direction}=qcCostState;
- const sortField=sort==='costChange'?'unitCost':sort;
- const monthStart=end.slice(0,7)+'-01';
- const rows=data.rows.filter(row=>!metric||data.groups[metric].includes(row))
-  .map(row=>{
-   const product=qcCorrectionSpu(row.spuCode);
-   const monthlySales=product&&start<=end?upSummary(product,monthStart,end).sales:null;
-   const totalInvestment=Number.isFinite(monthlySales)&&Number.isFinite(row.unitCost)
-    ?Math.round(row.unitCost*100)*monthlySales/100:null;
-   const completionMonth=row.closed&&row.closed<=end?row.closed.slice(0,7):null;
-   const finance=qcCorrectionFinance(row,start,end);
-   return {...row,...finance,product,monthlySales,totalInvestment,completionMonth};
-  });
+ const rows=data.rows.filter(row=>!['closed','effective'].includes(metric)||data.groups[metric].includes(row))
+  .map(row=>({...row,...qcCorrectionFinance(row,start,end),product:qcCorrectionSpu(row.spuCode)}));
  return rows.sort((a,b)=>{
-  const left=a[sortField],right=b[sortField];
+  const left=a[sort],right=b[sort];
   if(left==null||right==null)return Number(left==null)-Number(right==null);
-  const order=sort==='completionMonth'?left.localeCompare(right):left-right;
+  const order=typeof left==='string'?left.localeCompare(right):left-right;
   return direction==='asc'?order:-order;
  });
 }
 
-function qcCostSummary(rows,period,showTargets){
- const totals=qcAccountTotals(rows);
- const cards=qcAccountMetrics.map(([label],i)=>[label,qcCorrectionMoney(totals[i].amount),'元']);
- const details=showTargets?qcCorrectionTargetFields.map(([metric],i)=>qcCostComparison(totals[i].amount,metric,period)):[];
- return qcDepartmentCards(cards,'整改项目金额汇总',{showIcons:false,tones:[0,2],details});
+function qcCostSummary(rows,period,showTargets,started,plan){
+ // 数量按实际立项日期统计，金额继续使用收益明细。
+ const quantities=started??rows;
+ const showCounts=started&&plan.available;
+ const counts=ltCorrectionPlans.map(({kind})=>{
+  const label=kind+'整改';
+  const actual=quantities.filter(row=>row.correctionType.endsWith(label)).length;
+  const target=plan[kind];
+  return {label,actual,target};
+ });
+ const total=ltAggregate(counts.map(item=>item.target)).value;
+ counts.unshift({label:started?'整改立项':'整改项目',actual:quantities.length,target:total});
+ const quantity=counts.map(({label,actual,target},i)=>{
+  const gap=target===null?null:actual-target;
+  const fact=i?`<div class="qc-count-split"><span>${label}</span><b>${fmt(actual)} <small>个</small></b></div>`
+   :`<dl><dt>${label}</dt><dd>${fmt(actual)} <small>个</small></dd></dl>`;
+  return `<div>${fact}${showCounts?`<div class="qc-summary-foot"><span>目标 <b data-qc-count-target>${target===null?'—':fmt(target)}</b></span>
+   <span>差额 <b data-qc-count-gap class="${qcGapTone(gap)}">${gap===null?'—':(gap>0?'+':'')+fmt(gap)}</b></span></div>`:''}</div>`;
+ }).join('');
+ const amounts=qcCorrectionTargetFields.map(([key,label])=>{
+  const missing=rows.length&&rows.every(row=>row[key]==null);
+  const actual=missing?null:rows.reduce((sum,row)=>sum+Math.round((row[key]??0)*100),0);
+  const target=showTargets?qcCorrectionPeriodTarget(period,key):null;
+  const gap=target===null||actual===null?null:actual-target;
+  return `<div class="qc-summary-amount" data-qc-amount="${key}">
+   <dl><dt>${label}</dt><dd>${qcCostWan(actual)}</dd></dl>
+   ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${qcGapTone(gap)}">${qcCostWan(gap,true)}</b></div>
+   <div class="qc-summary-foot"><span>目标</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
+ }).join('');
+ return `<div class="qc-cost-summary qc-benefit-summary" role="group" aria-label="整改项目统计与收益" data-metric-help-disabled>
+  <div class="qc-summary-counts">${quantity}</div>${amounts}</div>`;
 }
-const qcCorrectionWan=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
-function qcCostComparison(actual,metric,period){
- const target=qcCorrectionPeriodTarget(period,metric);
- const gap=target===null?null:Math.round(actual*100)-target;
- const tone=!gap?'muted':(metric==='investment'?gap<0:gap>0)?'green':'red';
- const value=(cents,signed=false)=>{
-  if(cents===null)return '—';
-  const rounded=Math.sign(cents)*Math.round(Math.abs(cents)/10000)||0;
-  return `${signed&&rounded>0?'+':''}${qcCorrectionWan.format(rounded/100)} <span class="qc-money-unit">万元</span>`;
- };
- return `<div class="qc-money-comparison" data-metric-help-disabled><div><span>目标</span><b data-qc-cost-target>${value(target)}</b></div><div><span>差额</span><b data-qc-cost-gap class="${tone}">${value(gap,true)}</b></div></div>`;
+function qcGapTone(gap){return !gap?'muted':gap>0?'green':'red'}
+function qcCostWan(cents,signed=false){
+ if(cents===null)return '—';
+ // 差额先按分计算，展示时再换算为万元。
+ const rounded=Math.sign(cents)*Math.round(Math.abs(cents)/10000)/100||0;
+ return `${signed&&rounded>0?'+':''}${fmt(rounded,2)} <small class="qc-money-unit">万元</small>`;
 }
 function qcDepartmentCards(cards,title,{showIcons=true,tones=[],details=[]}={}){
  const kinds=['cost','revenue','net','archive'],icons=["M4 8V6a2 2 0 0 1 2-2h12v4 M4 8h15a1 1 0 0 1 1 1v10H6a2 2 0 0 1-2-2V8Z M20 11h-5v5h5","M4 19h16 M6 15v-4 M11 15V9 M16 15v-3 M5 8l5-4 4 2 5-4","M12 4v15 M7 20h10 M4 7l16-2 M6 7l-3 7h6l-3-7 M18 6l-3 7h6l-3-7","M4 5h16v4H4z M6 9v10h12V9 M10 13h4"];
@@ -57,79 +64,16 @@ function qcDepartmentCards(cards,title,{showIcons=true,tones=[],details=[]}={}){
  }).join('')}</${tag}>`;
 }
 
-// 说明列保留换行空间，金额列预留单位和排序箭头的宽度。
-const qcCostColumns=[
- ['产品名称',300],['整改完成月份',130],['品质问题根因',290],['整改方案简述',300],
- ['整改状态',105],['总投入',145],['实际盈亏',155],['整改成本',155],
- ['月度销量',120],['工厂承担节省',155],['整改前总退',138],
- ['盈亏点退货率下降',155],['实际退货率下降',155],['操作',80]
-];
-const qcCostCompactColumnKey='qc-cost-details-compact:'+qcCostColumns.map(([name])=>name).join('|');
-const qcCostCompact=matchMedia('(max-width:600px)');
-qcCostCompact.addEventListener('change',()=>document.querySelectorAll('.qc-cost-table').forEach(qcSizeCostTable));
-function qcSizeCostTable(grid){
- const widths=qcCostColumns.map(([,width])=>width);
- // 小屏保留中间列的滚动空间，桌面和小屏各自记忆拖动后的宽度。
- if(qcCostCompact.matches){widths[0]=176;grid.dataset.columnKey=qcCostCompactColumnKey}
- else delete grid.dataset.columnKey;
- grid.dataset.columnDefaults=grid.dataset.columnMinimums=JSON.stringify({...widths});
- grid.dataset.columnFill='';
- if(grid.querySelector('colgroup')){uiColumnInit(grid);return}
- const group=document.createElement('colgroup');
- for(const width of widths){const col=document.createElement('col');col.style.width=width+'px';group.append(col)}
- grid.prepend(group);
- grid.style.minWidth=widths.reduce((sum,w)=>sum+w,0)+'px';
-}
-
-function qcCostPriceCell({unitCostBefore,unitCostAfter}){
- if(![unitCostBefore,unitCostAfter].every(Number.isFinite))return '—';
- const before=qcCorrectionMoney(unitCostBefore),after=qcCorrectionMoney(unitCostAfter);
- const change=(Math.round(unitCostAfter*100)-Math.round(unitCostBefore*100))/100;
- const direction=change>0?'up':change<0?'down':'flat';
- const changeText=change?`${change>0?'增加':'减少'} ${qcCorrectionMoney(Math.abs(change))}元`:'持平';
- return `<span class="qc-cost-price" title="单台成本（整改前 → 整改后）">${before} → ${after} 元</span><small class="qc-cost-delta" data-direction="${direction}">${changeText}</small>`;
-}
-
-function qcCostProjectTable(rows,end){
- const headings=qcCostColumns.map(([label])=>label);
- const monthLabel=value=>value.slice(0,4)+'年'+value.slice(5,7)+'月';
- const yuan=value=>value==null?'—':qcCorrectionMoney(value)+' 元';
- const percent=value=>value==null?'—':fmt(value,1)+'%';
- const body=rows.map(row=>{
-  const tone={'整改有效':'green','整改无效':'red'}[row.effect]??'muted';
-  const {reduction,actualReduction}=row;
-  const reductionLight=Number.isFinite(actualReduction)&&Number.isFinite(reduction)
-   ?ppTraffic(actualReduction>=reduction?'绿灯':'红灯'):'';
-  const spu=row.product,name=spu?.name||row.spuCode||'—';
-  const thumb=spu?.image?`<img ${productMediaAttributes(spu.image)} width="40" height="40" alt="" decoding="async">`:'';
-  const channels=projectSalesChannelMarks(projectSalesChannelValue(row));
-  return [`<div class="qc-cost-product">${thumb}<div><div class="pp-product-title"><span class="qc-cost-product-name">${esc(name)}</span>${channels}</div><small>${esc(row.correctionType||'整改类型待确认')}</small></div></div>`,row.completionMonth?monthLabel(row.completionMonth):'—',
-   gdCellPreview(esc(row.cause),headings[2],'更多'),gdCellPreview(esc(row.plan),headings[3],'更多'),
-   `<span class="${tone}">${row.effect.replace(/^整改/,'')}</span>`,yuan(row.totalInvestment),
-   `<span class="${row.gain<0?'red':row.gain>0?'green':'muted'}">${yuan(row.gain)}</span>`,
-   qcCostPriceCell(row),row.monthlySales==null?'—':fmt(row.monthlySales),yuan(row.saved),
-   percent(row.before),percent(reduction),reductionLight+percent(actualReduction),
-   `<button type="button" class="link" data-qc-product="${esc(row.id)}">查看</button>`];
- });
- return table(headings.map(label=>{
-  const key=qcCostSortKeys[label];if(!key)return label;
-  const dir=key===qcCostState.sort?qcCostState.direction:'';
-  const nextDirection=dir==='asc'?'降序':'升序';
-  const sortLabel=key==='costChange'?`${label}，按整改前后单台成本差${nextDirection}排序`:`${label}，点击${nextDirection}排列`;
-  const hint=key==='monthlySales'?` title="统计 ${monthLabel(end)}，截至 ${end}"`:'';
-  return `<button type="button" class="rp-sort-header" data-qc-cost-sort="${key}" data-direction="${dir}" aria-label="${sortLabel}"${hint}>${label}<span class="rp-sort-arrows" aria-hidden="true"></span></button>`;
- }),body,'cc-table qc-cost-table');
-}
-
 function qcCostEffectTabs(detailRows,status){
- return `<div class="tabs pp-scope-group" role="tablist" aria-label="整改效果"><span class="pp-scope-label">整改效果</span>${['','整改有效','整改无效'].map(value=>{
+ const values=['','整改有效','整改无效'];
+ return `<div class="tabs pp-scope-group" role="tablist" aria-label="整改效果"><span class="pp-scope-label">整改效果</span>${values.map(value=>{
      const active=value===status,count=value?detailRows.filter(row=>row.effect===value).length:detailRows.length;
      return `<button type="button" role="tab" id="qc-cost-status-${value||'all'}" data-qc-cost-status="${value}" aria-selected="${active}" aria-controls="qc-cost-details" tabindex="${active?0:-1}" class="${active?'active':''}">${value||'全部'}<span aria-hidden="true">${count}</span></button>`;
     }).join('')}</div>`;
 }
 
-function qcCostFilters(type,category,categories,range,options,effectTabs){
- const scopes=Object.fromEntries(options.map(([key])=>[key,qcCorrectionScope(key,'all',range).rows]));
+function qcCostFilters(type,category,categories,range,options,effectTabs,filter){
+ const scopes=Object.fromEntries(options.map(([key])=>[key,qcCorrectionScope(key,'all',range,filter).rows]));
  const count=(rows,key)=>key==='all'?rows.length:rows.filter(row=>row.category===key).length;
  const types=options.map(([key,label])=>`<button type="button" role="tab" id="qc-cost-tab-${key}" aria-controls="qc-cost-pane-${key}" aria-selected="${key===type}" tabindex="${key===type?0:-1}" class="${key===type?'active':''}" data-qc-cost-type="${key}">${label}<span aria-hidden="true">${count(scopes[key],category)}</span></button>`).join('');
  const chains=categories.map(key=>`<button type="button" data-qc-cost-category="${esc(key)}" aria-pressed="${key===category}" class="${key===category?'active':''}">${esc(key==='all'?'全部':key)}<span aria-hidden="true">${count(scopes[type],key)}</span></button>`).join('');
@@ -139,11 +83,11 @@ function qcCostFilters(type,category,categories,range,options,effectTabs){
 }
 function qcCreateCostSection(){
  const section=document.createElement('section');section.id='qc-cost-benefit';section.className='section qc-cost-benefit';section.dataset.moduleSticky='';
- section.innerHTML=`<div class="sectionhead"><div class="titlegroup"><h2>品质整改项目收益</h2></div>
+ section.innerHTML=`<div class="sectionhead"><div class="titlegroup"><h2>品质经营中心</h2></div>
   <div class="module-header-time qc-cost-time"></div></div><div class="qc-cost-body"></div>`;
  const host=section.querySelector('.qc-cost-body');
  let previewObserver;
- let refreshSummary;
+
 
  const controls=section.querySelector('.qc-cost-time');
  const options=[['all','全部'],...ppCorrectionTypes.map(key=>[key,key.replace(/整改$/,'')])];
@@ -152,6 +96,13 @@ function qcCreateCostSection(){
  const fullScope=costScope===null||filterCatalog.chains.every(chain=>costScope.includes(chain));
  const categories=[...(costScope?.length===1?[]:['all']),...new Set(qcCorrectionSamples.map(row=>row.category))].filter(key=>key==='all'||qcIncludesChain('cost-benefit',key));
  if(!categories.includes(qcCostState.category))qcCostState.category='all';
+ const entry=qcCorrectionEntry(categories);
+ let owner=entry?.owner||'',shown=[];
+ if(entry){
+  section.dataset.qcCostLinked='';
+  type=entry.type;
+  Object.assign(qcCostState,{mode:entry.mode,date:entry.date,category:entry.category,metric:'',status:'',sort:'investedAt',direction:'asc',page:1});
+ }
  function paint(){
   const today=dashboardSyncDate();qcCostState.date||=today;
   const {mode,date,metric,status}=qcCostState,category=costScope?.length===1?categories[0]:qcCostState.category;
@@ -162,31 +113,42 @@ function qcCreateCostSection(){
    controls.dataset.selection=selection;
   }
   const {start,cutoff:end}=bounds(period);
-  const data=qcCorrectionScope(type,category,[start,end]);
-  const trend=qcCorrectionTrend(type,category,end);
+  // 闭环率跳转只初始化筛选条件，与直接进入共用收益台账。
+  const filter={owner:owner.trim()};
+  const data=qcCorrectionScope(type,category,[start,end],filter);
+  const trend=qcCorrectionTrend(type,category,period,filter);
+  const plan=qcInitiationPlan(period,type,category,filter);
+  const isPlan=metric==='planned',projectView=metric==='started'||metric==='active';
   const detailRows=qcCostDetailRows(data,start,end);
   const items=status?detailRows.filter(row=>row.effect===status):detailRows;
-  const showTargets=fullScope&&type==='all'&&category==='all'&&!metric&&!status;
-  const summary=()=>qcCostSummary(items,period,showTargets);
-  const page=pcPersonnelPage(items,qcCostState.page,'qc-cost-pager');qcCostState.page=page.current;
+  const showTargets=!filter.owner&&fullScope&&type==='all'&&category==='all'&&!metric&&!status;
+  const started=!status&&(!metric||isPlan||projectView)?data.groups.started:null;
+  const summary=()=>qcCostSummary(items,period,showTargets,started,plan);
+  // 立项、进行中包含尚未产生收益的项目，不能先套用收益筛选。
+  const records=projectView?data.groups[metric].map(row=>({...row,product:qcCorrectionSpu(row.spuCode)})):items;
+  const page=pcPersonnelPage(records,qcCostState.page,'qc-cost-pager');qcCostState.page=page.current;
   const filterTitle=qcCorrectionStatuses.find(([key])=>key===metric)?.[1];
   const filterScroll=host.querySelector('.qc-cost-filters')?.scrollLeft||0;
   previewObserver?.disconnect();
-  host.innerHTML=`${qcCostFilters(type,category,categories,[start,end],options,qcCostEffectTabs(detailRows,status))}<div id="qc-cost-pane-${type}" role="tabpanel" aria-labelledby="qc-cost-tab-${type}">
+  shown=page.rows;
+  const listTitle=isPlan?'计划立项分解':(filterTitle?filterTitle+'明细':'整改收益明细')+'（'+records.length+'个）';
+  host.innerHTML=`${qcCostFilters(type,category,categories,[start,end],options,qcCostEffectTabs(detailRows,status),filter)}<div id="qc-cost-pane-${type}" role="tabpanel" aria-labelledby="qc-cost-tab-${type}">
    ${summary()}
    <div class="qc-cost-charts">${qcCostTrendChart('立项与执行',qcCostSeries.slice(0,3),trend,metric)}${qcCostTrendChart(qcCostEffectiveTrendTitle,qcCostSeries.slice(3),trend,metric)}</div>
-    <div class="qc-cost-list-heading"><h3>${filterTitle?filterTitle+'明细':'整改收益明细'}</h3>
-     ${metric?'<button type="button" class="link" data-qc-cost-clear>清除图例筛选</button>':''}</div>
-    <div id="qc-cost-details" role="tabpanel" aria-labelledby="qc-cost-status-${qcCostState.status||'all'}"><div class="pc-data-scroll" tabindex="0" role="region" aria-label="整改收益明细">${qcCostProjectTable(page.rows,end)}</div>${page.pager}</div></div>${options.filter(([key])=>key!==type).map(([key])=>`<div id="qc-cost-pane-${key}" role="tabpanel" aria-labelledby="qc-cost-tab-${key}" hidden></div>`).join('')}`;
-  qcSizeCostTable(host.querySelector('.qc-cost-table'));
-  refreshSummary=()=>{host.querySelector('.qc-cost-summary').outerHTML=summary()};
+    <div class="qc-cost-list-heading"><h3>${listTitle}</h3>
+     ${metric?'<button type="button" class="link" data-qc-cost-clear>清除图例筛选</button>':''}
+     ${qcCostListTools(owner)}</div>
+    <div id="qc-cost-details" role="tabpanel" aria-labelledby="qc-cost-status-${qcCostState.status||'all'}"><div class="pc-data-scroll" tabindex="0" role="region" aria-label="${listTitle}">${isPlan?qcPlanBreakdown(plan):projectView?qcInitiationRows(page.rows):qcCostProjectTable(page.rows)}</div>${isPlan?'':page.pager}</div></div>${options.filter(([key])=>key!==type).map(([key])=>`<div id="qc-cost-pane-${key}" role="tabpanel" aria-labelledby="qc-cost-tab-${key}" hidden></div>`).join('')}`;
+  if(!isPlan&&!projectView)qcSizeCostTable(host.querySelector('.qc-cost-table'));
   host.querySelector('.qc-cost-filters').scrollLeft=filterScroll;
-  host.querySelector('[data-qc-cost-sort="'+qcCostState.sort+'"]').closest('th').setAttribute('aria-sort',qcCostState.direction==='asc'?'ascending':'descending');
+  host.querySelector('[data-qc-cost-sort="'+qcCostState.sort+'"]')?.closest('th').setAttribute('aria-sort',qcCostState.direction==='asc'?'ascending':'descending');
   previewObserver=gdObserveTaskPreviews(host,[...host.querySelectorAll('.qc-cost-table .gd-task-preview')]);
   pcBindPersonnelPager(host,'qc-cost-pager',next=>{qcCostState.page=next;paint()});
  }
  function update(field,value,selector){
   const tableScroll=field==='sort'?host.querySelector('#qc-cost-details .pc-data-scroll')?.scrollLeft:0;
+  if(field==='metric')qcCostState.status='';
+  if(field==='status'&&['planned','started','active'].includes(qcCostState.metric))qcCostState.metric='';
   if(field==='type'){
    if(!options.some(([key])=>key===value))return;
    type=value;qcCostState.metric='';
@@ -196,11 +158,19 @@ function qcCreateCostSection(){
   if(tableScroll)host.querySelector('#qc-cost-details .pc-data-scroll').scrollLeft=tableScroll;
   section.querySelector(selector)?.focus({preventScroll:true});
  }
+ section.addEventListener('input',event=>{
+  if(!event.target.matches('[data-qc-cost-owner]')||event.isComposing)return;
+  const {value,selectionStart,selectionEnd}=event.target;
+  owner=value;qcCostState.page=1;paint();
+  const input=host.querySelector('[data-qc-cost-owner]');
+  input.focus({preventScroll:true});
+  input.setSelectionRange(selectionStart,selectionEnd);
+ });
  section.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.dataset.qcProduct){
-   const period=pcPeoplePeriod(qcCostState.mode,qcCostState.date),{start,cutoff}=bounds(period);
-   const row=qcCorrectionSource([start,cutoff]).find(item=>item.id===button.dataset.qcProduct);
+   const period=pcPeoplePeriod(qcCostState.mode,qcCostState.date);
+   const row=shown.find(item=>item.id===button.dataset.qcProduct);
    if(row&&qcCorrectionVisible(row))qcOpenCorrectionProduct(row,period);
    return;
   }
@@ -224,6 +194,7 @@ function qcCreateCostSection(){
   update('date',bounds(normalizePeriod(period)).cutoff,'[data-qc-cost-'+key+']');
  });
  section.addEventListener('keydown',qcTabKeys);
- section.addEventListener('correction-target-change',()=>refreshSummary?.());
- paint();return {section,paint};
+ section.addEventListener('correction-target-change',()=>paint());
+ paint();
+ return {section,paint};
 }

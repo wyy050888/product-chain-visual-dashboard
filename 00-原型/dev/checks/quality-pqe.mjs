@@ -101,14 +101,19 @@ export async function qualityPqe(page){
  assert.deepEqual(await panel.locator('#qc-people-ratings [data-pc-rating-person]').evaluateAll(ns=>ns.map(n=>n.dataset.pcRatingPerson).sort()),['杨绪平','王志振'].sort());
  await panel.locator('[data-qc-people-view="metrics"]').click();
  assert.deepEqual(await panel.locator('[data-qc-metric]').evaluateAll(ns=>ns.map(n=>n.dataset.qcMetric)),['pqe']);
+ assert.equal(await panel.getByRole('button',{name:'人员对比表'}).count(),0);
+ assert.equal(await panel.locator('#qc-metric-pqe [data-qc-role-person]:visible').count(),2);
  const pqeTables=panel.locator('#qc-metric-pqe .qc-metrics-scroll');
- assert.deepEqual(await pqeTables.evaluateAll(tables=>tables.map(table=>table.getAttribute('aria-label'))),['老品品质']);
+ assert.deepEqual(await pqeTables.evaluateAll(tables=>tables.map(table=>table.getAttribute('aria-label'))),['老品品质','项目管理']);
  const meetings=panel.getByRole('group',{name:'复盘次数',exact:true});
  assert.deepEqual(await meetings.locator('[data-qc-minutes-person]').evaluateAll(bars=>bars.map(bar=>bar.dataset.qcMinutesPerson)),['汇总','杨绪平','王志振']);
  for(const table of await pqeTables.all()){
-  assert.deepEqual(await table.locator('tbody:not(.pc-data-total) .qc-fixed-person').allTextContents(),['杨绪平','王志振']);
+  const assignments=await table.locator('tbody:not(.pc-data-total) .qc-fixed-person').evaluateAll(cells=>
+   cells.map(cell=>cell.textContent+'-'+cell.closest('tbody').dataset.qcMetricChain).sort());
+  assert.deepEqual(assignments,['杨绪平-清洁','杨绪平-厨电','王志振-环境','王志振-个护&健康'].sort());
  }
- await pqeTables.first().getByRole('button',{name:'查看王志振 · 环境的老品整改立项数跳转说明',exact:true}).click();
+ await panel.locator('[data-qc-role-person="王志振"]').getByRole('button',{name:'环境',exact:true}).click();
+ await panel.locator('[data-qc-role-person="王志振"]').getByRole('button',{name:'查看王志振 · 环境的老品整改立项数跳转说明',exact:true}).click();
  assert.match(await page.locator('#toast').innerText(),/项目类型 = 品质整改-老品专项整改、老品普通整改[\s\S]*链群 = 环境[\s\S]*项目经理 = 王志振/);
  const costTypes=panel.locator('[data-qc-cost-type]');
  assert.deepEqual(await costTypes.evaluateAll(tabs=>tabs.map(tab=>tab.firstChild.textContent)),['全部','新品普通','新品专项','老品普通','老品专项']);

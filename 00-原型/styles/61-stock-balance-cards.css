@@ -64,13 +64,11 @@
 #inventory .stock-summary-single .stock-card-head{margin:0 0 4px}
 #inventory .stock-summary-single .stock-summary-body{display:flex;align-items:end}
 #inventory .stock-summary-single .primary strong{font-size:var(--type-compact-kpi,24px);line-height:32px}
-#inventory .stock-refurb-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:baseline;align-content:end;gap:14px;min-height:36px;margin:0}
-#inventory .stock-refurb-main>strong{font-size:24px;line-height:32px;font-weight:600}
-#inventory .stock-refurb-pending{display:flex;flex-direction:column;min-width:0;gap:0;padding-left:14px;border-left:1px solid #e1e8f2}
-#inventory .stock-refurb-pending>span:last-child{display:flex;gap:3px;align-items:baseline;line-height:32px;white-space:nowrap}
-#inventory .stock-refurb-pending [data-stock-refurb-pending]{font-size:var(--type-compact-kpi,24px);color:#355474;font-weight:600;font-variant-numeric:tabular-nums}
+#inventory .stock-refurb-main{display:grid;align-items:baseline;align-content:end;min-height:36px;margin:0}
+#inventory .stock-refurb-main>strong{font-size:24px;line-height:32px;font-weight:600;white-space:nowrap}
+#inventory .stock-refurb-main [data-stock-refurb-pending]{color:#355474}
 @media(max-width:1400px){#inventory .stock-overview-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#inventory .stock-overview-cards{grid-template-columns:minmax(0,1fr);gap:10px}#inventory .stock-summary-card{padding-left:12px;padding-right:12px}#inventory .stock-summary-card .stock-card-head,#inventory .stock-summary-body,#inventory .stock-refurb-main{gap:10px}#inventory .stock-summary-card .stock-card-head>.stock-summary-label,#inventory .stock-summary-worth,#inventory .stock-refurb-pending{padding-left:10px}}
+@media(max-width:600px){#inventory .stock-overview-cards{grid-template-columns:minmax(0,1fr);gap:10px}#inventory .stock-summary-card{padding-left:12px;padding-right:12px}#inventory .stock-summary-card .stock-card-head,#inventory .stock-summary-body{gap:10px}#inventory .stock-summary-card .stock-card-head>.stock-summary-label,#inventory .stock-summary-worth{padding-left:10px}}
 
 .stock-overview-cards .stock-card-share{font-size:11px;font-weight:400;color:#8b96a8;white-space:nowrap}
 .stock-overview-cards .stock-stale-card .primary{white-space:nowrap}
@@ -110,10 +108,27 @@
 #inventory .stock-stale-distribution-legend i{width:5px;height:5px;flex:none;border-radius:50%}
 #inventory .stock-stale-distribution-legend strong{font-size:var(--type-data,13px);line-height:18px;font-weight:500;color:#526b85;font-variant-numeric:tabular-nums}
 
-/* 原周转率卡片位置一分为二，共用期间与判灯，其他卡片位置保持。 */
-#inventory .stock-period-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
+/* 周转与断货等宽，交付和翻新共用一张三列卡片。 */
+#inventory .stock-refurb-card{container-type:inline-size}
+#inventory .stock-refurb-card :is(.stock-card-head,.stock-refurb-main){grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+#inventory .stock-refurb-card :is(.stock-card-head,.stock-refurb-main)>:not(:first-child){padding-left:clamp(6px,3cqi,16px)}
+#inventory .stock-refurb-main>strong+strong{border-left:1px solid #e1e8f2}
+#inventory .stock-refurb-main .ip-refurb-rate{line-height:inherit}
+@container (max-width:360px){
+ #inventory .stock-refurb-card :is(.stock-card-head,.stock-refurb-main){grid-template-columns:1.16fr 1fr 1fr;--type-compact-kpi:clamp(15px,6cqi,20px)}
+ #inventory .stock-refurb-card .stock-card-head h4{font-size:11px;white-space:normal;line-height:16px}
+ #inventory .stock-refurb-main .ip-refurb-rate{gap:3px}
+}
+#inventory .stock-period-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
 #inventory .stock-period-cards .stock-card-head{grid-template-columns:minmax(0,1fr)}
 #inventory .stock-period-cards .stock-card-head h4{white-space:normal;line-height:20px}
+#inventory [data-stock-card="turn"] .primary{width:100%;justify-content:space-between;container-type:inline-size}
+#inventory .ip-turn-target{color:#647b95;font-size:14px;line-height:16px;white-space:nowrap;text-align:right}
+#inventory .ip-turn-target b{color:#203650;font-size:17px;font-weight:600}
+@container (max-width:158px){
+ #inventory .ip-turn-target{align-self:center}
+ #inventory .ip-turn-target b{display:block;font-size:15px}
+}
 #inventory .ip-stockout-entry{display:inline-flex;align-items:center;gap:6px;padding:0;line-height:1}
 #dialog.drawer.business-drawer:has(>#dialogbody>.ip-stockout-drawer){width:min(1080px,100vw)}
 .ip-stockout-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

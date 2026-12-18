@@ -56,16 +56,17 @@ export async function verifyNewProductOperatingTotals(page,rows,prefix){
  const sales=page.locator('#newtop [data-nsp-operating="sales"]'),margin=page.locator('#newtop [data-nsp-operating="margin"]');
  const gsv=rows.reduce((sum,row)=>sum+row.current.gsvCents,0);
  const profit=rows.reduce((sum,row)=>sum+row.current.profitCents,0);
- const average=page.locator('#newtop .nsp-price-distribution [data-nsp-operating="averagePrice"]');
+ const average=page.locator('#newtop [data-nsp-operating="averagePrice"]');
  const net=rows.reduce((sum,row)=>sum+row.current.sales-row.current.returned,0);
  assert.equal(await average.getAttribute('data-value'),net>0?String(Math.round(gsv/net)):'');
  assert.equal(await average.locator('[data-metric-rule]').getAttribute('data-metric-rule'),'平均客单价 = GSV ÷ 去退后销量');
  assert.equal(await sales.getAttribute('data-value'),rows.length?String(gsv):'');
  assert.equal(await margin.getAttribute('data-value'),gsv>0?String(profit/gsv*100):'');
  if(prefix){
-  assert.equal(await sales.locator('span').innerText(),prefix+' 新品GSV');
-  assert.equal(await margin.locator('span').innerText(),prefix+' 新品利润率');
-  assert.equal(await average.locator('span').first().textContent(),prefix+' 平均客单价');
+  const cardPrefix=prefix==='近30日'?'':prefix+' ';
+  assert.equal(await sales.locator('span').innerText(),cardPrefix+'新品GSV');
+  assert.equal(await margin.locator('span').innerText(),cardPrefix+'新品利润率');
+  assert.equal(await average.locator('span').first().textContent(),cardPrefix+'平均客单价');
  }
  if(gsv>0)assert.equal(await margin.locator('strong').innerText(),(profit/gsv*100).toFixed(1)+'%');
 }
@@ -77,8 +78,9 @@ export async function verifyNewProductOverview(page){
  assert.match(await root.locator(`[data-nsp-assessment-mode="${mode}"] small`).innerText(),new RegExp(`成功 ${success}个 / 纳入统计 ${included.length}个`));
  await verifyNewProductOperatingTotals(page,pool);
  const bands=[['under100',0,10000],['100-200',10000,20000],['200-300',20000,30000],['300-500',30000,50000],['500-1000',50000,100000],['over1000',100000,Infinity]];
- assert.deepEqual(await root.locator('.nsp-price-distribution .nsp-distribution-head span').allTextContents(),['价格带','GSV（占比）','新品数','利润率']);
- assert.equal(await root.locator('.nsp-channels h3').innerText(),'各平台新品 GSV 与利润率');
+ assert.deepEqual(await root.locator('.nsp-price-distribution .nsp-distribution-head span').allTextContents(),['价格带','GSV','GSV占比','新品数','利润率']);
+ assert.deepEqual(await root.locator('.nsp-channels .nsp-distribution-head span').allTextContents(),['平台','GSV','GSV占比','利润率']);
+ assert.equal(await root.locator('.nsp-channels h4').innerText(),'各平台新品 GSV 与利润率');
  assert.equal(await root.locator('[data-nsp-price]').count(),bands.length);
  const totalGsv=s.priceDistribution.reduce((sum,p)=>sum+p.current.gsvCents,0);
  for(const [key,min,max] of bands){
@@ -87,7 +89,7 @@ export async function verifyNewProductOverview(page){
   const gsv=products.reduce((sum,p)=>sum+p.current.gsvCents,0);
   assert.equal(Number(await button.getAttribute('data-price-count')),count,'价格分布保留其他筛选，忽略价格自身：'+key);
   assert.equal(await button.locator('[data-nsp-price-gsv]').innerText(),count?(gsv/1000000).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'万':'—');
-  assert.equal(await button.locator('[data-nsp-price-share]').innerText(),count&&totalGsv>0?(gsv/totalGsv*100).toFixed(1)+'%':'—');
+  assert.equal(await button.locator('.nsp-gsv-track + [data-nsp-price-share]').innerText(),count&&totalGsv>0?(gsv/totalGsv*100).toFixed(1)+'%':'—');
   const margin=await button.locator('[data-nsp-price-margin]').innerText();
   if(gsv>0&&products.every(p=>Number.isFinite(p.current.profitCents))){
    const profit=products.reduce((sum,p)=>sum+p.current.profitCents,0);
@@ -107,7 +109,7 @@ export async function verifyNewProductOverview(page){
  const platformGsv=expectedChannels.map(channel=>platformFacts.filter(f=>f.platform===channel).map(f=>f.gsvCents));
  const totalPlatformGsv=platformGsv.flat().reduce((sum,gsv)=>sum+gsv,0);
  const shares=platformGsv.map(facts=>facts.length&&totalPlatformGsv>0?(facts.reduce((sum,gsv)=>sum+gsv,0)/totalPlatformGsv*100).toFixed(1)+'%':'—');
- assert.deepEqual(await root.locator('[data-nsp-channel-share]').allTextContents(),shares,'平台横条展示各平台GSV占比');
+ assert.deepEqual(await root.locator('.nsp-gsv-track + [data-nsp-channel-share]').allTextContents(),shares,'平台GSV占比独立成列');
  const margins=expectedChannels.map(channel=>{
   const facts=platformFacts.filter(f=>f.platform===channel);
   const gsv=facts.reduce((sum,f)=>sum+f.gsvCents,0);
@@ -124,6 +126,7 @@ export async function verifyNewProductOverview(page){
    &&[...el.querySelectorAll('[data-nsp-price]')].every(row=>row.getBoundingClientRect().height>=28);
  });
  assert(overviewSpacing,'概览、指标卡与价格行均保留阅读空间');
- const expected=pool.map(p=>p.spuId).sort();
- assert.deepEqual(s.visible.map(p=>p.spuId).sort(),expected,'表格与图表共用成功状态等筛选，仅额外应用在池范围');
+ const expected=pool.filter(p=>!p.successQuarters.length).map(p=>p.spuId).sort();
+ assert.equal(await page.locator('#nsp-details-title').textContent(),'未成功新品明细（'+expected.length+'个）');
+ assert.deepEqual(s.visible.map(p=>p.spuId).sort(),expected,'概览保留在池新品，明细仅展示未取得季度成功的产品');
 }

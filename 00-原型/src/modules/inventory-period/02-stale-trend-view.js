@@ -21,9 +21,8 @@ function ipStaleTrendSvg(rows,width,height=360){
   const x=left+step*(index+.5),bar=Math.min(18,step*.25),showLabel=step>=48||index%2===0||index===rows.length-1;
   svg+=showLabel?`<text x="${x}" y="${bottom+22}" text-anchor="middle" class="ip-stale-axis">${esc(row.label)}</text>`:'';
   if(!row.date){connected=false;svg+=`<text x="${x}" y="${bottom-8}" text-anchor="middle" class="ip-stale-missing">—</text>`;return}
-  const scopeLabel=row.scope==='legacy'?'旧口径':'五项总库存口径';
-  const hint=`${row.label}\n快照日期：${row.date}（${scopeLabel}）\n呆滞货值：${formatStockValue(row.staleValueCents,true)}\n总库存货值：${formatStockValue(row.totalValueCents,true)}\n呆滞占比：${row.ratio===null?'—':fmt(row.ratio,1)+'%'}`;
-  svg+=`<g class="ip-stale-mark" tabindex="0" role="img" aria-label="${esc(hint)}" data-metric-rule="${esc(hint)}" data-ip-trend-date="${row.date}" data-ip-trend-point="${esc(JSON.stringify({label:row.label,scopeLabel,staleValueCents:row.staleValueCents,totalValueCents:row.totalValueCents,ratio:row.ratio}))}"><rect x="${x-bar-1}" y="${moneyY(row.staleValueCents)}" width="${bar}" height="${bottom-moneyY(row.staleValueCents)}" rx="2" fill="#4b88f5"/><rect x="${x+1}" y="${moneyY(row.totalValueCents)}" width="${bar}" height="${bottom-moneyY(row.totalValueCents)}" rx="2" fill="#c8d8f3"/><rect x="${x-step/2+1}" y="${top}" width="${step-2}" height="${plot}" fill="transparent"/></g>`;
+  const hint=`${row.label}\n快照日期：${row.date}\n呆滞货值：${formatStockValue(row.staleValueCents,true)}\n总库存货值：${formatStockValue(row.totalValueCents,true)}\n呆滞占比：${row.ratio===null?'—':fmt(row.ratio,1)+'%'}`;
+  svg+=`<g class="ip-stale-mark" tabindex="0" role="img" aria-label="${esc(hint)}" data-metric-rule="${esc(hint)}" data-ip-trend-date="${row.date}" data-ip-trend-point="${esc(JSON.stringify({label:row.label,staleValueCents:row.staleValueCents,totalValueCents:row.totalValueCents,ratio:row.ratio}))}"><rect x="${x-bar-1}" y="${moneyY(row.staleValueCents)}" width="${bar}" height="${bottom-moneyY(row.staleValueCents)}" rx="2" fill="#4b88f5"/><rect x="${x+1}" y="${moneyY(row.totalValueCents)}" width="${bar}" height="${bottom-moneyY(row.totalValueCents)}" rx="2" fill="#c8d8f3"/><rect x="${x-step/2+1}" y="${top}" width="${step-2}" height="${plot}" fill="transparent"/></g>`;
   if(row.ratio!==null){path+=(connected&&priorScope===row.scope?' L':' M')+x+' '+ratioY(row.ratio);connected=true}else connected=false;
   priorScope=row.scope;
  });
@@ -40,7 +39,7 @@ function ipStaleTrendSvg(rows,width,height=360){
 function ipRenderStaleTrendTooltip(host,help){
  const row=JSON.parse(help.dataset.ipTrendPoint),append=(parent,tag,text)=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node};
  const title=row.label.replace(/^(\d{2})\/(\d{2})$/,(_,year,month)=>'20'+year+'年'+Number(month)+'月').replace(/^(\d{2}) Q(\d)$/,(_,year,quarter)=>'20'+year+'年第'+quarter+'季度');
- const heading=append(host,'header','');append(heading,'h4',title);append(heading,'p','快照日期：'+help.dataset.ipTrendDate.replaceAll('-','/')+'（'+row.scopeLabel+'）');
+ const heading=append(host,'header','');append(heading,'h4',title);append(heading,'p','快照日期：'+help.dataset.ipTrendDate.replaceAll('-','/'));
  const list=append(host,'dl','');
  for(const [key,label,value,unit] of [
   ['stale','呆滞货值',...yuanAmountParts(row.staleValueCents,true)],

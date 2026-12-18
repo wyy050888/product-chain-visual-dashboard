@@ -6,7 +6,7 @@ const qcLbOnTime='按时完成';
 const qcLbStates=[qcLbOnTime,'延期完成','未完成'];
 const qcLbTestStates=['按时测试','延期测试','未测试'];
 const qcLbSections=[
- ['management'],['lab-competitors','竞品测试'],['lab-samples','样机测试'],
+ ['management'],['lab-competitors','竞品测试'],['lab-samples','新品测试'],
  ['lab-orders','店铺拍单测试'],['lab-faults','市场问题机分析']
 ];
 const qcLbIn=(date,[start,end])=>!!date&&date>=start&&date<=end;

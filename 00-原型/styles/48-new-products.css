@@ -3,63 +3,54 @@
 #new .titlegroup>.unified-filter-field{font-weight:400;margin:0}
 #new>.module-timebar[hidden]{display:none}
 #new .nsp-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start;margin-top:26px}
-#new .nsp-details{min-width:0;padding-top:24px;border-top:1px solid var(--line)}
-#new .nsp-details-title{margin:0 0 16px}
-#new :is(.nsp-details-title,.nsp-charts h3){color:#203951;font-size:var(--type-section);font-weight:var(--weight-heading);line-height:28px}
+#new .nsp-details{min-width:0}
+#new :is(.nsp-details,.nsp-overview-section+.nsp-overview-section){padding-top:24px;border-top:1px solid var(--line)}
+#new :is(.nsp-details-title,.nsp-overview-section>h3){margin:0 0 16px;color:#203951;font-size:var(--type-section);font-weight:var(--weight-heading);line-height:28px}
 #new .nsp-scope-tabs{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px}
 #new .nsp-scope-tabs .tabs{gap:4px}
-#new :is(.nsp-category-tabs,.nsp-project-tabs){border-left:1px solid var(--line);padding-left:16px}
+#new .nsp-season-tabs>.metric-help{margin:0 3px 0 0}
+@media(min-width:701px){.page>#new .nsp-season-tabs>.metric-help{margin-left:-21px}}
+#new .nsp-scope-tabs>.tabs[hidden]{display:none}
+#new .nsp-scope-tabs>.tabs+.tabs{border-left:1px solid var(--line);padding-left:16px}
 #new .nsp-scope-tabs .nsp-tab-label{font-size:11px;color:#72839a;margin-right:4px;padding:2px 6px;border-radius:4px;background:#f5f7fa}
-:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button{display:inline-flex;align-items:center;min-height:32px;padding:4px 8px;border:1px solid transparent;border-radius:6px;white-space:nowrap}
-:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button.active{background:#eff5ff;border-color:#dce9fb;color:#2169ce}
-:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button>span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#f0f3f7;font-size:11px;line-height:18px;color:#8190a4;font-variant-numeric:tabular-nums}
-:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools) button.active>span{background:#dfeaff;color:#2169ce}
-@media(max-width:1200px){#new .nsp-scope-tabs{gap:6px}#new :is(.nsp-category-tabs,.nsp-project-tabs){border-left:0;padding-left:0;flex-basis:100%}}
-#newtop{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0;container:nsp-overview / inline-size}
-#newtop>.nsp-kpis{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));--nsp-kpi-accent:#6d98d6}
-/* 两图按行对齐，条尾预留相同的金额和占比空间。 */
-#newtop>.nsp-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px;padding-top:24px;border-top:1px solid var(--line)}
-#newtop>.nsp-charts>section{
- container:nsp-chart / inline-size;min-width:0;padding:19px clamp(12px,1.36cqi,24px) 17px;
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools .tabs) button{display:inline-flex;align-items:center;min-height:32px;padding:4px 8px;border:1px solid transparent;border-radius:6px;white-space:nowrap}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools .tabs) button.active{background:#eff5ff;border-color:#dce9fb;color:#2169ce}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools .tabs) button>span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#f0f3f7;font-size:11px;line-height:18px;color:#8190a4;font-variant-numeric:tabular-nums}
+:is(#new .nsp-scope-tabs,#dialog .nsp-cost-tools .tabs) button.active>span{background:#dfeaff;color:#2169ce}
+@media(max-width:1200px){#new .nsp-scope-tabs{gap:6px}#new .nsp-scope-tabs>.tabs+.tabs{border-left:0;padding-left:0;flex-basis:100%}}
+#newtop{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin:0;container:nsp-overview / inline-size}
+#newtop .nsp-overview-section{min-width:0}
+#newtop .nsp-kpis{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));--nsp-kpi-accent:#6d98d6}
+#newtop .nsp-sales-layout,#newtop .nsp-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#newtop .nsp-sales-kpis{grid-column:1/-1}
+#newtop .nsp-charts{margin-top:18px}
+#newtop :is(.nsp-sales-layout,.nsp-charts)>section{
+ container:nsp-chart / inline-size;min-width:0;padding:18px clamp(12px,1.2cqi,22px) 16px;
  border:1px solid #dbe6f9;border-radius:10px;background:linear-gradient(125deg,#f7faff,#fff 50%);
 }
-#newtop .nsp-charts h3{margin:0 0 14px;line-height:30px;text-align:left}
-#newtop .nsp-price-distribution{
- --chart-columns:104px minmax(0,1fr) 54px 74px;
- display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:space-between;column-gap:10px
+#newtop :is(.nsp-sales-layout,.nsp-charts) h4{margin:0 0 12px;line-height:26px;font-size:var(--type-card);font-weight:var(--weight-heading);color:#193f68}
+#newtop .nsp-price-distribution{--chart-columns:104px minmax(0,1fr) 60px 54px 74px}
+#newtop .nsp-channels{--chart-columns:36px minmax(0,1fr) 60px 74px}
+#newtop :is(.nsp-distribution-row,.kpm-structure-targets table){
+ --table-body-size:14px;--nsp-chart-heading-size:13px;
 }
-#newtop .nsp-price-distribution .nsp-distribution-list{flex:0 0 100%;min-width:0}
-#newtop .nsp-average-price{
- display:flex;align-items:center;gap:10px;line-height:30px;margin-bottom:14px;
- color:#617590;font-size:var(--type-body);white-space:nowrap
-}
-#newtop .nsp-average-price strong{line-height:1.2;color:#213b59;font-size:var(--type-section);font-weight:600;font-variant-numeric:tabular-nums}
-#newtop .nsp-average-price .unit{margin-left:4px;color:#8796ab;font-size:var(--type-meta);font-weight:400}
-@container nsp-chart (max-width:400px){
- #newtop .nsp-price-distribution h3{margin-bottom:2px}
- #newtop .nsp-average-price{width:100%;justify-content:space-between;margin-bottom:8px;font-size:var(--type-data)}
-}
-#newtop .nsp-channels{--chart-columns:36px minmax(0,1fr) 74px}
 #newtop .nsp-distribution-row{
  display:grid;grid-template-columns:var(--chart-columns);align-items:center;gap:16px;width:100%;min-width:0;
  height:48px;padding:0;border:0;border-radius:6px;background:transparent;color:#193857;text-align:center;
- font:inherit;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap;
+ font:inherit;font-size:var(--table-body-size);line-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-#newtop .nsp-distribution-head{height:28px;font-size:13px;color:#617590}
+#newtop .nsp-distribution-head{height:28px;font-size:var(--nsp-chart-heading-size);color:#617590}
 #newtop .nsp-distribution-row>:first-child,#newtop .nsp-distribution-head>:nth-child(2){text-align:left}
 #newtop .nsp-distribution-name>span{display:none}
 #newtop .nsp-distribution-name .rp-platform-mark{display:block;width:27px;height:27px;margin:0;border-radius:6px;object-fit:contain}
 #newtop .nsp-distribution-row strong{font-weight:400}
 #newtop .nsp-distribution-row strong small{margin-inline-start:3px;font-size:11px;font-weight:400;color:#8796ab}
 #newtop .nsp-gsv-track{
- --label-room:164px;display:flex;align-items:center;gap:12px;min-width:0;height:22px;
+ --label-room:104px;display:flex;align-items:center;gap:10px;min-width:0;height:22px;
  border-radius:6px;background:#efeffa;overflow:hidden;text-align:left;
 }
 #newtop .nsp-gsv-track i{flex:none;height:100%;width:max(0px,calc((100% - var(--label-room))*var(--ratio)));background:#9791ff;border-radius:inherit}
-#newtop .nsp-gsv-text{display:inline-flex;align-items:baseline;gap:6px;color:#506582}
 #newtop .nsp-gsv-text b{color:#183553;font-size:15px;font-weight:650}
-#newtop .nsp-gsv-text span::before{content:"("}
-#newtop .nsp-gsv-text span::after{content:")"}
 #newtop [data-price-count="0"] .nsp-gsv-text{display:none}
 #newtop .nsp-price-empty{color:#65768c;font-size:12px}
 #newtop .nsp-distribution-rate{justify-self:center;width:68px;border-radius:13px;line-height:26px;background:#e3f6f0;color:#08755f;font-weight:600}
@@ -72,29 +63,33 @@
 #newtop .nsp-distribution-row[aria-pressed=true] .nsp-gsv-track i{background:var(--blue)}
 #newtop .nsp-distribution-row[aria-pressed=true] :is(.nsp-gsv-text b,.nsp-distribution-name){color:var(--blue)}
 #newtop button.nsp-distribution-row:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-@container nsp-overview (max-width:860px){
- #newtop>.nsp-charts{grid-template-columns:minmax(0,1fr)}
-}
 @container nsp-chart (max-width:620px){
- #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:90px minmax(0,1fr) 42px 58px}
- #newtop .nsp-channels .nsp-distribution-row{--chart-columns:28px minmax(0,1fr) 58px}
- #newtop .nsp-distribution-row{gap:8px;height:44px;font-size:13px}
- #newtop .nsp-distribution-head{height:26px;font-size:12px}
- #newtop .nsp-gsv-track{--label-room:136px;gap:6px;height:20px;font-size:12px}
- #newtop .nsp-gsv-text{gap:3px}
+ #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:90px minmax(0,1fr) 52px 42px 58px}
+ #newtop .nsp-channels .nsp-distribution-row{--chart-columns:28px minmax(0,1fr) 52px 58px}
+ #newtop :is(.nsp-distribution-row,.kpm-structure-targets table){--table-body-size:13px;--nsp-chart-heading-size:12px}
+ #newtop .nsp-distribution-row{gap:8px;height:44px}
+ #newtop .nsp-distribution-head{height:26px}
+ #newtop .nsp-gsv-track{--label-room:86px;gap:6px;height:20px;font-size:12px}
  #newtop .nsp-gsv-text b{font-size:13px}
  #newtop .nsp-distribution-rate{width:58px;line-height:24px}
 }
 @container nsp-chart (max-width:380px){
- #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:1fr 42px 58px;column-gap:4px}
+ #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:1fr 52px 42px 58px;column-gap:4px}
  #newtop .nsp-distribution-row:not(.nsp-distribution-head){height:66px;row-gap:4px;align-content:center}
- #newtop .nsp-channels .nsp-distribution-row{--chart-columns:1fr 58px}
- #newtop .nsp-price-distribution .nsp-distribution-head{--chart-columns:auto 1fr 42px 58px;font-size:11px}
- #newtop .nsp-channels .nsp-distribution-head{--chart-columns:auto 1fr 58px}
+ #newtop .nsp-channels .nsp-distribution-row{--chart-columns:1fr 52px 58px}
+ #newtop .nsp-price-distribution .nsp-distribution-head{--chart-columns:auto 1fr 52px 42px 58px;--nsp-chart-heading-size:11px}
+ #newtop .kpm-structure-targets table{--nsp-chart-heading-size:11px}
+ #newtop .nsp-channels .nsp-distribution-head{--chart-columns:auto 1fr 52px 58px}
  #newtop .nsp-gsv-track{grid-column:1/-1;grid-row:2}
  #newtop .nsp-distribution-name{display:flex;align-items:center;gap:6px}
  #newtop .nsp-distribution-name>span{display:inline}
  #newtop .nsp-distribution-name .rp-platform-mark{width:22px;height:22px}
+}
+@container nsp-chart (max-width:265px){
+ #newtop .kpm-structure-targets table{--table-body-size:11px}
+ #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:1fr 46px 36px 48px;column-gap:3px;font-size:11px}
+ #newtop .nsp-price-distribution .nsp-distribution-head{--chart-columns:auto 1fr 46px 36px 48px}
+ #newtop .nsp-price-distribution .nsp-distribution-rate{width:48px}
 }
 #newtop .nsp-kpis>.newmetric{container:nsp-operating-card / inline-size}
 @container nsp-operating-card (max-width:282px){
@@ -103,11 +98,9 @@
 }
 #newtop .nsp-kpis>:is(.nsp-success-kpi,.nsp-static-kpi){--nsp-kpi-accent:#8b82d6}
 #newtop .nsp-kpis>.newmetric{
- position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto minmax(24px,auto);align-content:start;align-items:center;
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto minmax(24px,auto);align-content:center;align-items:center;
  gap:6px 14px;min-width:0;min-height:92px;padding:14px 18px;text-align:left;border-radius:8px;
- background:
-  radial-gradient(circle at calc(100% + 14px) calc(100% + 48px),transparent 70px,color-mix(in srgb,var(--nsp-kpi-accent) 19%,transparent) 71px 72px,transparent 73px 86px,color-mix(in srgb,var(--nsp-kpi-accent) 13%,transparent) 87px 88px,transparent 89px),
-  linear-gradient(135deg,#fcfdff 15%,color-mix(in srgb,var(--nsp-kpi-accent) 12%,white));
+ background:linear-gradient(135deg,#fcfdff 15%,color-mix(in srgb,var(--nsp-kpi-accent) 12%,white));
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nsp-kpi-accent) 24%,white),0 2px 6px #26416508;
 }
 #newtop .nsp-kpis>.newmetric::before{content:"";position:absolute;inset:18px auto auto 0;width:3px;height:22px;border-radius:0 2px 2px 0;background:var(--nsp-kpi-accent);pointer-events:none}
@@ -116,17 +109,66 @@
 #newtop .newmetric>small,#newtop .nsp-kpi-details{grid-column:1/-1;grid-row:2}
 #newtop .newmetric small{color:#65768c;font-size:12px;line-height:18px}
 #newtop .newmetric small b{font-weight:600;color:#425b7a;font-variant-numeric:tabular-nums}
-#newtop .newmetric [data-nsp-gsv-share] b{margin-left:4px;color:#304b6e}
 #newtop .nsp-success-target{margin-inline-start:auto;font-size:12px;color:#65768c;white-space:nowrap}
 #newtop .nsp-kpi-details{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
 @container nsp-operating-card (max-width:310px){
  #newtop .nsp-kpi-details>small{order:1;flex-basis:100%}
+ #newtop :is(.nsp-success-kpi,.nsp-cost-kpi) .nsp-kpi-details>small{order:0}
 }
 @container nsp-overview (max-width:1320px){
  #newtop .nsp-kpis>.newmetric{padding-inline:12px;column-gap:8px}
 }
-@container nsp-overview (max-width:1060px){#newtop>.nsp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container nsp-overview (max-width:540px){#newtop>.nsp-kpis{grid-template-columns:minmax(0,1fr)}}
+#newtop .kpm-structure-targets{display:grid;grid-template-rows:auto 1fr}
+#newtop .kpm-structure-targets table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#newtop .kpm-structure-targets :is(th,td){
+ height:40px;padding:0 8px;border:0;background:transparent;text-align:center;white-space:nowrap;color:var(--color-primary-data);font-weight:400;line-height:20px
+}
+#newtop .kpm-structure-targets tr>:first-child{text-align:left}
+#newtop .kpm-structure-targets thead th{--table-body-size:var(--nsp-chart-heading-size);height:32px;color:#617590}
+#newtop .kpm-structure-targets tbody tr>*{border-bottom:1px solid #e8eef7}
+#newtop .kpm-structure-targets tbody tr:hover>*{background:#f2f7ff}
+#newtop .kpm-structure-targets tfoot tr>*{font-weight:600}
+#newtop .nsp-sales-kpis>.newmetric::before{top:50%;transform:translateY(-50%)}
+#newtop .nsp-sales-kpis>.newmetric>span:first-child{grid-row:1/-1}
+#newtop .nsp-sales-kpis>[data-nsp-operating=share]>span:first-child{grid-row:1}
+#newtop .nsp-project-shares{
+ grid-area:2/1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0;
+ font-size:12px;line-height:20px;font-variant-numeric:tabular-nums
+}
+#newtop .nsp-project-shares>div{
+ display:flex;align-items:baseline;gap:6px;padding:0 8px;border-radius:5px;white-space:nowrap;
+ background:#eaf2ff;color:#275fb9
+}
+#newtop .nsp-project-shares>[data-nsp-share-type="自选"]{background:#efedff;color:#6550b9}
+#newtop .nsp-project-shares dd{margin:0;font-size:13px;font-weight:600}
+@container nsp-operating-card (max-width:320px){
+ #newtop .nsp-project-shares{column-gap:6px}
+ #newtop .nsp-project-shares>div{gap:4px;padding-inline:4px}
+ #newtop .nsp-project-shares dd{font-size:12px}
+}
+@container nsp-operating-card (max-width:260px){
+ #newtop .nsp-project-shares{grid-area:3/1/4/-1}
+ #newtop .nsp-sales-kpis>[data-nsp-operating=share]>span:first-child{grid-row:1/3}
+}
+#newtop .nsp-sales-kpis>.newmetric>small{grid-column:2;justify-self:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+#newtop .nsp-sales-kpis small b{margin-inline-start:6px}
+#newtop .nsp-sales-kpis small b.green{color:var(--green)}
+#newtop .nsp-sales-kpis small b.red{color:var(--red)}
+#newtop .kpm-structure-targets .kpm-grade{display:inline-block;font-weight:600;border-radius:5px;padding:2px 7px;line-height:18px}
+#newtop .kpm-grade.S{color:#16875b;background:#e3f2ec}
+#newtop .kpm-grade.A{color:#af7012;background:#fff3df}
+#newtop .kpm-grade.B{color:#535fc2;background:#eceefb}
+#newtop .kpm-grade.C{color:#b75168;background:#f9eaf0}
+#newtop .kpm-product-count{display:inline-flex;align-items:baseline;white-space:nowrap}
+#newtop .kpm-product-count-unit,#newtop .nsp-sales-kpis .num .unit{display:inline;margin:0 0 0 3px;color:#8796ab;font-weight:400;font-size:var(--type-meta)}
+@container nsp-overview (max-width:880px){
+ #newtop .nsp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #newtop .nsp-sales-layout,#newtop .nsp-charts{grid-template-columns:minmax(0,1fr)}
+}
+@container nsp-overview (max-width:620px){
+ #newtop .nsp-kpis{grid-template-columns:minmax(0,1fr)}
+ #newtop .kpm-structure-targets :is(th,td){padding-inline:2px}
+}
 #dialog.drawer.business-drawer:has(>#dialogbody>.nsp-unsold-drawer){width:min(1080px,100vw)}
 .nsp-unsold-notice{margin:0 0 14px;padding:12px 16px;border-radius:6px;background:#ecf5ff;color:#3b587a;font-size:13px;line-height:20px}
 .nsp-unsold-notice strong{font-weight:600}
@@ -183,7 +225,8 @@
 #newtable td{padding-top:16px;padding-bottom:16px}
 #newtable :is(th,td):first-child{min-width:320px}
 #newtable td:first-child{max-width:400px;white-space:normal}
-.nsp-spu-cell .nsp-spu-names{flex:1;min-width:0;margin:0;padding:0;list-style:none;line-height:1.45}
+.nsp-spu-name-row{display:flex;align-items:center;gap:4px;min-width:0}
+.nsp-spu-name-row .nsp-spu-names{min-width:0;margin:0;padding:0;list-style:none;line-height:1.45}
 .nsp-spu-names li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nsp-spu-names li+li{margin-top:4px}
 .nsp-spu-names .nsp-spu-more{font-size:12px;color:var(--muted)}
@@ -233,8 +276,6 @@
 /* 与等级分布图保持同色系，深色文字配浅色底以保证小标签可读。 */
 #newtable small{display:block;color:var(--muted);margin-top:6px;font-size:11px}
 #newtable .nsp-launch-delay{color:var(--orange)}
-#newtable .nsp-channels-list{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:120px;min-height:20px;line-height:20px;white-space:normal}
-#newtable .nsp-channels-list .rp-platform-mark{display:block;flex:none;width:20px;height:20px;object-fit:contain}
 #newtable .rp-list-value{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #newtable .rp-value{font-weight:400;font-size:13px;font-variant-numeric:tabular-nums}
 #newtable .rp-list-value em{font-style:normal;font-size:11px;white-space:nowrap;line-height:1.5}
@@ -278,18 +319,6 @@
 #new .nsp-filters>.nsp-launch-filter .nsp-launch-trigger{padding-right:34px}
 #new .nsp-filters .unified-input-group>select{min-width:0;width:100%}
 #new .nsp-filters .nsp-launch-trigger{width:100%}
-/* 成功状态枚举外露：单层字段，轻选中底色，不加内层轨道或阴影。 */
-#new .nsp-success-enums{display:flex;align-items:center;gap:8px;min-width:0;height:36px;padding:0 8px;border:1px solid #d7e0ee;border-radius:5px;background:#fff}
-#new .nsp-success-label{flex:none;color:#425b7a;font-size:13px;white-space:nowrap}
-#new .nsp-success-values{display:flex;align-items:center;gap:2px;flex:1;min-width:0}
-#new .nsp-success-values>label{position:relative;display:flex;flex:1;min-width:0;margin:0;cursor:pointer}
-#new .nsp-success-values input{position:absolute;opacity:0;width:1px;height:1px;padding:0;margin:0;pointer-events:none}
-#new .nsp-success-values label>span{display:block;flex:1;padding:3px 4px;border-radius:3px;color:#7b8ba1;font-size:12px;font-weight:400;line-height:20px;text-align:center;white-space:nowrap}
-#new .nsp-success-values label:hover>span{background:#f7f9fc;color:#425b7a}
-#new .nsp-success-values label:has(:checked)>span{background:#edf5ff;color:#1677ff}
-#new .nsp-success-values label:has(:focus-visible)>span{outline:2px solid #91bfff;outline-offset:1px}
-/* 等级页签沿用季品/类目尺寸、选中框和数量徽标，颜色对应等级分布。 */
-/* 桌面每排五项等宽，不再让搜索、单选和日期额外跨列。 */
 @media(min-width:1400px){
  #new .nsp-filters{grid-template-columns:repeat(5,minmax(0,1fr))}
  #new .nsp-filters>*,#new .nsp-filters>.ui-search-field{grid-column:auto}
@@ -303,7 +332,7 @@
 #new .nsp-details>.tablefoot{margin-top:0}
 
 
-/* 桌面默认六项，末列固定展开入口；窄屏按下方断点收起额外条件。 */
+/* 桌面默认五项，末列固定展开入口；窄屏按下方断点收起额外条件。 */
 #new .nsp-filters{grid-template-columns:repeat(5,minmax(0,1fr)) auto}
 #new .nsp-filters>.ui-search-field{grid-column:auto}
 #new .nsp-filters>.nsp-filter-toggle{grid-column:-2/-1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:56px;height:36px;padding:0 2px;border:0;background:transparent;color:#1677ff;font:inherit;font-size:13px;line-height:20px;white-space:nowrap;cursor:pointer}
@@ -311,10 +340,10 @@
 #new .nsp-filter-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 #new .nsp-filter-toggle:hover{color:#0958d9}
 #new .nsp-filter-toggle:focus-visible{outline:2px solid #91bfff;outline-offset:2px;border-radius:4px}
-#new .nsp-filters:not([data-expanded=true])>:nth-child(n+7):not(.nsp-filter-toggle){display:none}
+#new .nsp-filters:not([data-expanded=true])>:nth-child(n+6):not(.nsp-filter-toggle){display:none}
 /* 桌面首排展示上市日期，价格带保留在展开后的下一排。 */
 @media(min-width:1400px){
- #new .nsp-filters{grid-template-columns:minmax(180px,1.35fr) repeat(3,minmax(140px,1fr)) minmax(220px,1.15fr) minmax(180px,1fr) auto}
+ #new .nsp-filters{grid-template-columns:minmax(180px,1.35fr) repeat(3,minmax(140px,1fr)) minmax(180px,1fr) auto}
 }
 
 @media(max-width:1399px){
@@ -347,8 +376,25 @@
 #newtop :is(.nsp-kpi-link,.nsp-success-kpi small button):hover{color:#1677ff;text-decoration:underline}
 #newtop :is(.nsp-kpi-link,.nsp-success-kpi small button):focus-visible{outline:2px solid #91bfff;outline-offset:3px;border-radius:3px}
 #newtop .nsp-kpi-details .nsp-kpi-link{color:#1677ff;font-size:12px;line-height:24px;white-space:nowrap}
-/* 考核筛选统一置于正文首行，与汇总表左侧对齐。 */
-.nsp-assessment-head-controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;margin-bottom:20px}
+/* 两个抽屉共用宽度与筛选栏，考核周期单独一行。 */
+#dialog.drawer.business-drawer:has(>#dialogbody>:is(.nsp-assessment,.nsp-cost-drawer)){width:min(1400px,96vw)}
+.nsp-assessment-head-controls{display:flex;align-items:center;flex-wrap:wrap;gap:16px 12px;min-width:0;margin-bottom:20px}
+.nsp-drawer-scope{display:flex;align-items:center;flex-wrap:wrap;flex-basis:100%;gap:12px 28px;min-width:0}
+.nsp-drawer-scope [data-nsp-scope]:not([hidden]){position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.nsp-drawer-scope .nsp-tab-label{padding:3px 7px;margin-right:2px;border-radius:4px;background:#f5f7fa;color:#667b96;font-size:13px;white-space:nowrap}
+#dialog .nsp-drawer-scope button{min-height:34px;padding:5px 10px;border:1px solid transparent;border-radius:6px;font-size:13px;color:#61758e;white-space:nowrap}
+#dialog .nsp-drawer-scope button:hover{background:#f5f8ff;color:#2169ce}
+#dialog .nsp-drawer-scope button[aria-pressed=true]{color:#2169ce;border-color:#dce9fb;background:#eff5ff;font-weight:600}
+.nsp-cost-drawer>.nsp-drawer-scope{margin-bottom:18px}
+@media(min-width:1440px){
+ .nsp-drawer-scope [data-nsp-scope]+[data-nsp-scope]::before{content:"";position:absolute;left:-14px;height:22px;border-left:1px solid var(--line)}
+}
+@media(max-width:700px){
+ #dialog.drawer.business-drawer:has(>#dialogbody>:is(.nsp-assessment,.nsp-cost-drawer)){width:100vw}
+ .nsp-drawer-scope{gap:10px}
+ .nsp-drawer-scope [data-nsp-scope]:not([hidden]){flex-basis:100%;gap:4px}
+ #dialog .nsp-drawer-scope button{padding-inline:clamp(3px,calc(5vw - 13px),6px);font-size:12px}
+}
 .nsp-assessment-head-controls>select{appearance:none;min-width:104px;height:32px;padding:0 28px 0 10px;border:1px solid #d7e0ee;border-radius:5px;background:#fff var(--filter-chevron) no-repeat right 8px center;background-size:12px;color:#304b6e;font:inherit;cursor:pointer}
 .nsp-assessment-head-controls .period-segment{display:inline-flex;gap:2px;padding:3px;border-radius:6px;background:#f0f3f8}
 .nsp-assessment-head-controls .period-segment button{min-height:26px;padding:0 12px;border:0;border-radius:4px;background:transparent;color:#7b8ba1;font:inherit;font-size:13px;cursor:pointer}
@@ -360,20 +406,18 @@
 .nsp-assessment-range{align-self:center;font-size:12px;line-height:20px;color:#8392a7;white-space:nowrap;margin-left:6px}
 .nsp-assessment-note{min-width:0;font-size:13px;line-height:20px;margin:0}
 .nsp-assessment .up-table{max-width:100%;overflow:auto}.nsp-assessment table{min-width:840px}
-.nsp-assessment [data-nsp-assessment-table] table{min-width:1080px}
+.nsp-assessment [data-nsp-assessment-table] table{min-width:1170px}
 .nsp-assessment [data-nsp-assessment-table] :is(th,td):first-child{width:344px;max-width:344px;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #edf1f7}
 .nsp-assessment [data-nsp-assessment-table] th:first-child{background:#f5f8fc}
 .nsp-assessment [data-nsp-assessment-table] .nsp-spu-cell{gap:8px}
 .nsp-assessment [data-nsp-assessment-table] :is(th,td):nth-child(2){min-width:130px}
-.nsp-assessment [data-nsp-assessment-table] :is(th,td):is(:nth-child(n+4):nth-child(-n+7),:nth-child(10)){text-align:right;font-variant-numeric:tabular-nums}
-.nsp-assessment [data-nsp-assessment-table] :is(th,td):is(:nth-child(8),:nth-child(9)){text-align:center}
+.nsp-assessment [data-nsp-assessment-table] :is(th,td):is(:nth-child(n+4):nth-child(-n+8),:nth-child(10)){text-align:right;font-variant-numeric:tabular-nums}
+.nsp-assessment [data-nsp-assessment-table] :is(th,td):nth-child(9){text-align:center}
 .nsp-assessment-status{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;background:#e7f6ee;color:#21824f}
 .nsp-assessment-status::before{content:"";width:8px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
 .nsp-assessment-status[data-success=false]{background:#fff0ef;color:#c84c48}
 .nsp-assessment-status[data-success=false]::before,.nsp-assessment-status[data-success=false]::after{content:"";position:absolute;width:9px;height:2px;border:0;border-radius:1px;background:currentColor;transform:rotate(45deg)}
 .nsp-assessment-status[data-success=false]::after{transform:rotate(-45deg)}
-.nsp-spu-names .nsp-spu-name-row{display:flex;align-items:center;gap:4px}
-.nsp-spu-name-row .nsp-spu-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .nsp-assessment-project-type{
  display:inline-flex;align-items:center;flex:none;padding:0 5px;
  border-radius:4px;background:#f3f5f8;color:#536780;
@@ -386,7 +430,8 @@
 .nsp-assessment .nsp-launch-quarter[data-launch-quarter="2"]{background:#e7f5f2;color:#24796d}
 .nsp-assessment .nsp-launch-quarter[data-launch-quarter="3"]{background:#fff3e5;color:#9b5813}
 .nsp-assessment .nsp-launch-quarter[data-launch-quarter="4"]{background:#f1ecff;color:#7050af}
-.nsp-assessment-channel{display:inline-flex;align-items:center;vertical-align:middle}
+.nsp-primary-channel{display:inline-flex;flex:none;align-items:center}
+.nsp-primary-channel .rp-platform-mark{display:block;width:16px;height:16px;margin:0;object-fit:contain}
 @media(max-width:600px){
  #newtable :is(th,td):first-child:not([colspan]){width:45vw!important;min-width:45vw!important;max-width:45vw!important}
  #newtable col:first-child{width:45vw!important}

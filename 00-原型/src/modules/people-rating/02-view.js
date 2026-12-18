@@ -10,17 +10,15 @@ function totalPeopleRatingRankValue(rank,showMedal){
   `<span class="total-rating-rank">${rank}</span>`;
 }
 
-function totalPeopleRatingLowEmblem(){
- return `<svg class="total-rating-emblem" aria-hidden="true" focusable="false" viewBox="0 0 195 45" preserveAspectRatio="none">
-  <ellipse cx="188" cy="38" rx="96" ry="44" fill="#dce8f9" fill-opacity=".6"/>
-  <path d="M64 45C60 16 113 0 168 0m-82 45C85 21 126 6 177 6m-65 39c0-17 33-32 76-32m-49 32c0-12 22-22 56-23" fill="none" stroke="#7598c5" stroke-opacity=".52"/>
-  <circle cx="119" cy="31" r="3" fill="#6f95c5" stroke="#eef5ff" stroke-width="1.5"/>
+function totalPeopleRatingSky(high){
+ const curve=high?'M-10 105 Q300 -14 610 87':'M-10 44 Q300 151 610 26';
+ return `<svg class="total-rating-sky" aria-hidden="true" focusable="false" viewBox="0 0 600 140" preserveAspectRatio="none">
+  <g fill="none" stroke="currentColor" stroke-width=".7">${[0,4,10,18,28].map(offset=>`<path d="${curve}" transform="translate(0 ${offset})"/>`).join('')}</g>
+  <path fill="white" d="M58 64q1 6 6 6-5 0-6 6-1-6-6-6 5 0 6-6M549 16q1 8 7 8-6 0-7 8-1-8-7-8 6 0 7-8M381 36q1 5 5 5-4 0-5 5-1-5-5-5 4 0 5-5"/>
+  <g fill="currentColor"><circle cx="27" cy="91" r="2"/><circle cx="223" cy="38" r="1.8"/><circle cx="419" cy="17" r="1.4"/><circle cx="570" cy="62" r="2"/></g>
  </svg>`;
 }
-
 const totalPeopleRatingArrow='<span class="total-rating-rank-arrow" aria-hidden="true">›</span>';
-const totalPeopleRatingLaurel=(onStage=false)=>`<span class="${onStage?'total-rating-stage-laurel':'total-rating-laurel'}" aria-hidden="true">${'<i></i>'.repeat(6)}</span>`;
-
 function totalPeopleRatingEntry(person,content,classes='total-rating-rank-entry'){
  const description=[person.role,...person.chains].filter(Boolean).join('，');
  return `<button type="button" class="${classes}" aria-haspopup="dialog" aria-label="查看${esc(person.name)}的人员评分"${description?` aria-description="${esc(description)}"`:''}
@@ -41,21 +39,22 @@ function totalPeopleRatingIdentity(person){
  </span>${totalPeopleRatingArrow}`;
 }
 
-function totalPeopleRatingPodium(people){
- return `<ol class="total-rating-podium" aria-label="高分榜前三名">${people.map((person,index)=>{
+function totalPeopleRatingPodium(people,high){
+ return `<ol class="total-rating-podium" aria-label="${high?'高分':'低分'}榜前三名">${people.map((person,index)=>{
   const rank=index+1;
-  return `<li class="total-rating-podium-place" data-rank="${rank}">${rank===1?'':totalPeopleRatingLaurel(true)}${totalPeopleRatingEntry(person,`
-   <span class="total-rating-podium-portrait">${totalPeopleRatingAvatar(person.name)}${totalPeopleRatingRankValue(rank,true)}</span>
+  return `<li class="total-rating-podium-place" data-rank="${rank}">${totalPeopleRatingEntry(person,`
+   ${totalPeopleRatingRankValue(rank,high)}
+   <span class="total-rating-podium-portrait">${totalPeopleRatingAvatar(person.name)}</span>
    <span class="total-rating-podium-face">
-    ${totalPeopleRatingName(person,true)}
-    <small class="total-rating-podium-meta"><span class="total-rating-rank-department">${esc(person.department||'—')}</span>${person.role?' · '+esc(person.role):''}</small>
     <span class="total-rating-rank-score"><b>${fmt(person.score)}</b> 分</span>
+    ${totalPeopleRatingName(person,true)}
+    <small class="total-rating-podium-meta"><span class="total-rating-rank-department">${esc(person.department||'—')}</span>${person.role?'<span class="total-rating-meta-divider"> · </span>'+esc(person.role):''}</small>
    </span>`,'total-rating-rank-entry total-rating-podium-entry')}</li>`;
  }).join('')}</ol>`;
 }
 
 function totalPeopleRatingBand(key,title,people){
- const high=key==='high',leaderCount=high?3:0;
+ const high=key==='high',leaderCount=3;
  const headers=['名次','人员','部门','月评分'].map(label=>`<span class="total-rating-column-label">${label}</span>`);
  const rows=people.slice(leaderCount).map((person,index)=>[
    totalPeopleRatingRankValue(leaderCount+index+1,false),
@@ -63,10 +62,11 @@ function totalPeopleRatingBand(key,title,people){
    `<span class="total-rating-rank-department">${esc(person.department||'—')}</span>`,
    `<span class="total-rating-rank-score"><b>${fmt(person.score)}</b> 分</span>`
  ]);
- const laurel=high?totalPeopleRatingLaurel():'';
- const heading=`<div class="total-rating-band-head"><h3 id="total-rating-${key}-title">${laurel}${title}${laurel}</h3>${high?'':totalPeopleRatingLowEmblem()}</div>`;
+ const icon=high?'<path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 3v5m-5 1h10"/>':
+  '<circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5M9 11l3 3 3-3"/>';
+ const heading=`<div class="total-rating-band-head"><h3 id="total-rating-${key}-title"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">${icon}</svg>${title}</h3></div>`;
  return `<section class="total-rating-band" data-total-rating-rank="${key}" aria-labelledby="total-rating-${key}-title">
-  ${high?`<div class="total-rating-honor">${heading}${people.length?totalPeopleRatingPodium(people.slice(0,leaderCount)):''}</div>`:heading}
+  <div class="total-rating-stage ${high?'total-rating-honor':'total-rating-low-stage'}">${totalPeopleRatingSky(high)}${heading}${people.length?totalPeopleRatingPodium(people.slice(0,leaderCount),high):''}</div>
   ${rows.length?`<div class="tablewrap">${table(headers,rows,'total-rating-rank-table')}</div>`:''}
   ${people.length?'':'<p class="total-rating-empty">暂无有效月评分</p>'}
  </section>`;
@@ -117,15 +117,16 @@ function mountTotalPeopleRatings(){
  const state={month:totalPeopleRatingDefaultMonth(),people:[],page:1};
  const sort={key:'score',direction:'desc'};
  const rankRowObserver=new ResizeObserver(()=>{
-  const podium=ranks.querySelector('.total-rating-podium');
-  if(!podium)return;
-  const heights=Array.from(ranks.querySelectorAll('[data-total-rating-rank="low"] tbody tr'),row=>row.getBoundingClientRect().height);
-  const count=podium.childElementCount;
-  const stageHeight=heights.slice(0,count).reduce((sum,height)=>sum+height,0);
-  if(!stageHeight)return;
-  podium.style.setProperty('--rating-podium-height',`${stageHeight}px`);
-  ranks.querySelectorAll('[data-total-rating-rank="high"] tbody tr').forEach((row,index)=>{
-   row.style.setProperty('--rating-matched-row-height',`${heights[count+index]}px`);
+  // 两榜前三均使用台座，余下条目按相同名次对齐。
+  const high=ranks.querySelector('[data-total-rating-rank="high"]');
+  const low=ranks.querySelector('[data-total-rating-rank="low"]');
+  const stage=low?.querySelector('.total-rating-podium');
+  if(!stage)return;
+  const height=stage.getBoundingClientRect().height;
+  const heights=Array.from(low.querySelectorAll('tbody tr'),row=>row.getBoundingClientRect().height);
+  high.style.setProperty('--rating-podium-height',height+'px');
+  high.querySelectorAll('tbody tr').forEach((row,index)=>{
+   row.style.setProperty('--rating-matched-row-height',heights[index]+'px');
   });
  });
  const paintFilters=()=>{
@@ -148,7 +149,7 @@ function mountTotalPeopleRatings(){
   rangeLabel.textContent=`${pcRiskDate(start)} — ${pcRiskDate(cutoff)}`;
   rankRowObserver.disconnect();
   dashboardRenderMarkup(ranks,totalPeopleRatingBand('high','高分 Top 10',high)+totalPeopleRatingBand('low','低分 Top 10',low));
-  ranks.querySelectorAll('[data-total-rating-rank="low"] tbody tr').forEach(row=>rankRowObserver.observe(row));
+  ranks.querySelectorAll('[data-total-rating-rank="low"] :is(.total-rating-podium,tbody tr)').forEach(row=>rankRowObserver.observe(row));
   paintFilters();paintDetails();
  };
  const openPerson=event=>{

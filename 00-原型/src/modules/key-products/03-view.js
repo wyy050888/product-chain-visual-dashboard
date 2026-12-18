@@ -20,14 +20,14 @@ function kpmRender(){kpmCloseChartZoom(false);kpmHidePointTooltip();return withP
  const section=$('#matrix');section.classList.add('kpm-main');section.querySelector('.titlegroup>.tag').textContent='SABC产品分级';kpmRenderBusinessSwitch(section);
  if(!section.querySelector('.kpm-tools'))section.querySelector('.matrixlist').innerHTML=kpmTools()+'<div id="kpm-active-change" role="status" aria-live="polite"></div><div class="tablewrap" id="matrixtable"></div><div id="matrix-product-pager"></div>';
  const key=periodKey();if(kpmPage.key!==key){kpmPage.key=key;kpmPage.value=1}
- const rows=kpmRows(),base=kpmFilterRows(rows,false,false),managementRows=kpmFilterRows(rows,true,false);
+ const scope=kpmRowScope(),{rows}=scope,base=kpmFilterRows(rows,false,false),managementRows=kpmFilterRows(rows,true,false);
  // 等级与异动条件作用于明细；矩阵保留当前业务范围的完整分布。
  kpmRenderScopeTabs(section,rows);
  const plot=section.querySelector('.matrixplot');
  if(!plot.querySelector('.kpm-grade-summary'))plot.innerHTML=`<div class="kpm-chart-head"><h3 id="kpm-structure-heading">产品经营矩阵</h3><div class="kpm-chart-legend">${kpmChartLegend()}</div><div class="kpm-chart-actions"><button type="button" class="kpm-expand" data-kpm-expand aria-expanded="false">查看分布图</button></div></div><div class="kpm-grade-summary" role="region" aria-labelledby="kpm-structure-heading" tabindex="0"></div><div id="matrixchart"></div>`;
  dashboardRenderMarkup(plot.querySelector('.kpm-grade-summary'),kpmGradeSummaryTables(base));
  dashboardRenderMarkup(plot.querySelector('#matrixchart'),kpmChart(base,base));
- kpmRenderSidebar(rows,managementRows,base);
+ kpmRenderSidebar(scope,managementRows,base);
  kpmSyncGradeSelection(section);
  kpmRenderDetails(rows);
  const priceHost=section.querySelector('[data-kpm-price-host=main]');

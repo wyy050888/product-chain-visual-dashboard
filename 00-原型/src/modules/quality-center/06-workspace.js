@@ -1,6 +1,6 @@
 const qcModules=[
  ['risk','风险预警'],['ai','AI 总诊断'],['management'],['new','新品专项'],['projects','项目进度'],
- ['cost-benefit','整改收益'],['lifecycle','产品生命周期'],['matrix',moduleNames.matrix],['cost','降本增效']
+ ['cost-benefit','品质经营'],['lifecycle',moduleNames.lifecycle],['matrix',moduleNames.matrix],['cost','降本增效']
 ];
 const qcSharedIds=qcModules.map(([key])=>key).filter(key=>pcSharedNodes.has(key));
 let qcMounted=false,qcDiagnosisState;
@@ -228,6 +228,13 @@ function qcGoToModule(root,key){
 
 function qcGoToFirstModule(){
  if(!qcIsActive())return;
+ const cost=qualityEntryView.qcSections.get('cost-benefit');
+ if(cost?.hasAttribute('data-qc-cost-linked')){
+  requestAnimationFrame(()=>{
+   if(cost.isConnected&&qcIsActive())qcGoToModule(qualityEntryView,'cost-benefit');
+  });
+  return;
+ }
  const first=qualityEntryView.querySelector('.jumpnav:not([hidden]) a');
  if(first)qcGoToModule(qualityEntryView,first.hash.slice(4));
 }
@@ -247,6 +254,7 @@ function qcQueueNavigation(){
   const offset=sectionStickyOffset(toolbar),stickyTop=offset+'px';
   const people=root.qcSections.get('management');
   const updateMetricColumns=people&&qcMeasureMetricColumns(people);
+  const updateMetricAnchor=people&&qcMeasureRoleAnchors(people);
   const updateRatingViewport=people&&pcMeasureRatingViewport(people,people.parentElement,offset);
   const bottom=toolbar.getBoundingClientRect().bottom+36;
   let current=root.qcSections.keys().next().value;for(const [key,section] of root.qcSections){
@@ -255,6 +263,7 @@ function qcQueueNavigation(){
   return ()=>{
    if(root.style.getPropertyValue('--module-sticky-top')!==stickyTop)root.style.setProperty('--module-sticky-top',stickyTop);
    updateMetricColumns?.();
+   updateMetricAnchor?.();
    updateRatingViewport?.();
    if(!toolbar.querySelector('.jumpnav').hidden)qcMarkModule(root,'#qc-'+current);
    const menu=root.querySelector('#qc-board-picker:popover-open');

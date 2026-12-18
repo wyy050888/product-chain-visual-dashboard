@@ -23,27 +23,28 @@ export async function newSuccessHistoryUI(page){
  assert.equal(await page.locator('[data-nsp-assess-quarter]').count(),0,'季度下拉已由四季矩阵替代');assert.equal(data.period.value,4);
  assert.equal(await page.locator('[data-nsp-assess-results] [aria-selected=true]').getAttribute('data-nsp-assess-result'),'all');
  const table=page.locator('[data-nsp-assessment-table]');
- assert.deepEqual(await table.locator('th').allTextContents(),['SPU系列','产品简称','上市日期','GSV','利润率','总退','售价','上市季度','主销渠道','渠道供价','操作']);
+ assert.deepEqual(await table.locator('th').allTextContents(),['SPU系列','产品简称','上市日期','上市天数','GSV','利润率','总退','售价','上市季度','渠道供价','操作']);
  const cells=table.locator('tbody tr').first().locator('td');
  const id=await cells.last().locator('[data-nsp-assess-product]').getAttribute('data-nsp-assess-product');
  const product=data.rows.find(p=>p.spuId===id),main=product.platformFacts.filter(f=>f.gsvCents>0).sort((a,b)=>b.gsvCents-a.gsvCents)[0];
  const status=product.successAssessment.success?'成功':'不成功';
  assert.equal(await cells.first().locator('.nsp-spu-cell > :first-child').getAttribute('aria-label'),status);
- const typeTag=cells.first().locator('.nsp-spu-names li:first-child .nsp-spu-name + .nsp-assessment-project-type');
+ const typeTag=cells.first().locator('.nsp-spu-names + [data-nsp-primary-channel] + .nsp-assessment-project-type');
  assert.equal(await typeTag.innerText(),product.developmentType==='-'?'—':product.developmentType);
  assert(await typeTag.evaluate(tag=>{const name=tag.previousElementSibling.getBoundingClientRect(),badge=tag.getBoundingClientRect();return badge.left>=name.right&&badge.left-name.right<=5&&badge.height<=16}));
  assert.equal(await cells.nth(2).innerText(),product.actualLaunch.slice(2).replaceAll('-','/'));
+ assert.equal(await cells.nth(3).innerText(),((Date.parse(data.assessment.end)-Date.parse(product.actualLaunch))/86400000+1)+'天');
  const quarter=Math.ceil(Number(product.actualLaunch.slice(5,7))/3);
- const quarterTag=cells.nth(7).locator('.nsp-launch-quarter');
+ const quarterTag=cells.nth(8).locator('.nsp-launch-quarter');
  assert.equal(await quarterTag.innerText(),`${product.actualLaunch.slice(2,4)}/Q${quarter}`);
  assert.equal(await quarterTag.evaluate(tag=>getComputedStyle(tag).backgroundColor),
   ['rgb(234, 242, 255)','rgb(231, 245, 242)','rgb(255, 243, 229)','rgb(241, 236, 255)'][quarter-1]);
- const channel=cells.nth(8).locator('[data-nsp-primary-channel]');
+ const channel=cells.first().locator('[data-nsp-primary-channel]');
  assert.equal(await channel.getAttribute('data-nsp-primary-channel'),main.platform);
  assert.equal(await channel.innerText(),'');
  assert.equal(await channel.locator('img').getAttribute('alt'),main.platform);
  const price=(amount,units)=>(amount/units/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'元';
- assert.equal(await cells.nth(6).innerText(),price(main.gmvCents,main.sales));
+ assert.equal(await cells.nth(7).innerText(),price(main.gmvCents,main.sales));
  assert.equal(await cells.nth(9).innerText(),price(main.costCents,main.sales-main.returned));
  assert.equal(data.summary.total,initial.success.total);assert.equal(data.summary.success,initial.success.success);
  await page.locator('[data-nsp-assess-matrix="3"][data-nsp-assess-chain="all"][data-nsp-assess-pool="all"]').first().click();data=await audit();assert(exited.every(r=>data.rows.some(v=>v.spuId===r.spuId)),'历史考核名单包含后来已出池产品');
@@ -70,7 +71,7 @@ export async function newSuccessHistoryUI(page){
   await page.setViewportSize({width,height:1080});
   const layout=await entry.evaluate(button=>{
    const rect=button.getBoundingClientRect(),card=button.closest('.newmetric'),box=card.getBoundingClientRect(),counts=card.querySelector('small').getBoundingClientRect(),value=card.querySelector('.num').getBoundingClientRect(),style=getComputedStyle(button);
-   return {rect:rect.toJSON(),box:box.toJSON(),buttonOverlapsCounts:rect.left<counts.right&&rect.top<counts.bottom,valueBottom:value.bottom,border:style.borderTopWidth,background:style.backgroundColor,cardOverflow:card.scrollWidth-card.clientWidth};
+   return {rect:rect.toJSON(),box:box.toJSON(),buttonOverlapsCounts:rect.left<counts.right&&rect.right>counts.left&&rect.top<counts.bottom&&rect.bottom>counts.top,valueBottom:value.bottom,border:style.borderTopWidth,background:style.backgroundColor,cardOverflow:card.scrollWidth-card.clientWidth};
   });
   assert.equal(layout.border,'0px');assert.equal(layout.background,'rgba(0, 0, 0, 0)','入口为无底色文字按钮');
   assert(layout.rect.left>=layout.box.left&&layout.rect.right<=layout.box.right&&layout.rect.bottom<=layout.box.bottom,'考核入口保持在卡片内 '+width);

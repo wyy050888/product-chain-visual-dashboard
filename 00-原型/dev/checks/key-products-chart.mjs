@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 // 圆点、分区与同周期等级事实一致；未命中产品不能消失或被强行分级。
 export async function verifyKeyProductChart(page){
  const root=page.locator('#matrix'),snapshot=await page.evaluate(()=>dashboardKeyProductsSnapshot());
- assert.deepEqual(await root.locator('.kpm-chart-legend>span').allTextContents(),['S 头部利润支柱','A 高销低利','B 潜力利润品','C 尾部无竞争力','未分级']);
+ assert.deepEqual(await root.locator('.kpm-chart-legend>span').allTextContents(),['S级','A级','B级','C级']);
  const chart=await root.locator('#matrixchart svg').evaluate(svg=>({
   background:svg.querySelector('[data-kpm-unmatched-area]')?.getAttribute('fill'),
   zones:[...svg.querySelectorAll('[data-quadrant]')].map(e=>({grade:e.dataset.quadrant,x:+e.getAttribute('x'),y:+e.getAttribute('y'),width:+e.getAttribute('width'),height:+e.getAttribute('height')})),

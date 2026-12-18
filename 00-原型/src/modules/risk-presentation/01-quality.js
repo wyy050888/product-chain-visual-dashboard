@@ -32,7 +32,7 @@ function rpQualitySummaryDetail(actual,year,target){
   values.push(`<span data-rp-summary-count>${actual}</span>`);
  }
  if(target!==null){
-  labels.push(`<span>${String(year).slice(-2)}年目标</span>`);
+  labels.push(`<span>${String(year).slice(-2)}年考核</span>`);
   values.push(`<span data-rp-summary-target>${target}</span>`);
  }
  return `<dd class="rp-quality-summary-detail">
@@ -65,7 +65,7 @@ function rpQualitySummaryMarkup(rows){
   {key:'drop',label:'链接掉权',value:totals.dropCount,format:times}
  ];
  const period=periodFor('risk'),targetYear=Number(upWindow(period).end.slice(0,4));
- const periodLabel=periodShortText(period).replace('当日','所选期间');
+ const periodLabel=periodShortText(period).replace('近30天','近30日').replace('当日','所选期间');
  const heading=`<div class="rp-quality-summary-period"><strong>全平台合计（品质违规）</strong> <span>${esc(periodLabel)}</span></div>`;
  const summaryLabel=`${esc(periodLabel)}全平台品质违规汇总`;
  const items=metrics.map(({key,label,value,format,actualCount})=>{

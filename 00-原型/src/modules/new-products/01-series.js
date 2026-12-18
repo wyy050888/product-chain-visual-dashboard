@@ -27,6 +27,21 @@ function nspSumSeriesFacts(summaries){
   returnRate:sales?totals.returned/sales*100:null,receivedRate:sales?totals.received/sales*100:null};
 }
 
+function nspPrimarySalesDetails(product,period){
+ let platforms=product.platformFacts;
+ // 年度仍按截止日所在季度择取主销渠道；考核指标继续取年度。
+ if(period.annual){
+  const {start,end}=upMainSalesRange(period,true);
+  const members=product.members.map(upIdentity);
+  platforms=qrPlatforms.map(platform=>nspSumSeriesFacts(members.map(member=>upSummary(member,start,end,platform))));
+ }
+ const main=upMainSalesChannel(platforms);
+ if(!main)return null;
+ const netSales=main.sales-main.returned;
+ return {channel:main.platform,priceCents:main.sales>0?main.gmvCents/main.sales:null,
+  supplyCents:netSales>0?main.costCents/netSales:null};
+}
+
 function nspMergeSeriesRows(members){
  const [first]=members,salesStates=[...new Set(members.map(member=>member.state))];
  if(members.length===1)return {...first,salesStates,guidePriceMaxCents:first.guidePriceCents};

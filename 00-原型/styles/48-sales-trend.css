@@ -1,0 +1,49 @@
+/* 左轴为 GSV，右轴为百分比。 */
+.nsp-sales-trend{display:flex;flex-direction:column;--margin:#008d79}
+.nsp-trend-title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:10px;margin-bottom:12px}
+#newtop .nsp-trend-title h4{margin:0}
+.nsp-trend-title>span{font-size:12px;color:#607592;font-variant-numeric:tabular-nums}
+.nsp-sales-trend>.empty{margin:auto}
+.nsp-trend-body{display:flex;flex-direction:column;flex:1;min-height:290px;font-variant-numeric:tabular-nums;--left:70px;--right:48px}
+.nsp-trend-body:focus-visible{outline:2px solid #649aff;outline-offset:3px;border-radius:4px}
+.nsp-trend-legend,.nsp-trend-metric,.nsp-trend-metric span{display:flex;align-items:center}
+.nsp-trend-legend{gap:6px clamp(12px,3cqi,32px);flex-wrap:wrap}
+.nsp-trend-metric{gap:7px;color:#526987;font-size:13px}
+.nsp-trend-metric span{gap:6px}
+.nsp-trend-metric strong{color:#193857;font-size:15px;font-weight:600}
+.nsp-trend-body [data-trend-key="gsv"]{--color:#5093f7}
+.nsp-trend-body [data-trend-key="share"]{--color:#7352d9}
+.nsp-trend-body [data-trend-key="margin"]{--color:var(--margin)}
+.nsp-trend-metric span:before{content:"";width:17px;height:8px;background:radial-gradient(circle,var(--color) 3px,transparent 3.5px),linear-gradient(var(--color),var(--color)) center/100% 2px no-repeat}
+.nsp-trend-metric[data-trend-key="gsv"] span:before{background:var(--color);width:11px;height:11px;border-radius:3px}
+.nsp-trend-plot{position:relative;flex:1;margin:24px var(--right) 30px var(--left);cursor:crosshair;touch-action:pan-y}
+.nsp-trend-plot:after{content:"";position:absolute;left:var(--cursor);inset-block:0;border-left:1px dashed #8ba9cd;pointer-events:none}
+.nsp-trend-tick,.nsp-trend-axis{position:absolute;left:0;right:0;color:#687f9e;font-size:12px;line-height:16px;white-space:nowrap}
+.nsp-trend-tick{border-top:1px dashed #e1eaf6}
+.nsp-trend-tick.zero{border-top:1px solid #d4e1f1}
+.nsp-trend-tick>span{position:absolute;top:-9px;right:calc(100% + 9px)}
+.nsp-trend-tick>span+span{left:calc(100% + 8px);right:auto}
+#matrix .nsp-trend-tick>span+span{color:var(--margin)}
+#matrix .nsp-trend-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nsp-trend-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--color);stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+.nsp-trend-plot i,.nsp-trend-plot em{position:absolute;border-radius:50%;width:6px;height:6px;transform:translate(-50%,-50%);background:white;border:1.6px solid var(--color);box-sizing:border-box}
+.nsp-trend-plot em{left:var(--cursor);width:9px;height:9px;border:2px solid white;background:var(--color);box-shadow:0 0 0 1px var(--color);z-index:1}
+.nsp-trend-plot [data-trend-key="gsv"] i{
+ width:min(38px,59% / var(--periods));transform:translateX(-50%);background:linear-gradient(#73acff,#c8e0ff);border:0;border-radius:3px 3px 0 0
+}
+.nsp-trend-axis{top:calc(100% + 12px)}
+.nsp-trend-axis span{position:absolute;transform:translateX(-50%)}
+@container nsp-chart (max-width:620px){
+ .nsp-trend-metric{flex-direction:column;align-items:start;gap:4px}
+ .nsp-trend-legend{display:grid;grid-template-columns:1.2fr 1.3fr 1fr;gap:6px}
+ .nsp-trend-axis span:nth-child(even):not(:last-child){display:none}
+}
+@container nsp-chart (max-width:440px){
+ .nsp-trend-body{--left:56px;--right:40px}
+ .nsp-trend-metric{font-size:12px}
+ .nsp-trend-metric strong{font-size:13px}
+ .nsp-trend-tick,.nsp-trend-axis{font-size:10px}
+ .nsp-trend-tick>span{right:calc(100% + 4px)}
+ .nsp-trend-tick>span+span{left:calc(100% + 4px)}
+ .nsp-trend-axis span:not(:first-child,:last-child){display:none}
+}

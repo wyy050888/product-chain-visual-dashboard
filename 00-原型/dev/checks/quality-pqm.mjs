@@ -112,14 +112,14 @@ export async function qualityPqm(page){
  assert.deepEqual(await page.locator('#ai [data-gd-category]').evaluateAll(ns=>ns.map(n=>[n.dataset.gdCategory,n.getAttribute('aria-pressed')])),[['环境','true']]);
  assert.equal(Number(await page.locator('#ai [data-gd-part="tasks"] .gd-card-number').innerText()),data.tasks.length);
  const peers=['王明洋','程相杰','张茗淳','魏涛','窦辉身'].sort();
- const ratings=page.locator('#qc-people-ratings'),period=page.getByRole('group',{name:'人员评分时间粒度'});
- for(const label of ['周','月']){
-  await period.getByRole('button',{name:label,exact:true}).click();
-  assert.deepEqual(await ratings.locator('[data-pc-rating-person]').evaluateAll(nodes=>nodes.map(n=>n.dataset.pcRatingPerson).sort()),peers);
-  assert.match(await ratings.innerText(),/5\s*\/\s*5 人/);
- }
+ const ratings=page.locator('#qc-people-ratings');
+ assert(await page.locator('#qc-management .pc-rating-period [data-pc-rating-month]').isVisible());
+ assert.deepEqual(await ratings.locator('[data-pc-rating-person]').evaluateAll(nodes=>nodes.map(n=>n.dataset.pcRatingPerson).sort()),peers);
+ assert.match(await ratings.innerText(),/5\s*\/\s*5 人/);
  await page.locator('[data-qc-people-view="metrics"]').click();
  assert.equal(await page.locator('[data-qc-metric]').count(),1);
+ assert(await page.locator('#qc-role-pqm-summary').isVisible());
+ assert.deepEqual(await page.locator('#qc-metric-pqm [data-qc-role-person]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcRolePerson).sort()),peers);
  assert.equal(await page.locator('#qc-metric-pqm .qc-metrics-table').count(),3);
  assert.deepEqual([...new Set(await page.locator('#qc-metric-pqm tbody:not(.pc-data-total) .qc-fixed-person').allTextContents())].sort(),peers);
  await page.locator('[data-qc-people-view="weekly"]').click();

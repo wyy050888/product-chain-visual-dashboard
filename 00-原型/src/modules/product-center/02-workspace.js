@@ -1,5 +1,5 @@
 // 相同模块移动原DOM，保留ID、监听器及所有当前版本的筛选/抽屉，不复制旧模板。
-const pcModuleLabels={risk:'风险预警',ai:'AI 总诊断',management:moduleNames.management,sales:'销售达成',new:'新品专项',projects:'项目进度',lifecycle:'产品生命周期',matrix:moduleNames.matrix,inventory:'库存管控'};
+const pcModuleLabels={risk:'风险预警',ai:'AI 总诊断',management:moduleNames.management,sales:'销售达成',new:'新品专项',projects:'项目进度',lifecycle:moduleNames.lifecycle,matrix:moduleNames.matrix,inventory:'库存管控'};
 const pcModuleOrder=Object.keys(pcModuleLabels);
 const pcSharedIds=pcModuleOrder.filter(id=>id!=='management');
 let pcRenderedRole='',pcRenderedProjectScope='',dashboardDirectorNeedsRender=true;

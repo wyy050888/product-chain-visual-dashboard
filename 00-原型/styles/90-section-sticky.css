@@ -1,7 +1,7 @@
 /* 三个看板沿用原标题栏，按模块边界自然释放。 */
 main.page>:is(#risk,#ai,#sales,#new,#projects,#lifecycle,#matrix,#inventory,#suppliers,#cost,#people-rating)[data-module-sticky]:not([hidden]):not([data-module-sticky-ended="true"])>.sectionhead,
 #department-view.product-center-view>[data-module-sticky]:not([hidden])>:is(.sectionhead,.pc-personnel-header),
-#quality-department>.qc-director-panel>[data-module-sticky]:not([hidden])>.sectionhead{
+#quality-department>.qc-director-panel>[data-module-sticky]:not([hidden])>:is(.sectionhead,.pc-personnel-header){
  position:sticky;
  top:var(--module-sticky-top,112px);
  z-index:30;

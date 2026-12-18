@@ -1,4 +1,10 @@
 {
+  "centerTargetSettings": {
+    "label": "产品目标、个人计划、品质岗位标准与整改立项",
+    "sources": ["src/modules/product-targets/01-model.js","src/modules/product-targets/02-editor.js","src/modules/product-targets/03-people-grid.js","src/modules/product-targets/03-people-table.js","src/modules/product-targets/04-people-editor.js","src/modules/product-targets/05-import.js","src/modules/quality-center/04-role-targets.js","src/modules/quality-center/05-correction-plans.js"],
+    "styles": ["styles/product-targets.css"],
+    "checks": ["centerTargetSettings","qualityCorrectionTargets","productCenterPeopleMetrics","qualityPeopleMetrics","keyProductStatistics"]
+  },
   "productStartup": {
     "label": "产品中心首次加载、刷新与评分计算性能",
     "sources": ["src/modules/startup/02-render.js", "src/modules/period-data/01.js", "src/modules/product-center/02-workspace.js", "src/modules/product-workspace/01.js", "src/modules/system-management/01-shell.js", "src/modules/risk-presentation/02-appearance-history.js"],
@@ -556,12 +562,14 @@
       "src/modules/product-center/19-people-metric-cards.js",
       "src/modules/product-center/20-people-project-metrics.js",
       "src/modules/product-center/21-people-december-samples.js",
+      "src/modules/product-center/22-people-outcomes.js",
       "src/modules/product-center/09-brand-plan.js",
       "src/modules/product-center/10-risk-model.js",
       "src/modules/product-center/11-risk-view.js"
     ],
     "styles": [
       "styles/88-product-center.css",
+      "styles/88-product-outcomes.css",
       "styles/35-risk-reading.css",
       "styles/40-quality-preview.css",
       "styles/44-risk-card-alignment.css",
@@ -871,6 +879,22 @@
       "riskCardClick",
       "productCenter"
     ]
+  },
+  "violationExport": {
+    "label": "全平台店铺及产品违规明细下载",
+    "sources": [
+      "src/modules/risk-presentation/04-violation-export.js",
+      "src/modules/risk-presentation/01-shop.js",
+      "src/modules/shop-detail/01-model.js",
+      "src/modules/shop-detail/02-violations.js",
+      "src/modules/risk-presentation/04-lists.js",
+      "src/modules/risk-presentation/03-columns.js",
+      "src/modules/product-center/04-risk.js",
+      "src/modules/unified-product/05-violation-details.js",
+      "src/modules/file-upload/00-template-workbook.js"
+    ],
+    "styles": ["styles/34-risk-presentation.css"],
+    "checks": ["violationExport","violationReview","qualityViolation","shopDetail"]
   },
   "risk": {
     "label": "六榜卡片、完整榜单、指标与趋势",
@@ -1212,6 +1236,9 @@
       "src/modules/new-products/02-table-viewport.js",
       "src/modules/new-products/02-chart-typography.js",
       "src/modules/new-products/02-series-view.js",
+      "src/modules/new-products/02-sales-overview.js",
+      "src/modules/unified-product/07-sales-combo.js",
+      "src/modules/new-products/02-sales-trend.js",
       "src/modules/new-products/02-view.js",
       "src/modules/new-product-facts/01.js",
       "src/modules/unified-product/00-grade-samples.js",
@@ -1232,6 +1259,7 @@
     ],
     "styles": [
       "styles/48-new-products.css",
+      "styles/48-sales-trend.css",
       "styles/48-target-cost.css",
       "styles/74-kpm-price-filter.css"
     ],
@@ -1637,6 +1665,7 @@
       "inventoryStaleAnalysis",
       "inventoryStagnantTop",
       "inventoryBrandShares",
+      "inventoryTurnoverTargets",
       "inventoryControl",
       "inventoryChainPermissions"
     ],
@@ -2093,10 +2122,13 @@
     "label": "产品统计、关键产品价格带、预警卡片及指导价",
     "sources": [
       "src/modules/key-products/20-sidebar.js",
+      "src/modules/unified-product/07-sales-combo.js",
+      "src/modules/key-products/35-sales-trend.js",
       "src/modules/key-products/35-product-statistics.js",
       "src/data/product-guide-prices.js"
     ],
     "styles": [
+      "styles/48-sales-trend.css",
       "styles/75-key-product-sidebar.css"
     ],
     "checks": [
@@ -3256,6 +3288,8 @@
   "systemMenuStructure": {
     "label": "系统管理菜单结构",
     "keywords": [
+      "采购目标",
+      "产品链目标",
       "业务配置",
       "权限管理",
       "系统运维",
@@ -3264,6 +3298,13 @@
     ],
     "sources": [
       "src/modules/system-management/01-shell.js",
+      "src/modules/system-management/01-target-tabs.js",
+      "src/modules/lifecycle-targets/04-navigation.js",
+      "src/modules/cost-config/03-view.js",
+      "src/modules/procurement-settings/00-target-tabs.js",
+      "src/modules/procurement-settings/03-fee-targets.js",
+      "src/modules/procurement-settings/05-selection-targets.js",
+      "src/modules/supplier-targets/02-view.js",
       "src/modules/business-rules/03-view.js",
       "src/modules/core-link-config/03-view.js",
       "src/modules/strategic-supplier-import/03-view.js"
@@ -3421,6 +3462,8 @@
       "src/modules/quality-center/02-metric-definitions.js",
       "src/modules/quality-center/02-pqm-data.js",
       "src/modules/quality-center/02-pqm-metrics.js",
+      "src/modules/quality-center/03-quality-detail-model.js",
+      "src/modules/quality-center/03-quality-detail.js",
       "src/modules/quality-center/02-pqe-data.js",
       "src/modules/quality-center/02-pqe-metrics.js",
       "src/modules/quality-center/03-pqe-meetings.js",
@@ -3470,6 +3513,8 @@
       "src/modules/quality-center/04-correction-model.js",
       "src/modules/quality-center/05-correction-trend.js",
       "src/modules/quality-center/05-return-trend.js",
+      "src/modules/quality-center/05-correction-table.js",
+      "src/modules/quality-center/05-correction-link.js",
       "src/modules/quality-center/05-correction-view.js",
       "src/modules/quality-center/06-workspace.js",
       "src/modules/quality-center/07-shared-scope.js",
@@ -3477,7 +3522,7 @@
       "src/modules/quality-center/08-access.js",
       "src/modules/quality-center/08-pqm-board.js", "src/modules/quality-center/08-pqe-board.js"
     ],
-    "styles": ["styles/quality-center.css", "styles/quality-correction-trends.css", "styles/quality-weekly.css", "styles/02-sqe-grades.css"],
+    "styles": ["styles/quality-center.css", "styles/quality-detail.css", "styles/quality-correction-trends.css", "styles/quality-weekly.css", "styles/02-sqe-grades.css"],
     "checks": ["qualitySystem", "qualityDecember", "qualityLab", "qualityPqe", "qualityPqm", "qualityLifecycleTabs", "departmentDiagnosisFilters", "qualityBoardPosition", "qualityDirector", "qualityPermissions", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
   },
   "departmentWeeklyReports": {

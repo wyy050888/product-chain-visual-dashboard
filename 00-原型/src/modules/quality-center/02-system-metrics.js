@@ -1,6 +1,8 @@
 const qcSystemDocumentLevels=['流程','SOP','表单','制度'];
-const qcSystemRevisionSection='文件修订';
-const qcSystemAuditSection='内审稽核';
+const qcSystemRevisionSection='管理文件';
+const qcSystemAuditSection='内审稽查';
+const qcSystemStandardSection='企标文件';
+const qcSystemAuditLabels={count:'体系核查不符',closure:'不符整改关闭率',repeat:'不符整改复发率'};
 const qcSystemArchiveLabel='受控分类归档数';
 const qcSystemPlanControlledLabel='计划数 / 已受控';
 const qcSystemPlanTrainedLabel='计划数 / 已培训';
@@ -22,6 +24,7 @@ function qcSystemDocumentHelp(summary,sheet='文件清单'){
 
 const qcSystemMetrics={
  showChain:false,
+ chainSections:[qcSystemAuditSection,qcSystemStandardSection],
  groups:[
   {section:qcSystemRevisionSection,label:'文件修订落地',columns:qcSystemCompletionColumns,
    summaryLayout:'cardsByColumn',summaryTone:'blue',hideGroupHelp:true,sectionHelp:{
@@ -31,22 +34,22 @@ const qcSystemMetrics={
     [qcSystemArchiveLabel,'按文件受控时间筛选，排除取消文件\n按负责人及流程、SOP、表单、制度计数']
    ]
   }},
-  {section:qcSystemRevisionSection,label:qcSystemArchiveLabel,columns:qcSystemDocumentLevels,
+  {section:qcSystemRevisionSection,label:qcSystemArchiveLabel,columns:qcSystemDocumentLevels,cardLabel:column=>column+'归档数',
    summaryLayout:'inlineGroup',summaryTone:'green',hideGroupHelp:true},
-  {section:qcSystemAuditSection,label:qcSystemAuditSection,columns:['体系核查不符合项总量','不符合项整改关闭率','不符合项复发率'],
+  {section:qcSystemAuditSection,label:qcSystemAuditSection,columns:Object.values(qcSystemAuditLabels),
    summaryLayout:'cardsByColumn',hideGroupHelp:true,sectionHelp:{
    summary:'按稽核时间筛选，排除取消项\n数据源：《内部稽核缺失项改善追踪表》',
    ...qcSystemAuditSource,
    items:[
-    ['体系核查不符合项总量','按责任人统计，每行计 1 项'],
-    ['不符合项整改关闭率','验证闭环项数 ÷ 本期不符合项数 × 100%'],
-    ['不符合项复发率','复发项数 ÷ 本期不符合项数 × 100%\n与上月、上季或上年匹配同类目、同问题分类']
+    [qcSystemAuditLabels.count,'按责任人和稽核类目所属链群统计，每行计 1 项'],
+    [qcSystemAuditLabels.closure,'验证闭环项数 ÷ 本期不符合项数 × 100%'],
+    [qcSystemAuditLabels.repeat,'复发项数 ÷ 本期不符合项数 × 100%\n与上月、上季或上年匹配同类目、同问题分类']
    ]}},
-  {label:'企业标准',columns:qcSystemCompletionColumns,halfWidth:true,summaryLayout:'cardsByColumn',help:{
+  {label:qcSystemStandardSection,columns:qcSystemCompletionColumns,halfWidth:true,summaryLayout:'cardsByColumn',help:{
    ...qcSystemDocumentHelp(qcSystemCompletionFormula,'企业标准'),
    items:[
     ['计数条件',qcSystemDocumentCounts],
-    ['统计范围','文件层级 = 企业标准，按文件负责人统计']
+    ['统计范围','文件层级 = 企业标准，按文件负责人和文件所属链群统计']
    ]
   }},
   {label:'品质培训',columns:[qcSystemPlanTrainedLabel,'按时完成率'],halfWidth:true,summaryOnly:true,summaryLayout:'cardsByColumn',help:{
@@ -56,8 +59,10 @@ const qcSystemMetrics={
    ]}}
  ],
  values(person,range){return qcSystemValues([person],range)},
- summary(people,range){
+ summary(people,range,chain){
+  const values=qcSystemValues(people,range,chain);
+  if(chain)return values;
   const {plans}=qcSystemTrainingPeriod(range);
-  return [...qcSystemValues(people,range),...qcSystemCompletionValues(plans,'planned','date')];
+  return [...values,...qcSystemCompletionValues(plans,'planned','date')];
  }
 };

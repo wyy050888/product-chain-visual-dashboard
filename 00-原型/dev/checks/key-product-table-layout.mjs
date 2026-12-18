@@ -4,6 +4,12 @@ export async function keyProductTableLayout(page){
  await page.goto(new URL('品质中心.html',page.url()).href);
  const grid=page.locator('#matrix #matrixtable:visible');
  await grid.locator('[data-kpm-metric="gsv"]').first().waitFor();
+ const rising=page.locator('#matrix [data-kpm-summary-change="up"]');
+ assert.equal(await rising.getAttribute('aria-pressed'),'true','品质中心默认选中等级上升');
+ const {visible,size}=await page.evaluate(()=>dashboardKeyProductsSnapshot());
+ assert.equal(visible.length,Number(await rising.locator('.kpm-structure-count').innerText()));
+ assert.equal(await grid.locator('.kpm-change.up').count(),Math.min(visible.length,size));
+ assert.equal(await grid.locator('.kpm-change:not(.up)').count(),0);
  for(const width of [1920,390]){
   await page.setViewportSize({width,height:918});
   const layout=await grid.evaluate(host=>{

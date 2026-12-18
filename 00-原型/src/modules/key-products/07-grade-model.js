@@ -2,7 +2,8 @@
 const kpmGradeOrder=['S','A','B','C'];
 const kpmGradeRules=brcGradeRules('recent30');
 const kpmChanges={up:'等级上升',down:'等级下降',same:'等级保持',new:'首次分级',pending:'无等级数据',uncompared:'上期无等级数据'};
-let kpmSelectedChange='all';
+// 首次进入默认看等级上升，用户取消后重绘时保留其选择。
+let kpmSelectedChange='up';
 function kpmMatchesChange(assessment,change='all'){
  return change==='all'||(change==='changed'?['up','down'].includes(assessment.change):assessment.change===change);
 }

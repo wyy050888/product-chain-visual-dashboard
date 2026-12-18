@@ -23,20 +23,19 @@ export async function verifyMetricHelpOnly(page){
   await help.hover();
   await tip.waitFor({state:'visible'});
  };
- await reveal(page.locator('#inventory [data-stock-rule="warehouse"]'));
- const stockTooltipClass=await tip.getAttribute('class');
+ await reveal(page.locator('#inventorymetrics [data-stock-rule="warehouse"]'));
  await page.keyboard.press('Escape');
  for(const [key,text] of [
   ['turn','库存周转率计算规则'],
   ['delivery','新机交付及时率计算规则'],
   ['refurb','翻新闭环率统计口径'],
-  ['stockout','非 C 级品、非清仓品、非下市品，且近 15 天日均净销 > 0、我司可售天数 < 1 的次数。']
+  ['stockout','所选期间各 SPU 断货天数之和']
  ]){
   const help=page.locator('#inventory [data-ip-overview-help="'+key+'"]');
   await reveal(help);
   if(key==='stockout'){
-   assert.equal(await tip.getAttribute('class'),stockTooltipClass);
-   assert.equal(await tip.innerText(),text);
+   assert.equal(await tip.getByRole('heading',{name:'计算规则',exact:true}).isVisible(),true);
+   assert((await tip.locator('.ip-overview-rule-summary').innerText()).includes(text));
   }else assert(await tip.getByRole('heading',{name:text,exact:true}).isVisible());
   if(key==='delivery'){
    const offset=await help.evaluate(icon=>{

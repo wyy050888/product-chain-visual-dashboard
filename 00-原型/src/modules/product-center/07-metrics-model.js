@@ -14,18 +14,20 @@ const pcProjectTypeMetrics=[
 ];
 const pcLaunchFilesTimelinessFormula='及时项目数 ÷ 已完成筹备项目数 × 100%';
 const pcPlanningMetrics=[
- ['market','市场分析报告',null,'份'],['definition','产品定义报告',null,'份'],
- ['competitor','竞品样机体验与分析报告',null,'份'],
+ ['market','市场分析报告',null,'份'],
+ ['competitor','竞品分析报告',null,'份'],
+ ['linePlanning','产品线规划',null,'份'],
+ ['training','销售推广次数',null,'次'],
+ ['definition','产品定义报告',null,'份'],
  ['materials','产品培训资料',null,'份'],
- ['linePlanning','产品线规划',null,'份'],['launchFiles','产品上市资料',null,'份'],
- ['training','销售培训与推广次数',null,'次'],
+ ['launchFiles','产品上市资料',null,'份'],
  ['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent']
 ];
 const pcOperationsMetrics=[
- ['successMeeting','新品上市成功率提拉会议',null,'次'],
- ['afterSalesMeeting','产品售后分析及供应链管理会议',null,'次'],
- ['keyProductMeeting','产品链关键单品前后拉通会议',null,'次'],
- ['brandMeeting','品牌方前后协同周例会',null,'次']
+ ['successMeeting','新品销售分析会',null,'次'],
+ ['afterSalesMeeting','产品品质分析会',null,'次'],
+ ['keyProductMeeting','产品项目协同会',null,'次'],
+ ['brandMeeting','品牌方协同会',null,'次']
 ];
 const pcArchiveMetricRules={
  archive:{
@@ -57,13 +59,36 @@ const pcArchiveMetricRules={
  }
 };
 const pcKnowledgeFileAttribution=['人员与链群','按文件创建人关联人员，按文件名解析链群。'];
+function pcTargetResult(actual,target){
+ if(!Number.isFinite(actual)||!Number.isFinite(target))return 'empty';
+ return actual>=target?'met':'below';
+}
 const pcMetricGroupRules={
+ launch:{
+  summary:'',
+  items:[
+   ['新品销售成功率','成功产品简称数 ÷ 纳入考核的产品简称数。沿用销售成功判定与特批结果。'],
+   ['新品上市及时率','按时交付项目数 ÷ 应上市项目数。项目内应交付任务均须在允许延期范围内完成。'],
+   ['新品目标成本达标率','全部版本均达标的项目数 ÷ 已上市自研、自选项目数。缺少报价或目标的项目不计入达标数。'],
+   ['人员归属','销售按产品负责人，上市和成本按项目产品经理。无法唯一归属的记录只计入部门。']
+  ]
+ },
+ projects:data=>({
+  summary:'立项数、上品数的合计均为自研＋自选，实际和目标分别相加。迭代单独统计。',
+  items:[
+   ['迭代上品数',`实际 ${data.iterationLaunched??'—'} / 目标 ${data.targets.iterationLaunched??'—'}，目标沿用人员计划。`,
+    {warningText:pcTargetResult(data.iterationLaunched,data.targets.iterationLaunched)==='below'?String(data.iterationLaunched):''}],
+   ['统计范围','立项、上品取人员台账。下市 SKU 数取生命周期下市记录，未明确负责人的记录仅计入部门。'],
+   ['目标来源','自研和自选的立项、上品目标，以及迭代立项和下市目标，均来自「产品规划」。'],
+   ['个人目标','立项、上品按链群月度计划分配，下市目标在链群内按人均分。季度和年度逐月合计。周视图对照所在月目标。']
+  ]
+ }),
  planning:{
   summary:`上市资料提供及时率 = ${pcLaunchFilesTimelinessFormula}\n资料来源　产品中心知识库「产品资料相关」`,
   emphasis:'产品资料相关',
   href:'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4pt7LXgkw5Jgk9rpMq',
   items:[
-   ['资料及培训统计','报告、资料、规划按份，销售培训与推广按次\n人员取文件创建人，链群由文件名解析'],
+   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析'],
    ['已完成筹备项目数',[
     '取运营罗盘「项目管理」中的自研、自选、产品迭代项目',
     '「上市筹备」已完成，按任务实际结束日期筛选',
@@ -90,12 +115,18 @@ const pcMetricGroupRules={
  }
 };
 const pcMetricGroups={
- projects:{label:'项目管理',rows:[...pcProjectTypeMetrics.map(row=>row.map(({key,label})=>[key,label])),pcProjectRiskMetrics]},
+ launch:{label:'新品表现',rows:[[['salesSuccess','新品销售成功率','成功'],['onTimeLaunch','新品上市及时率','按时'],['costPass','新品目标成本达标率','达标']]]},
+ projects:{label:'产品生命周期',rows:[
+  [['selfStarted','自研立项数'],['selectedStarted','自选立项数'],['totalStarted','立项数合计']],
+  [['selfLaunched','自研上品数'],['selectedLaunched','自选上品数'],['totalLaunched','上品数合计']],
+  [['iterationStarted','迭代立项数'],['delisted','下市 SKU 数']]
+ ]},
+ risk:{label:'项目风险',rows:[pcProjectRiskMetrics]},
  planning:{label:'竞品分析与产品企划',rows:[pcPlanningMetrics]},
- system:{label:'产品档案',rows:[Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent'])]},
- operations:{label:'产品运营',rows:[pcOperationsMetrics]}
+ system:{label:'档案与样机',rows:[Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent'])]},
+ operations:{label:'会议管理',rows:[pcOperationsMetrics]}
 };
-const pcPeopleState={view:'metrics',mode:'month',date:DATA_CUTOFF};
+const pcPeopleState={view:'metrics',mode:'quarter',date:DATA_CUTOFF};
 function pcPeoplePeriod(mode=pcPeopleState.mode,date=pcPeopleState.date){
  const month=+date.slice(5,7);
  return {mode,year:+date.slice(0,4),value:mode==='month'?month:mode==='quarter'?Math.ceil(month/3):1};
@@ -187,11 +218,13 @@ function pcPlanningTargets(period){
  if(period.mode==='week')return null;
  const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
  // 按固定名单的累计量取月分摊差值，余数错开分给各月，切换角色不会改变个人目标。
- for(const [name,counts] of Object.entries(pcQuarterlyPlanningSamples[period.year]??{})){
+ const quarters=period.mode==='year'?[1,2,3,4]:[period.mode==='quarter'?period.value:Math.ceil(period.value/3)];
+ const plans=quarters.map(q=>ptQuarter(period.year,q));
+ for(const {name} of ptRoster()){
   targets.set(name,Object.fromEntries(pcPlanningTargetKeys.map((key,i)=>{
-   const count=counts[i];
+   const count=ltAggregate(plans.map(plan=>plan[name]?.[i])).value;
    if(!Number.isFinite(count))return [key,null];
-   if(period.mode!=='month')return [key,period.mode==='year'?count*4:count];
+   if(period.mode!=='month')return [key,count];
    const before=totals[i];
    totals[i]+=count;
    return [key,ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value)];
@@ -210,16 +243,16 @@ function pcPlanningPersonValues(person,chain,range,targets){
 function pcDepartmentMetrics(members,chain,period){
  const projects=pcProjectPersonalValues({started:[0,0,0],launched:[0,0,0],lights:[0,0],newLights:[0,0],closedLights:[0,0]});
  for(const member of members)pcSumProjectMetrics(projects,member.projects);
- if(period.mode!=='week')projects.targets=pcDepartmentProjectTargets(members);
+ projects.targets=pcDepartmentProjectTargets(members);
  const planning=pcPlanningTotals(members.map(row=>row.planning));
  const targets=members.map(row=>row.planning.targets);
  if(targets.length&&targets.every(Boolean)){
-  planning.targets=pcMetricSums(targets,pcPlanningTargetKeys);
+  planning.targets=Object.fromEntries(pcPlanningTargetKeys.map(key=>[key,ltAggregate(targets.map(plan=>plan[key])).value]));
  }
  const archives=members.map(row=>row.system);
  const reviewed=targetSum(archives.map(row=>row.reviewed)),missing=archives.flatMap(row=>row.missing);
  return {
-  projects,planning,
+  projects,risk:projects,planning,
   system:{...pcSampleTimelinessTotals(archives),name:'汇总',chain:chain===null?'全部':chains[chain],
    reviewed,missing,archive:msRatio(reviewed-missing.length,reviewed)},
   operations:pcOperationsTotals(members.map(row=>row.operations))

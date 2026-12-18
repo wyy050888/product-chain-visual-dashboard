@@ -26,17 +26,21 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const range=pcPeopleRange(),demo=pcDecemberPeopleMetrics(samplePeople,range);
  const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
  const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period);
- const members=samplePeople.map(person=>{
+ const outcomes=pcPeopleOutcomes(samplePeople,period,range,chain);
+ const members=samplePeople.map((person,index)=>{
   const metrics=demo.get(person.name)??{
    projects:projects.get(person.name),
    system:pcPersonnelMetricValues('system',[person],chain,range),
    operations:pcPersonnelMetricValues('operations',[person],chain,range)
   };
   return {...metrics,
-   projects:{...metrics.projects,targets:pcPersonProjectTargets(person.name,period)},
+   launch:outcomes.launch(person.name),risk:metrics.projects,
+   projects:{...metrics.projects,delisted:outcomes.delisted(person.name),targets:outcomes.goals[index]},
    planning:pcPlanningPersonValues(person,chain,range,planningTargets)};
  });
  const total=pcDepartmentMetrics(members,chain,period);
+ total.projects.delisted=outcomes.delisted();
+ total.launch=outcomes.launch();
  host.innerHTML=pcDepartmentCard(total)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
  host.onclick=event=>{
   const button=event.target.closest('[data-pc-archive-review]');
@@ -48,16 +52,9 @@ function pcPaintMetricContent(panel,chain,samplePeople){
 
 function pcMountPeoplePeriod(host){
  function paint(focus){
-  const period=pcPeoplePeriod(),weekly=period.mode==='week';
+  const period=pcPeoplePeriod();
   // 沿用页面的周期选择器，隔离事件避免回写其他模块的期间。
   host.innerHTML=periodControls('people',{period,label:'人员指标',follow:false}).replaceAll('data-time-','data-pc-people-');
-  const controls=host.firstElementChild,segment=controls.querySelector('.period-segment');
-  segment.insertAdjacentHTML('afterbegin',`<button type="button" data-pc-people-mode="week" aria-pressed="${weekly}">周</button>`);
-  if(weekly){
-   controls.querySelectorAll('select').forEach(select=>select.remove());
-   const {start,end}=pcPeopleRange();
-   controls.insertAdjacentHTML('beforeend',dateRangeWeekTrigger('pc-people-week-popover','选择人员指标所在周','data-pc-people-week',start+' — '+end));
-  }
   if(focus)host.querySelector(focus)?.focus({preventScroll:true});
  }
  function refresh(focus){
@@ -66,12 +63,8 @@ function pcMountPeoplePeriod(host){
  host.addEventListener('click',event=>{
   const mode=event.target.closest('[data-pc-people-mode]')?.dataset.pcPeopleMode;
   if(mode&&mode!==pcPeopleState.mode){
-   pcPeopleState.mode=mode;refresh(`[data-pc-people-mode="${mode}"]`);return;
+   pcPeopleState.mode=mode;refresh(`[data-pc-people-mode="${mode}"]`);
   }
-  const trigger=event.target.closest('[data-pc-people-week]');if(!trigger)return;
-  openDateWeekPicker(trigger,pcPeopleRange(),(start,end)=>{
-   pcPeopleState.date=dateRangeClamp(end,riskDateMin,dashboardSyncDate());refresh('[data-pc-people-week]');
-  },{min:riskDateMin,max:dashboardSyncDate});
  });
  host.addEventListener('change',event=>{
   const field=event.target,period=pcPeoplePeriod();

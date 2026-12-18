@@ -78,7 +78,7 @@ function qcLbFaults(rows,range,scope){
    {...qcLbTestResultChart('市场问题机测试结果',result,bands),labels:['OK 数','NG 数'],tabs,
     extraCounts:[{label:'已测试',value:(_counts,name)=>testedByBand.get(name)||0}]},
    qcLbFaultImprovementChart(ng,at,scope.improvementDimension),
-   ...qcLbDefectCharts(ng,scope,qcLbFaultGroup,'件')
+   qcLbScopedPhenChart(ng,scope.phenomenon,qcLbFaultGroup)
   ],
   ...qcLbFaultLedger(pending,ng,at)
  };

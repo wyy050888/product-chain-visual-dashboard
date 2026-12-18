@@ -1,20 +1,19 @@
 // 筛选集中在汇总表上方；整体随父抽屉快照恢复，详情返回不重建状态。
-function nspAssessmentHeaderHTML(period,developmentType='all'){
+function nspAssessmentHeaderHTML(period){
  const years=dashboardYears(2,period.year).filter(y=>y<=Number(DATA_CUTOFF.slice(0,4)));
- const typeFilters=[['all','全部'],...nspProjectTypes.map(name=>[name,name])];
- return '<select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span><span class="period-segment" role="group" aria-label="项目类型">'+typeFilters.map(([key,label])=>'<button type="button" data-nsp-assess-development="'+key+'" aria-pressed="'+(developmentType===key)+'">'+label+'</button>').join('')+'</span>';
+ return '<select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
 }
 // 保留年份触发器和周期按钮，期间变化只更新选项与选中状态，避免重复挂载测量。
-function nspRenderAssessmentHeader(host,period,developmentType='all'){
+function nspRenderAssessmentHeader(host,period){
  const source=host.querySelector('[data-nsp-assess-year]');
- if(!source){host.innerHTML=nspAssessmentHeaderHTML(period,developmentType);return}
- const template=document.createElement('template');template.innerHTML=nspAssessmentHeaderHTML(period,developmentType);
+ if(!source){host.innerHTML=nspAssessmentHeaderHTML(period);return}
+ const template=document.createElement('template');template.innerHTML=nspAssessmentHeaderHTML(period);
  const nextYear=template.content.querySelector('[data-nsp-assess-year]');
  const optionsKey=select=>JSON.stringify([...select.options].map(o=>[o.value,o.textContent,o.disabled]));
  if(optionsKey(source)!==optionsKey(nextYear))source.replaceChildren(...nextYear.options);
  if(source.value!==String(period.year))source.value=String(period.year);
  for(const button of host.querySelectorAll('[data-nsp-assess-kind]')){const selected=String(button.dataset.nspAssessKind===period.mode);if(button.getAttribute('aria-pressed')!==selected)button.setAttribute('aria-pressed',selected)}
- for(const button of host.querySelectorAll('[data-nsp-assess-development]')){const selected=String(button.dataset.nspAssessDevelopment===developmentType);if(button.getAttribute('aria-pressed')!==selected)button.setAttribute('aria-pressed',selected)}
+
 }
 // 数据行变化保留表头、排序按钮和用户列宽，避免重新初始化整张表。
 function nspRenderAssessmentTable(host,markup,sort){
@@ -43,11 +42,11 @@ function nspAssessmentDetailCells(product,assessment){
  const identity=nspSpuCell(product,{
   leading:`<span class="nsp-assessment-status" data-success="${success}" role="img" aria-label="${status}" title="${esc(statusTitle)}"></span>`
  });
- const details=nspAssessmentSalesDetails(product,assessment);
+ const details=product.primarySales;
  const unitPrice=(cents,rule)=>Number.isFinite(cents)?`<span title="${rule}">${fmt(cents/100,2)}元</span>`:'—';
- const channel=details?`<span class="nsp-assessment-channel" data-nsp-primary-channel="${esc(details.channel)}">${rpPlatformMark(details.channel)}</span>`:'—';
- return [identity,esc(product.shortName),esc(product.actualLaunch||'—'),upMoney(facts.gsvCents),upPercent(facts.profitRate),upPercent(facts.returnRate),
-  unitPrice(details?.priceCents,'主销渠道成交金额 ÷ 成交销量'),nspAssessmentLaunchQuarterTag(product.actualLaunch),channel,
+ return [identity,esc(product.shortName),esc(product.actualLaunch||'—'),product.days==null?'—':product.days+'天',
+  upMoney(facts.gsvCents),upPercent(facts.profitRate),upPercent(facts.returnRate),
+  unitPrice(details?.priceCents,'主销渠道成交金额 ÷ 成交销量'),nspAssessmentLaunchQuarterTag(product.actualLaunch),
   unitPrice(details?.supplyCents,'主销渠道销售成本 ÷ 去退后销量'),nspApprovalActions(product,assessment)];
 }
 const nspAssessmentPreviousProfile=drawerProfile;

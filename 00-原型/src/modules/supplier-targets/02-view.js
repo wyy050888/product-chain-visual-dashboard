@@ -1,4 +1,4 @@
-const stRoute='#system-supplier-targets';
+const stRoute=procurementTargetPages[0].route;
 function stInput(value,scope,label){return `<input type="number" min="${scope.type==='standards'?1:0}" max="99999" step="1" class="lt-target-input" value="${value??''}" placeholder="未配置" data-st-value="${esc(JSON.stringify({year:stEditor.year,...scope}))}" aria-label="${esc(label)}">`}
 function stSummary(values){const total=stTotal(values);return total===null?'<span class="lt-unconfigured">未配置</span>':`<span class="lt-amount">${fmt(total)}</span>`}
 function stRenderFeedback(){$('#st-error').textContent=stEditor.error}
@@ -18,6 +18,14 @@ function stRenderPage(){
  $('#st-table').innerHTML=stPrimaryTargets(values)+stMaterialTargetsView();
  stRenderFeedback();
 }
-smRegisterPage({route:stRoute,id:'st-target-page',title:'供应商目标',group:'目标管理',menuOrder:30,markup:`<header class="lt-page-head sm-target-head"><h2 class="sm-page-title">供应商目标</h2><label class="lt-year-field"><select id="st-year" aria-label="目标年度">${stYears.map(year=>`<option value="${year}">${year}年</option>`).join('')}</select></label></header><section class="lt-panel"><div id="st-error" role="alert"></div><div id="st-table" tabindex="0" aria-label="供应商目标配置表"></div></section>`,onShow(){stEditor.year=stYears.includes(scpState.materialPeriod.year)?scpState.materialPeriod.year:2026;stEditor.error='';stRenderPage()}});
+registerProcurementTarget({
+ id:'st-target-page',
+ controls:`<label class="lt-year-field"><select id="st-year" aria-label="目标年度">${stYears.map(year=>`<option value="${year}">${year}年</option>`).join('')}</select></label>`,
+ markup:`<section class="lt-panel"><div id="st-error" role="alert"></div><div id="st-table" tabindex="0" aria-label="供应商目标配置表"></div></section>`,
+ onShow(){stEditor.error='';stRenderPage()}
+});
 $('#suppliers .titlegroup').insertAdjacentHTML('afterend','<button type="button" class="btn" id="st-open-targets">配置目标</button>');
-$('#st-open-targets').onclick=()=>smNavigate(stRoute);
+$('#st-open-targets').onclick=()=>{
+ stEditor.year=stYears.includes(scpState.materialPeriod.year)?scpState.materialPeriod.year:2026;
+ smNavigate(stRoute);
+};

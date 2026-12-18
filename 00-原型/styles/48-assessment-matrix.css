@@ -1,5 +1,4 @@
 /* 只调整新品成功考核抽屉；四季并排、明细在下，窄屏在各自表格内横滚。 */
-#dialog.drawer.business-drawer:has(>#dialogbody>.nsp-assessment){width:min(1400px,96vw)}
 .nsp-assessment-matrix-scroll{max-width:100%;overflow:auto;border:1px solid #e2e9f3;border-radius:8px;margin-bottom:24px}
 .nsp-assessment .nsp-assessment-matrix{width:100%;min-width:880px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
 .nsp-assessment .nsp-assessment-matrix.is-annual{min-width:540px}
@@ -29,7 +28,6 @@
 .nsp-assessment-results button{border:0;padding:6px 10px;border-radius:4px;background:transparent;color:#7d8da4;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
 .nsp-assessment-results [aria-selected=true]{background:#fff;color:#1677ff;box-shadow:0 1px 3px #26486e0d}
 @media(max-width:700px){
- #dialog.drawer.business-drawer:has(>#dialogbody>.nsp-assessment){width:100vw}
  .nsp-assessment-detail-toolbar{align-items:flex-start;flex-direction:column;gap:8px}
  .nsp-assessment-detail-heading{flex-wrap:wrap;gap:2px 8px}
  .nsp-assessment-detail-controls{width:100%;justify-content:flex-start}

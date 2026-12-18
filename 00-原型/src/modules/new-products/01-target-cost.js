@@ -58,12 +58,17 @@ function nspCostAssessment(projects,{start,cutoff}){
  return {rows,start,cutoff,total,passed,failed:total-passed,followUp:rows.filter(p=>p.followUp).length,rate:total?passed/total*100:null};
 }
 
-function nspCostSummary({start,end,label,annual}){
+const nspCostRateTarget=95;
+function nspCostProjects(){
  // 仅在原始台账整体没有实际上市日期时启用样例，筛选结果为空时不补数据。
  const demo=sampleProjectSource.length>0&&!sampleProjectSource.some(p=>ppDate(p.actualLaunch??p.actual));
- const category=pfControlValue($('#newchain'));
- const scope=(demo?nspCostSamples:sampleProjectSource).filter(p=>pfIncludes(category,pfCategory(p))
-  &&pfIncludes(nspFilters.season,p.season)&&pfIncludes(nspFilters.brand,p.brand)
-  &&pfIncludes(nspFilters.developmentType,ppProjectType(p.type).replace(/开发$/,'')));
+ return demo?nspCostSamples:sampleProjectSource;
+}
+function nspCostSummary({start,end,label,annual},filters=nspDrawerFilters()){
+ const origin=nspSelectedOrigin(filters);
+ const scope=nspCostProjects().filter(p=>(filters.allowed===null||filters.allowed.includes(pfCategory(p)))&&pfIncludes(filters.category,pfCategory(p))
+  &&(origin==='all'||(p.origin??nspOriginSamples.get(p.id))===origin)
+  &&pfIncludes(filters.season,p.season)&&pfIncludes(filters.brand,p.brand)
+  &&pfIncludes(filters.developmentType,ppProjectType(p.type).replace(/开发$/,'')));
  return {...nspCostAssessment(scope,{start,cutoff:end}),label,annual};
 }

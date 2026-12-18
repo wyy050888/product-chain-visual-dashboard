@@ -35,6 +35,7 @@ export async function qualityDecember(page){
  const director=page.locator('#qc-board-director');
  const staff=director.locator('#qc-management');
  await staff.locator('[data-qc-people-view="metrics"]').click();
+ await staff.locator('[data-qc-period-mode="month"]').click();
  await staff.locator('[data-qc-period-value]').selectOption('12');
  for(const [role,select] of [
   ['pqm','[data-qc-ledger-person]'],['pqe','[data-qc-minutes-person] b'],['lab','.qc-metric-progress'],['sqe','tbody td'],['system','tbody td']
@@ -50,5 +51,8 @@ export async function qualityDecember(page){
  const corrections=director.locator('#qc-cost-benefit');
  await corrections.locator('[data-qc-cost-mode="month"]').click();
  await corrections.locator('[data-qc-cost-value]').selectOption('12');
- assert.match(await corrections.locator('.qc-cost-table tbody').textContent(),/2026年12月/);
+ const decemberCount=Number(await corrections.locator('[data-qc-cost-status=""] span').innerText());
+ assert(decemberCount>0,'12 月有可核算的整改项目');
+ assert.equal(await corrections.locator('.qc-cost-list-heading h3').innerText(),`整改收益明细（${decemberCount}个）`);
+ assert(await corrections.locator('.qc-cost-table tbody [data-qc-product]').count()>0);
 }

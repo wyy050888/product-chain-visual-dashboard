@@ -3,9 +3,7 @@ function pcProjectPerson(value){
  return names.size===1?[...names][0]:null;
 }
 
-function pcProductLaunches(range,projects){
- const launchTypes={'自研':'自研','自选':'自选','产品迭代':'产品迭代','迭代':'产品迭代'};
- const iterations=new Set(kpmStrategySamples.filter(row=>row.category==='iteration').map(row=>row.newSpuId));
+function pcProductOwners(projects){
  const ownersBySpu=new Map();
  for(const {spuId,chain,productOwner} of projects){
   const person=pcProjectPerson(productOwner);
@@ -13,10 +11,18 @@ function pcProductLaunches(range,projects){
   if(!ownersBySpu.has(spuId))ownersBySpu.set(spuId,new Set());
   ownersBySpu.get(spuId).add(person);
  }
- const launches=[];
+ return spuId=>{
+  const spu=upIdentity(spuId);
+  return pcProjectPerson(spu?.productOwner)??pcProjectPerson([...(ownersBySpu.get(spuId)??[])])??pcResponsibilitySamples[chains[spu?.chain]]?.products[spuId];
+ };
+}
+function pcProductLaunches(range,projects){
+ const launchTypes={'自研':'自研','自选':'自选','产品迭代':'产品迭代','迭代':'产品迭代'};
+ const iterations=new Set(kpmStrategySamples.filter(row=>row.category==='iteration').map(row=>row.newSpuId));
+ const owner=pcProductOwners(projects),launches=[];
  for(const spu of sampleSpus){
-  const {spuId,chain,productOwner,developmentType}=spu;
-  const person=pcProjectPerson(productOwner)??pcProjectPerson([...(ownersBySpu.get(spuId)??[])])??pcResponsibilitySamples[chains[chain]]?.products[spuId];
+  const {spuId,chain,developmentType}=spu;
+  const person=owner(spuId);
   const type=iterations.has(spuId)?'产品迭代':launchTypes[developmentType];
   if(type&&pcWithin(upProduct(spu).actualLaunch,range.start,range.end))launches.push({type,chain,person});
  }
@@ -39,6 +45,13 @@ function pcSumProjectMetrics(totals,values){
  for(const [key,total] of Object.entries(totals)){
   totals[key]=Array.isArray(total)?total.map((value,i)=>value+values[key][i]):total+values[key];
  }
+}
+
+// 合计只加自研和自选，缺少任一目标时不显示部分合计。
+function pcProjectTotals(values){
+ const sum=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?a+b:null;
+ return {...values,totalStarted:sum(values.selfStarted,values.selectedStarted),
+  totalLaunched:sum(values.selfLaunched,values.selectedLaunched)};
 }
 
 function pcProjectPersonalValues(counts){
@@ -90,7 +103,8 @@ function pcPersonProjectTargets(name,period){
  }));
 }
 function pcDepartmentProjectTargets(members){
- return Object.fromEntries(pcProjectTypeMetrics.flat().map(({key})=>{
+ const keys=[...pcProjectTypeMetrics.flat().map(metric=>metric.key),'delisted'];
+ return Object.fromEntries(keys.map(key=>{
   const goals=members.map(member=>member.projects.targets[key]);
   return [key,goals.length&&goals.every(Number.isFinite)?targetSum(goals):null];
  }));
