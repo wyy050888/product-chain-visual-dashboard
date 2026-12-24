@@ -32,7 +32,7 @@ export function verifyLifecycleTargetValues(ctx){
   assert.equal(row.length,9);
   assert.deepEqual(Array.from(row.slice(5,7),quarters=>Array.from(quarters)),expected);
  }
- assert.equal(previousChain[7][0],20,'已有研发创新目标仍在原来的位置');
+ assert.equal(previousChain[7][0],20,'已有创新研发目标仍在原来的位置');
  const mergedParts=Array.from({length:11},()=>[null,null,null,null]);
  previous[3][5][0]=10;previous[3][6][0]=8;
  mergedParts[9][0]=[0,null];

@@ -6,10 +6,10 @@ import {fileURLToPath} from 'node:url';
 function lossModel(){
  const ctx=businessRuleContext({boundedCache:()=>({}),rpField:(key,name,value,tone,hint,target)=>({key,name,value,tone,hint,target}),
   fmt:(n,d=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),
-  upIdentity:r=>r,upProduct:r=>r,upWindow:()=>({start:'2026-09-11',end:'2026-10-10'}),DATA_CUTOFF:'2026-10-10',
+  rpProduct:()=>null,upIdentity:r=>r,upProduct:r=>r,upWindow:()=>({start:'2026-09-11',end:'2026-10-10'}),DATA_CUTOFF:'2026-10-10',
   filterCatalog:{platforms:['抖音','快手']},qrPlatforms:['抖音','快手'],upChannels:p=>p==='all'?['抖音','快手']:Array.isArray(p)?p:[p],qrbTarget:(_p,platform)=>platform==='抖音'?6:10,upSummary:(_p,_s,_e,platform)=>({sales:platform==='抖音'?100:300}),
   qrbReturnTargets:(_p,platform)=>({returnTarget:platform==='抖音'?6:10,receivedTarget:platform==='抖音'?3:5}),pfIdentity:()=>({attribute:'冬季品',isNew:true})});
- for(const file of ['ui-controls/00-stock-quantity.js','product-filters/04-display.js','risk-presentation/01-quality.js','product-filters/00-net-estimate.js','unified-product/03-stock-balances.js','risk-presentation/01-loss.js','unified-product/05-operating-view.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
+ for(const file of ['ui-controls/00-stock-quantity.js','product-filters/04-display.js','risk-presentation/01-quality.js','risk-presentation/01-return.js','product-filters/00-net-estimate.js','unified-product/03-stock-balances.js','risk-presentation/01-loss.js','unified-product/05-operating-view.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
  ctx.upPercent=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—';
  ctx.rpLossStock=()=>({totalUnits:100,goodsValueCents:500000,totalCoverage15:12.5});
  const current={gsvCents:100000,profitCents:-10000,profitRate:-10,sales:100,returned:20,returnRate:20,receivedRate:6};
@@ -26,12 +26,16 @@ function lossModel(){
  assert.equal(fields.netSales.sortValue,80);assert.equal(fields.total.sortValue,100);assert.equal(fields.value.sortValue,500000);assert.equal(fields.total.cardTarget,'货值 '+fields.value.value);assert.equal(fields.total.target,fields.total.cardTarget);assert.equal(fields.totalCoverage15.sortValue,12.5);assert.equal(fields.totalCoverage15.value,'12.5天');
  assert.equal(ctx.upReturnTargets({product:{}},{platform:'all',start:'',end:''}).receivedTarget,4.5,'全平台已收退目标按同期销量加权');
  assert.equal(ctx.rpLossReturnTarget({},'all','',''),9);assert.equal(ctx.rpLossReturnTarget({},'抖音','',''),6);
- assert.equal(fields.return.target,'偏差 +11.0%');assert.equal(fields.received.target,'偏差 +1.5%');assert.equal(fields.received.value,'6.0%');assert.equal(fields.return.tone,'rp-quality-red');assert.equal(fields.received.tone,'rp-quality-red');
+ assert.equal(fields.return.target,'环比 持平');assert.equal(fields.return.targetTone,'rp-quality-gray');
+ assert.equal(fields.received.target,'环比 ↑ 50.0%');assert.equal(fields.received.value,'6.0%');assert.equal(fields.received.targetTone,'rp-quality-red');
+ const falling=Object.fromEntries(ctx.rpLossFields({spuId:'fixture'},current,{...previous,returnRate:25,receivedRate:0}).map(f=>[f.key,f]));
+ assert.equal(falling.return.target,'环比 ↓ 20.0%');assert.equal(falling.return.targetTone,'rp-quality-green');
+ assert.equal(falling.received.target,'环比 —');
  const single=Object.fromEntries(ctx.rpLossFields({spuId:'fixture',metricPlatform:'抖音'},current,previous).map(f=>[f.key,f]));
  assert.equal(single.return.target,'偏差 +14.0%');assert.equal(single.received.target,'偏差 +3.0%');assert.equal(single.return.tone,'rp-quality-red');assert.equal(single.received.tone,'rp-quality-red');
  const targetSource=ctx.qrbReturnTargets,totalSource=ctx.qrbTarget;
  ctx.qrbReturnTargets=()=>({returnTarget:null,receivedTarget:null});ctx.qrbTarget=()=>null;
- const missing=Object.fromEntries(ctx.rpLossFields({spuId:'fixture',metricPlatform:'all'},current,previous).map(f=>[f.key,f]));
+ const missing=Object.fromEntries(ctx.rpLossFields({spuId:'fixture',metricPlatform:'抖音'},current,previous).map(f=>[f.key,f]));
  assert.equal(missing.return.target,'');assert.equal(missing.received.target,'','缺失目标不使用环比或推算目标替代');
  ctx.qrbReturnTargets=targetSource;ctx.qrbTarget=totalSource;
  const subset=Object.fromEntries(ctx.rpLossFields({spuId:'fixture',metricPlatform:['抖音','快手']},current,previous).map(f=>[f.key,f]));
@@ -114,7 +118,7 @@ export async function lossPreview(page){
  // 首页和抽屉随同一平台粒度切换第二行；分别核对总退与已收退。
  for(const platform of ['抖音','快手','视频号','天猫','京东','拼多多','all']){
   await card.locator('[data-rp-platform-option="'+platform+'"]').click();
-  const label='偏差';
+  const label=platform==='all'?'环比':'偏差';
   for(const key of ['return','received']){
    const values=await card.locator('[data-rp-field="'+key+'"] small').allTextContents();
    assert(values.length>0&&values.every(value=>value.startsWith(label)),platform+' 首页 '+key+' 第二行');

@@ -1,5 +1,9 @@
 // 上架日期用于判断平台可售范围；产品管理另按所选期间的销量判断是否有业绩。
 function kpmHasSales(facts){return facts?.sales>0}
+// 已上架的 SPU 按新品身份和首次上市日计数，不受当期动销、后续出池影响。
+function kpmIsNewLaunch(row,start,end){
+ return row.actualLaunch>=start&&row.actualLaunch<=end&&pfIdentity(row).isNew===true;
+}
 function kpmListedBy({actualLaunch,platformStarts},end,platforms){
  if(!actualLaunch||actualLaunch>end)return false;
  if(!platformStarts)return true;
@@ -22,23 +26,23 @@ function kpmSalesIndicators(facts){
  return {efficiency,averageCents};
 }
 
-function kpmProductStatistics(rows,{start,end},platforms){
+// 与 SKU 经营样例使用相同的净销量、退货分摊口径，按当前渠道计算动销。
+function kpmSoldSkuIds(identity,facts){
+ const net=upSkuNetSalesSample(facts),returned=splitTarget(facts.returned,upSkuSalesWeights);
+ return upStockSkus(identity).filter((sku,i)=>sku.skuId&&net[i]+returned[i]>0).map(sku=>sku.skuId);
+}
+
+// 分布按 SPU 去重，调用方提供对应口径的 SKU 清单。
+function productDistributionCounts(products){
  const bucket=()=>({spu:new Set(),sku:new Set()});
  const total=bucket(),brands=new Map(filterCatalog.dashboardBrands.map(name=>[name,bucket()]));
  const categories=new Map(filterCatalog.productCategories.map(name=>[name,bucket()]));
  const count=({spu,sku})=>({spu:spu.size,sku:sku.size});
- // 数量、分布与单品品效共用期间有销售的去重 SPU。
- const facts=[];
- if(start<=end)for(const row of rows){
-  const identity=upIdentity(row);
-  if(!identity||total.spu.has(identity.spuId)||!kpmHasSales(row.facts))continue;
-  const product=upProduct(identity);
-  if(!kpmListedBy(product,end,platforms))continue;
-  facts.push(row.facts);
+ for(const {identity,skus} of products){
+  if(total.spu.has(identity.spuId))continue;
   const brand=brands.has(identity.brand)?identity.brand:'其他';
   if(!brands.has(brand))brands.set(brand,bucket());
   const category=ipStockCategory(identity);
-  const skus=upStockSkus(identity).map(row=>row.skuId).filter(Boolean);
   for(const group of [total,brands.get(brand),categories.get(category)]){
    if(!group)continue;
    group.spu.add(identity.spuId);
@@ -46,7 +50,22 @@ function kpmProductStatistics(rows,{start,end},platforms){
   }
  }
  const groups=source=>[...source].map(([name,group])=>({name,...count(group)}));
- return {total:count(total),brands:groups(brands),categories:groups(categories),...kpmSalesIndicators(facts)};
+ return {total:count(total),brands:groups(brands),categories:groups(categories)};
+}
+
+function kpmProductStatistics(rows,{start,end},platforms){
+ const products=[],facts=[],seen=new Set();
+ if(start<=end)for(const row of rows){
+  const identity=upIdentity(row);
+  if(!identity||!kpmHasSales(row.facts))continue;
+  const product=upProduct(identity);
+  if(!kpmListedBy(product,end,platforms))continue;
+  if(seen.has(identity.spuId))continue;
+  seen.add(identity.spuId);
+  facts.push(row.facts);
+  products.push({identity,skus:kpmSoldSkuIds(identity,row.facts)});
+ }
+ return {...productDistributionCounts(products),...kpmSalesIndicators(facts)};
 }
 
 // 与明细共用前一等长时段的经营数据，上架、新老品和价格带按上期截止日判断。
@@ -66,7 +85,7 @@ function kpmPreviousStatistics(rows,start,platforms){
    if(!kpmPriceMatch({priceCents:sales>0?Math.round(gmvCents/sales):null},kpmFilters))continue;
   }
   spus.add(identity.spuId);
-  for(const {skuId} of upStockSkus(identity))if(skuId)skus.add(skuId);
+  for(const skuId of kpmSoldSkuIds(identity,row.previous))skus.add(skuId);
   facts.push(row.previous);
  }
  return {total:{spu:spus.size,sku:skus.size},...kpmSalesIndicators(facts)};
@@ -107,7 +126,7 @@ function kpmPriceAverageCard(actual,label,year,previous,target){
  const yuan=(cents,digits=2)=>cents===null?'—':fmt(cents/100,digits)+'<span class="unit">元</span>';
  return kpmStatisticCard({
   card:'kpm-price-average',label,name:'平均客单价',formula:'平均客单价 = GSV ÷ 去退后销量',
-  actual:`<dd data-kpm-price-actual>${yuan(actual)}</dd>${kpmStatTrend(actual,previous)}`,
+  actual:`<dd data-kpm-price-actual${gap<0?' class="target-missed"':''}>${yuan(actual)}</dd>${kpmStatTrend(actual,previous)}`,
   comparison:year&&{
    year,rate,
    target:`<b data-kpm-price-target>${yuan(kpmAveragePriceTargetCents,target%1?2:0)}</b>`,
@@ -116,17 +135,17 @@ function kpmPriceAverageCard(actual,label,year,previous,target){
  });
 }
 
-function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficiencyTarget){
- const actual=Number.isFinite(wanPerSpu)?Math.round(wanPerSpu*10)/10:null;
+function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficiencyTarget,monthlyAverage=false){
+ const actual=Number.isFinite(wanPerSpu)?Math.round(wanPerSpu*100)/100:null;
  const {gap,rate,tone}=kpmStatComparison(actual,kpmAnnualEfficiencyTarget);
- const value=actual===null?'—':fmt(actual,1)+'<span class="kpm-efficiency-wan">w</span>';
+ const value=actual===null?'—':fmt(actual,2)+'<span class="kpm-efficiency-wan">w</span>';
  return kpmStatisticCard({
-  card:'kpm-spu-efficiency',label,name:'单品品效',formula:'单品品效 = GSV ÷ 销售 SPU 数',
-  actual:`<dd data-kpm-spu-efficiency>${value}</dd>${kpmStatTrend(wanPerSpu,previous)}`,
+  card:'kpm-spu-efficiency',label,name:'单品品效',formula:monthlyAverage?'单品品效 = GSV ÷ 月均动销 SPU 数':'单品品效 = GSV ÷ 销售 SPU 数',
+  actual:`<dd data-kpm-spu-efficiency${gap<0?' class="target-missed"':''}>${value}</dd>${kpmStatTrend(wanPerSpu,previous)}`,
   comparison:year&&{
    year,rate,
    target:`<b data-kpm-efficiency-target>${kpmAnnualEfficiencyTarget==null?'—':fmt(kpmAnnualEfficiencyTarget,kpmAnnualEfficiencyTarget%1?1:0)+'w'}</b>`,
-   gap:`<b class="${tone}" data-kpm-efficiency-gap>${gap===null?'—':(gap>0?'+':'')+fmt(gap,1)+'w'}</b>`
+   gap:`<b class="${tone}" data-kpm-efficiency-gap>${gap===null?'—':(gap>0?'+':'')+fmt(gap,2)+'w'}</b>`
   }
  });
 }
@@ -134,7 +153,7 @@ function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficienc
 function kpmRenderStatisticsTooltip(host,group){
  const header=metricRuleNode(host,'header','');
  metricRuleNode(header,'h4',group.dataset.kpmStatBrand||group.dataset.kpmStatCategory);
- const {start,end}=upWindow(periodFor('matrix'));
+ const {start,end}=group.closest('[data-kpt-distribution]').dataset;
  metricRuleNode(header,'p',start===end?start:`${start} — ${end}`);
  const list=metricRuleNode(host,'dl','');
  for(const count of group.querySelectorAll('[data-kpm-stat-count]')){
@@ -146,74 +165,100 @@ function kpmRenderStatisticsTooltip(host,group){
  }
 }
 
-function kpmStatisticsChart(title,rows){
+// 两轴分别取整到易读的上限，共用四等分网格。小计数只标整数刻度。
+function kpmDistributionScale(rows,key){
+ const peak=Math.max(1,...rows.map(row=>row[key]));
+ if(peak<=2)return peak;
+ const step=peak/4,base=10**Math.floor(Math.log10(step));
+ const factor=[1,2,2.5,5,10].find(n=>n*base>=step);
+ return 4*Math.ceil(factor*base);
+}
+
+function kpmStatisticsChart(title,rows,heading='动销产品分布'){
+ const tabs=['分品牌','分类目'].map(name=>`<button type="button" data-kpt-tab="${name}" aria-pressed="${title===name}">${name}</button>`).join('');
  const dimension=title==='分品牌'?'brand':'category';
- // 各图单独取筛选后的峰值，刻度按实际整数位置排列。
- const maximum=Math.max(1,...rows.flatMap(({spu,sku})=>[spu,sku])),intervals=Math.min(4,maximum);
- const axis=Array.from({length:intervals+1},(_,i)=>{
-  const tick=Math.round(i*maximum/intervals);
-  return `<span class="kpm-stat-tick" style="--kpm-stat-position:${tick/maximum*100}%"><span>${fmt(tick)}</span></span>`;
+ const maximum={spu:kpmDistributionScale(rows,'spu'),sku:kpmDistributionScale(rows,'sku')};
+ const axis=Array.from({length:5},(_,i)=>{
+  const tick=key=>{
+   const value=maximum[key]*i/4;
+   return `<span data-kpm-axis="${key}">${Number.isInteger(value)?fmt(value):''}</span>`;
+  };
+  return `<span class="kpm-stat-tick" style="--kpm-stat-position:${i*25}%">${tick('spu')}${tick('sku')}</span>`;
  }).join('');
  const groups=rows.map(({name,spu,sku})=>{
   const label=esc(name),logo=dimension==='brand'?dashboardBrandLogo(name,24):'';
   const accessible=`${label}，SPU ${fmt(spu)} 个，SKU ${fmt(sku)} 个`;
-  const bars=[['spu',spu],['sku',sku]].map(([key,value])=>`<span class="kpm-stat-column" style="--kpm-stat-position:${value/maximum*100}%"><i class="kpm-stat-fill" data-kpm-stat-series="${key}"></i><span class="kpm-stat-value" data-kpm-stat-count="${key}">${fmt(value)}</span></span>`).join('');
+  const bars=[['spu',spu],['sku',sku]].map(([key,value])=>`<span class="kpm-stat-column" style="--kpm-stat-position:${value/maximum[key]*100}%"><i class="kpm-stat-fill" data-kpm-stat-series="${key}"></i><span class="kpm-stat-value" data-kpm-stat-count="${key}">${fmt(value)}</span></span>`).join('');
   return `<li data-kpm-stat-${dimension}="${label}" tabindex="0" aria-label="${accessible}" data-metric-rule="${accessible}"><div class="kpm-stat-bars" aria-hidden="true">${bars}</div><span class="kpm-stat-name" aria-hidden="true">${logo}${dimension==='brand'?`<span class="kpm-stat-brand-text">${label}</span>`:label}</span></li>`;
  }).join('');
- return `<section class="kpm-stat-chart" aria-label="${title}"><header><h4>${title}</h4><div class="kpm-stat-legend"><span data-kpm-stat-series="spu">SPU 数</span><span data-kpm-stat-series="sku">SKU 数</span></div></header>
+ return `<section class="kpm-stat-chart" aria-label="${title}"><header><h4>${esc(heading)}</h4><div class="kpt-tabs">${tabs}</div></header><header><div class="kpm-stat-legend"><span data-kpm-stat-series="spu">SPU 数</span><span data-kpm-stat-series="sku">SKU 数</span></div></header>
   <div class="kpm-stat-chart-body"><div class="kpm-stat-axis" aria-hidden="true">${axis}</div><ul class="kpm-stat-groups" role="list">${groups}</ul></div></section>`;
 }
 
-function kpmSpuDetailNotice(){
+function kpmSpuDetailNotice({start,end}){
  toast(['跳转数智罗盘 → 首页 → 产品 → 产品结构',
+  '时间筛选：'+start+' 至 '+end,
   '滚动至「商品明细」列表，新增「项目类型」筛选。',
   '可选项为'+kpmProjectTypes.join('、')+'。',
   '悬浮说明：'+kpmProjectTypeRule].join('\n'));
 }
+
+function kpmSoldCard(key,actual,previous,monthlyAverage){
+ const name=(monthlyAverage?'月均动销 ':'动销 ')+key.toUpperCase()+' 数';
+ return `<div><dt>${name}</dt>
+  <dd data-kpm-stat-total="${key}">${fmt(actual)}<span class="unit">个</span></dd>
+  ${kpmStatTrend(actual,previous)}</div>`;
+}
+
+// 趋势末列只作高亮，卡片和分布始终跟随模块时间筛选。
+const kpmTrendView={hidden:[],more:false,tab:'分品牌'};
 function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed}){
  let section=sidebar.previousElementSibling;
  if(!section?.matches('.kpm-statistics')){
-  section=document.createElement('div');section.className='kpm-statistics';
-  sidebar.before(section);
+  section=document.createElement('div');section.className='kpm-statistics';sidebar.before(section);
  }
- const period=periodFor('matrix');
- const range=upWindow(period),platforms=kpmBusinessPlatforms();
+ const period=periodFor('matrix'),range=upWindow(period),platforms=kpmBusinessPlatforms();
+ const {points,monthlyAverage}=kpmSalesTrend(listed,range.end,platforms,period.mode);
+ const state=kpmTrendView;
  const compare=kpmBusinessScope==='all'&&['season','category','productType','projectType'].every(key=>!pfSelected(kpmFilters[key]).length);
- const stats=kpmProductStatistics(rows,range,platforms);
- const trend=kpmSalesTrend(rows,period,platforms);
- const targetYear=compare?range.end.slice(2,4):null;
- const goals=compare?ptBusinessTargets(Number(range.end.slice(0,4))):{};
- const previous=kpmPreviousStatistics(listed,range.start,platforms);
- const totals=['spu','sku'].map(key=>{
-  const count=fmt(stats.total[key]);
-  const amount=`<span data-kpm-stat-total="${key}">${count}</span><span class="unit">个</span>`;
-  const value=key==='spu'
-   ?`<button type="button" class="kpm-spu-link" aria-label="SPU 总数 ${count} 个，查看商品明细跳转说明">${amount}</button>`
-   :amount;
-  return `<div class="kpm-actual-only"><dt data-metric-help-disabled>${key.toUpperCase()} 总数</dt>
-   <dd>${value}</dd>${kpmStatTrend(stats.total[key],previous.total[key])}</div>`;
- }).join('');
- const label=periodShortText(period).replace('近30天','');
- dashboardRenderMarkup(section,`
-  <section aria-labelledby="kpm-statistics-heading">
-   <header class="kpm-statistics-heading"><h3 id="kpm-statistics-heading">产品统计</h3></header>
+ const calendar=['month','quarter','year'].includes(period.mode);
+ const point=calendar?points.at(-1):{...range,stats:kpmProductStatistics(rows,range,platforms),priceRows};
+ function cards(){
+  const prior=points.at(-2);
+  const prev=calendar?prior.stats:kpmPreviousStatistics(listed,range.start,platforms);
+  const year=compare?point.end.slice(2,4):null;
+  const goals=compare?ptBusinessTargets(Number(point.end.slice(0,4))):{};
+  const counts=monthlyAverage?point.values:point.stats.total,base=monthlyAverage?prior.values:prev.total;
+  const efficiency=monthlyAverage?{wanPerSpu:point.values.eff}:point.stats.efficiency;
+  return `<dl class="kpm-statistics-totals" aria-label="${esc(point.caption||periodShortText(period))}" aria-live="polite">
+    ${kpmSoldCard('spu',counts.spu,base.spu,monthlyAverage)}
+    ${kpmSoldCard('sku',counts.sku,base.sku,monthlyAverage)}
+    ${kpmSpuEfficiencyCard(efficiency,'',year,monthlyAverage?prior.values.eff:prev.efficiency.wanPerSpu,goals.efficiency,monthlyAverage)}
+    ${kpmPriceAverageCard(point.stats.averageCents,'',year,prev.averageCents,goals.price)}
+   </dl>`;
+ }
+ dashboardRenderMarkup(section,`<div class="kpm-kpi-strip">${cards()}</div>
+  <section aria-labelledby="kpm-sales-heading"></section>
+  <section aria-labelledby="kpm-statistics-heading" data-kpt-distribution></section>`);
+ const trend=section.querySelector('[aria-labelledby="kpm-sales-heading"]'),distribution=section.lastElementChild;
+ function renderDistribution(){
+  distribution.dataset.start=point.start;distribution.dataset.end=point.end;
+  dashboardRenderMarkup(distribution,`<header class="kpm-statistics-heading">
+    <h3 id="kpm-statistics-heading">产品分布</h3>
+   </header>
    <div class="kpm-statistics-layout">
-    <dl class="kpm-statistics-totals">${totals}</dl>
-    ${kpmStatisticsChart('分品牌',stats.brands)}
-    ${kpmStatisticsChart('分类目',stats.categories)}
-   </div>
-  </section>
-  <section aria-labelledby="kpm-sales-heading">
-   <header class="kpm-statistics-heading"><h3 id="kpm-sales-heading">产品销售表现</h3></header>
-   <div class="kpm-statistics-layout">
-    <dl class="kpm-statistics-totals">
-     ${kpmSpuEfficiencyCard(stats.efficiency,label,targetYear,previous.efficiency.wanPerSpu,goals.efficiency)}
-     ${kpmPriceAverageCard(stats.averageCents,label,targetYear,previous.averageCents,goals.price)}
-    </dl>
-    ${salesComboChart(trend)}
-    ${kpmPriceDistribution(priceRows)}
-   </div>
-  </section>`);
- section.querySelector('.kpm-spu-link').onclick=kpmSpuDetailNotice;
- bindSalesCombo(section.querySelector('.nsp-sales-trend'),trend);
+    ${kpmStatisticsChart(state.tab,state.tab==='分品牌'?point.stats.brands:point.stats.categories)}
+    ${kpmPriceDistribution(point.priceRows)}
+   </div>`);
+ }
+ distribution.onclick=event=>{
+  const button=event.target.closest('button');
+  if(button?.dataset.kptTab)state.tab=button.dataset.kptTab;
+  else return;
+  renderDistribution();
+ };
+ mountSalesTrend(trend,state,points,{
+  monthlyAverage,openSpu:kpmSpuDetailNotice
+ });
+ renderDistribution();
 }

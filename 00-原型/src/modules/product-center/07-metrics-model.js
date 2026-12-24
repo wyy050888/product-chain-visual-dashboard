@@ -13,16 +13,18 @@ const pcProjectTypeMetrics=[
  ]
 ];
 const pcLaunchFilesTimelinessFormula='及时项目数 ÷ 已完成筹备项目数 × 100%';
-const pcPlanningMetrics=[
+const pcPlanningReports=[
  ['market','市场分析报告',null,'份'],
  ['competitor','竞品分析报告',null,'份'],
  ['linePlanning','产品线规划',null,'份'],
+];
+const pcPlanningMaterials=[
  ['training','销售推广次数',null,'次'],
  ['definition','产品定义报告',null,'份'],
  ['materials','产品培训资料',null,'份'],
  ['launchFiles','产品上市资料',null,'份'],
- ['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent']
 ];
+const pcLaunchTimeliness=['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent'];
 const pcOperationsMetrics=[
  ['successMeeting','新品销售分析会',null,'次'],
  ['afterSalesMeeting','产品品质分析会',null,'次'],
@@ -84,11 +86,16 @@ const pcMetricGroupRules={
   ]
  }),
  planning:{
-  summary:`上市资料提供及时率 = ${pcLaunchFilesTimelinessFormula}\n资料来源　产品中心知识库「产品资料相关」`,
+  summary:'资料来源　产品中心知识库「产品资料相关」',
   emphasis:'产品资料相关',
   href:'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4pt7LXgkw5Jgk9rpMq',
   items:[
-   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析'],
+   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析']
+  ]
+ },
+ system:{
+  summary:[...Object.values(pcArchiveMetricRules).map(rule=>rule.summary),`上市资料提供及时率 = ${pcLaunchFilesTimelinessFormula}`].join('\n'),
+  items:[...Object.values(pcArchiveMetricRules).flatMap(rule=>rule.items),
    ['已完成筹备项目数',[
     '取运营罗盘「项目管理」中的自研、自选、产品迭代项目',
     '「上市筹备」已完成，按任务实际结束日期筛选',
@@ -99,10 +106,6 @@ const pcMetricGroupRules={
     '基准日期依次取实际完成日期、延期完成日期、计划完成日期'
    ].join('\n')]
   ]
- },
- system:{
-  summary:Object.values(pcArchiveMetricRules).map(rule=>rule.summary).join('\n'),
-  items:Object.values(pcArchiveMetricRules).flatMap(rule=>rule.items)
  },
  operations:{
   summary:'会议纪要取自产品中心知识库「产品相关会议纪要」。',
@@ -122,11 +125,13 @@ const pcMetricGroups={
   [['iterationStarted','迭代立项数'],['delisted','下市 SKU 数']]
  ]},
  risk:{label:'项目风险',rows:[pcProjectRiskMetrics]},
- planning:{label:'竞品分析与产品企划',rows:[pcPlanningMetrics]},
- system:{label:'档案与样机',rows:[Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent'])]},
+ planning:{label:'竞品分析与产品企划',rows:[pcPlanningReports,pcPlanningMaterials]},
+ system:{label:'资料与样机交付',rows:[[
+  ...Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent']),pcLaunchTimeliness
+ ]]},
  operations:{label:'会议管理',rows:[pcOperationsMetrics]}
 };
-const pcPeopleState={view:'metrics',mode:'quarter',date:DATA_CUTOFF};
+const pcPeopleState={view:'metrics',mode:'quarter',date:DATA_CUTOFF,chain:null};
 function pcPeoplePeriod(mode=pcPeopleState.mode,date=pcPeopleState.date){
  const month=+date.slice(5,7);
  return {mode,year:+date.slice(0,4),value:mode==='month'?month:mode==='quarter'?Math.ceil(month/3):1};
@@ -147,53 +152,54 @@ function pcWithModulePeriod(module,period,read){
 }
 function pcRoster(chain){
  const roster=new Map();
- for(const category of pcMetricChains(chain)){
+ for(const category of filterCatalog.chains){
   for(const name of pcMetricManagerNames(category)){
    if(!roster.has(name))roster.set(name,[]);
    roster.get(name).push(category);
   }
  }
- return [...roster].map(([name,chains])=>({name,chains}));
+ // 按链群收窄名单前，先判断个人总目标能否唯一归属。
+ return [...roster].flatMap(([name,assigned])=>{
+  if(chain===null)return [{name,chains:assigned}];
+  if(!assigned.includes(chains[chain]))return [];
+  return [{name,chains:[chains[chain]],sharedPlan:assigned.length>1}];
+ });
 }
 // 企划演示台账。只在所选期间纳入记录，及时率按分子、分母汇总。
 const pcPlanningSamples=[
- {name:'张泽昆',date:'2026-11-09',market:8,definition:5,competitor:6,materials:4,launchFiles:5,onTime:5,launches:6,training:4,linePlanning:2},
- {name:'潘东跃',date:'2026-11-11',market:7,definition:4,competitor:5,materials:3,launchFiles:4,onTime:3,launches:4,training:3,linePlanning:2},
- {name:'侯佳莉',date:'2026-11-10',market:6,definition:4,competitor:4,materials:5,launchFiles:3,onTime:2,launches:3,training:5,linePlanning:1},
- {name:'姚栋',date:'2026-11-13',market:5,definition:3,competitor:4,materials:3,launchFiles:4,onTime:4,launches:4,training:2,linePlanning:2},
- {name:'孟森祥',date:'2026-11-12',market:4,definition:5,competitor:7,materials:2,launchFiles:3,onTime:3,launches:4,training:2,linePlanning:1},
- {name:'张晓阳',date:'2026-11-16',market:3,definition:2,competitor:5,materials:2,launchFiles:3,onTime:2,launches:3,training:1,linePlanning:1},
- {name:'刘萱',date:'2026-11-17',market:2,definition:1,competitor:1,materials:2,launchFiles:2,onTime:1,launches:2,training:3,linePlanning:0},
+ {name:'张泽昆',chain:'环境',date:'2026-11-09',market:8,definition:5,competitor:6,materials:4,launchFiles:5,onTime:5,launches:6,training:4,linePlanning:2},
+ {name:'潘东跃',chain:'清洁',date:'2026-11-11',market:7,definition:4,competitor:5,materials:3,launchFiles:4,onTime:3,launches:4,training:3,linePlanning:2},
+ {name:'侯佳莉',chain:'厨电',date:'2026-11-10',market:6,definition:4,competitor:4,materials:5,launchFiles:3,onTime:2,launches:3,training:5,linePlanning:1},
+ {name:'姚栋',chain:'环境',date:'2026-11-13',market:5,definition:3,competitor:4,materials:3,launchFiles:4,onTime:4,launches:4,training:2,linePlanning:2},
+ {name:'孟森祥',chain:'清洁',date:'2026-11-12',market:4,definition:5,competitor:7,materials:2,launchFiles:3,onTime:3,launches:4,training:2,linePlanning:1},
+ {name:'张晓阳',chain:'环境',date:'2026-11-16',market:3,definition:2,competitor:5,materials:2,launchFiles:3,onTime:2,launches:3,training:1,linePlanning:1},
+ {name:'刘萱',chain:'厨电',date:'2026-11-17',market:2,definition:1,competitor:1,materials:2,launchFiles:2,onTime:1,launches:2,training:3,linePlanning:0},
  {name:'梁勋进',date:'2026-11-18',market:1,definition:2,competitor:0,materials:0,launchFiles:1,onTime:1,launches:1,training:1,linePlanning:3},
  {name:'李亦姮',date:'2026-11-19',market:0,definition:1,competitor:2,materials:3,launchFiles:4,onTime:3,launches:4,training:0,linePlanning:0}
 ];
-const pcPlanningCountKeys=pcPlanningMetrics.map(([key])=>key).filter(key=>key!=='timeliness');
+const pcPlanningCountKeys=[...pcPlanningReports,...pcPlanningMaterials].map(([key])=>key);
 const pcArchiveSamples=[
- {name:'张泽昆',date:'2026-11-09',sampleOnTime:5,sampleRequests:6},
- {name:'潘东跃',date:'2026-11-11',sampleOnTime:7,sampleRequests:8},
- {name:'侯佳莉',date:'2026-11-10',sampleOnTime:5,sampleRequests:5},
- {name:'孟森祥',date:'2026-11-12',sampleOnTime:3,sampleRequests:4},
- {name:'张晓阳',date:'2026-11-16',sampleOnTime:2,sampleRequests:3},
- {name:'姚栋',date:'2026-11-13',sampleOnTime:4,sampleRequests:5},
- {name:'刘萱',date:'2026-11-17',sampleOnTime:1,sampleRequests:2},
+ {name:'张泽昆',chain:'环境',date:'2026-11-09',sampleOnTime:5,sampleRequests:6},
+ {name:'潘东跃',chain:'清洁',date:'2026-11-11',sampleOnTime:7,sampleRequests:8},
+ {name:'侯佳莉',chain:'厨电',date:'2026-11-10',sampleOnTime:5,sampleRequests:5},
+ {name:'孟森祥',chain:'厨电',date:'2026-11-12',sampleOnTime:3,sampleRequests:4},
+ {name:'张晓阳',chain:'环境',date:'2026-11-16',sampleOnTime:2,sampleRequests:3},
+ {name:'姚栋',chain:'个护&健康',date:'2026-11-13',sampleOnTime:4,sampleRequests:5},
+ {name:'刘萱',chain:'厨电',date:'2026-11-17',sampleOnTime:1,sampleRequests:2},
  {name:'梁勋进',date:'2026-11-18',sampleOnTime:1,sampleRequests:1},
  {name:'李亦姮',date:'2026-11-19',sampleOnTime:1,sampleRequests:2}
 ];
 const pcOperationsSamples=[
- {name:'张泽昆',date:'2026-11-09',successMeeting:3,afterSalesMeeting:2,keyProductMeeting:4,brandMeeting:3},
- {name:'潘东跃',date:'2026-11-11',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:4,brandMeeting:3},
- {name:'侯佳莉',date:'2026-11-10',successMeeting:2,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:3},
- {name:'姚栋',date:'2026-11-13',successMeeting:3,afterSalesMeeting:1,keyProductMeeting:3,brandMeeting:4},
- {name:'孟森祥',date:'2026-11-12',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:3,brandMeeting:2},
- {name:'张晓阳',date:'2026-11-16',successMeeting:1,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:2},
- {name:'刘萱',date:'2026-11-17',successMeeting:2,afterSalesMeeting:1,keyProductMeeting:2,brandMeeting:3},
+ {name:'张泽昆',chain:'环境',date:'2026-11-09',successMeeting:3,afterSalesMeeting:2,keyProductMeeting:4,brandMeeting:3},
+ {name:'潘东跃',chain:'清洁',date:'2026-11-11',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:4,brandMeeting:3},
+ {name:'侯佳莉',chain:'厨电',date:'2026-11-10',successMeeting:2,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:3},
+ {name:'姚栋',chain:'个护&健康',date:'2026-11-13',successMeeting:3,afterSalesMeeting:1,keyProductMeeting:3,brandMeeting:4},
+ {name:'孟森祥',chain:'清洁',date:'2026-11-12',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:3,brandMeeting:2},
+ {name:'张晓阳',chain:'环境',date:'2026-11-16',successMeeting:1,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:2},
+ {name:'刘萱',chain:'清洁',date:'2026-11-17',successMeeting:2,afterSalesMeeting:1,keyProductMeeting:2,brandMeeting:3},
  {name:'梁勋进',date:'2026-11-18',successMeeting:1,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:1},
  {name:'李亦姮',date:'2026-11-19',successMeeting:0,afterSalesMeeting:1,keyProductMeeting:1,brandMeeting:0}
 ];
-const pcPersonnelSamples={
- system:{records:pcArchiveSamples,totals:pcSampleTimelinessTotals},
- operations:{records:pcOperationsSamples,totals:pcOperationsTotals}
-};
 // 人员与部门共用加总规则，保留分子分母，缺失记录不计为 0。
 function pcMetricSums(records,keys){
  return Object.fromEntries(keys.map(key=>{
@@ -213,27 +219,39 @@ function pcOperationsTotals(records){
  return pcMetricSums(records,pcOperationsMetrics.map(([key])=>key));
 }
 
-const pcPlanningTargetKeys=['market','competitor','linePlanning'];
-function pcPlanningTargets(period){
+const pcPlanningTargetKeys=pcPlanningReports.map(([key])=>key);
+function pcPlanningTargets(period,chain){
  if(period.mode==='week')return null;
- const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
- // 按固定名单的累计量取月分摊差值，余数错开分给各月，切换角色不会改变个人目标。
+ const roster=ptRoster(),selected=chain===null?null:chains[chain];
  const quarters=period.mode==='year'?[1,2,3,4]:[period.mode==='quarter'?period.value:Math.ceil(period.value/3)];
- const plans=quarters.map(q=>ptQuarter(period.year,q));
- for(const {name} of ptRoster()){
-  targets.set(name,Object.fromEntries(pcPlanningTargetKeys.map((key,i)=>{
-   const count=ltAggregate(plans.map(plan=>plan[name]?.[i])).value;
-   if(!Number.isFinite(count))return [key,null];
-   if(period.mode!=='month')return [key,count];
-   const before=totals[i];
-   totals[i]+=count;
-   return [key,ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value)];
-  })));
+ const plans=quarters.map(q=>ptPlanningQuarter(period.year,q,roster));
+ const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
+ // 先按固定人员、链群顺序分摊到月，再取筛选范围。切换链群不改变余数分配。
+ function monthly(count,i){
+  if(period.mode!=='month'||!Number.isFinite(count))return count;
+  const before=totals[i];
+  totals[i]+=count;
+  return ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value);
+ }
+ for(const {name,chains:assigned} of roster){
+  const values=pcPlanningTargetKeys.map((key,i)=>{
+   const counts=plans.map(({plans,legacy})=>{
+    const parts=assigned.map(c=>monthly(plans[c][name][i],i));
+    // 尚未按链群重填的旧个人目标仅在全部视图计一次。
+    if(assigned.length>1&&!parts.some(Number.isFinite)){
+     const previous=monthly(legacy[name]?.[i],i);
+     return selected===null?previous:null;
+    }
+    return selected===null?ptSum(parts):parts[assigned.indexOf(selected)];
+   });
+   return [key,ptSum(counts)];
+  });
+  targets.set(name,Object.fromEntries(values));
  }
  return targets;
 }
 function pcPlanningPersonValues(person,chain,range,targets){
- const records=chain===null?pcPlanningSamples.filter(row=>row.name===person.name&&pcWithin(row.date,range.start,range.end)):[];
+ const records=pcPersonnelRecords(pcPlanningSamples,[person],chain,range);
  const sample=pcDecemberPeopleSamples[person.name];
  if(sample&&person.chains.includes(sample.chain)&&pcWithin(pcDecemberSampleDate,range.start,range.end))records.push(sample.planning);
  const result=pcPlanningTotals(records);
@@ -247,7 +265,7 @@ function pcDepartmentMetrics(members,chain,period){
  const planning=pcPlanningTotals(members.map(row=>row.planning));
  const targets=members.map(row=>row.planning.targets);
  if(targets.length&&targets.every(Boolean)){
-  planning.targets=Object.fromEntries(pcPlanningTargetKeys.map(key=>[key,ltAggregate(targets.map(plan=>plan[key])).value]));
+  planning.targets=pcMetricSums(targets,pcPlanningTargetKeys);
  }
  const archives=members.map(row=>row.system);
  const reviewed=targetSum(archives.map(row=>row.reviewed)),missing=archives.flatMap(row=>row.missing);
@@ -258,11 +276,10 @@ function pcDepartmentMetrics(members,chain,period){
   operations:pcOperationsTotals(members.map(row=>row.operations))
  };
 }
-// 样例只有人员归属，只能用于全链群范围。
-function pcPersonnelSampleSummary(roster,range,{records:entries,totals}){
+// 未标明链群的记录只计入全部，不能因同一人跨链群而重复统计。
+function pcPersonnelRecords(entries,roster,chain,range){
  const names=new Set(roster.map(person=>person.name));
- const records=entries.filter(row=>names.has(row.name)&&pcWithin(row.date,range.start,range.end));
- return totals(records);
+ return entries.filter(row=>names.has(row.name)&&(chain===null||row.chain===chains[chain])&&pcWithin(row.date,range.start,range.end));
 }
 function pcProjectMetricRows(range){
  const period=pcMetricPeriod(range);
@@ -272,7 +289,3 @@ function pcProjectMetricRows(range){
 const pcProjectTypeCounts=records=>pcProjectTypes.map(([type])=>records.filter(row=>ppProjectType(row.type)===type).length);
 const pcProjectCountable=row=>!['已取消','已暂停','已暂停/取消'].includes(row.projectState);
 function pcMetricChains(scope=pcChain()){return scope===null?filterCatalog.chains:[chains[scope]]}
-function pcPersonnelMetricValues(group,roster,chain,range){
- if(group==='system')return pcPersonnelArchiveSummary(roster,chain,range);
- return chain===null?pcPersonnelSampleSummary(roster,range,pcPersonnelSamples[group]):{};
-}

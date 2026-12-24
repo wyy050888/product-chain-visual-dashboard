@@ -16,7 +16,9 @@
 .nsp-trend-body [data-trend-key="margin"]{--color:var(--margin)}
 .nsp-trend-metric span:before{content:"";width:17px;height:8px;background:radial-gradient(circle,var(--color) 3px,transparent 3.5px),linear-gradient(var(--color),var(--color)) center/100% 2px no-repeat}
 .nsp-trend-metric[data-trend-key="gsv"] span:before{background:var(--color);width:11px;height:11px;border-radius:3px}
-.nsp-trend-plot{position:relative;flex:1;margin:24px var(--right) 30px var(--left);cursor:crosshair;touch-action:pan-y}
+.nsp-trend-frame{position:relative;flex:1;display:flex;margin:24px var(--right) var(--axis-height,30px) var(--left)}
+.nsp-trend-window{display:contents}
+.nsp-trend-plot{position:relative;flex:1;cursor:crosshair;touch-action:pan-y}
 .nsp-trend-plot:after{content:"";position:absolute;left:var(--cursor);inset-block:0;border-left:1px dashed #8ba9cd;pointer-events:none}
 .nsp-trend-tick,.nsp-trend-axis{position:absolute;left:0;right:0;color:#687f9e;font-size:12px;line-height:16px;white-space:nowrap}
 .nsp-trend-tick{border-top:1px dashed #e1eaf6}
@@ -32,18 +34,68 @@
  width:min(38px,59% / var(--periods));transform:translateX(-50%);background:linear-gradient(#73acff,#c8e0ff);border:0;border-radius:3px 3px 0 0
 }
 .nsp-trend-axis{top:calc(100% + 12px)}
-.nsp-trend-axis span{position:absolute;transform:translateX(-50%)}
+.nsp-trend-axis>span{position:absolute;transform:translateX(-50%)}
+#newtop .nsp-trend-body{--left:82px;--axis-height:102px;min-height:320px}
+#newtop .nsp-trend-metric strong{font-weight:400}
+#newtop .nsp-trend-frame{margin-top:27px}
+#newtop .nsp-trend-tick{border-color:#e7edf6}
+#newtop .nsp-trend-tick.zero{border-color:#dce5f2}
+#newtop .nsp-trend-plot [data-trend-key="gsv"] i{background:linear-gradient(#68a6fa,#c1dcff)}
+#newtop .nsp-trend-plot:after{border-color:#abc3ec}
+@container nsp-chart (width > 620px){
+ .nsp-trend-legend{gap:28px}
+}
+#newtop .nsp-trend-plot{isolation:isolate}
+#newtop .nsp-trend-plot:before{
+ content:"";position:absolute;left:var(--cursor);top:-12px;bottom:calc(-1 * var(--axis-height));
+ width:min(140px,100% / var(--periods));transform:translateX(-50%);z-index:-1;border-radius:7px;background:linear-gradient(#f5f9ff,#ecf3ff)
+}
+.nsp-spu-axis,.nsp-axis-caption{
+ position:absolute;top:100%;font-size:13px;line-height:40px;color:#647995;white-space:nowrap
+}
+.nsp-spu-axis{display:grid;grid-template-columns:repeat(var(--periods),minmax(0,1fr));text-align:center}
+#newtop .nsp-trend-frame:after{content:"";position:absolute;inset:calc(100% + 38px) calc(-1 * var(--right)) auto calc(-1 * var(--left));border-top:1px solid #dce6f4;pointer-events:none}
+.nsp-axis-caption{right:100%;width:var(--left);text-align:left;color:#7b8ba1}
+.nsp-spu-axis small{font:inherit}
+.nsp-axis-caption b{display:block;line-height:30px;font-weight:400;color:#62748b}
+.nsp-spu-axis b{display:block;line-height:30px;font-weight:400;font-size:14px;color:#183654}
+.nsp-spu-axis .is-current{color:#1e60d4}
+.nsp-spu-axis .is-current b{color:#1457c8}
+.nsp-spu-axis b.is-zero{color:#aab8ca}
+.nsp-spu-axis .is-current b.is-zero{color:#8c9fb8}
+@container nsp-chart (max-width:810px){
+ .nsp-trend-frame.is-cross-year .nsp-trend-period>span{display:block;position:relative;line-height:16px;padding-block:19px 5px}
+ .nsp-trend-frame.is-cross-year time{position:absolute;inset:3px 0 auto;font-size:11px}
+ .nsp-trend-frame.is-cross-year .nsp-axis-caption{line-height:16px;padding-top:19px}
+ .nsp-trend-frame.is-cross-year .nsp-axis-caption b:first-child{margin-top:5px}
+}
 @container nsp-chart (max-width:620px){
  .nsp-trend-metric{flex-direction:column;align-items:start;gap:4px}
  .nsp-trend-legend{display:grid;grid-template-columns:1.2fr 1.3fr 1fr;gap:6px}
- .nsp-trend-axis span:nth-child(even):not(:last-child){display:none}
+ .nsp-spu-axis,.nsp-axis-caption{font-size:12px}
+ .nsp-spu-axis b{font-size:13px}
+}
+@container nsp-chart (max-width:490px){
+ #newtop .nsp-trend-body{--left:68px;--right:34px}
+ .nsp-spu-axis small{display:none}
+ .nsp-spu-axis,.nsp-axis-caption{font-size:11px}
 }
 @container nsp-chart (max-width:440px){
  .nsp-trend-body{--left:56px;--right:40px}
  .nsp-trend-metric{font-size:12px}
  .nsp-trend-metric strong{font-size:13px}
- .nsp-trend-tick,.nsp-trend-axis{font-size:10px}
+ .nsp-trend-tick,.nsp-trend-axis,.nsp-axis-caption{font-size:10px}
  .nsp-trend-tick>span{right:calc(100% + 4px)}
  .nsp-trend-tick>span+span{left:calc(100% + 4px)}
- .nsp-trend-axis span:not(:first-child,:last-child){display:none}
+ .nsp-trend-axis>span:not(:first-child,:last-child){display:none}
+}
+/* 窄屏从最近一期开始，月份与数量随图一起横向滚动。 */
+@container nsp-chart (max-width:400px){
+ #newtop [data-trend-mode=month] .nsp-trend-window{
+  display:flex;position:absolute;inset:-12px 0 calc(-1 * var(--axis-height));
+  overflow-x:auto;direction:rtl;scrollbar-width:none
+ }
+ #newtop [data-trend-mode=month] .nsp-trend-plot{
+  direction:ltr;min-width:calc(28px * var(--periods));touch-action:auto;margin-block:12px var(--axis-height)
+ }
 }

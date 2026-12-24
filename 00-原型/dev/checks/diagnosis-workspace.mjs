@@ -195,6 +195,14 @@ export async function diagnosisWorkspace(page){
  await root.locator('[data-gd-tab="project"]').press('ArrowRight');
  assert.equal(await root.locator('[data-gd-tab="high-risk"]').getAttribute('aria-selected'),'true');
  await root.locator('[data-gd-tab="project"]').click();
+ const innovation=root.locator('[data-gd-project-type="创新研发"]');
+ assert.equal(await innovation.locator('.gd-filter-label').innerText(),'创新研发');
+ const innovationCount=Number(await innovation.locator('.gd-filter-count').innerText());
+ await innovation.click();
+ const filteredProjects=(await audit()).visible;
+ assert.equal(filteredProjects.length,innovationCount);
+ assert(filteredProjects.every(row=>row.projectType==='创新研发'));
+ await root.locator('[data-gd-project-type="all"]').click();
  assert.equal(new Set(keys).size,keys.length);assert(initial.work.some(r=>r.light==='红灯'));assert(initial.work.filter(r=>r.keyType==='project').every(r=>r.light==='红灯'),'项目卡点不再纳入黄灯');
  assert(initial.work.some(r=>r.keyType==='high-risk'));assert(!initial.work.some(r=>r.keyType==='business'));
  assert.deepEqual(initial.counts[0].stats.map(([name])=>name),['项目卡点','新增高危']);
@@ -321,7 +329,7 @@ export async function diagnosisWorkspace(page){
  await root.locator('[data-gd-part="execution"]').click();
  assert.equal(await root.locator('[data-gd-tab]').count(),0);
  assert(await root.getByRole('table',{name:'部门周报下载表'}).isVisible());
- assert(initial.reports.some(r=>!r.missing&&r.findings.length));
+ assert.deepEqual(initial.reports,[],'部门周报下载表不再生成旧报告诊断结果');
  assert.equal(await root.locator('[data-gd-part="closure"],[data-gd-improvement]').count(),0,'改善建议入口及内容已撤下');
  assert.equal((await audit()).improvements.length,0,'不再生成已撤下模块的数据');
  assert(!(await audit()).classifications.some(row=>row.module==='closure'));

@@ -1,6 +1,6 @@
 // v8仅配置年度准入目标；旧季度物料计划归档，不再参与计算。
 const stStorageKey='supplier-targets-v1',stYears=dashboardYears(1),stClone=value=>JSON.parse(JSON.stringify(value));
-const stStandardDefaults={projectReserved:5,projectAdmitted:3,categoryAdmitted:2,categoryCooperation:1,materialAdmitted:5};
+const stStandardDefaults={projectSourced:1,projectReserved:5,projectAdmitted:3,projectCooperation:1,categoryAdmitted:2,categoryCooperation:1,materialAdmitted:5,materialRoot:5};
 const stInteger=value=>Number.isSafeInteger(value)&&value>=0&&value<=99999;
 const stTargetInteger=stInteger;
 const stTotal=values=>values.every(stInteger)?values.reduce((sum,value)=>sum+value,0):null;
@@ -11,6 +11,7 @@ try{
  if(saved&&Number.isInteger(saved.version)&&saved.version>=1&&saved.version<=8){
   if(saved.version<8)stStore.legacy=stClone(saved);else if(saved.legacy)stStore.legacy=stClone(saved.legacy);
   for(const year of stYears){const raw=saved.years?.[year];if(!raw)continue;const value=stDefaultYear();
+   if(raw.tierGoals&&typeof raw.tierGoals==='object')value.tierGoals=raw.tierGoals;
    if(stInteger(raw.resourceAnnual))value.resourceAnnual=raw.resourceAnnual;
    for(const key of Object.keys(stStandardDefaults))if(stInteger(raw.standards?.[key])&&raw.standards[key]>0&&(saved.version>=7||['projectReserved','projectAdmitted'].includes(key)))value.standards[key]=raw.standards[key];
    stStore.years[year]=value;

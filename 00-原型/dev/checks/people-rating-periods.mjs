@@ -100,7 +100,7 @@ export async function peopleRatingPeriods(page){
   await page.goto(new URL(entry,base).href);
   await page.locator(`.jumpnav a[href="#${anchor}"]`).click();
   const section=page.locator('#'+anchor);
-  const ratings=section.getByRole('tabpanel',{name:'人员评分'});
+  const ratings=section.getByRole('tabpanel',{name:'员工评级'});
   const monthPicker=section.getByRole('button',{name:'选择人员评分所在月'});
   await ratings.waitFor();
   assert.equal(await section.locator('[data-pc-rating-mode],[data-pc-rating-week]').count(),0);
@@ -193,7 +193,7 @@ export async function peopleRatingPeriods(page){
   assert(await ratings.locator('[data-pc-score-value]').count()>0);
   await section.getByRole('tab',{name:metrics,exact:true}).click();
   assert.equal(await monthPicker.isVisible(),false);
-  await section.getByRole('tab',{name:'人员评分',exact:true}).click();
+  await section.getByRole('tab',{name:'员工评级',exact:true}).click();
   assert.match(await monthPicker.innerText(),/2026年\s*10月/);
   const dept='quality';
   const raw=process.env[quality?'RATING_QUALITY_XLSX':'RATING_PRODUCT_XLSX'];

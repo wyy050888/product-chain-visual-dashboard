@@ -1,7 +1,7 @@
-/* 三个看板沿用原标题栏，按模块边界自然释放。 */
+/* 各看板沿用原标题栏，按模块边界自然释放。 */
 main.page>:is(#risk,#ai,#sales,#new,#projects,#lifecycle,#matrix,#inventory,#suppliers,#cost,#people-rating)[data-module-sticky]:not([hidden]):not([data-module-sticky-ended="true"])>.sectionhead,
 #department-view.product-center-view>[data-module-sticky]:not([hidden])>:is(.sectionhead,.pc-personnel-header),
-#quality-department>.qc-director-panel>[data-module-sticky]:not([hidden])>:is(.sectionhead,.pc-personnel-header){
+:is(#quality-department,.rd-workspace)>.qc-director-panel>[data-module-sticky]:not([hidden])>:is(.sectionhead,.pc-personnel-header){
  position:sticky;
  top:var(--module-sticky-top,112px);
  z-index:30;
@@ -13,7 +13,7 @@ main.page>:is(#risk,#ai,#sales,#new,#projects,#lifecycle,#matrix,#inventory,#sup
 #projects.pp-main>.pp-scope-tabs{margin-inline:var(--dashboard-content-inset,18px)}
 main.page>#people-rating>.total-rating-detail-head,
 #qc-cost-benefit>.qc-cost-body>.qc-cost-filters,
-:is(main.page,#department-view.product-center-view,#quality-department>.qc-director-panel)>[data-module-sticky]>:is(.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs){
+:is(main.page,#department-view.product-center-view,.qc-workspace>.qc-director-panel)>[data-module-sticky]>:is(.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs){
  position:sticky;
  top:calc(var(--module-sticky-top,112px) + var(--module-head-height,61px) + 8px);
  z-index:29;
@@ -24,11 +24,11 @@ main.page>#people-rating>.total-rating-detail-head,
 /* 浏览器定位表格筛选控件时为固定标题留出空间。 */
 #matrix .kpm-tools :is(summary,input){scroll-margin-top:calc(var(--module-sticky-top,112px) + var(--module-head-height,61px))}
 @media(max-width:700px){
- :is(#new,#projects.pp-main,#matrix.kpm-main,#inventory)>:is(.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs){
+ :is(#new,#projects.pp-main,#matrix.kpm-main,#inventory,#rd-innovation)>:is(.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs){
   gap:6px;
  }
  #people-rating .total-rating-filters>.kpm-scope-group,
- :is(#new,#projects.pp-main,#matrix.kpm-main,#inventory)>:is(.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs)>:is(.tabs,.pp-scope-group,.kpm-scope-group){
+ :is(#new,#projects.pp-main,#matrix.kpm-main,#inventory,#rd-innovation)>:is(.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs)>:is(.tabs,.pp-scope-group,.kpm-scope-group){
   flex-wrap:nowrap;
   min-width:0;
   max-width:100%;
@@ -41,7 +41,7 @@ main.page>#people-rating>.total-rating-detail-head,
 /* 只平移导航本身，保留原有文档占位，避免滚动方向因页面高度变化而反转。 */
 .navigation-toolbar[data-nav-folded]{translate:0 -100%;pointer-events:none;box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
- :is(main.page,#department-view.product-center-view,#quality-department)>.navigation-toolbar{
+ :is(main.page,#department-view.product-center-view,.qc-workspace)>.navigation-toolbar{
   transition:translate 160ms ease;
  }
  [data-module-sticky]>:is(.sectionhead,.pc-personnel-header,.nsp-scope-tabs,.pp-scope-tabs,.kpm-scope-tabs,.total-rating-detail-head),

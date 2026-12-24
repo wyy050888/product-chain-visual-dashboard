@@ -6,7 +6,7 @@ const ipStagnantMetricRules={
  responsibleChannel:'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓'
 };
 function ipStagnantRule(){
- return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
+ return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','• '+ipStaleStockNote,'','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
 }
 // 已发生呆滞按库龄入榜；数量、金额和可售天数使用普通数值色。
 function ipStagnantFields(row){

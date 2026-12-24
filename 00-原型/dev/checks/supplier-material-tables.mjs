@@ -15,14 +15,14 @@ export async function verifySupplierMaterialTables(page,root){
  assert.deepEqual(await summary.locator('thead th').allTextContents(),['类目','品牌','电机','电池','电源线','线路板','塑料件','包装','操作']);
  assert.deepEqual(await summary.locator('.scp-material-summary-category').allTextContents(),names);
  assert.equal(await summary.locator('tbody tr').count(),15);
- await summary.screenshot({path:'outputs/supplier-revision-20261030/material-summary.png'});
- assert.equal(await summary.locator('.scp-admission-pair').count(),0,'首页仅数量，不显示目标或达成');
+ await summary.screenshot({path:'outputs/supplier-management/material-summary.png'});
+ assert.equal(await summary.locator('.scp-readiness-standard').count(),90,'各一级类目、品牌与零部件显示实际和目标');
  const checkSummary=async()=>{
   const a=await audit(),range=a.coverage[0].range;
   for(const row of await summary.locator('tbody tr').all()){
    const category=await row.getAttribute('data-scp-material-summary'),brand=await row.getAttribute('data-scp-summary-brand'),ids=a.categories.filter(c=>c.category===category).map(c=>c.id);
    assert.equal(await row.locator('.scp-material-summary-brand').innerText(),brand);
-   for(const cell of await row.locator('[data-scp-summary-material]').all())assert.equal(await cell.innerText(),range.future?'—':String(expectedCount(a,brand,ids,await cell.getAttribute('data-scp-summary-material'),range))+'家','外侧按一级类目、品牌、物料跨三级类目去重');
+   for(const cell of await row.locator('[data-scp-summary-material]').all())assert.equal((await cell.textContent()).replace(/\s/g,''),range.future?'—':String(expectedCount(a,brand,ids,await cell.getAttribute('data-scp-summary-material'),range))+'/5','外侧按一级类目、品牌、物料跨三级类目去重');
   }
  };
  await checkSummary();
@@ -32,7 +32,7 @@ export async function verifySupplierMaterialTables(page,root){
   assert.equal(await drawer.locator('[role=tab][aria-selected=true]').innerText(),category);
   assert.deepEqual(await drawer.locator('[role=tab]').allTextContents(),['全部',...names]);
   assert.deepEqual(await table.locator('thead th').allTextContents(),['三级类目','品牌','电机','电池','电源线','线路板','塑料件','包装']);
-  await page.screenshot({path:'outputs/supplier-revision-20261030/material-category-drawer.png'});
+  await page.screenshot({path:'outputs/supplier-management/material-category-drawer.png'});
   const initialPeriod=JSON.stringify(a.materialPeriod);
   for(const name of names){
    await drawer.locator('[data-scp-category-tab='+JSON.stringify(name)+']').click();
@@ -63,7 +63,7 @@ export async function verifySupplierMaterialTables(page,root){
  };
  await check('清洁类');
  const period=root.locator('[data-scp-period="material"]');assert.equal(await period.locator('[data-scp-mode],[data-scp-quarter]').count(),0);await period.locator('[data-scp-year]').selectOption('2025');await checkSummary();await check('个护类');await period.locator('[data-scp-year]').selectOption('2026');
- console.log('通过：首页类目/品牌/六物料去重数量且无目标、查看定位Tab、三级类目合并/搜索、六核心件统计/年度目标、排序/只读数量及宽窄屏。');
+ console.log('通过：首页类目/品牌/六物料去重数量与目标、查看定位Tab、三级类目合并/搜索、六核心件统计/年度目标、排序/只读数量及宽窄屏。');
 }
 export async function supplierMaterialRows(page){await page.evaluate(()=>location.hash='#suppliers');await verifySupplierMaterialTables(page,page.locator('#suppliers'))}
 
@@ -89,11 +89,11 @@ export async function supplierMaterialBrand(page){
 
 export async function supplierMaterialSummarySort(page){
  await page.evaluate(()=>location.hash='#suppliers');
- const table=page.locator('.scp-material-summary-table'),read=()=>table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({category:row.dataset.scpMaterialSummary,brand:row.dataset.scpSummaryBrand,counts:Object.fromEntries([...row.querySelectorAll('[data-scp-summary-material]')].map(cell=>[cell.dataset.scpSummaryMaterial,cell.textContent.trim()]))})));
+ const table=page.locator('.scp-material-summary-table'),read=()=>table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({category:row.dataset.scpMaterialSummary,brand:row.dataset.scpSummaryBrand,counts:Object.fromEntries([...row.querySelectorAll('[data-scp-summary-material]')].map(cell=>[cell.dataset.scpSummaryMaterial,cell.textContent.replace(/\s/g,'')]))})));
  const initial=await read(),categories=['个护类','环境类','清洁类','厨电类','健康类'],materials=['电机','电池','电源线','线路板','塑料件','包装'];
  assert.equal(await table.locator('[data-scp-sort="materialSummary"]').count(),6);
  const groups=async()=>{assert.deepEqual(await table.locator('.scp-material-summary-category').allTextContents(),categories);assert.equal(await table.locator('[data-scp-material-view]').count(),5);assert((await table.locator('.scp-material-summary-category,.scp-material-summary-operation').evaluateAll(nodes=>nodes.map(n=>n.rowSpan))).every(span=>span===3))};
- await groups();assert(initial.every(row=>Object.values(row.counts).every(text=>/^\d+家$/.test(text))),'含零值都显示家');
+ await groups();assert(initial.every(row=>Object.values(row.counts).every(text=>/^\d+\/5$/.test(text))),'含零值都显示实际/目标');
  for(const material of materials){
   for(const direction of ['desc','asc','']){
    await table.locator('[data-rp-sort="'+material+'"]').click();
@@ -105,7 +105,7 @@ export async function supplierMaterialSummarySort(page){
  await table.locator('[data-rp-sort="电机"]').click();await page.locator('[data-scp-period="material"] [data-scp-year]').selectOption('2025');
  assert.equal(await table.locator('[data-rp-sort="电机"]').getAttribute('data-direction'),'desc','切年保留排序');
  const facts=await page.evaluate(()=>supplierPlanningAudit()),range=facts.coverage[0].range;
- for(const row of await read()){const ids=facts.categories.filter(c=>c.category===row.category).map(c=>c.id);for(const material of materials)assert.equal(row.counts[material],expectedCount(facts,row.brand,ids,material,range)+'家')}
+ for(const row of await read()){const ids=facts.categories.filter(c=>c.category===row.category).map(c=>c.id);for(const material of materials)assert.equal(row.counts[material],expectedCount(facts,row.brand,ids,material,range)+'/5')}
  await table.locator('[data-scp-material-view="清洁类"]').click();assert((await page.locator('.scp-material-detail-table [data-rp-sort]').evaluateAll(nodes=>nodes.map(n=>n.dataset.direction))).every(value=>value===''),'首页与抽屉排序独立');await page.locator('#close').click();
  await page.locator('[data-scp-period="material"] [data-scp-year]').selectOption('2027');assert((await read()).every(row=>Object.values(row.counts).every(text=>text==='—')),'未来缺失不显示0家');await groups();
  for(const width of [1920,1024,390]){await page.setViewportSize({width,height:1080});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'排序单位不撑宽页面 '+width)}

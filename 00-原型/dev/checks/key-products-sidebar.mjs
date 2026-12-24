@@ -20,7 +20,7 @@ export async function keyProductSidebar(page){
   const [title,expand]=['.kpm-distribution h3','[data-kpm-expand]'].map(selector=>el.querySelector(selector));
   return {
    full:blocks.every(rect=>Math.abs(rect.width-blocks[0].width)<1),
-   aligned:charts.length===4&&charts[2].top>charts[0].bottom&&[0,2].every(i=>Math.abs(charts[i].top-charts[i+1].top)<1&&Math.abs(charts[i].bottom-charts[i+1].bottom)<1),
+   aligned:charts.length===2&&Math.abs(charts[0].top-charts[1].top)<1&&Math.abs(charts[0].bottom-charts[1].bottom)<1,
    expand:Math.abs(center(title)-center(expand))<1
   };
  });
@@ -31,6 +31,10 @@ export async function keyProductSidebar(page){
  const priceChart=root.locator('.kpm-price-distribution'),average=root.locator('.kpm-statistics-totals .kpm-price-average');
  assert.deepEqual(await priceChart.locator('.kpm-price-heading span').allTextContents(),['价格带','GSV','GSV占比','SPU 数','利润率']);
  assert.equal(await priceChart.locator('.kpm-price-average,.metric-help').count(),0);
+ // 清空异动筛选后视口停在明细，先回到顶部指标并等待滚动事件完成。
+ await average.evaluate(card=>card.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ assert(await average.isVisible());
  await average.locator('.metric-help').hover();
  const tooltip=page.locator('#metric-tooltip');
  await tooltip.waitFor({state:'visible'});
@@ -64,6 +68,7 @@ export async function keyProductSidebar(page){
   const max=Math.max(0,...bars.map(([amount])=>amount)),longest=Math.max(0,...bars.map(([,width])=>width));
   if(max>0)assert(longest>0&&bars.every(([amount,width])=>Math.abs(width-Math.max(0,amount)/max*longest)<1),'价格带横条按 GSV 比例绘制');
  };
+ // 趋势只作展示，价格带直接对照顶部完整日期范围。
  await counts(original.rows);
  for(const label of ['GSV','GSV占比','利润率']){await root.locator('.kpm-price-heading').getByText(label,{exact:true}).hover();await tooltip.waitFor({state:'hidden'});assert(await page.locator('#metric-tooltip').isHidden(),'悬浮价格带指标不显示提示：'+label)}
  for(const [key] of bands){const before=await snapshot();await root.locator('[data-kpm-price-band="'+key+'"]').click();assert.deepEqual(await snapshot(),before,'价格带条形只展示，不筛选明细');await counts(original.rows)}

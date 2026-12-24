@@ -809,7 +809,7 @@
       chain: item.chain,
       code: `PRJ-2026-${String(310 + index).padStart(4, "0")}`,
       image: procurementProductImage(index),
-      projectType: ["自研开发", "自选开发", "品质整改", "产品迭代", "研发创新"][index % 5],
+      projectType: ["自研开发", "自选开发", "品质整改", "产品迭代", "创新研发"][index % 5],
       status: index < 3 ? "红灯" : "黄灯",
       currentStage: item.subtitle,
       rootCause: ["关键物料交付滞后", "验证资料提交不完整", "供应商定点晚于计划", "试产资源排期冲突"][index % 4],
@@ -2757,7 +2757,7 @@
     const statusOptions = options.statusOptions || ["红灯", "黄灯"];
     const shortDate = (value) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.slice(2).replaceAll("-", "/") : (value || "—");
     const uniqueValues = (key) => [...new Set(sourceRows.map((row) => row[key]).filter(Boolean))];
-    const projectTypeOptions = ["自研开发", "自选开发", "品质整改", "产品迭代", "研发创新"];
+    const projectTypeOptions = ["自研开发", "自选开发", "品质整改", "产品迭代", "创新研发"];
     const projectTypeButtons = [["all", "全部类型"], ...projectTypeOptions.map((value) => [value, value])]
       .map(([value, label]) => `<button type="button" class="${value === "all" ? "active" : ""}" data-pb-risk-project-type="${escapeHtml(value)}" aria-pressed="${value === "all"}">${escapeHtml(label)}<span data-pb-risk-project-type-count>${value === "all" ? sourceRows.length : sourceRows.filter((row) => row.projectType === value).length}</span></button>`)
       .join("");

@@ -8,7 +8,7 @@ function dashboardSyncDate(){return DATA_CUTOFF=dashboardToday()}
 function dashboardYears(ahead=0,selected=+dashboardToday().slice(0,4)){const first=Math.min(2025,selected),last=Math.max(+dashboardToday().slice(0,4)+ahead,selected);return Array.from({length:last-first+1},(_,i)=>first+i)}
 function dashboardPeriodLimit(p,today=dashboardSyncDate()){return p.mode==='year'?1:p.year===+today.slice(0,4)?(p.mode==='month'?+today.slice(5,7):Math.ceil(+today.slice(5,7)/3)):(p.mode==='month'?12:4)}
 const moduleIds=['risk','ai','sales','new','projects','lifecycle','matrix','inventory','suppliers','cost'];
-const moduleNames={risk:'高危预警',ai:'AI 总诊断',management:'部门管理',sales:'销售达成',projects:'项目进度',lifecycle:'产品规划',new:'新品专项',matrix:'产品管理',inventory:'库存管控',suppliers:'供应链采购',cost:'降本增效'};
+const moduleNames={risk:'高危预警',ai:'AI 总诊断',management:'部门管理',sales:'销售达成',projects:'项目进度',lifecycle:'产品规划',new:'新品专项',matrix:'产品管理',inventory:'库存管控',suppliers:'供应商管理',cost:'降本增效'};
 let globalPeriod={mode:'month',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7)}, localPeriods={},activeModule=null,modalModule=null;
 const copyPeriod=p=>({...p});
 function periodFor(id=activeModule||'sales'){

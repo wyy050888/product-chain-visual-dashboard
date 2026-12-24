@@ -22,16 +22,20 @@
 #newtop .nsp-overview-section{min-width:0}
 #newtop .nsp-kpis{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));--nsp-kpi-accent:#6d98d6}
 #newtop .nsp-sales-layout,#newtop .nsp-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-#newtop .nsp-sales-kpis{grid-column:1/-1}
+#newtop .nsp-sales-kpis{grid-column:1/-1;min-width:0}
 #newtop .nsp-charts{margin-top:18px}
-#newtop :is(.nsp-sales-layout,.nsp-charts)>section{
+:is(#newtop,#rd-innovation) :is(.nsp-sales-layout,.nsp-charts)>section{
  container:nsp-chart / inline-size;min-width:0;padding:18px clamp(12px,1.2cqi,22px) 16px;
  border:1px solid #dbe6f9;border-radius:10px;background:linear-gradient(125deg,#f7faff,#fff 50%);
 }
-#newtop :is(.nsp-sales-layout,.nsp-charts) h4{margin:0 0 12px;line-height:26px;font-size:var(--type-card);font-weight:var(--weight-heading);color:#193f68}
+#newtop .nsp-sales-layout>section{background:#fff}
+@container nsp-chart (width > 380px){
+ #newtop .nsp-channels button.nsp-distribution-row{height:50px}
+}
+:is(#newtop,#rd-innovation) :is(.nsp-sales-layout,.nsp-charts) h4{margin:0 0 12px;line-height:26px;font-size:var(--type-card);font-weight:var(--weight-heading);color:#193f68}
 #newtop .nsp-price-distribution{--chart-columns:104px minmax(0,1fr) 60px 54px 74px}
 #newtop .nsp-channels{--chart-columns:36px minmax(0,1fr) 60px 74px}
-#newtop :is(.nsp-distribution-row,.kpm-structure-targets table){
+:is(#newtop,#rd-innovation) :is(.nsp-distribution-row,.kpm-structure-targets table){
  --table-body-size:14px;--nsp-chart-heading-size:13px;
 }
 #newtop .nsp-distribution-row{
@@ -45,7 +49,7 @@
 #newtop .nsp-distribution-name .rp-platform-mark{display:block;width:27px;height:27px;margin:0;border-radius:6px;object-fit:contain}
 #newtop .nsp-distribution-row strong{font-weight:400}
 #newtop .nsp-distribution-row strong small{margin-inline-start:3px;font-size:11px;font-weight:400;color:#8796ab}
-#newtop .nsp-gsv-track{
+:is(#newtop,#rd-innovation) .nsp-gsv-track{
  --label-room:104px;display:flex;align-items:center;gap:10px;min-width:0;height:22px;
  border-radius:6px;background:#efeffa;overflow:hidden;text-align:left;
 }
@@ -53,9 +57,9 @@
 #newtop .nsp-gsv-text b{color:#183553;font-size:15px;font-weight:650}
 #newtop [data-price-count="0"] .nsp-gsv-text{display:none}
 #newtop .nsp-price-empty{color:#65768c;font-size:12px}
-#newtop .nsp-distribution-rate{justify-self:center;width:68px;border-radius:13px;line-height:26px;background:#e3f6f0;color:#08755f;font-weight:600}
+:is(#newtop,#rd-innovation) .nsp-distribution-rate{justify-self:center;width:68px;border-radius:13px;line-height:26px;background:#e3f6f0;color:#08755f;font-weight:600}
 #newtop .nsp-distribution-rate.negative{background:#fff1f2;color:var(--red)}
-#newtop .nsp-distribution-rate.missing{background:#f1f4f8;color:#65768c}
+:is(#newtop,#rd-innovation) .nsp-distribution-rate.missing{background:#f1f4f8;color:#65768c}
 #newtop button.nsp-distribution-row{cursor:pointer}
 #newtop button.nsp-distribution-row:hover{background:#f3f7ff}
 #newtop button.nsp-distribution-row[aria-pressed=true]{background:#edf5ff;box-shadow:0 0 0 3px #edf5ff}
@@ -66,27 +70,27 @@
 @container nsp-chart (max-width:620px){
  #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:90px minmax(0,1fr) 52px 42px 58px}
  #newtop .nsp-channels .nsp-distribution-row{--chart-columns:28px minmax(0,1fr) 52px 58px}
- #newtop :is(.nsp-distribution-row,.kpm-structure-targets table){--table-body-size:13px;--nsp-chart-heading-size:12px}
+ :is(#newtop,#rd-innovation) :is(.nsp-distribution-row,.kpm-structure-targets table){--table-body-size:13px;--nsp-chart-heading-size:12px}
  #newtop .nsp-distribution-row{gap:8px;height:44px}
  #newtop .nsp-distribution-head{height:26px}
- #newtop .nsp-gsv-track{--label-room:86px;gap:6px;height:20px;font-size:12px}
+ :is(#newtop,#rd-innovation) .nsp-gsv-track{--label-room:86px;gap:6px;height:20px;font-size:12px}
  #newtop .nsp-gsv-text b{font-size:13px}
- #newtop .nsp-distribution-rate{width:58px;line-height:24px}
+ :is(#newtop,#rd-innovation) .nsp-distribution-rate{width:58px;line-height:24px}
 }
 @container nsp-chart (max-width:380px){
  #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:1fr 52px 42px 58px;column-gap:4px}
  #newtop .nsp-distribution-row:not(.nsp-distribution-head){height:66px;row-gap:4px;align-content:center}
  #newtop .nsp-channels .nsp-distribution-row{--chart-columns:1fr 52px 58px}
  #newtop .nsp-price-distribution .nsp-distribution-head{--chart-columns:auto 1fr 52px 42px 58px;--nsp-chart-heading-size:11px}
- #newtop .kpm-structure-targets table{--nsp-chart-heading-size:11px}
+ :is(#newtop,#rd-innovation) .kpm-structure-targets table{--nsp-chart-heading-size:11px}
  #newtop .nsp-channels .nsp-distribution-head{--chart-columns:auto 1fr 52px 58px}
- #newtop .nsp-gsv-track{grid-column:1/-1;grid-row:2}
+ :is(#newtop,#rd-innovation) .nsp-gsv-track{grid-column:1/-1;grid-row:2}
  #newtop .nsp-distribution-name{display:flex;align-items:center;gap:6px}
  #newtop .nsp-distribution-name>span{display:inline}
  #newtop .nsp-distribution-name .rp-platform-mark{width:22px;height:22px}
 }
 @container nsp-chart (max-width:265px){
- #newtop .kpm-structure-targets table{--table-body-size:11px}
+ :is(#newtop,#rd-innovation) .kpm-structure-targets table{--table-body-size:11px}
  #newtop .nsp-price-distribution .nsp-distribution-row{--chart-columns:1fr 46px 36px 48px;column-gap:3px;font-size:11px}
  #newtop .nsp-price-distribution .nsp-distribution-head{--chart-columns:auto 1fr 46px 36px 48px}
  #newtop .nsp-price-distribution .nsp-distribution-rate{width:48px}
@@ -118,16 +122,16 @@
 @container nsp-overview (max-width:1320px){
  #newtop .nsp-kpis>.newmetric{padding-inline:12px;column-gap:8px}
 }
-#newtop .kpm-structure-targets{display:grid;grid-template-rows:auto 1fr}
-#newtop .kpm-structure-targets table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
-#newtop .kpm-structure-targets :is(th,td){
+:is(#newtop,#rd-innovation) .kpm-structure-targets{display:grid;grid-template-rows:auto 1fr}
+:is(#newtop,#rd-innovation) .kpm-structure-targets table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+:is(#newtop,#rd-innovation) .kpm-structure-targets :is(th,td){
  height:40px;padding:0 8px;border:0;background:transparent;text-align:center;white-space:nowrap;color:var(--color-primary-data);font-weight:400;line-height:20px
 }
-#newtop .kpm-structure-targets tr>:first-child{text-align:left}
-#newtop .kpm-structure-targets thead th{--table-body-size:var(--nsp-chart-heading-size);height:32px;color:#617590}
-#newtop .kpm-structure-targets tbody tr>*{border-bottom:1px solid #e8eef7}
-#newtop .kpm-structure-targets tbody tr:hover>*{background:#f2f7ff}
-#newtop .kpm-structure-targets tfoot tr>*{font-weight:600}
+:is(#newtop,#rd-innovation) .kpm-structure-targets tr>:first-child{text-align:left}
+:is(#newtop,#rd-innovation) .kpm-structure-targets thead th{--table-body-size:var(--nsp-chart-heading-size);height:32px;color:#617590}
+:is(#newtop,#rd-innovation) .kpm-structure-targets tbody tr>*{border-bottom:1px solid #e8eef7}
+:is(#newtop,#rd-innovation) .kpm-structure-targets tbody tr:hover>*{background:#f2f7ff}
+:is(#newtop,#rd-innovation) .kpm-structure-targets tfoot tr>*{font-weight:600}
 #newtop .nsp-sales-kpis>.newmetric::before{top:50%;transform:translateY(-50%)}
 #newtop .nsp-sales-kpis>.newmetric>span:first-child{grid-row:1/-1}
 #newtop .nsp-sales-kpis>[data-nsp-operating=share]>span:first-child{grid-row:1}
@@ -421,10 +425,8 @@
 .nsp-assessment-project-type{
  display:inline-flex;align-items:center;flex:none;padding:0 5px;
  border-radius:4px;background:#f3f5f8;color:#536780;
- font-size:10px!important;font-weight:500;line-height:14px;white-space:nowrap;
+ font-size:12px!important;font-weight:500;line-height:18px;white-space:nowrap;
 }
-.nsp-assessment-project-type[data-project-type="自研"]{background:#f2f5f9;color:#526278}
-.nsp-assessment-project-type[data-project-type="自选"]{background:#f5f3f8;color:#645a72}
 .nsp-assessment .nsp-launch-quarter{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .nsp-assessment .nsp-launch-quarter[data-launch-quarter="1"]{background:#eaf2ff;color:#2f66b5}
 .nsp-assessment .nsp-launch-quarter[data-launch-quarter="2"]{background:#e7f5f2;color:#24796d}

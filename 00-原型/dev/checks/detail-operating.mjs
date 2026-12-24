@@ -36,7 +36,13 @@ export async function detailOperating(page){
  const layout=await page.locator('.up-detail').evaluate(root=>({hero:root.querySelector('.up-hero').getBoundingClientRect().bottom,tabs:root.querySelector('.drawer-tabs').getBoundingClientRect().top}));
  assert(layout.hero<=layout.tabs);
  assert.deepEqual(await page.locator('.up-operating-kpis .up-metric small').allTextContents(),['GSV','去退后销量','消耗','利润率','总退','已收退']);
- assert.deepEqual(await page.locator('.up-operating-comparison .rp-comparison-label').allTextContents(),['环比','环比','环比','环比','偏差','偏差']);
+ const platform=page.locator('[data-drawer-platform-for="up-platform"]');
+ const original=await page.locator('#up-platform').inputValue();
+ for(const [value,label] of [['all','环比'],['抖音','偏差'],['all','环比']]){
+  await platform.locator('[data-platform-value="'+value+'"]').click();
+  assert.deepEqual(await page.locator('.up-operating-comparison .rp-comparison-label').allTextContents(),['环比','环比','环比','环比',label,label]);
+ }
+ if(original!=='all')await platform.locator('[data-platform-value="'+original+'"]').click();
  assert.equal(await page.locator('.up-attainment').count(),0);
  assert.equal(await page.locator('.up-sales-trend [data-up-series]').count(),3);
  assert.equal(await page.locator('.up-operating-trend [data-up-axis]').count(),2);
@@ -82,10 +88,22 @@ export async function detailOperating(page){
  assert.equal(await page.locator('#up-date-popover').count(),0);assert.equal(await page.locator('#overlay').evaluate(e=>e.hidden),false);
  // 剩余页签正常切换，详情不再提供风险待办。
  assert.equal(await page.locator('[data-drawer-tab="handling"],[data-up-panel="handling"]').count(),0);
+ const body=page.locator('#dialogbody'),bar=body.locator('.up-detail-tabs');
+ const tabTop=()=>bar.evaluate(e=>e.getBoundingClientRect().top);
+ await body.evaluate(e=>{e.scrollTop=120});
+ assert.equal(await body.evaluate(e=>e.scrollTop),120);
+ const initialTabTop=await tabTop();
  await page.locator('[data-drawer-tab="quality"]').click();
+ assert.equal(await tabTop(),initialTabTop,'切换至品质退货时页签栏保持原位');
  assert.equal(await page.locator('[data-up-panel="quality"] #up-quality-target').count(),0);
+ await body.evaluate(e=>{e.scrollTop=e.scrollHeight});
+ const pinned=await tabTop();
+ assert(pinned<initialTabTop);
  await page.locator('[data-drawer-tab="stock"]').click();
- await page.locator('[data-drawer-tab="operating"]').click();
+ assert.equal(await tabTop(),pinned,'切换至产品库存时保持吸顶');
+ await page.keyboard.press('Home');
+ assert.equal(await page.locator('.up-detail').getAttribute('data-up-tab'),'operating');
+ assert.equal(await tabTop(),pinned,'键盘切换至业绩表现时保持吸顶');
  assert.equal(await page.locator('.up-detail').getAttribute('data-up-start'),'2026-10-04');
  for(const width of [1920,1100,390]){
   await page.setViewportSize({width,height:1080});

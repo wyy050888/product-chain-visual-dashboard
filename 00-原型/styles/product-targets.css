@@ -12,6 +12,7 @@
 #pt-people-table .pt-person>th:first-child{padding-left:40px;background:#f8fbff;color:#536b8c}
 #pt-people-table .pt-parent td{color:#304c70;font-weight:500;font-variant-numeric:tabular-nums}
 #pt-people-table .pt-parent small{display:block;font-size:12px;color:#a76510}
+#pt-people-table .pt-original-goal{display:block;margin-top:3px;font-size:12px;color:#647993}
 #pt-people-table .pt-parent .red{color:#d53245}
 #pt-people-table .lt-plan-toggle[aria-expanded=true]{color:#1677ff}
 #pt-people-table input:disabled{background:#f5f7fb}

@@ -4,7 +4,7 @@ const ppStages={
  '自选开发':['产品寻源期','整改测试期','首批上线期'],
  '品质整改':['整改立项','样机制作与测试','改善品生产期','销售与数据回收','改善大货退货率监控数据'],
  '产品迭代':['提需规划期','迭代开发期','首批上线期'],
- '研发创新':['第一阶段：创新需求收集与技术研判','第二阶段：技术可行性评审','第三阶段：创新难点预研','第四阶段：功能手板评审&测试','第五阶段：创新模块评审','第六阶段：专利申请']
+ '创新研发':['第一阶段：创新需求收集与技术研判','第二阶段：技术可行性评审','第三阶段：创新难点预研','第四阶段：功能手板评审&测试','第五阶段：创新模块评审','第六阶段：专利申请']
 };
 const ppProjectStates=['进行中','已完成','已暂停/取消','未开始'];
 // 项目风险责任部门目录，供风险分布、明细筛选和根因页签共用。
@@ -28,7 +28,7 @@ function ppMatchesRiskDepartment(risk,department){
 function ppNormalizeProjectLight(light){return light==='高危红灯'?'红灯':light}
 const ppMatchesLight=(p,values)=>!values.length||values.includes(p.status);
 const ppDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value:null;
-function ppProjectType(type){return ({'自研':'自研开发','自选':'自选开发','创新研发':'研发创新','创新项目':'研发创新'})[type]||type}
+function ppProjectType(type){return ({'自研':'自研开发','自选':'自选开发','研发创新':'创新研发','创新开发':'创新研发','创新项目':'创新研发'})[type]||type}
 function ppProjectLight(source){return ppNormalizeProjectLight(source.status)||null}
 function ppNormalizeProductGrade(value){
  const grade=String(value??'').trim().toUpperCase().replace(/级$/,'');
@@ -120,7 +120,7 @@ function ppCounts(rows){const red=rows.filter(p=>p.status==='红灯').length,yel
 // 报价适用范围按项目类型区分；不适用与适用但缺数据分别展示。
 function ppQuoteApplicable(project,key){
  const fields={'自研开发':['targetCosts','targetPrices','finalQuotes'],'自选开发':['targetCosts','targetPrices','finalQuotes'],
-  '品质整改':['finalQuotes'],'产品迭代':['targetPrices','finalQuotes'],'研发创新':['finalQuotes']}[ppProjectType(project.type)];
+  '品质整改':['finalQuotes'],'产品迭代':['targetPrices','finalQuotes'],'创新研发':['finalQuotes']}[ppProjectType(project.type)];
  return !fields||fields.includes(key);
 }
 // 按阶段再按款式排列。未记录的后值省略，零金额保留。

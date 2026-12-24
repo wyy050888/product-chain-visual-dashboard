@@ -31,7 +31,7 @@ function pcLaunchOutcomes(period,range,scope,owner){
 const pcLifeStages={selfStarted:2,selectedStarted:3,iterationStarted:4,selfLaunched:0,selectedLaunched:1};
 function pcLifecycleGoals(people,period,chain){
  const categories=pcMetricChains(chain).map(name=>ltCategories.indexOf(name));
- const goals=people.map(({name})=>({iterationLaunched:ptIterationPlan(name,period),delisted:0}));
+ const goals=people.map(({name,sharedPlan})=>({iterationLaunched:sharedPlan?null:ptIterationPlan(name,period),delisted:0}));
  const add=(index,key,count)=>{
   const previous=goals[index][key];
   goals[index][key]=Number.isFinite(previous)&&Number.isFinite(count)?previous+count:null;

@@ -124,12 +124,14 @@ export async function roleDashboardPermissions(page){
  assert.equal(await directorRating.count(),0);
  const permissionTabs=directorEditor.getByRole('tablist',{name:'产品链看板',exact:true});
  assert.deepEqual(await permissionTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>tab.getAttribute('aria-label'))),
-  ['总看板','产品中心','品质中心','采购部','供应链中心','项目部','研发中心']);
- for(const name of ['总看板','产品中心','项目部','研发中心']){
+  ['总看板','产品中心','品质中心','采购部','供应链中心','研发中心']);
+ assert.equal(await directorEditor.locator('#rm-board-project').count(),0);
+ for(const name of ['总看板','产品中心','研发中心']){
   await permissionTabs.getByRole('tab',{name,exact:true}).click();
   const field=directorEditor.getByRole('combobox',{name:`${name} · 库存管控链群`,exact:true});
-  assert.equal(await directorEditor.getByRole('checkbox',{name:'库存管控可见',exact:true}).isChecked(),name!=='产品中心');
-  assert.equal(await field.isDisabled(),name==='产品中心');
+  const stockDefault=!['产品中心','研发中心'].includes(name);
+  assert.equal(await directorEditor.getByRole('checkbox',{name:'库存管控可见',exact:true}).isChecked(),stockDefault);
+  assert.equal(await field.isDisabled(),!stockDefault);
   assert.equal(await field.inputValue(),'full');
   assert.deepEqual(await field.locator('option').allTextContents(),['全部','按用户关联链群']);
  }

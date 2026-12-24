@@ -1,52 +1,53 @@
-// 企划按季，迭代上品按人按月。沿用原来的季度存储，跨链群只计一次。
+// 企划按链群、季度和人员保存，迭代上品仍由各链群共用个人月度值。
 const ptToday=dashboardToday();
 const ptState={year:+ptToday.slice(0,4),chain:ltCategories[0],allocation:false};
-const ptPlanningLabels=['市场分析报告','竞品分析报告','产品线规划'];
-function ptPeriodGrid(month){
- const {year,chain,allocation}=ptState;
+function ptPeriodGrid(month,chain){
+ const {year,allocation}=ptState;
  const q=Math.ceil(month/3),period={year,mode:'month',value:month};
- const names=ptRoster(allocation?chain:null);
- const peopleKey='people/'+year+'/'+q;
- const key=allocation?ptAllocationKey(period,chain):peopleKey;
- const labels=allocation?[...ptProjectFields.map(([,label])=>label),'迭代上品']:ptPlanningLabels;
- const totals=allocation?ptMonthlyGoals(period,chain):null;
- const people=ptQuarter(year,q),pending=ptRead('draft/'+peopleKey,people);
- const split=allocation?ptMonthlyAllocation(period,chain):null;
- const draftSplit=allocation?ptRead('draft/'+key,split):null;
- const monthIndex=3+(month-1)%3;
- const rows=(plans,amounts)=>Object.fromEntries(names.map(({name})=>{
-  const row=plans[name]||[];
-  return [name,allocation?[...ptProjectFields.map((_,i)=>amounts[name]?.[i]??null),row[monthIndex]??null]:row.slice(0,3)];
- }));
+ const names=ptRoster(chain);
+ if(!allocation){
+  const {plans,legacy}=ptPlanningQuarter(year,q,names);
+  return {key:ptPlanningKey(year,q,chain),names,labels:ptPlanningLabels,saved:plans[chain],legacy};
+ }
+ const peopleKey='iteration/'+year+'/'+q;
+ const key=ptAllocationKey(period,chain);
+ const labels=[...ptProjectFields.map(([,label])=>label),'迭代上品'];
+ const totals=ptMonthlyGoals(period,chain);
+ const people=ptIterationQuarter(year,q),pending=ptIterationQuarter(year,q,true)??people;
+ const split=ptMonthlyAllocation(period,chain);
+ const draftSplit=ptRead('draft/'+key,split);
+ const monthIndex=(month-1)%3;
+ const rows=(plans,amounts)=>Object.fromEntries(names.map(({name})=>
+  [name,[...ptProjectFields.map((_,i)=>amounts[name]?.[i]??null),plans[name]?.[monthIndex]??null]]));
  const saved=rows(people,split),edited=rows(pending,draftSplit);
  const draft=JSON.stringify(edited)===JSON.stringify(saved)?null:edited;
  return {key,peopleKey,year,q,monthIndex,names,labels,totals,saved,draft};
 }
-// 企划与迭代上品共用季度记录，只更新当前页签涉及的字段。
+// 只更新当前链群的企划；立项与上品按原规则处理配平和暂存。
 function ptStoreGrid(grid,live,edited){
  const {key,peopleKey,year,q,monthIndex,totals,names}=grid;
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const previous=grid.draft||grid.saved;
  if(same(grid.saved,live)&&same(previous,edited))return;
- if(totals){
-  const split=data=>Object.fromEntries(names.map(({name})=>[name,data[name].slice(0,totals.length)]));
-  const saved=split(live),pending=split(edited);
-  if(!same(saved,split(grid.saved)))ptWrite(key,saved);
-  if(same(saved,pending))localStorage.removeItem(ptPrefix+'draft/'+key);
-  else ptWrite('draft/'+key,pending);
+ if(!totals){
+  ptWrite(key,live);
+  grid.saved=live;
+  return;
  }
- const saved=ptQuarter(year,q),draft=ptRead('draft/'+peopleKey,structuredClone(saved));
+ const split=data=>Object.fromEntries(names.map(({name})=>[name,data[name].slice(0,totals.length)]));
+ const allocated=split(live),pendingSplit=split(edited);
+ if(!same(allocated,split(grid.saved)))ptWrite(key,allocated);
+ if(same(allocated,pendingSplit))localStorage.removeItem(ptPrefix+'draft/'+key);
+ else ptWrite('draft/'+key,pendingSplit);
+ const saved=ptIterationQuarter(year,q),draft=ptIterationQuarter(year,q,true)??structuredClone(saved);
  let changed=false;
  for(const {name} of names){
   const row=live[name];
-  const unchanged=data=>totals?row[totals.length]===data[name][totals.length]:same(row,data[name]);
+  const unchanged=data=>row[totals.length]===data[name][totals.length];
   if(unchanged(grid.saved)&&unchanged(previous))continue;
-  const current=saved[name]??=Array(6).fill(null);
+  const current=saved[name]??=Array(3).fill(null);
   const pending=draft[name]??=[...current];
-  for(const target of [current,pending]){
-   if(totals)target[monthIndex]=row[totals.length];
-   else target.splice(0,3,...row);
-  }
+  current[monthIndex]=pending[monthIndex]=row[totals.length];
   changed=true;
  }
  if(changed){
@@ -64,11 +65,11 @@ function ptSum(values){
  const known=values.filter(Number.isFinite);
  return known.length?targetSum(known):null;
 }
-function ptPeopleGrid(){
- const {year,chain,allocation}=ptState;
- const periods=ptQuarters.map((_,q)=>(allocation?[1,2,3]:[1]).map(m=>ptPeriodGrid(q*3+m)));
+function ptPeopleGrid(chain=ptState.chain){
+ const {year,allocation}=ptState;
+ const periods=ptQuarters.map((_,q)=>(allocation?[1,2,3]:[1]).map(m=>ptPeriodGrid(q*3+m,chain)));
  const {names,labels}=periods[0][0];
- const scope=allocation?[year+'年',chain]:[year+'年'];
+ const scope=[year+'年',chain];
  const plans=labels.map((label,j)=>{
   const goals=allocation&&j<ptProjectFields.length?periods.map(months=>ltAggregate(months.map(m=>m.totals[j])).value):null;
   const rows=names.map(({name,displayName})=>{
@@ -112,15 +113,17 @@ function ptWriteQuarter(grid,q,pending){
  });
  months.forEach((m,i)=>ptStoreGrid(m,live[i],data[i]));
 }
-function ptCommitGrid(grid,pending){
- if(grid.allocation){
-  const goals=g=>JSON.stringify(g.periods.flat().map(m=>m.totals));
-  if(goals(grid)!==goals(ptPeopleGrid())){
+function ptCommitGrids(batches){
+ for(const {grid} of batches){
+  if(!grid.allocation)continue;
+  const totals=grid.periods.flat().map(m=>m.totals);
+  const current=totals.map((_,i)=>ptMonthlyGoals({year:ptState.year,mode:'month',value:i+1},grid.scope[1]));
+  if(JSON.stringify(totals)!==JSON.stringify(current)){
    ptPaintPeople();ptFeedback('规划目标已更新，请核对后重新填写',true);return false;
   }
  }
  try{
-  ptQuarters.forEach((_,q)=>ptWriteQuarter(grid,q,pending));
+  for(const {grid,pending} of batches)ptQuarters.forEach((_,q)=>ptWriteQuarter(grid,q,pending));
  }catch{ptFeedback('保存失败，请检查浏览器存储空间',true);return false}
  pcRefreshOutcomes();
  return true;

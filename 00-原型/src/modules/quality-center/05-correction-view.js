@@ -28,8 +28,9 @@ function qcCostSummary(rows,period,showTargets,started,plan){
  counts.unshift({label:started?'整改立项':'整改项目',actual:quantities.length,target:total});
  const quantity=counts.map(({label,actual,target},i)=>{
   const gap=target===null?null:actual-target;
-  const fact=i?`<div class="qc-count-split"><span>${label}</span><b>${fmt(actual)} <small>个</small></b></div>`
-   :`<dl><dt>${label}</dt><dd>${fmt(actual)} <small>个</small></dd></dl>`;
+  const tone=showCounts&&gap<0?' class="target-missed"':'';
+  const fact=i?`<div class="qc-count-split"><span>${label}</span><b${tone}>${fmt(actual)} <small>个</small></b></div>`
+   :`<dl><dt>${label}</dt><dd${tone}>${fmt(actual)} <small>个</small></dd></dl>`;
   return `<div>${fact}${showCounts?`<div class="qc-summary-foot"><span>目标 <b data-qc-count-target>${target===null?'—':fmt(target)}</b></span>
    <span>差额 <b data-qc-count-gap class="${qcGapTone(gap)}">${gap===null?'—':(gap>0?'+':'')+fmt(gap)}</b></span></div>`:''}</div>`;
  }).join('');
@@ -39,7 +40,7 @@ function qcCostSummary(rows,period,showTargets,started,plan){
   const target=showTargets?qcCorrectionPeriodTarget(period,key):null;
   const gap=target===null||actual===null?null:actual-target;
   return `<div class="qc-summary-amount" data-qc-amount="${key}">
-   <dl><dt>${label}</dt><dd>${qcCostWan(actual)}</dd></dl>
+   <dl><dt>${label}</dt><dd${gap<0?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
    ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${qcGapTone(gap)}">${qcCostWan(gap,true)}</b></div>
    <div class="qc-summary-foot"><span>目标</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
  }).join('');

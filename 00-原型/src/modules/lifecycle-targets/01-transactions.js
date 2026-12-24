@@ -45,7 +45,7 @@ function ltDownloadTargets(year=ltEditor.year){
    '1. 品牌行默认展开，可点左侧「−」收起。品牌列为空的行填写链群目标。',
    '2. 只填写需要更新的 Q1–Q4，留空保留原值，填 0 代表零目标。',
    '3. 若有新增品牌，可自行新增行填写。请填好年度、链群、计划、品牌和对应的季度目标。',
-   '4. 研发创新规划只支持设置链群目标，品牌列请留空。'
+   '4. '+lifeNames[ltInnovationStage]+'只支持设置链群目标，品牌列请留空。'
   ],
   example:[year,ltCategories[0],ltPlans[0].name,ltDefaultBrands[0],10,12,13,15],
   layout:{widths:[12,16,25,16,12,12,12,12],rowStyles:rows.map(row=>row[3]?0:1),groupedDetailRows:rows.map(row=>Boolean(row[3]))}
@@ -62,11 +62,12 @@ function ltParseTargetImport(table,year){
  if(!errors.length)table.slice(1).forEach((cells,index)=>{
   const row=cells.sourceRow||index+2,text=name=>String(cells[headers.indexOf(name)]??'').trim();
   if(cells.every(value=>!String(value??'').trim()))return;
-  const start=errors.length,category=ltCategories.indexOf(text('链群')),plan=ltPlans.findIndex(value=>value.name===text('计划')),brand=text('品牌');
+  const planName=text('计划'),plan=ltPlans.findIndex(p=>p.name===planName||p.legacyName===planName);
+  const start=errors.length,category=ltCategories.indexOf(text('链群')),brand=text('品牌');
   if(text('年度')!==String(year))add(row,'年度','仅允许导入当前所选年度 '+year+'，请先切换年度');
   if(category<0)add(row,'链群','请使用模板中的四个固定链群');
   if(plan<0)add(row,'计划','计划名称不匹配，请使用模板中的名称');
-  if(brand&&ltPlans[plan]?.stage===ltInnovationStage)add(row,'品牌','研发创新规划不配置品牌目标');
+  if(brand&&ltPlans[plan]?.stage===ltInnovationStage)add(row,'品牌',ltPlans[plan].name+'不配置品牌目标');
   if(cells.length>headers.length)add(row,'数据','数据列多于表头');
   if(cells.some(value=>String(value).startsWith('[公式：')))add(row,'数据','请将公式粘贴为值后导入');
   const key=JSON.stringify([category,plan,brand]);if(seen.has(key))add(row,'计划','文件内同一链群、品牌和计划重复');seen.add(key);

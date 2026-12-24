@@ -10,7 +10,7 @@ function qcMembershipProductChains(membership){
 
 function qcPositionScopesForModule(item,dashboards,linked){
  const grants=dashboards.filter(access=>access.modules.includes(item.id));
- const options=(item.permission??item.id)==='rating'?qcPositionOptions:qcRoles;
+ const options=item.positionOptions??((item.permission??item.id)==='rating'?qcPositionOptions:qcRoles);
  return Object.fromEntries(options.flatMap(([position])=>{
   const matching=grants.filter(access=>{
    const selected=access.positions?.[item.id]??item.defaultPosition??'all';
@@ -20,23 +20,23 @@ function qcPositionScopesForModule(item,dashboards,linked){
  }));
 }
 
-function qcResolveAccess(accountId=qcPreviewAccountId){
- const {roles}=rmReadRoles(),board=rmBoards.find(board=>board.id==='quality');
+function qcResolveAccess(accountId=qcPreviewAccountId,boardId='quality'){
+ const {roles}=rmReadRoles(),board=rmBoards.find(board=>board.id===boardId);
  const account=accountId===null?null:rmSystemAccounts().find(account=>account.id===accountId);
  const items=rmDashboardItems(board),roleItems=items.filter(item=>item.roleBoard);
  const byId=new Map(roleItems.map(item=>[item.id,item]));
  const assigned=roles.filter(role=>role.status==='enabled'&&(accountId===null?role.code==='director':account&&rmRoleHasAccount(role,account))).map(role=>{
-  const access=role.dashboards.quality,enabled=new Set(access.modules);
+  const access=role.dashboards[boardId],enabled=new Set(access.modules);
   const modules=access.modules.filter(id=>{
    const item=byId.get(id);
    return !item||enabled.has(item.roleBoard)&&(!item.requires||enabled.has(item.requires));
   });
-  return {...role,dashboards:{quality:{...access,modules}}};
+  return {...role,dashboards:{[boardId]:{...access,modules}}};
  });
- const dashboards=assigned.map(role=>role.dashboards.quality);
+ const dashboards=assigned.map(role=>role.dashboards[boardId]);
  const modules=new Set(dashboards.flatMap(access=>access.modules)),scopes={},departments={},positionScopes={};
  const {groups}=smReadChainMemberships();
- const qualityChains=account?qcMembershipProductChains(smMembershipChains.filter(chain=>smChainMembers(groups,board.department,chain).includes(account.id))):[];
+ const linkedChains=account?qcMembershipProductChains(smMembershipChains.filter(chain=>smChainMembers(groups,board.department,chain).includes(account.id))):[];
  for(const item of items){
   if(!modules.has(item.id)||!['chain','department','department-picker'].includes(item.type))continue;
   const grants=dashboards.filter(access=>access.modules.includes(item.id));
@@ -47,10 +47,10 @@ function qcResolveAccess(accountId=qcPreviewAccountId){
   }
   const chains=account?smChainAccessRows(account,board,item,assigned,groups):[];
   const preview=accountId===null&&[qcPqmProfile,qcPqeProfile].find(profile=>'board-'+profile.role===item.roleBoard);
-  const linked=department=>preview&&department===board.department?[preview.chain]:qcMembershipProductChains(chains.find(row=>row.department===department)?.chains||[]);
+  const linked=department=>department===board.department?(preview?[preview.chain]:linkedChains):qcMembershipProductChains(chains.find(row=>row.department===department)?.chains||[]);
   if(item.type==='chain'){
    if(!grants.some(access=>access.scopes[item.id]==='full'))scopes[item.id]=linked(board.department);
-   if(item.positionScope)positionScopes[item.id]=qcPositionScopesForModule(item,dashboards,preview?[preview.chain]:qualityChains);
+   if(item.positionScope)positionScopes[item.id]=qcPositionScopesForModule(item,dashboards,preview?[preview.chain]:linkedChains);
    continue;
   }
   departments[item.id]=Object.fromEntries(rmDepartmentNames.flatMap(department=>{

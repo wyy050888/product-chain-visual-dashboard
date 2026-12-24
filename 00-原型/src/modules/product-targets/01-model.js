@@ -21,16 +21,38 @@ const ptProjectFields=[
 function ptRoster(chain){
  return pcMetricSampleRoster(pcRoster(null)).filter(person=>!chain||person.chains.includes(chain));
 }
-function ptQuarter(year,q){
- const samples=pcQuarterlyPlanningSamples[year]||{};
- const defaults=Object.fromEntries(ptRoster().map(({name})=>[name,[
-  ...(samples[name]||[null,null,null]),...Array(3).fill(pcMonthlyProjectSamples[year]?.[name]?.launched[2]??null)
- ]]));
- return ptRead('people/'+year+'/'+q,defaults);
+const ptPlanningLabels=['市场分析报告','竞品分析报告','产品线规划'];
+const ptPlanningKey=(year,q,chain)=>['planning',year,q,chain].join('/');
+// 旧版 people 行前三列是个人企划总数，后三列是每月迭代上品。
+function ptPlanningQuarter(year,q,roster){
+ const legacy=ptRead('people/'+year+'/'+q,{});
+ const plans={};
+ for(const chain of ltCategories){
+  const saved=ptRead(ptPlanningKey(year,q,chain),{});
+  plans[chain]={};
+  for(const person of roster){
+   if(!person.chains.includes(chain))continue;
+   const {name}=person;
+   const fallback=legacy[name]?(person.chains.length===1?legacy[name]:null):pcQuarterlyPlanningSamples[year]?.[chain]?.[name];
+   const row=saved[name]??fallback;
+   plans[chain][name]=ptPlanningLabels.map((_,i)=>row?.[i]??null);
+  }
+ }
+ return {plans,legacy};
+}
+function ptIterationQuarter(year,q,draft=false){
+ const prefix=draft?'draft/':'';
+ const saved=ptRead(prefix+'iteration/'+year+'/'+q,null);
+ if(saved)return saved;
+ if(draft&&ptRead('iteration/'+year+'/'+q,null))return null;
+ const legacy=ptRead(prefix+'people/'+year+'/'+q,null);
+ if(legacy)return Object.fromEntries(Object.entries(legacy).map(([name,row])=>[name,row.slice(3,6)]));
+ if(draft)return null;
+ return Object.fromEntries(ptRoster().map(({name})=>[name,Array(3).fill(pcMonthlyProjectSamples[year]?.[name]?.launched[2]??null)]));
 }
 function ptIterationPlan(name,period){
  const months=targetIndexes(period.mode,period.value);
- return ltAggregate(months.map(i=>ptQuarter(period.year,1+Math.floor(i/3))[name]?.[3+i%3])).value;
+ return ltAggregate(months.map(i=>ptIterationQuarter(period.year,1+Math.floor(i/3))[name]?.[i%3])).value;
 }
 function ptAllocationKey(period,chain){return ['allocation',period.year,period.value,chain].join('/')}
 function ptMonthlyGoals(period,chain){

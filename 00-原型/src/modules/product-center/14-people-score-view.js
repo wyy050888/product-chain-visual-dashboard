@@ -19,6 +19,10 @@ function pcWeeklyDeviations(entries=[]){
  }).join('');
  return groups+(unclassified.length?pcWeeklyLines(unclassified):'')||'—';
 }
+function pcRatingDistribution(lights,bands){
+ return (bands||Object.keys(lights).map(label=>({label,tone:pcScoreTones[label]})))
+  .map(({label,tone})=>`<span class="${tone}">${label} ${lights[label]} 人</span>`).join('');
+}
 function pcRatingSummaryCards(people,deviationPeople,bands){
  const {average,rated,reported,lights,deviations,deviationStats}=pcPeopleRatingSummary(people,deviationPeople,bands);
  const card=(title,value,stats)=>`<article>
@@ -26,8 +30,7 @@ function pcRatingSummaryCards(people,deviationPeople,bands){
   <div class="pc-rating-card-value">${value}</div>
   <div class="pc-rating-card-meta">${stats}</div>
  </article>`;
- const distribution=(bands||Object.keys(lights).map(label=>({label,tone:pcScoreTones[label]})))
-  .map(({label,tone})=>`<span class="${tone}">${label} ${lights[label]} 人</span>`).join('');
+ const distribution=pcRatingDistribution(lights,bands);
  const deviationBreakdown=deviationStats.map(([label,count])=>`<span>${esc(label)} ${count}</span>`).join('');
  const daily=people.map(person=>person.daily);
  const counts=daily.length&&daily.every(Boolean)?Object.fromEntries(['submitted','expected','missing','late'].map(key=>[key,daily.reduce((sum,row)=>sum+row[key],0)])):null;

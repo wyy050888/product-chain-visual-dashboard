@@ -130,6 +130,11 @@ function operatingComparisonModel(){
   const fields=ctx.upOperatingMetrics({current:{feeRate:12},previous:{feeRate}},{});
   assert.equal(fields.find(f=>f.key==='feeRate').targetTone,'rp-quality-gray','费率无有效对照');
  }
+ ctx.upReturnTargets=()=>({returnTarget:0,receivedTarget:null});
+ const model={current:{returnRate:12,receivedRate:6},previous:{returnRate:10,receivedRate:8}};
+ const comparisons=platform=>Array.from(ctx.upOperatingMetrics(model,{platform}).slice(-2),f=>f.target);
+ for(const platform of ['all',['抖音','天猫']])assert.deepEqual(comparisons(platform),['环比 ↑ 20%','环比 ↓ 25%']);
+ assert.deepEqual(comparisons('抖音'),['偏差 +12.0%','环比 ↓ 25%']);
 }
 
 export async function qualityPreview(page){

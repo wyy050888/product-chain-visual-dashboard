@@ -1,8 +1,10 @@
-const pcKpiDepartments={product:'产品中心',quality:'品质中心'};
+const pcKpiDepartments={product:'产品中心',quality:'品质中心',research:'研发中心'};
 function pcKpiQuarter(date){return date.slice(0,4)+'-Q'+Math.ceil(Number(date.slice(5,7))/3)}
 function pcKpiRoster(dept){
- const rows=dept==='quality'?[...qcRoster,...qcWeek43ScoreRows.map(([name,role])=>({name,role}))]:Object.values(pcPeopleWeeklyReports).flat();
- return {names:new Set(rows.map(p=>p.name)),roles:new Set(rows.map(p=>p.role))};
+ const rows=dept==='research'?rdRoster:dept==='quality'?[...qcRoster,...qcWeek43ScoreRows.map(([name,role])=>({name,role}))]:Object.values(pcPeopleWeeklyReports).flat();
+ const roles=new Set(rows.map(p=>p.role));
+ if(dept==='research')for(const [,label] of rdRoles)roles.add(label);
+ return {names:new Set(rows.map(p=>p.name)),roles};
 }
 function pcKpiText(value){return String((typeof value==='object'?value?.cached:value)??'').trim()}
 function pcKpiParseSheet(sheet,dept,quarter,roster){
@@ -13,8 +15,8 @@ function pcKpiParseSheet(sheet,dept,quarter,roster){
  const col=pattern=>header.findIndex(value=>pattern.test(value));
  const kpi=col(/^KPI指标项?$/i),weight=col(/权重/),definition=col(/指标定义/),target=col(/目标值/),method=col(/计分方法/);
  if([weight,definition,target].includes(-1))throw Error('缺少权重、指标定义或目标值列');
- const other=dept==='quality'?'产品中心':'品质中心';
- if(title.includes(other))throw Error('工作表属于'+other);
+ const other=Object.values(pcKpiDepartments).find(name=>name!==pcKpiDepartments[dept]&&title.includes(name));
+ if(other)throw Error('工作表属于'+other);
  const [year,q]=quarter.split('-Q');
  const months=[...new Set([...((title+' '+header[target]).matchAll(/(\d{1,2})月/g))].map(m=>+m[1]))];
  if((title.match(/20\d\d年/)?.[0]||year+'年')!==year+'年'||
@@ -51,6 +53,7 @@ function pcKpiParse(sheets,dept,quarter){
 }
 function pcKpiProfile(book,person,date){
  const month=Number(date.slice(5,7));
- const eligible=(book?.profiles||[]).filter(p=>p.owner===person[p.by]&&(!p.month||p.month===month));
- return eligible.sort((a,b)=>(b.by==='name')-(a.by==='name')||b.month-a.month)[0];
+ const eligible=(book?.profiles||[]).filter(p=>(p.owner===person[p.by]||p.by==='role'&&p.owner===person.kpiRole)&&(!p.month||p.month===month));
+ const priority=p=>p.by==='name'?2:p.owner===person.role?1:0;
+ return eligible.sort((a,b)=>priority(b)-priority(a)||b.month-a.month)[0];
 }

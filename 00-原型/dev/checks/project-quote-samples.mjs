@@ -16,7 +16,7 @@ export function verifyQuotePhases(ctx){
 export async function verifyProjectQuoteSamples(page,ctx){
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/00-samples.js',import.meta.url),'utf8'),ctx);
  verifyQuotePhases(ctx);
- const cases=[['自研开发',[true,true,true]],['自选开发',[true,true,true]],['品质整改',[false,false,true]],['产品迭代',[false,true,true]],['研发创新',[false,false,true]]];
+ const cases=[['自研开发',[true,true,true]],['自选开发',[true,true,true]],['品质整改',[false,false,true]],['产品迭代',[false,true,true]],['创新研发',[false,false,true]]];
  const keys=['targetCosts','targetPrices','finalQuotes'],labels=['目标成本','目标售价','最终产品报价'];
  for(const [type,applicable] of cases){
   const source={id:1,type,cost:null,price:null},before=JSON.stringify(source),sample=ctx.ppSampleQuotes(source);
@@ -49,6 +49,9 @@ export async function verifyProjectQuoteSamples(page,ctx){
  assert.equal(adapted.targetCosts,real.targetCosts);assert.equal(adapted.finalQuotes,real.finalQuotes);
  assert.deepEqual(Array.from(ctx.ppQuoteLines({type:'自研',targetCosts:[]},'targetCosts')),[],'适用但空数组仍缺失，不补造');
  assert.match(ctx.ppQuoteLines({type:'自研',cost:0},'targetCosts')[0],/^0\.00元$/,'真实零金额可展示');
- assert.equal(ctx.ppQuoteLines({type:'创新研发',cost:123},'targetCosts').length,0,'类型别名也遵守不适用范围');
+ for(const type of ['研发创新','创新开发','创新项目']){
+  assert.equal(ctx.ppProjectType(type),'创新研发');
+  assert.deepEqual(keys.map(key=>ctx.ppQuoteApplicable({type},key)),[false,false,true]);
+ }
  await page.locator('[data-pp-reset]').click();
 }

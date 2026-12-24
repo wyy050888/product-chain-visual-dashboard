@@ -5,6 +5,11 @@ import {runInNewContext} from 'node:vm';
 export async function totalPeopleRatings(page){
  const source=readFileSync(new URL('../../src/modules/people-rating/01-model.js',import.meta.url),'utf8');
  const rank=runInNewContext(source+'\n;totalPeopleRatingRanks');
+ const averagesFor=runInNewContext(source+'\n;totalPeopleRatingDepartmentAverages');
+ const fixture=[{department:'甲',chains:['厨电'],score:0},{department:'甲',chains:[],score:85},{department:'甲',chains:['厨电'],score:null},{department:'乙',chains:[],score:null}];
+ assert.equal(averagesFor(fixture).get('甲'),42.5);
+ assert.equal(averagesFor([fixture[0]]).get('甲'),0);
+ assert(!averagesFor(fixture).has('乙'));
  const people=Array.from({length:22},(_,score)=>({name:'测试人员 '+score,department:'测试部门',score}));
  people.push({name:'未评分',department:'测试部门',score:null});
  const ranks=rank(people);
@@ -19,6 +24,12 @@ export async function totalPeopleRatings(page){
  assert.equal(await page.locator('.jumpnav a[href="#people-rating"]').getAttribute('aria-current'),'location');
  assert.equal(await section.evaluate(node=>node.parentElement.querySelector(':scope > section:last-of-type')===node),true);
  assert.deepEqual(await section.locator('.total-rating-bands h3').allTextContents(),['高分 Top 10','低分 Top 10']);
+ const grades=section.locator('[data-total-rating-grades]>button');
+ const averages=section.locator('[data-total-rating-averages]');
+ assert.equal(await section.locator('.total-rating-caption > :not(.metric-help)').count(),0);
+ assert.equal(await averages.evaluate(el=>getComputedStyle(el.firstElementChild,'::after').content),'none');
+ assert.deepEqual(await grades.locator('span:first-child').allTextContents(),['优秀','良好','待提升','较差']);
+ assert.deepEqual(await grades.evaluateAll(nodes=>nodes.map(node=>node.dataset.tone)),['green','blue','orange','red']);
  const year=section.locator('[data-period-month-year]'),month=section.locator('[data-period-month-value]');
  const range=section.locator('[data-total-rating-range]');
  assert.equal(await section.locator('.period-mode-current').textContent(),'月');
@@ -36,6 +47,17 @@ export async function totalPeopleRatings(page){
  assert.deepEqual(lowScores,[...lowScores].sort((a,b)=>a-b));
  for(const width of [1920,1024,390]){
   await page.setViewportSize({width,height:1080});
+  assert(await averages.evaluate(el=>[el,...el.children].every(node=>node.scrollWidth<=node.clientWidth+1)),'部门平均分不溢出 '+width);
+  const summary=section.locator('.total-rating-summary');
+  const summaryWidth=await section.locator('.total-rating-detail-head').evaluate(el=>el.clientWidth);
+  const cardRows=await grades.evaluateAll(nodes=>new Set(nodes.map(node=>node.offsetTop)).size);
+  assert.equal(cardRows,summaryWidth>335?1:2);
+  assert(await grades.evaluateAll(nodes=>nodes.every(node=>node.scrollWidth<=node.clientWidth+1)));
+  assert(await summary.evaluate(el=>
+   el.previousElementSibling.getBoundingClientRect().bottom<el.getBoundingClientRect().top&&
+   el.getBoundingClientRect().bottom<el.nextElementSibling.getBoundingClientRect().top));
+  const [left,right]=await summary.locator('.total-rating-metrics').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+  assert(summaryWidth>880?left.right<right.left&&left.top===right.top:left.bottom<right.top,'均分和评级宽屏并排对齐，窄屏上下排列');
   const boxes=await section.locator('.total-rating-band').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
   assert(width>760?boxes[0].top===boxes[1].top:boxes[1].top>=boxes[0].bottom);
   assert(await section.locator('.sectionhead').evaluate(node=>node.scrollWidth<=node.clientWidth+1));
@@ -116,7 +138,7 @@ export async function totalPeopleRatings(page){
   const button=sortButton(key),header=button.locator('..');
   assert.equal(await header.getAttribute('aria-sort'),direction==='desc'?'descending':'ascending');
   const column=await header.evaluate(cell=>cell.cellIndex+1);
-  const values=(await peopleRows.locator(`td:nth-child(${column})`).allTextContents())
+  const values=(await peopleRows.locator(`td:nth-child(${column})`).evaluateAll(cells=>cells.map(cell=>(cell.querySelector('[data-pc-score-value]')||cell).textContent)))
    .map(text=>/^\d+(?:\.\d+)?$/.test(text.trim())?Number(text):null);
   const sorted=values.filter(Number.isFinite).sort((a,b)=>direction==='desc'?b-a:a-b);
   assert.deepEqual(values,[...sorted,...Array(values.length-sorted.length).fill(null)]);
@@ -129,7 +151,7 @@ export async function totalPeopleRatings(page){
   value:Number(score.textContent),label:score.getAttribute('aria-label'),
   lamp:getComputedStyle(score,'::before').backgroundColor
  })));
- assert(lights.every(({value,label,lamp})=>label.endsWith(value>=80?'绿灯':value>=60?'黄灯':'红灯')
+ assert(lights.every(({value,label,lamp})=>label.endsWith(value>=90?'优秀':value>=80?'良好':value>=70?'待提升':'较差')
   &&lamp!=='rgba(0, 0, 0, 0)'),'月评分按阈值显示对应灯色和可访问文本');
  assert(new Set(lights.map(score=>score.lamp)).size>=2,'不同分档应显示不同灯色');
  const detailNames=await table.locator('.total-rating-person-name').allTextContents();
@@ -168,7 +190,7 @@ export async function totalPeopleRatings(page){
  const leadName=await lead.locator('strong').textContent();
  const tableEntry=table.getByRole('button',{name:'查看'+leadName+'的人员评分'});
  const first=peopleRows.filter({has:page.getByRole('button',{name:'查看'+leadName+'的人员评分'})});
- assert.deepEqual((await first.locator('td').allTextContents()).slice(-5),['100','20','30','25','25']);
+ assert.deepEqual((await first.locator('td').allTextContents()).slice(-5),['100.0优秀','20','30','25','25']);
  const scoreParts=['20 / 20 分','30 / 30 分','25 / 25 分','25 / 25 分'];
  const detail=page.getByRole('dialog',{name:'人员评分',exact:true});
  const lowest=lowPodium.locator('button').first();
@@ -201,6 +223,20 @@ export async function totalPeopleRatings(page){
  assert.equal(await table.locator('[data-medal]').count(),0);
  assert.equal(await first.count(),0);
  assert(await peopleRows.getByText('待评分',{exact:true}).count()>0);
+ const counts=await grades.locator('strong').allTextContents(),meanValues=await averages.innerText();
+ for(const [index,label] of ['优秀','良好','待提升','较差'].entries()){
+  const grade=grades.nth(index);
+  await grade.locator('strong').click();
+  assert.equal(await grade.getAttribute('aria-pressed'),'true');
+  assert.equal(await section.locator('[data-grade][aria-pressed=true]').count(),1);
+  assert.equal(await total(),counts[index]);
+  assert.deepEqual(await grades.locator('strong').allTextContents(),counts);
+  assert.equal(await averages.innerText(),meanValues);
+  assert.deepEqual(await peopleRows.locator('.pc-rating-grade').allTextContents(),Array(Number(counts[index])).fill(label));
+ }
+ await grades.last().press('Enter');
+ assert.equal(await total(),everyone);
+ assert.equal(await detailNumbers.first().textContent(),'1');
  await sortButton('score').click();
  await checkScoreOrder('score','asc');
  assert.equal(await detailNumbers.first().textContent(),'1');
@@ -224,11 +260,24 @@ export async function totalPeopleRatings(page){
  });
  assert.deepEqual(await appearance(choice(department,'')),await appearance(page.locator('#matrix .kpm-scope-tabs button.active').first()));
  await choice(chain,'厨电').click();
+ assert.equal(await averages.innerText(),meanValues);
  assert((await filteredChains()).some(chains=>chains.includes('厨电')&&chains.includes('个护&健康')),
   '同一人员的多条链群以独立标签展示');
  await choice(chain,'').click();
+ const productAverage=averages.locator('[data-department="产品中心"]');
+ assert.equal(await averages.locator('button,[aria-pressed]').count(),0);
+ await productAverage.click();
+ assert.equal(await choice(department,'').getAttribute('aria-pressed'),'true');
+ assert.equal(await total(),everyone);
  await choice(department,'产品中心').click();
+ assert.equal(await averages.innerText(),meanValues);
+ assert.equal(await choice(department,'产品中心').getAttribute('aria-pressed'),'true');
  assert(await peopleRows.count()>0);
+ const scores=(await peopleRows.locator('[data-pc-score-value]').allTextContents()).map(Number);
+ assert.equal(await productAverage.locator('strong').textContent(),(scores.reduce((sum,n)=>sum+n,0)/scores.length).toFixed(1));
+ const visibleGrades=await peopleRows.locator('.pc-rating-grade').allTextContents();
+ assert.deepEqual((await grades.locator('strong').allTextContents()).map(Number),
+  ['优秀','良好','待提升','较差'].map(label=>visibleGrades.filter(value=>value===label).length));
  assert((await peopleRows.locator('td:nth-child(3)').allTextContents()).every(text=>text==='产品中心'));
  assert.equal(await choice(chain,'').locator('span').textContent(),await total());
  await choice(chain,'清洁').click();
@@ -237,6 +286,13 @@ export async function totalPeopleRatings(page){
  assert.equal(await choice(department,'产品中心').locator('span').textContent(),await total());
  const filtered=await filteredChains();
  assert(filtered.length>0&&filtered.every(chains=>chains.includes('清洁')));
+ const selected=grades.first();
+ await selected.click();
+ assert.equal(await total(),await selected.locator('strong').textContent());
+ assert.equal(await choice(chain,'清洁').getAttribute('aria-pressed'),'true');
+ assert.equal(await choice(department,'产品中心').getAttribute('aria-pressed'),'true');
+ assert.equal(await averages.innerText(),meanValues);
+ await selected.click();
  for(const band of [low,table]){
   const tags=band.locator('.total-rating-name-line .total-rating-chain-tag');
   assert(await tags.count()>0);
@@ -258,6 +314,7 @@ export async function totalPeopleRatings(page){
  assert.equal(await year.inputValue(),'2025');
  assert.equal(await month.locator('option').count(),12);
  assert.equal(await range.textContent(),'25/10/01 — 25/10/31');
+ assert.equal(await averages.locator('strong').count(),0);
  assert.equal(await high.locator('.total-rating-rank-entry').count(),0);
  assert.equal(await low.locator('.total-rating-podium,.total-rating-rank-entry').count(),0);
  await page.setViewportSize({width:390,height:1080});

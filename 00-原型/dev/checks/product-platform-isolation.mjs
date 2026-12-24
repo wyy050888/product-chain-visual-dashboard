@@ -17,7 +17,7 @@ export async function verifyProductPlatformIsolation(page){
  const tabs=id=>page.locator('[data-drawer-platform-for="'+id+'"]'),tab=(id,value)=>tabs(id).locator('[data-platform-value="'+value+'"]');
  const checkTabs=async id=>{
   assert.equal(await tabs(id).locator('button').count(),7);assert.equal(await tabs(id).locator('img').count(),6);
-  assert.deepEqual(await tabs(id).locator('button').allTextContents(),['全平台','抖音','快手','视频号','天猫','京东','拼多多']);
+  assert.deepEqual(await tabs(id).locator('button').evaluateAll(nodes=>nodes.map(b=>b.textContent.replace(/\d+$/,''))),['全平台','抖音','快手','视频号','天猫','京东','拼多多']);
   assert(await page.locator('#'+id).evaluate(e=>e.hidden&&!e.closest('.pf-multi')),'平台为平铺Tab，无下拉');
   const active=await tabs(id).locator('[aria-pressed="true"]').evaluateAll(es=>es.map(e=>e.dataset.platformValue));assert.deepEqual(active,await values('#'+id));
   if(id==='qr-list-platform'){
@@ -46,6 +46,19 @@ export async function verifyProductPlatformIsolation(page){
  await page.locator('[data-drawer-tab="ranking-6"]').click();assert.deepEqual(await values('#rf-return-platform'),['京东','拼多多'],'切入另一个榜继承它自己的平台');
  await checkTabs('rf-return-platform');await tab('rf-return-platform','all').click();assert.deepEqual(await values('#rf-return-platform'),['all']);await tab('rf-return-platform','视频号').click();assert.deepEqual(await values('#rf-return-platform'),['视频号']);await tab('rf-return-platform','视频号').click();assert.deepEqual(await values('#rf-return-platform'),['all'],'取消最后一项恢复全平台');await tab('rf-return-platform','视频号').click();await page.locator('[data-rp-reset]').click();assert.deepEqual(await values('#rf-return-platform'),['抖音','天猫']);
  await page.locator('[data-drawer-tab="ranking-0"]').click();assert.deepEqual(await values('#qr-list-platform'),['抖音'],'抽屉内按榜保留筛选');await checkTabs('qr-list-platform');
+ for(const kind of [0,6,8,1]){
+  if(kind)await page.locator('[data-drawer-tab="ranking-'+kind+'"]').click();
+  const counts=page.locator('#dialogbody .rp-platform-tools .platform-button .rp-platform-count');
+  const expected=await board(kind).locator('[data-rp-platform-option] .rp-platform-count').allTextContents();
+  assert.equal(expected.length,kind===1?6:7);
+  assert.deepEqual(await counts.allTextContents(),expected,'抽屉与外层平台入榜数一致 '+kind);
+  const query=page.locator('#dialogbody [data-rp-filter="query"]');
+  await query.fill('无匹配的风险记录');
+  assert.deepEqual(await counts.allTextContents(),expected.map(()=>'0'));
+  await query.fill('');
+  assert.deepEqual(await counts.allTextContents(),expected);
+ }
+ await page.locator('[data-drawer-tab="ranking-0"]').click();
  for(const width of [1920,390,320]){
   await page.setViewportSize({width,height:1080});assert(await tabs('qr-list-platform').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'Tab窄屏折行无横向溢出');
   await tab('qr-list-platform','all').focus();await page.keyboard.press('End');assert(await tab('qr-list-platform','拼多多').evaluate(e=>e===document.activeElement));

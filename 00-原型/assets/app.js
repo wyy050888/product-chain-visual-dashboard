@@ -2226,7 +2226,7 @@ function formatSalesQuantity(value,unit=''){
  return display+unit;
 }
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chains=filterCatalog.chainByIndex,brands=[...new Set(['海尔','创维','康佳','美的','苏泊尔',...sampleSpus.map(p=>p.brand)])],channels=filterCatalog.platforms,depts=['产品部','项目部','品质部','研发部','采购部'],types=['自研立项','选品立项','自研上品','选品上品','产品迭代','研发创新','产品下市','自选','自研','品质整改','创新项目'];
+const chains=filterCatalog.chainByIndex,brands=[...new Set(['海尔','创维','康佳','美的','苏泊尔',...sampleSpus.map(p=>p.brand)])],channels=filterCatalog.platforms,depts=['产品部','项目部','品质部','研发部','采购部'],types=['自研立项','选品立项','自研上品','选品上品','产品迭代','创新研发','产品下市','自选','自研','品质整改','创新项目'];
 const config={green:brcNumber('lights.green'),yellow:brcNumber('lights.yellow'),low:20,high:60,profit:10,delay:brcNumber('lights.projectDelay'),returnGrowth:5,inventory:1.2};
 let quarter=3,projectStatus='all',projectPage=1,lifeIndex=2,lifeView='chain',matrixTab='B',invView='chain',modalData=[],modalHeaders=[],activeRisk=0,aiTab=0,lastFocus=null,toastTimer,activeSales=-1,salesView='brand';
 // 六个位置仅是旧演示计算的模板；所有名称都取SPU主表，不生成新产品。
@@ -2512,7 +2512,6 @@ function filteredProjects(){
  });
 }
 function renderProjects(){let list=filteredProjects(),tot=list.length,red=list.filter(p=>p.status==='红灯').length,yellow=list.filter(p=>p.status==='黄灯').length,green=list.filter(p=>p.status==='绿灯').length;let s=[['项目总数量',tot,'all',''],['绿灯项目数',green,'绿灯','green'],['黄灯项目数',yellow,'黄灯','orange'],['红灯项目数',red,'红灯','red']];$('#projectstats').innerHTML=s.map(([l,n,id,c])=>`<button class="stat ${projectStatus===id?'selected':''}" data-status="${id}"><span>${c?`<i class="dot ${c}"></i>`:''}${l}</span><strong class="num ${c}">${n}<span class="unit">个</span></strong><small>${id==='all'?'覆盖 '+new Set(filteredProjects().map(p=>p.type)).size+' 类项目':'占当前项目 '+(tot?fmt(n/tot*100,1):'0')+'%'}</small></button>`).join('');$('#projectprogress').innerHTML=[['green',green],['orange',yellow],['red',red]].map(([c,n])=>`<span style="width:${tot?n/tot*100:0}%;background:var(--${c})"></span>`).join('');$('#projecttabs').innerHTML=[['all','全部项目'],['红灯','红灯项目'],['黄灯','黄灯项目'],['绿灯','绿灯项目']].map(([v,l])=>`<button data-status="${v}" class="${v===projectStatus?'active':''}">${l}</button>`).join('');const q=$('#projectsearch').value.trim();list=list.filter(p=>(projectStatus==='all'||p.status===projectStatus)&&(!q||p.name.toLocaleLowerCase().includes(q.toLocaleLowerCase())));const pages=Math.max(1,Math.ceil(list.length/listPageSize('projectpages',10)));projectPage=Math.min(projectPage,pages);$('#projecttable').innerHTML=table(['产品 / 项目','项目类型','红绿灯状态','当前阶段','原计划量产','调整后计划量产','实际量产','计划调整','逾期天数','责任部门 / 项目经理','操作'],list.slice((projectPage-1)*listPageSize('projectpages',10),projectPage*listPageSize('projectpages',10)).map(p=>[titleProduct(p),esc(p.type),traffic(p.status),esc(p.stage),p.plan,p.revisedPlan||'—',esc(p.actual&&p.actual!=='—'?p.actual:'待补录'),p.plannedDelay===null?'—':p.plannedDelay===0?'未调整':`<span class="${p.plannedDelay>0?'orange':'green'}">${p.plannedDelay>0?'延后':'提前'} ${Math.abs(p.plannedDelay)} 天</span>`,p.delay?`<span class="red num">${p.delay} 天</span>`:'—',esc(p.dept)+'<small>'+esc(p.owner)+'</small>',`<button class="link" data-project="${p.id}">查看详情</button>`]));if(!list.length)$('#projecttable').innerHTML='<div class="empty">暂无匹配项目</div>';$('#projectcount').textContent='';$('#projectpages').innerHTML=listPager(list.length,projectPage,listPageSize('projectpages',10),{sizeKey:'projectpages',attr:'data-page'});$('#departments').innerHTML=depts.map(d=>{const all=filteredProjects().filter(p=>p.dept===d),r=all.filter(p=>p.status==='红灯');return `<button class="dept" data-dept="${d}"><h3>${d} <span class="muted">›</span></h3><div class="depnum num">${r.length}<span class="unit">个红灯</span></div><small>红灯占比 ${all.length?fmt(r.length/all.length*100,1):0}%</small><small>${r[0]?.cause||'暂无红灯卡点'}</small></button>`}).join('')}
-const lifeNames=['自研上品计划','自选上品计划','自研立项规划','自选立项规划','产品迭代规划','品质整改规划','研发创新规划','产品下市规划'];
 function newList(){let c=$('#newchain').value;return productRows(true).filter(p=>c==='全部'||p.chain===+c||pfCategory(p)===c)}
 function renderNew(){const list=newList(),c=$('#newchain').value,{planned,ontime,sold}=newMetrics();const channelTotals=channels.map(ch=>list.filter(p=>p.channel===ch).reduce((a,p)=>a+p.sales,0)),max=Math.max(...channelTotals,1);$('#newtop').innerHTML=`<div class="newmetric"><span>新品销售成功率</span><strong class="num">${fmt(sold/planned*100,1)}<span class="unit">%</span></strong><small class="muted">按期上品且有销售 ${sold} / 计划 ${planned}</small>${spark(1)}</div><div class="newmetric"><span>新品上线及时率</span><strong class="num">${fmt(ontime/planned*100,1)}<span class="unit">%</span></strong><small class="muted">按期上线 ${ontime} / 计划 ${planned}</small>${spark(3)}</div><div class="donutwrap"><div class="donut" id="newdonut"><span class="num">${list.length}<small>新品样本</small></span></div><div class="donutleg">${['A','B','C','D'].map((g,i)=>`<div><i style="background:${['#5865f5','#9285fa','#6bc8f9','#fa803b'][i]}"></i>${g} 级　${list.filter(p=>p.grade===g).length}</div>`).join('')}</div></div><div><h3 style="margin-bottom:8px">各渠道新品季度销售额</h3><svg viewBox="0 0 290 110" role="img" aria-label="新品分渠道季度销售额，单位万元">${channelTotals.map((n,i)=>`<rect x="${i*35+10}" y="${85-n/max*65}" width="17" height="${n/max*65}" rx="2" fill="#93a0ff"/><text x="${i*35+18}" y="${79-n/max*65}" text-anchor="middle">${fmt(n)}</text><text x="${i*35+18}" y="104" text-anchor="middle">${channels[i]}</text>`).join('')}</svg></div>`;let start=0;const colors=['#5865f5','#9285fa','#6bc8f9','#fa803b'];$('#newdonut').style.background='conic-gradient('+['A','B','C','D'].map((g,i)=>{let end=start+list.filter(p=>p.grade===g).length/list.length*100;const s=colors[i]+' '+start+'% '+end+'%';start=end;return s}).join(',')+')';$('#newtable').innerHTML=table(['产品名称','上线天数','所属品类 / 渠道','季度销售额','单品利润率','总退货率','销售状态','产品等级','操作'],list.slice(0,5).map(p=>[titleProduct(p),p.days+' 天',chains[p.chain]+'<small>'+p.channel+'</small>',fmt(p.sales,1)+' 万',fmt(p.profit,1)+'%',fmt(p.returnRate,1)+'%',`<span class="tag ${p.state==='整改'?'orange':'green'}">${p.state}</span>`,`<span class="tag">${p.grade}</span>`,`<button class="link" data-product="new,${p.id}"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span> AI 新品评估</button>`]));$('#newcount').textContent=`当前 ${list.length} 个新品样本 · 已展示 ${Math.min(5,list.length)} 条 · 新品等级为人工评级示例`}
 function productDetail(isNew,id){const p=productRows(isNew).find(p=>p.id===+id),cat=category(p),strategies={A:'保障供货，推进迭代，扩充衍生产品矩阵。',B:'拆解采购成本与退货损耗，优先推动采购降本、品质改善及产品迭代。',C:'小范围测试渠道扩展与内容投放，结合需求验证追加备货。',D:'测算降本与迭代可行性，评估品牌调整、清仓及下市方案。',O:'处于中间观察区，持续跟踪动销及利润，不强行归入四类榜单。'};openModal((isNew?'新品评估':'老品经营策略')+' · '+p.name,`<div class="detailgrid">${[['型号',p.model],['所属品类',chains[p.chain]],['品牌 / 渠道',p.brand+' / '+p.channel],['上架时长',p.days+' 天'],[isNew?'季度销售额':'近30天销售额',fmt(p.sales,1)+' 万元'],['单品利润率',fmt(p.profit,1)+'%'],['总退货率',fmt(p.returnRate,1)+'%'],[isNew?'产品等级':'经营分层',isNew?p.grade:cat==='O'?'中间观察区':cat+' 类']].map(([a,b])=>`<div class="detailitem"><small>${a}</small>${b}</div>`).join('')}</div><h3>${isNew?'季度':'近30天'} GMV 趋势 · 演示分布（万元）</h3>${trend(p.sales,isNew?bounds():{start:shiftDate(bounds().cutoff,-29),cutoff:bounds().cutoff})}<div class="aitext"><h3>${isNew?'<span class="ai-logo ai-logo--icon" aria-hidden="true"></span> AI 新品经营建议':'标准化处置策略'}</h3><p>${isNew?(p.grade==='D'?'优先排查需求匹配、退货原因与渠道定位，验证优化方案后再扩大投入。':'结合当前渠道表现评估推广与供给，持续监测毛利和退货率，避免仅按销售额放大投放。'):strategies[cat]}</p><p class="source">证据来源：模拟销售、毛利与退货台账 · ${dateBack(0)}</p></div>`);$('#dialogactions').insertAdjacentHTML('afterbegin','<button class="btn primary small" id="productdraft">生成工作草稿</button>');$('#productdraft').onclick=()=>draft(p.name+(cat==='B'?'降本评估':'经营优化'))}
@@ -2532,7 +2531,7 @@ function dashboardSyncDate(){return DATA_CUTOFF=dashboardToday()}
 function dashboardYears(ahead=0,selected=+dashboardToday().slice(0,4)){const first=Math.min(2025,selected),last=Math.max(+dashboardToday().slice(0,4)+ahead,selected);return Array.from({length:last-first+1},(_,i)=>first+i)}
 function dashboardPeriodLimit(p,today=dashboardSyncDate()){return p.mode==='year'?1:p.year===+today.slice(0,4)?(p.mode==='month'?+today.slice(5,7):Math.ceil(+today.slice(5,7)/3)):(p.mode==='month'?12:4)}
 const moduleIds=['risk','ai','sales','new','projects','lifecycle','matrix','inventory','suppliers','cost'];
-const moduleNames={risk:'高危预警',ai:'AI 总诊断',management:'部门管理',sales:'销售达成',projects:'项目进度',lifecycle:'产品规划',new:'新品专项',matrix:'产品管理',inventory:'库存管控',suppliers:'供应链采购',cost:'降本增效'};
+const moduleNames={risk:'高危预警',ai:'AI 总诊断',management:'部门管理',sales:'销售达成',projects:'项目进度',lifecycle:'产品规划',new:'新品专项',matrix:'产品管理',inventory:'库存管控',suppliers:'供应商管理',cost:'降本增效'};
 let globalPeriod={mode:'month',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7)}, localPeriods={},activeModule=null,modalModule=null;
 const copyPeriod=p=>({...p});
 function periodFor(id=activeModule||'sales'){
@@ -2677,7 +2676,7 @@ function showTimeRules(){openModal('时间筛选与统计口径',`<div class="no
  ['新品专项','周期经营＋截止日新品池','上线计划按周期统计；新品资格按截止日≤120天判断，商品销售额仅累计本周期且不早于上架。'],
  [moduleNames.matrix,'选择经营回看截止日','沿用截止日前30天销售额与利润率，不改变ABCD分层阈值；非所选年度销售总额。'],
  ['库存','最新库存及期间指标','库存和呆滞取最新有效记录；周转率、交付及时率按所选期间统计；翻新按请购单交付完成日期筛选，周期从报价完结至交付完成。'],
- ['供应链采购','期末供应商池＋周期新增','数量取截止日存量；新增按审核通过时间累计；储备转合作不重复新增。'],
+ ['供应商管理','期末供应商池＋周期新增','数量取截止日存量；新增按审核通过时间累计；储备转合作不重复新增。'],
  ['降本增效','财务确认时间范围','周期目标、财务已确认金额、完成率、差额；年度视图合并重复年度卡片。']])}</div><p class="note" style="margin-top:14px">未结束周期的实际值截至最新数据日，目标保留完整周期目标。抽屉继承来源模块时间，展示统计开始和数据截止。</p>`)}
 // 店铺主数据配置按“平台 + 店铺ID”关联，与风险指标、统计日期分离。
 const shcRules=window.ShopClassification;
@@ -3291,7 +3290,7 @@ salesDetail=bindDetail('sales',function(index,view){
  }else if(dimension==='chain')records=brands.map((name,b)=>index<0?sumSalesCells(cells.map(row=>row[b]),name):{...cells[index][b],name});
  else records=chains.map((name,c)=>index<0?sumSalesCells(cells[c],name):{...cells[c][index],name});
  const label=view==='brand'?'品牌':view==='chain'?'品链':'销售渠道',headers=[label,'SKU 总数',word()+'销售额',word()+'销售目标（万元）',word()+'规模达成率',word()+'利润率','年度销售额差额（万元）'];
- const rows=records.map(r=>[r.name,r.sku,fmt(r.sale,2),fmt(r.target,2),salesRateLabel(r),fmt(r.profit,1)+'%',fmt(r.annual-r.ytd,2)]);
+ const rows=records.map(r=>[r.name,r.sku,Number.isFinite(r.sale)&&r.sale<r.target?`<span class="target-missed">${fmt(r.sale,2)}</span>`:fmt(r.sale,2),fmt(r.target,2),salesRateLabel(r),fmt(r.profit,1)+'%',fmt(r.annual-r.ytd,2)]);
  openModal(parent.name+' · 销售明细',`<div class="contextstrip"><div class="tabs"><button data-salesview="${opposite}" class="${view===opposite?'active':''}">分${opposite==='chain'?'品链':'品牌'}</button><button data-salesview="channel" class="${view==='channel'?'active':''}">分渠道</button></div><span class="note">${periodLabel()} · 金额单位：万元</span></div><div class="notice">${dimension==='brand'?'品牌':'品链'}维度 · 本期目标 ${pfMoneyYuan((parent.target)*10000)}。${view==='channel'?'渠道为演示分配。':'品链 × 品牌交叉明细为演示分配。'}各项合计与当前卡片一致，利润率按毛利加权计算。</div><div class="tablewrap">${table(headers,rows)}</div>`);
 });
 $('#salescards').insertAdjacentHTML('beforebegin','<div class="sales-dimension-bar"><div class="period-segment" id="sales-dimension-tabs" role="group" aria-label="销售统计维度"><button data-sales-dimension="chain" aria-pressed="true">品链维度</button><button data-sales-dimension="brand" aria-pressed="false">品牌维度</button></div></div>');
@@ -3471,17 +3470,20 @@ window.dashboardLifecycleSnapshot=()=>withPeriod('lifecycle',()=>({period:{...pe
 // 生命周期目标样例；计划、类目沿用目标表，数字为可编辑的演示目标。
 const ltCategories=filterCatalog.chains;
 const ltQualityStage=5;
+const ltInnovationStage=6;
+// 目标表、前台卡片和明细共享阶段名。保留原有阶段和计划索引，旧名称仅用于识别导入文件。
+const lifeNames=['自研上品','自选上品','自研立项','自选立项','产品迭代立项','品质整改立项','创新研发立项','SKU下市'];
 const ltPlans=[
- {id:'self-launch',name:'自研上品计划',stage:0},
- {id:'selected-launch',name:'自选上品计划',stage:1},
- {id:'self-project',name:'自研立项规划',stage:2},
- {id:'selected-project',name:'自选立项规划',stage:3},
- {id:'iteration',name:'产品迭代规划',stage:4},
- {id:'quality-ordinary',name:'品质普通整改目标',stage:ltQualityStage,kind:'普通'},
- {id:'quality-special',name:'品质专项整改目标',stage:ltQualityStage,kind:'专项'},
- {id:'innovation',name:'研发创新规划',stage:6},
- {id:'delisting',name:'产品下市规划',stage:7}
-];
+ {id:'self-launch',legacyName:'自研上品计划',stage:0},
+ {id:'selected-launch',legacyName:'自选上品计划',stage:1},
+ {id:'self-project',legacyName:'自研立项规划',stage:2},
+ {id:'selected-project',legacyName:'自选立项规划',stage:3},
+ {id:'iteration',legacyName:'产品迭代规划',stage:4},
+ {id:'quality-ordinary',legacyName:'品质普通整改目标',stage:ltQualityStage,kind:'普通'},
+ {id:'quality-special',legacyName:'品质专项整改目标',stage:ltQualityStage,kind:'专项'},
+ {id:'innovation',legacyName:'研发创新规划',stage:ltInnovationStage},
+ {id:'delisting',legacyName:'产品下市规划',stage:7}
+].map(plan=>({...plan,name:lifeNames[plan.stage]+(plan.kind?'（'+plan.kind+'）':'')}));
 const ltCorrectionPlans=ltPlans.filter(plan=>plan.kind);
 // 按现有完成台账的量级补充季度目标样例；0为零目标，null为未配置。
 const ltSampleMonthly=[
@@ -3492,7 +3494,6 @@ const ltSampleMonthly=[
  [9,13,10,14,8,5,3,7,6]
 ];
 const ltReference2026=ltSampleMonthly.map(plans=>plans.map(monthly=>[monthly*3-1,monthly*3+1,monthly*3,monthly*3]));
-const ltInnovationStage=6;
 const ltDefaultBrands=filterCatalog.dashboardBrands;
 // 保留样例项目与 SPU 使用的品牌，以及原有演示目标的分配顺序。
 const ltSampleCategoryBrands=[
@@ -3672,7 +3673,7 @@ function ltDownloadTargets(year=ltEditor.year){
    '1. 品牌行默认展开，可点左侧「−」收起。品牌列为空的行填写链群目标。',
    '2. 只填写需要更新的 Q1–Q4，留空保留原值，填 0 代表零目标。',
    '3. 若有新增品牌，可自行新增行填写。请填好年度、链群、计划、品牌和对应的季度目标。',
-   '4. 研发创新规划只支持设置链群目标，品牌列请留空。'
+   '4. '+lifeNames[ltInnovationStage]+'只支持设置链群目标，品牌列请留空。'
   ],
   example:[year,ltCategories[0],ltPlans[0].name,ltDefaultBrands[0],10,12,13,15],
   layout:{widths:[12,16,25,16,12,12,12,12],rowStyles:rows.map(row=>row[3]?0:1),groupedDetailRows:rows.map(row=>Boolean(row[3]))}
@@ -3689,11 +3690,12 @@ function ltParseTargetImport(table,year){
  if(!errors.length)table.slice(1).forEach((cells,index)=>{
   const row=cells.sourceRow||index+2,text=name=>String(cells[headers.indexOf(name)]??'').trim();
   if(cells.every(value=>!String(value??'').trim()))return;
-  const start=errors.length,category=ltCategories.indexOf(text('链群')),plan=ltPlans.findIndex(value=>value.name===text('计划')),brand=text('品牌');
+  const planName=text('计划'),plan=ltPlans.findIndex(p=>p.name===planName||p.legacyName===planName);
+  const start=errors.length,category=ltCategories.indexOf(text('链群')),brand=text('品牌');
   if(text('年度')!==String(year))add(row,'年度','仅允许导入当前所选年度 '+year+'，请先切换年度');
   if(category<0)add(row,'链群','请使用模板中的四个固定链群');
   if(plan<0)add(row,'计划','计划名称不匹配，请使用模板中的名称');
-  if(brand&&ltPlans[plan]?.stage===ltInnovationStage)add(row,'品牌','研发创新规划不配置品牌目标');
+  if(brand&&ltPlans[plan]?.stage===ltInnovationStage)add(row,'品牌',ltPlans[plan].name+'不配置品牌目标');
   if(cells.length>headers.length)add(row,'数据','数据列多于表头');
   if(cells.some(value=>String(value).startsWith('[公式：')))add(row,'数据','请将公式粘贴为值后导入');
   const key=JSON.stringify([category,plan,brand]);if(seen.has(key))add(row,'计划','文件内同一链群、品牌和计划重复');seen.add(key);
@@ -3730,7 +3732,14 @@ function ltDashboardTotals(stage,p=periodFor('lifecycle')){
 }
 function ltTargetText(meta){return meta?.state==='complete'?fmt(meta.value):'—'}
 const ltCountUnit='<small class="lt-count-unit">个</small>';
-function ltCount(value){return Number.isFinite(value)?fmt(value)+ltCountUnit:'—'}
+function ltActualTone(value,target){
+ return Number.isFinite(value)&&Number.isFinite(target)&&value<target?' class="target-missed"':'';
+}
+function ltCount(value,target){
+ if(!Number.isFinite(value))return '—';
+ const tone=ltActualTone(value,target);
+ return (tone?`<span${tone}>${fmt(value)}</span>`:fmt(value))+ltCountUnit;
+}
 function ltDeviation(actual,target){
  if(!Number.isFinite(target))return '—';
  const value=actual-target,tone=value<0?'red':value>0?'green':'muted';
@@ -3754,7 +3763,7 @@ function ltCorrectionCard(data,period){
   const actual=records.filter(project=>ppCorrectionTypes.includes(project.correctionType)&&project.correctionType.endsWith(kind+'整改')).length;
   return {kind,actual,target:ltTargetFor(ltQualityStage,categories,period,false,undefined,kind)};
  });
- const complete=metrics.map(({kind,actual})=>`<span class="lt-card-fact"><span class="lt-card-label">${kind}</span><strong data-lt-card-actual>${fmt(actual)}</strong></span>`).join(ltCardSlash);
+ const complete=metrics.map(({kind,actual,target})=>`<span class="lt-card-fact"><span class="lt-card-label">${kind}</span><strong data-lt-card-actual${ltActualTone(actual,target.value)}>${fmt(actual)}</strong></span>`).join(ltCardSlash);
  const target=metrics.map(({target})=>ltTargetText(target)).join(ltCardSlash);
  const deviation=metrics.map(({actual,target})=>ltDeviation(actual,target.value)).join(ltCardSlash);
  return ltCardMetrics(`<span class="lt-card-split">${complete}</span>`,`<b data-lt-card-target>${target}</b>`,deviation);
@@ -3762,15 +3771,15 @@ function ltCorrectionCard(data,period){
 function ltMainCards(period){
  // 按立项、上品、下市展示，保留各阶段的目标和明细索引。
  $('#lifecards').innerHTML=[2,3,4,5,6,0,1,7].map(stage=>{
-  const title=stage===7?'SKU下市':lifeNames[stage].replace(/(?:计划|规划)$/,stage>=4&&stage<=6?'立项':'');
+  const title=lifeNames[stage];
   const data=lifeData(stage),target=data.targetMeta?data.targetMeta.value:data.target;
-  const complete=`<span class="lt-card-fact"><strong data-lt-card-actual>${fmt(data.actual)}</strong><small class="lt-card-unit">个</small></span>`;
+  const complete=`<span class="lt-card-fact"><strong data-lt-card-actual${ltActualTone(data.actual,target)}>${fmt(data.actual)}</strong><small class="lt-card-unit">个</small></span>`;
   const goal=`<b data-lt-card-target>${Number.isFinite(target)?fmt(target):'—'}</b>`;
   return `<button type="button" class="lifecard${stage===lifeIndex?' active':''}" data-life="${stage}"><h3>${esc(title)}</h3>${stage===ltQualityStage?ltCorrectionCard(data,period):ltCardMetrics(complete,goal,ltDeviation(data.actual,target))}</button>`;
  }).join('');
 }
 function ltMainCells(row,annual){
- const cells=(actual,target)=>[ltCount(target),ltCount(actual),ltAchievement(actual,target)];
+ const cells=(actual,target)=>[ltCount(target),ltCount(actual,target),ltAchievement(actual,target)];
  return [esc(row.name),...cells(row.actual,row.target),...(annual?[]:cells(row.yearActual,row.yearTarget))];
 }
 // 筛选只作用于总看板生命周期展示；公司事实与部门复用保持各自口径。
@@ -4550,9 +4559,9 @@ function dpRenderSales(){const dim=dpState.tab.sales,f=dpState.filters.sales||{}
  const data=rows.map(r=>{const a=pair(r,[2,3]),b=pair(r,[0,1]);return[r.name,r.sku,fmt(r.sale,2),fmt(r.target,2),r.target?badge(r.sale/r.target*100):'未设目标',fmt(r.profit,1)+'%',fmt(r.annual-r.ytd,2),a?a.target+' / '+a.actual+'<small>达成 '+dpPct(a.actual,a.target)+'</small>':'按品链查看',b?b.target+' / '+b.actual+'<small>达成 '+dpPct(b.actual,b.target)+'</small>':'按品链查看',a?a.yearTarget+' / '+a.yearActual+'<small>达成 '+dpPct(a.yearActual,a.yearTarget)+'</small>':'—',b?b.yearTarget+' / '+b.yearActual+'<small>达成 '+dpPct(b.yearActual,b.yearTarget)+'</small>':'—',`<button class="link" data-dp-sales-detail="${r.index}" data-dim="${dim}">查看明细</button>`]});
  return`<div class="dp-toolbar-row">${dpTabs('sales',[['chain','品链维度'],['brand','品牌维度'],['channel','渠道维度']],dim)}<div class="dp-filter">${dpField('sales','brand',brands,'品牌')}<button class="btn small" id="dp-target-config">⚙ 目标配置</button></div></div><div class="dp-grid">${dpMetric('SKU 总数',fmt(total.sku),'个')}${dpMetric(word()+'销售额',fmt(total.sale,2),'万元','目标 '+fmt(total.target,2)+' 万元')}${dpMetric('规模达成率',dpPct(total.sale,total.target),'','利润率 '+fmt(total.profit,1)+'%')}${dpMetric('年度销售额差额',fmt(total.annual-total.ytd,2),'万元','年度目标 '+fmt(total.annual,2)+' 万元')}</div><div class="dp-chart-grid"><div class="dp-chart-panel"><h3>${dim==='channel'?'各渠道':dim==='brand'?'各品牌':'各品链'}销售额（万元）</h3>${dpBars(rows,'sale')}</div><div class="dp-chart-panel"><h3>规模达成率 · 目标线 100%</h3>${dpBars(rows.map(r=>({...r,rate:r.target?r.sale/r.target*100:0,color:r.target&&r.sale/r.target>=1?'#009a29':r.target&&r.sale/r.target>=.8?'var(--orange)':'#ec8a98'})),'rate',120)}</div></div>${dpTable(h,data)}`}
 function dpSalesDetail(index,dim){const f=dpState.filters.sales||{},parent=dpSalesRows(dim,f.brand||'all').find(r=>r.index===index);if(!parent)return;const details=dim==='channel'?dpChannelNames.map((name,i)=>dpSalesRows('channel',f.brand||'all')[i]).filter(r=>r.index===index):dim==='chain'?dpSalesCells().filter(r=>r.chain===index&&(pfIncludes(f.brand,r.brandIndex))):dpSalesCells().filter(r=>r.brandIndex===index);openModal(parent.name+' · 经营明细',`<div class="dp-grid">${dpMetric('销售额',fmt(parent.sale,2),'万元')}${dpMetric('目标',fmt(parent.target,2),'万元')}${dpMetric('达成率',dpPct(parent.sale,parent.target))}${dpMetric('年度差额',fmt(parent.annual-parent.ytd,2),'万元')}</div>${dpTable(['经营范围','销售额（万元）','目标（万元）','达成率','利润率'],details.map(r=>[dim==='chain'?brands[r.brandIndex]:dim==='brand'?chains[r.chain]:r.name,fmt(r.sale,2),fmt(r.target,2),dpPct(r.sale,r.target),fmt(r.profit,1)+'%']))}<p class="dp-notice">金额、目标来自总看板同一经营台账。平台明细共用六平台字典，分项合计与当前经营范围一致。</p>`);if(parent.target&&parent.sale<parent.target*.9){const source={key:'sale:'+periodKey()+':'+dim+':'+index,kind:'channel',name:parent.name+'经营改善',model:'SALE-'+index,chain:dim==='chain'?index:dpState.chain==='all'?0:+dpState.chain,owner:aiOwners[dim==='chain'?index:0],cause:'销售达成 '+dpPct(parent.sale,parent.target)+'，周期缺口 '+fmt(parent.target-parent.sale,2)+' 万元'};$('#dialogactions').insertAdjacentHTML('afterbegin','<button class="btn primary" id="dp-sales-task">下发改善任务</button>');$('#dp-sales-task').onclick=()=>dpWith('sales',()=>dpDispatch(source))}}
-function dpProjectPhase(p){return p.type.includes('立项')?'立项':p.type.includes('上品')?'上品':p.type==='产品迭代'?'产品迭代':p.type==='研发创新'?'研发创新':'产品下市'}
+function dpProjectPhase(p){return p.type.includes('立项')?'立项':p.type.includes('上品')?'上品':p.type==='产品迭代'?'产品迭代':(p.type==='创新研发'||p.type==='研发创新')?'创新研发':'产品下市'}
 function dpRenderProjects(){const all=dpProjects(),state=dpState.tab.projects,phase=dpState.tab.projectPhase,f=dpState.filters.projects||{},q=f.search||'',rows=all.filter(r=>(state==='all'||r.status===state)&&(phase==='all'||dpProjectPhase(r)===phase)&&(!q||r.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()))).sort((a,b)=>f.sort==='owner'?a.dept.localeCompare(b.dept):b.delay-a.delay),page=dpPaginate('projects',rows),h=['产品名称','型号','所属品类','所属品牌','立项日期','计划上线日期','实际上线日期','延迟天数','单品成本','单品售价','卡点阶段','卡点部门','根因描述','责任人','红绿灯状态','操作'],cells=r=>[dpProduct(r),r.model,chains[r.chain],r.brand,shiftDate(r.plan,-45),r.plan,r.actual,r.delay+' 天',fmt(r.cost)+' 元',fmt(r.price)+' 元',r.stage,r.dept,r.status==='绿灯'?'当前无未解除卡点':r.cause,r.owner,traffic(r.status),`<button class="link" data-dp-project="${r.id}">查看详情</button>${r.status!=='绿灯'?dpRiskAction(dpProjectSource(r),'projects').replace(/<button class="link" data-dp-risk=.*?<\/button>/,''):''}`];
- return`<div class="dp-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">${dpMetric('项目总数',all.length,'个')}${['绿灯','黄灯','红灯'].map(s=>dpMetric(s+'项目',all.filter(r=>r.status===s).length,'个',dpPct(all.filter(r=>r.status===s).length,all.length))).join('')}${dpMetric('本期已闭环红灯',all.filter(r=>r.dbsVerified&&r.dbsClosedDate>=bounds().start).length,'个','已验证并恢复正常推进')}</div><div class="dp-phase-grid">${['立项','上品','产品迭代','研发创新','产品下市'].map(n=>{const a=all.filter(r=>dpProjectPhase(r)===n),counts=['绿灯','黄灯','红灯'].map(s=>a.filter(r=>r.status===s).length);return`<button class="dp-phase ${phase===n?'active':''}" data-dp-tab="projectPhase" data-value="${phase===n?'all':n}"><h3>${n} <span class="muted">${a.length} 项</span></h3><div class="dp-stack">${counts.map((v,i)=>`<i style="width:${a.length?v/a.length*100:0}%;background:${['#009a29','var(--orange)','#ec8797'][i]}"></i>`).join('')}</div><p>绿 ${counts[0]} · 黄 ${counts[1]} · 红 ${counts[2]}</p></button>`}).join('')}</div><div class="dp-toolbar-row">${dpTabs('projects',[['红灯','红灯项目'],['黄灯','黄灯预警'],['绿灯','正常项目'],['all','全部项目']],state)}<div class="dp-filter"><input data-dp-search="projects" type="search" placeholder="项目名称" aria-label="项目搜索" value="${esc(q)}"><select data-dp-project-sort><option value="delay">按延期天数</option><option value="owner" ${f.sort==='owner'?'selected':''}>按责任部门</option></select></div></div>${dpTable(h,page.rows.map(cells))}${page.html}`}
+ return`<div class="dp-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">${dpMetric('项目总数',all.length,'个')}${['绿灯','黄灯','红灯'].map(s=>dpMetric(s+'项目',all.filter(r=>r.status===s).length,'个',dpPct(all.filter(r=>r.status===s).length,all.length))).join('')}${dpMetric('本期已闭环红灯',all.filter(r=>r.dbsVerified&&r.dbsClosedDate>=bounds().start).length,'个','已验证并恢复正常推进')}</div><div class="dp-phase-grid">${['立项','上品','产品迭代','创新研发','产品下市'].map(n=>{const a=all.filter(r=>dpProjectPhase(r)===n),counts=['绿灯','黄灯','红灯'].map(s=>a.filter(r=>r.status===s).length);return`<button class="dp-phase ${phase===n?'active':''}" data-dp-tab="projectPhase" data-value="${phase===n?'all':n}"><h3>${n} <span class="muted">${a.length} 项</span></h3><div class="dp-stack">${counts.map((v,i)=>`<i style="width:${a.length?v/a.length*100:0}%;background:${['#009a29','var(--orange)','#ec8797'][i]}"></i>`).join('')}</div><p>绿 ${counts[0]} · 黄 ${counts[1]} · 红 ${counts[2]}</p></button>`}).join('')}</div><div class="dp-toolbar-row">${dpTabs('projects',[['红灯','红灯项目'],['黄灯','黄灯预警'],['绿灯','正常项目'],['all','全部项目']],state)}<div class="dp-filter"><input data-dp-search="projects" type="search" placeholder="项目名称" aria-label="项目搜索" value="${esc(q)}"><select data-dp-project-sort><option value="delay">按延期天数</option><option value="owner" ${f.sort==='owner'?'selected':''}>按责任部门</option></select></div></div>${dpTable(h,page.rows.map(cells))}${page.html}`}
 function dpOpenProject(id){return dpLegacy('projects','projects',()=>projectDetail(id))}
 function dpRenderLifecycle(){const stage=+dpState.tab.life,view=dpState.tab.lifeView,summary=lifeSumRows(dpLifeRows(stage),'产品部整体'),rows=view==='chain'?dpLifeRows(stage):[summary],h=['业务维度',word()+'目标',word()+'实际完成',word()+'完成率','年度目标','年度累计完成','年度完成率','操作'],data=rows.map(r=>[r.name,r.target,`<button class="dp-cell-link" data-dp-life-records="${stage}" data-scope="period" data-chain="${view==='chain'?r.chain:'all'}">${r.actual} ›</button>`,r.target?badge(r.actual/r.target*100):'—',r.yearTarget,`<button class="dp-cell-link" data-dp-life-records="${stage}" data-scope="year" data-chain="${view==='chain'?r.chain:'all'}">${r.yearActual} ›</button>`,dpPct(r.yearActual,r.yearTarget),view==='chain'?`<button class="link" data-dp-chain="${r.chain}">链主视图</button>`:'—']);
  const stages=[0,1,2,3,4,6],channelView=dpState.tab.channelView,channelsData=stages.map(s=>dpLifeChannels(s)),cell=(s,i)=>{const r=dpLifeChannels(s)[i];return`<button class="dp-cell-link" data-dp-life-records="${s}" data-scope="period" data-channel="${i}" data-chain="all">${r.target} / ${r.actual} <small class="${r.target?status(r.actual/r.target*100):''}">${dpPct(r.actual,r.target)}</small></button>`},chHeaders=channelView==='channel'?['平台',...stages.map(s=>lifeNames[s]),'联动']:['规划类型',...dpChannelNames],chRows=channelView==='channel'?dpChannelNames.map((n,i)=>[n,...stages.map(s=>cell(s,i)),`<button class="link" data-dp-channel-sales="${i}">查看销售</button>`]):stages.map(s=>[lifeNames[s],...dpChannelNames.map((_,i)=>cell(s,i))]);
@@ -4686,10 +4695,13 @@ function pbScoreCells(r){pbRemember(r);return [esc(r.name)+'<small>'+r.role+'</s
 function pbTrend(values,labels){if(!values.length)return '<div class="dp-empty">当前范围暂无趋势记录</div>';const max=Math.max(1,...values),step=Math.max(1,Math.ceil(values.length/7)),pts=values.map((v,i)=>[35+i*360/Math.max(1,values.length-1),110-v/max*80]);return `<svg class="pb-trend" viewBox="0 0 430 150" role="img" aria-label="周期数据趋势"><path d="M${pts.map(p=>p.join(',')).join(' L')}" stroke="#7d83f7" fill="none" stroke-width="2"/>${pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${values.length>20?2:4}" fill="#7d83f7"><title>${labels[i]}：${values[i]}</title></circle>${i%step===0||i===values.length-1?`<text x="${x}" y="${y-9}" text-anchor="middle">${values[i]}</text><text x="${x}" y="140" text-anchor="middle">${labels[i]}</text>`:''}`).join('')}</svg>`}
 function pbSupplierCells(r){pbRemember(r);return [esc(r.name)+'<small>'+r.code+'</small>',r.kind===0?'整机供应商':'物料供应商',chains[r.chain],r.grade+' 级 · '+r.stars+' 星',r.state,r.owner,r.date,pbBtn('查看详情','supplier',r.key)]}
 function pbSupplierGradeTable(){const rows=pbSuppliers(),groups=[0,1].flatMap(kind=>['S','A','B'].map(grade=>({kind,grade,rows:rows.filter(r=>r.kind===kind&&r.grade===grade)})));return dpTable(['供应商类型','分级','累计数量','本期新增','查看明细'],groups.map(g=>[g.kind?'物料供应商':'整机供应商',g.grade,pbBtn(g.rows.length+' 家','supplier-filter',g.kind+'|'+g.grade),g.rows.filter(r=>r.date>=bounds().start).length,pbBtn('查看明细','supplier-filter',g.kind+'|'+g.grade)]))}
-function pbSupplierTargets(){const rows=pbSuppliers().filter(r=>r.state!=='已淘汰');return dpTable(['供应商类型','周期目标','实际新增','完成率','年度目标','年度累计新增'],[0,1].filter(t=>pbState.tier==='all'||t===+pbState.tier).map(t=>{const stats=supplierData()[t],ratio=pbState.chain==='all'?1:.25,defaultTarget=Math.round(stats.qt*ratio),target=pbStore.targets[periodKey()+':supplier:'+t+':'+pbState.chain]??defaultTarget,actual=rows.filter(r=>r.kind===t&&r.date>=bounds().start).length;return [['整机供应商','物料供应商'][t],target,actual,badge(target?actual/target*100:0),Math.round(stats.yt*ratio),rows.filter(r=>r.kind===t&&r.date.startsWith(String(periodFor().year))).length]}))}
+function pbSupplierTargets(){const rows=pbSuppliers().filter(r=>r.state!=='已淘汰');return dpTable(['供应商类型','周期目标','实际新增','完成率','年度目标','年度累计新增'],[0,1].filter(t=>pbState.tier==='all'||t===+pbState.tier).map(t=>{const stats=supplierData()[t],ratio=pbState.chain==='all'?1:.25,defaultTarget=Math.round(stats.qt*ratio),target=pbStore.targets[periodKey()+':supplier:'+t+':'+pbState.chain]??defaultTarget,actual=rows.filter(r=>r.kind===t&&r.date>=bounds().start).length;
+ const yearGoal=Math.round(stats.yt*ratio),yearCount=rows.filter(r=>r.kind===t&&r.date.startsWith(String(periodFor().year))).length;
+ const count=(value,goal)=>value<goal?`<span class="target-missed">${value}</span>`:value;
+ return [['整机供应商','物料供应商'][t],target,count(actual,target),badge(target?actual/target*100:0),yearGoal,count(yearCount,yearGoal)]}))}
 function pbDistribution(title,items,action){const total=items.reduce((n,r)=>n+r[1],0),max=Math.max(1,...items.map(r=>r[1]));return `<div class="pb-distribution"><h3>${title}</h3>${items.map(([label,n])=>`<button data-pb-action="${action}" data-key="${esc(label)}"><span>${esc(label)}</span><i><em style="width:${n/max*100}%"></em></i><b>${n}</b><small>${pbPct(n,total)}</small></button>`).join('')}</div>`}
 function pbRiskOverview(rows){return `<div class="pb-grid-five">${[['预警总项数',rows.length],['高危红单',rows.filter(r=>r.level==='高危'&&!pbClosed(r)).length],['整改中',rows.filter(r=>pbTask(r)&&!pbClosed(r)).length],['已闭环',rows.filter(pbClosed).length],['整改逾期',rows.filter(r=>pbTask(r)?.due<pbDate()&&!pbClosed(r)).length]].map(([l,n])=>pbMetric(l,n+'<em>项</em>','关联整改任务','tasks','all')).join('')}</div>`}
-function pbSelectionNodeTable(){return dpTable(['选品节点','本期计划','实际完成','完成率','查看明细'],[0,2,3,4,5,6].map(stage=>{const actual=pbStageRows(stage).length,target=pbSelectionTarget(stage);return [pbStages[stage],target,pbBtn(actual+'','selection-stage',stage),badge(target?actual/target*100:0),pbBtn('查看明细','selection-stage',stage)]}))}
+function pbSelectionNodeTable(){return dpTable(['选品节点','本期计划','实际完成','完成率','查看明细'],[0,2,3,4,5,6].map(stage=>{const actual=pbStageRows(stage).length,target=pbSelectionTarget(stage);return [pbStages[stage],target,pbBtn(actual+'','selection-stage',stage,actual<target?'link target-missed':'link'),badge(target?actual/target*100:0),pbBtn('查看明细','selection-stage',stage)]}))}
 function pbSelectionTarget(stage){return pbStore.targets[periodKey()+':selection:'+stage+':'+pbState.chain]??Math.round((pbState.chain==='all'?1:.25)*[100,90,76,60,48,36,18][stage]*(periodFor().mode==='year'?4:periodFor().mode==='month'?1/3:1))}
 function pbRenderTasks(){const all=pbStore.tasks.filter(pbScope).filter(t=>t.createdDate>=bounds().start&&t.createdDate<=bounds().cutoff),tab=pbState.tabs.tasks,rows=all.filter(t=>tab==='all'||t.state===tab);return `<div class="dp-grid">${[['待执行',all.filter(t=>t.state==='待执行').length],['执行中',all.filter(t=>t.state==='执行中').length],['待验收',all.filter(t=>t.state==='待验收').length],['已验收',all.filter(t=>t.state==='已验收').length]].map(([n,v])=>pbMetric(n,v+'<em>项</em>','任务状态同步原始风险','tasks',n)).join('')}</div>${pbTabs('tasks',[['all','全部'],...['待执行','执行中','待验收','已验收','退回整改'].map(n=>[n,n])])}${pbPage('tasks-list',rows,['任务编号 / 内容','责任采购 / 品类','计划完成','状态','通知状态','最新进展','操作'],t=>[t.id+'<small>'+esc(t.name)+'</small>',t.owner+'<small>'+chains[t.chain]+'</small>',`<span class="${t.due<pbDate()&&t.state!=='已验收'?'red':''}">${t.due}</span>`,t.state,t.notify,esc(t.evidence||'等待责任人更新'),pbBtn('跟进 / 验收','task',t.id)])}`}
 
@@ -4697,8 +4709,8 @@ let pbModalSection='risk';
 function pbModal(title,body,drawer=false){openModal(title,body,drawer,periodLabel(pbPeriod(pbModalSection))+' · '+(pbState.chain==='all'?'全部品类':chains[+pbState.chain]));}
 function pbModalList(title,records,heads,cells){let page=1,q='';pbModal(title,`<div class="pb-filters"><input id="pb-modal-search" placeholder="搜索名称、型号、责任人"></div><div id="pb-modal-table"></div>`);const render=()=>{const rows=records.filter(r=>JSON.stringify(r).toLowerCase().includes(q.toLowerCase())),pages=Math.max(1,Math.ceil(rows.length/listPageSize('pb-modal-table',20)));page=Math.max(1,Math.min(page,pages));$('#pb-modal-table').innerHTML=dpTable(heads,rows.slice((page-1)*listPageSize('pb-modal-table',20),page*listPageSize('pb-modal-table',20)).map(cells))+listPager(rows.length,page,listPageSize('pb-modal-table',20));bindListPager($('#pb-modal-table'),next=>{page=next;render()});};$('#pb-modal-search').oninput=e=>{q=e.target.value.trim();page=1;render()};render()}
 function pbOpenRiskList(index){const rows=pbRiskLists()[index];pbModalList(pbRiskTitles[index]+' · 全部',rows,['风险等级','风险对象','品类','核心指标','责任采购','风险说明','操作'],r=>[pbTag(r),esc(r.name),chains[r.chain],r.metric,r.owner,r.issue,pbActions(r)])}
-function pbDetails(r){if(!r)return;if(r.kind==='person')return pbPerson(r);const t=pbTask(r),order=r.kind==='order'||r.kind==='cost',s=pbSupplierLedger().find(s=>s.key===r.supplierKey);pbRemember(r);const items=[['品类',chains[r.chain]],['责任采购',r.owner],['供应商',r.supplier||s?.name||r.name],['证据来源',r.source||'采购过程台账'],['记录日期',r.date||pbDate()],['当前状态',t?.state||'待下发']];if(order){const batch=pbOrders().filter(x=>x.type===r.type),ontime=batch.filter(x=>x.actual!=='—'&&x.actual<=x.due).length;items.push(['本期同类型交付及时率',pbPct(ontime,batch.length)],['平均延期天数',fmt(pbSum(batch,'delay')/Math.max(1,batch.length),1)+' 天']);}if(order)items.push(['订单类型',r.type],['订单数量',r.qty+' 件'],['计划交付',r.due],['实际交付',r.actual],['延期天数',r.delay+' 天'],['目标单价',fmt(r.target,2)+' 元'],['实际单价',fmt(r.actualCost,2)+' 元'],['成本偏差率',fmt(r.rate,1)+'%'],['综合费率 / 标准',r.fee+'% / '+r.feeTarget+'%']);if(r.kind==='cost')items.push(['降本目标进度','80%'],['降本实际进度',Math.max(20,80-Math.round(r.rate*2))+'%'],['降本措施','议价复核、替代料评审、物流与损耗拆解']);if(r.kind==='supplier'&&s)items.push(['供应商类型',['整机供应商','物料供应商'][s.kind]],['星级',s.stars+' 星'],['资质有效期',s.expiry],['缺失资料',s.missing.join('、')||'当前资料齐全'],['开发延期',s.delay+' 天']);if(r.kind==='project')items.push(['计划上线',r.plan],['实际上线',r.actual],['责任链主',aiOwners[r.chain]],['项目负责人',r.originalOwner],['卡点阶段',r.stage],['红绿灯',r.status],['单品成本',r.cost+' 元'],['单品售价',r.price+' 元']);if(r.kind==='quality')items.push(['总退货率',fmt(r.returnRate,1)+'%'],['已签收退率',fmt(r.returnRate*.78,1)+'%'],['采购批次','BATCH-'+r.model+'-'+pbDate().slice(0,7)],['退货原因 TOP3','功能不良 / 运输破损 / 使用体验'],['抽检结论','需复核异常批次并形成复测报告']);if(r.kind==='selection'&&r.target!==undefined)items.push(['计划数量',r.target+' 个'],['实际完成',r.actual+' 个'],['缺口数量',r.gap+' 个'],['完成率',r.metric]);if(r.kind==='sample')items.push(['当前阶段',pbStages[r.stage]],['运营部门',r.ops],['运营类型',r.origin],['累计销量',formatSalesQuantity(r.volume,' 件')],...r.dates.map((d,i)=>[pbStages[i]+'日期',d||'未达到']));
- pbModal(r.name+' · 采购详情',`<div class="dp-detail-head">${['supplier','process','person','manual'].includes(r.kind)?'<span class="pb-supplier-icon">采</span>':riskThumbnail(r.name)}<div><h2>${esc(r.name)}</h2><p>${esc(r.model||r.code||r.key)}</p></div>${pbTag(r)}</div><div class="dp-detail-grid">${items.map(([l,v])=>`<div><small>${l}</small><strong>${esc(String(v??'—'))}</strong></div>`).join('')}</div><div class="dp-callout ${r.level==='高危'?'danger':''}"><b>核心卡点与影响</b><p>${esc(r.issue||'按计划跟踪开发、交付与验收。')}</p></div><h3>AI 根因分析与闭环方案</h3><div class="pb-plan">${esc(pbPlan(r))}</div><div class="pb-analysis"><b>资源与验收</b><p>责任采购牵头，按计划日期提交凭证；部长核对风险是否解除，确认后才能验收。协调资源需对方确认，不自动修改经营实际。</p></div>${r.kind==='quality'?pbTrend([r.returnRate*.75,r.returnRate*.82,r.returnRate],chartPeriodDates(3)):''}`);
+function pbDetails(r){if(!r)return;if(r.kind==='person')return pbPerson(r);const t=pbTask(r),order=r.kind==='order'||r.kind==='cost',s=pbSupplierLedger().find(s=>s.key===r.supplierKey);pbRemember(r);const items=[['品类',chains[r.chain]],['责任采购',r.owner],['供应商',r.supplier||s?.name||r.name],['证据来源',r.source||'采购过程台账'],['记录日期',r.date||pbDate()],['当前状态',t?.state||'待下发']];if(order){const batch=pbOrders().filter(x=>x.type===r.type),ontime=batch.filter(x=>x.actual!=='—'&&x.actual<=x.due).length;items.push(['本期同类型交付及时率',pbPct(ontime,batch.length)],['平均延期天数',fmt(pbSum(batch,'delay')/Math.max(1,batch.length),1)+' 天']);}if(order)items.push(['订单类型',r.type],['订单数量',r.qty+' 件'],['计划交付',r.due],['实际交付',r.actual],['延期天数',r.delay+' 天'],['目标单价',fmt(r.target,2)+' 元'],['实际单价',fmt(r.actualCost,2)+' 元',Number.isFinite(r.target)&&r.actualCost>r.target],['成本偏差率',fmt(r.rate,1)+'%'],['综合费率 / 标准',r.fee+'% / '+r.feeTarget+'%']);if(r.kind==='cost')items.push(['降本目标进度','80%'],['降本实际进度',Math.max(20,80-Math.round(r.rate*2))+'%'],['降本措施','议价复核、替代料评审、物流与损耗拆解']);if(r.kind==='supplier'&&s)items.push(['供应商类型',['整机供应商','物料供应商'][s.kind]],['星级',s.stars+' 星'],['资质有效期',s.expiry],['缺失资料',s.missing.join('、')||'当前资料齐全'],['开发延期',s.delay+' 天']);if(r.kind==='project')items.push(['计划上线',r.plan],['实际上线',r.actual],['责任链主',aiOwners[r.chain]],['项目负责人',r.originalOwner],['卡点阶段',r.stage],['红绿灯',r.status],['单品成本',r.cost+' 元'],['单品售价',r.price+' 元']);if(r.kind==='quality')items.push(['总退货率',fmt(r.returnRate,1)+'%'],['已签收退率',fmt(r.returnRate*.78,1)+'%'],['采购批次','BATCH-'+r.model+'-'+pbDate().slice(0,7)],['退货原因 TOP3','功能不良 / 运输破损 / 使用体验'],['抽检结论','需复核异常批次并形成复测报告']);if(r.kind==='selection'&&r.target!==undefined)items.push(['计划数量',r.target+' 个'],['实际完成',r.actual+' 个',Number.isFinite(r.actual)&&r.actual<r.target],['缺口数量',r.gap+' 个'],['完成率',r.metric]);if(r.kind==='sample')items.push(['当前阶段',pbStages[r.stage]],['运营部门',r.ops],['运营类型',r.origin],['累计销量',formatSalesQuantity(r.volume,' 件')],...r.dates.map((d,i)=>[pbStages[i]+'日期',d||'未达到']));
+ pbModal(r.name+' · 采购详情',`<div class="dp-detail-head">${['supplier','process','person','manual'].includes(r.kind)?'<span class="pb-supplier-icon">采</span>':riskThumbnail(r.name)}<div><h2>${esc(r.name)}</h2><p>${esc(r.model||r.code||r.key)}</p></div>${pbTag(r)}</div><div class="dp-detail-grid">${items.map(([l,v,missed])=>`<div><small>${l}</small><strong${missed?' class="target-missed"':''}>${esc(String(v??'—'))}</strong></div>`).join('')}</div><div class="dp-callout ${r.level==='高危'?'danger':''}"><b>核心卡点与影响</b><p>${esc(r.issue||'按计划跟踪开发、交付与验收。')}</p></div><h3>AI 根因分析与闭环方案</h3><div class="pb-plan">${esc(pbPlan(r))}</div><div class="pb-analysis"><b>资源与验收</b><p>责任采购牵头，按计划日期提交凭证；部长核对风险是否解除，确认后才能验收。协调资源需对方确认，不自动修改经营实际。</p></div>${r.kind==='quality'?pbTrend([r.returnRate*.75,r.returnRate*.82,r.returnRate],chartPeriodDates(3)):''}`);
  $('#dialogactions').insertAdjacentHTML('afterbegin',pbBtn(t?'跟进任务':'编辑方案并下发','dispatch',r.key,'btn primary')+(s?pbBtn('供应商详情','supplier',s.key,'btn'):'')+(r.kind==='project'?pbBtn('查看项目全流程','project',r.id,'btn'):r.kind==='sample'&&r.stage>=4?pbBtn('关联项目详情','project',r.projectId,'btn'):''));}
 function pbSupplierDetail(key){const s=pbSupplierLedger().find(s=>s.key===key);if(!s||!pbScope(s))return;const risks=pbSupplierRisks().filter(r=>r.supplierKey===s.key);pbModal(s.name+' · 供应商资料',`<div class="dp-detail-head"><span class="pb-supplier-icon">供</span><div><h2>${esc(s.name)}</h2><p>${s.code} · ${['整机供应商','物料供应商'][s.kind]} · ${s.grade} 级 · ${s.stars} 星</p></div><span class="tag">${s.state}</span></div><div class="dp-detail-grid">${[['供应品类',chains[s.chain]],['责任采购',s.owner],['创建时间',s.date],['准入时间',s.admitted],['合作开始',s.cooperation],['资质有效期',s.expiry],['必备资料',s.missing.length?s.missing.join('、'):'当前必备资料齐全'],['合格工厂储备',s.qualified+' 家'],['交付及时率',s.delivery+'%']].map(([l,v])=>`<div><small>${l}</small><strong>${esc(v)}</strong></div>`).join('')}</div><div class="pb-subheading"><h3>合作范围与关联台账</h3></div><div class="pb-inline-actions">${pbBtn('合作产品','supplier-products',key,'btn')}${pbBtn('历史订单','supplier-orders',key,'btn')}${pbBtn('风险记录 '+risks.length,'supplier-risks',key,'btn')}</div>${dpTable(['风险维度','指标','原因','状态','操作'],risks.map(r=>{pbRemember(r);return[r.dimension,r.metric,r.issue,pbTask(r)?.state||'待处理',pbActions(r)]}))}`);}
 function pbPerson(r){pbRemember(r);const labels=['工作事项闭环率','日报规范与完整性','关键业务目标达成','跨部门协同表现','风险前置识别'],weights=[30,15,25,15,15];pbModal(r.name+' · 五维得分与依据',`<div class="dp-grid">${pbMetric('个人 AI 得分',fmt(r.score,1)+'<em>分</em>','原始计算 '+fmt(r.base,1))}${pbMetric('任务闭环率',pbPct(r.closed,r.planned),r.closed+' / '+r.planned)}${pbMetric('周期报告天数',r.raw.length+'<em>天</em>',periodLabel())}${pbMetric('当前状态',r.score>=80?'绿灯':r.score>=60?'黄灯':'红灯',r.role)}</div>${dpTable(['评分维度','权重上限','周期日均得分','计算与扣分依据'],labels.map((l,i)=>[l,weights[i],fmt(r.parts[i],2),['30×按期闭环率；逾期每项−3，缺交付物−2，无理由搁置−5，下限0。','迟报−5，缺卡点/成果−3，无量化−5；未交当日计0。','按目标比例×25；达成率低于50%时本项不超过10。','采购根因红灯−8，响应超时−4，漏传返工−5，下限0。','基础9分；重大主动预警+6，暴露未上报−6，限0–15。'][i]]))}<div class="pb-analysis"><b>AI 改进建议</b><p>${esc(r.issue)} 每周复核关键事项的交付物与闭环证据，优先保障影响供应商准入和采购交付的工作。</p></div><h3>日报 / 任务原始依据</h3><div id="pb-person-proof"></div>${pbState.role==='manager'?`<form class="dp-form" id="pb-score-form"><label>部长复核得分<input name="score" type="number" min="0" max="100" step=".1" required value="${r.score.toFixed(1)}"></label><label>备注 / 调整依据<input name="reason" required minlength="5" value="${esc(r.override?.reason||'')}"></label><button class="btn" type="submit">保存复核备注</button></form>`:''}`);let page=1;const render=()=>{const list=r.raw.slice((page-1)*listPageSize('pb-person-proof',20),page*listPageSize('pb-person-proof',20));$('#pb-person-proof').innerHTML=dpTable(['日期','计划 / 按期闭环','迟报','缺交付物','日报提交','跨部门红灯','五维得分'],list.map(d=>[d.date,d.planned+' / '+d.closed,d.late,d.missing,d.noReport?'未交':'已交',d.red,d.points.map(v=>fmt(v,1)).join(' / ')]))+listPager(r.raw.length,page,listPageSize('pb-person-proof',20));bindListPager($('#pb-person-proof'),next=>{page=next;render()});};render();if($('#pb-score-form'))$('#pb-score-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),key=periodKey(pbPeriod(pbModalSection))+':'+r.name;pbAudit('人员评分复核',key,pbStore.scores[key]||r.base,{score:+f.get('score'),reason:f.get('reason')});pbStore.scores[key]={score:+f.get('score'),reason:f.get('reason')};if(pbSave()){toast('复核结果与依据已保存');closeModal()}};$('#dialogactions').insertAdjacentHTML('afterbegin',pbBtn('下发改进任务','dispatch',r.key,'btn primary'));}
@@ -4753,8 +4765,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  case 'selection-stage':pbState.tabs.stage=String(key);pbSampleSet(pbStageRows(+key),pbStages[+key]+'产品明细');break;
  case 'sample-owner':case 'sample-chain':case 'sample-supplier':case 'sample-ops':pbSampleSet(pbStageRows(+pbState.tabs.stage).filter(r=>action==='sample-owner'?r.owner===key:action==='sample-chain'?chains[r.chain]===key:action==='sample-supplier'?r.supplierState===key:r.ops===key),key+' · 选品明细');break;
  case 'life-stage':pbState.tabs.lifecycle=String(key);break;case 'life-detail':pbLifeDetail(key);break;
- case 'channel-detail':pbModal(dpChannelNames[+key]+' · 采购交付',dpTable(['规划类型','周期目标','周期完成','完成率','年度目标','年度完成'],[0,1,2,3,4,6].map(i=>{const d=pbLifeChannels(i)[+key];return[lifeNames[i],d.target,pbBtn(d.actual+'','life-detail',i+'|period|'+key+'|all'),pbPct(d.actual,d.target),d.yearTarget,pbBtn(d.yearActual+'','life-detail',i+'|year|'+key+'|all')]})));break;
- 
+ case 'channel-detail':pbModal(dpChannelNames[+key]+' · 采购交付',dpTable(['规划类型','周期目标','周期完成','完成率','年度目标','年度完成'],[0,1,2,3,4,6].map(i=>{const d=pbLifeChannels(i)[+key];return[lifeNames[i],d.target,pbBtn(d.actual+'','life-detail',i+'|period|'+key+'|all',d.actual<d.target?'link target-missed':'link'),pbPct(d.actual,d.target),d.yearTarget,pbBtn(d.yearActual+'','life-detail',i+'|year|'+key+'|all',d.yearActual<d.yearTarget?'link target-missed':'link')]})));break;
+
  case 'tasks':pbState.tabs.tasks=key;pbOpenTaskRecords();break;
  case 'modal-set':if(key==='people')pbModalList('采购人员与评分',pbScores(),['姓名 / 岗位','品类','AI得分','状态','任务闭环率','关键问题','过程问题','操作'],pbScoreCells);else pbRiskSet(key==='projects'?pbProjectRows():pbRiskLists(true)[6],key==='projects'?'采购责任项目':'工作过程偏差');break;
  }
@@ -5558,6 +5570,10 @@ function ipIndicator(kind,value){
  const unit=kind==='turn'?' 次':kind==='delivery'?'%':' 天',digits=kind==='turn'?2:kind==='delivery'?1:0;
  return `<span class="ip-signal ${tone}" data-ip-signal="${kind}" data-value="${value}"><b>${numberSignal(fmt(value,digits)+unit,tone,{allTones:true})}</b></span>`;
 }
+const ipStaleStockNote='呆滞库存统计不含库龄为60天的京东现货库存。';
+function ipStalePanelTitle(title){
+ return `<h3 data-up-basic>${esc(title)}<span class="metric-help" role="button" tabindex="0" aria-label="查看${esc(title)}统计口径" data-metric-rule="${esc(ipStaleStockNote)}"></span></h3>`;
+}
 const ipMetricRules={
  warehouse:{title:'我司可售库存',formula:'聚水潭实体仓＋京东现货库存',note:'按SPU去重汇总，数量单位为件'},
  warehouseValue:{title:'我司可售货值',formula:'Σ（我司可售SKU库存数量 × 财务单价）',note:'只计算我司可售库存对应货值'},
@@ -6172,7 +6188,7 @@ const ipStagnantMetricRules={
  responsibleChannel:'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓'
 };
 function ipStagnantRule(){
- return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
+ return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','• '+ipStaleStockNote,'','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
 }
 // 已发生呆滞按库龄入榜；数量、金额和可售天数使用普通数值色。
 function ipStagnantFields(row){
@@ -6353,8 +6369,14 @@ function ipCaptureSnapshot(records,date=DATA_CUTOFF){
  return current;
 }
 // 分布按批次统计，趋势先汇总分子分母再算金额占比；缺失快照不补零。
-const ipStaleAgeBands=[{label:'60–90天',min:60,max:90},{label:'90–120天',min:90,max:120},{label:'120–150天',min:120,max:150},{label:'150–450天',min:150,max:450},{label:'450天及以上',min:450,max:Infinity}];
-function ipStaleAgeBand(age,bands=ipStaleAgeBands){return bands.find(item=>Number.isFinite(age)&&age>=item.min&&age<item.max)}
+// 库龄按整天统计，分布表和榜单共用含首尾的区间。
+const ipStaleAgeBands=[60,91,121,151,451].map((min,index,starts)=>{
+ const max=(starts[index+1]??Infinity)-1;
+ return {min,max,label:Number.isFinite(max)?min+'–'+max+'天':min+'天及以上'};
+});
+function ipStaleAgeBand(age,bands=ipStaleAgeBands){
+ if(Number.isSafeInteger(age))return bands.find(item=>age>=item.min&&age<=item.max);
+}
 function ipStaleSeasonRows(){return filterCatalog.seasons.map((label,index)=>({label,index,units:0,valueCents:0}))}
 function ipSnapshotChain(row){return row.chain??ipSnapshotChains.get(row.spuId)}
 function ipSnapshotRows(snapshot,selection,chains=null){
@@ -6494,7 +6516,7 @@ function ipRenderStaleTrendTooltip(host,help){
 function ipStaleTrendPanel(model){
  const latest=model.trend.filter(row=>row.date).at(-1);
  const values=[['呆滞货值',formatStockValue(latest?.staleValueCents,true)],['总库存货值',formatStockValue(latest?.totalValueCents,true)],['呆滞占比',latest?.ratio!=null?fmt(latest.ratio,1)+'%':'—']];
- return `<article class="ip-stale-panel ip-stale-trend"><header><h3>呆滞货值占比趋势</h3></header><div class="ip-stale-trend-stats">${values.map(([label,value])=>`<div><span${label==='呆滞货值'?' data-metric-help-disabled':''}>${label}</span><strong>${value.replace(/(万元|元|%)$/,'<small>$1</small>')}</strong></div>`).join('')}</div><div class="ip-stale-chart-legend"><span data-metric-help-disabled><i style="background:#4b88f5"></i>呆滞货值</span><span><i style="background:#c8d8f3"></i>总库存货值</span><span><i class="is-line"></i>呆滞占比</span></div><div data-ip-stale-trend-plot></div></article>`;
+ return `<article class="ip-stale-panel ip-stale-trend"><header>${ipStalePanelTitle('呆滞货值占比趋势')}</header><div class="ip-stale-trend-stats">${values.map(([label,value])=>`<div><span${label==='呆滞货值'?' data-metric-help-disabled':''}>${label}</span><strong>${value.replace(/(万元|元|%)$/,'<small>$1</small>')}</strong></div>`).join('')}</div><div class="ip-stale-chart-legend"><span data-metric-help-disabled><i style="background:#4b88f5"></i>呆滞货值</span><span><i style="background:#c8d8f3"></i>总库存货值</span><span><i class="is-line"></i>呆滞占比</span></div><div data-ip-stale-trend-plot></div></article>`;
 }
 // 展示口径只影响左侧分布，沿用同一快照；右侧始终展示货值占比趋势。
 let ipStaleDistributionMetric='valueCents';
@@ -6530,7 +6552,7 @@ function ipStaleDistributionPanel(model){
  const total=metric==='units'?data.totalUnits:data.totalValueCents,ratio=total>0?fmt(data[metric]/total*100,1):'—';
  const totals=`<div><span data-metric-help-disabled>${metric==='units'?'呆滞库存':'呆滞货值'}</span><strong data-ip-stale-total="${metric}">${ipStaleChartValue(data[metric],metric).replace(/(万元|元|件)$/,'<small>$1</small>')}</strong></div><div><span>呆滞占比</span><strong data-ip-stale-total-share>${ratio}${total>0?'<small>%</small>':''}</strong></div>`;
  const stack=ipStaleStack(data.seasons,metric,data[metric],data[metric],'季品'+label+'分布');
- return `<article class="ip-stale-panel ip-stale-distribution"><header><h3>呆滞库存分布</h3>${controls}</header><div class="ip-stale-distribution-total">${totals}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${stack}</div><div class="ip-stale-season-summary">${seasons}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${label}分布">${headings}${cells}</div></article>`;
+ return `<article class="ip-stale-panel ip-stale-distribution"><header>${ipStalePanelTitle('呆滞库存分布')}${controls}</header><div class="ip-stale-distribution-total">${totals}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${stack}</div><div class="ip-stale-season-summary">${seasons}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${label}分布">${headings}${cells}</div></article>`;
 }
 
 let ipStaleAnalysisObserver=null,ipStaleAnalysisWidth=0,ipStaleAnalysisHeight=0;
@@ -7229,7 +7251,7 @@ function pnrDecision(rate,target){
  return {light:({red:'红灯',yellow:'黄灯',green:'绿灯'})[tone],tone:tone==='yellow'?'orange':tone,warning:['red','yellow'].includes(tone),delta};
 }
 function pnrGap(r){if(r.delta===null)return '无销量，不判灯';if(Math.abs(r.delta)<1e-9)return '已达目标上限';const gap=Math.abs(r.delta),value=gap<.05?'＜0.1%':fmt(gap,1)+'%';return (r.delta>0?'超目标 ':'低于目标 ')+value;}
-function pnrRateHTML(r){return `<strong class="pnr-value ${r.tone}">${r.returnRate===null?'—':fmt(r.returnRate,1)+'%'}</strong><small class="pnr-light ${r.tone}">● ${r.light} · ${pnrGap(r)}</small>`;}
+function pnrRateHTML(r){return `<strong class="pnr-value ${r.tone}${r.delta>0?' target-missed':''}">${r.returnRate===null?'—':fmt(r.returnRate,1)+'%'}</strong><small class="pnr-light ${r.tone}">● ${r.light} · ${pnrGap(r)}</small>`;}
 function pnrContext(){const period={...pbPeriod('risk')},key=periodKey(period),limit=bounds(period).cutoff;if(!pnrState||pnrState.key!==key)pnrState={key,period,limit,mode:'30',start:shiftDate(limit,-29),end:limit,platform:'all'};return pnrState;}
 function pnrRun(context,fn){const old=localPeriods['pb-risk'];localPeriods['pb-risk']={...context.period};try{return withPeriod('pb-risk',fn)}finally{if(old)localPeriods['pb-risk']=old;else delete localPeriods['pb-risk'];}}
 function pnrDays(start,end){return Math.round((Date.parse(end)-Date.parse(start))/86400000)+1;}
@@ -7278,7 +7300,7 @@ function pswRows(includeNormal=false){
 function pswOptions(){return pswTypes.map((t,i)=>`<option value="${i}" ${i===pswSelected?'selected':''}>${t}</option>`).join('');}
 function pswHeads(type){return type===0?['采购人员','产品链群','产品名称 / 型号','确品时间','立项时间','计划上线时间','延期时长','取消时间','卡点','操作']:['采购人员',...pswStages.map(s=>pbStages[s]+'数量'),'操作'];}
 function pswDeviation(c){return (c.deviation>0?'+':'')+c.deviation;}
-function pswCells(r){return r.warningType===0?[esc(r.owner),esc(chains[r.chain]),pbProduct(r),r.confirmed,r.initiated,r.plan,`<strong class="red">${r.delay} 天</strong>`,r.cancel||'未取消',esc(r.stage||r.issue),pbBtn('查看详情','detail',r.key)]:[esc(r.owner),...r.counts.map(c=>`<div class="psw-count"><span>目标 <b>${c.target}</b></span><span>实际 <b>${c.actual}</b></span><span class="${c.deviation<0?'red':'green'}">偏差 <b>${pswDeviation(c)}</b></span></div>`),pbBtn('查看详情','detail',r.key)];}
+function pswCells(r){return r.warningType===0?[esc(r.owner),esc(chains[r.chain]),pbProduct(r),r.confirmed,r.initiated,r.plan,`<strong class="red">${r.delay} 天</strong>`,r.cancel||'未取消',esc(r.stage||r.issue),pbBtn('查看详情','detail',r.key)]:[esc(r.owner),...r.counts.map(c=>`<div class="psw-count"><span>目标 <b>${c.target}</b></span><span>实际 <b${c.deviation<0?' class="target-missed"':''}>${c.actual}</b></span><span class="${c.deviation<0?'red':'green'}">偏差 <b>${pswDeviation(c)}</b></span></div>`),pbBtn('查看详情','detail',r.key)];}
 
 function pswOpen(context={period:{...pbPeriod('risk')}}){pbModalSection='risk';const all=pnrRun(context,()=>pswRows().filter(r=>!pbClosed(r)));const productFilters=pfDefaults();let page=1;
  openModal('自选品预警 · 全部',`<div class="br-list-tools"><label>预警类型 <select id="psw-type">${pswOptions()}</select></label><span class="note">${periodLabel(context.period)} · 截至 ${bounds(context.period).cutoff} · 测试数据</span></div><div id="psw-table"></div><div id="psw-pages"></div><details class="psw-rules"><summary>指标口径</summary><p>项目延期：计划上线日期在所选周期内，实际完成（未完成取统计截止日，已取消取取消日）晚于计划上线日期。确品、立项日期采用演示节点。</p><p>选品数：按各节点完成日期统计所选周期实际数量；周期目标按品类、采购人员分配。偏差＝实际−目标，负数表示未达标。五个节点分别统计，同一产品可进入多个节点。</p></details>`,false,'采购部高危预警');$('#dialog').classList.add('psw-dialog');
@@ -7286,7 +7308,7 @@ function pswOpen(context={period:{...pbPeriod('risk')}}){pbModalSection='risk';c
  pfMount($('#psw-type').closest('.br-list-tools'),productFilters,()=>{page=1;fill()});$('#psw-type').onchange=e=>{pswSelected=+e.target.value;page=1;fill();};fill();
 }
 function pswDetail(r,context={period:{...pbPeriod('risk')}}){if(!r)return;pbModalSection='risk';const project=r.warningType===0;
- const body=project?`<div class="dp-detail-head psw-hero">${riskThumbnail(r.name)}<div><h3>${esc(r.name)}</h3><small>${esc(r.model)} · ${esc(chains[r.chain])} · 采购人员 ${esc(r.owner)}</small></div><strong class="red">延期 ${r.delay} 天</strong></div>${table(['确品时间','立项时间','计划上线时间','实际上线时间','取消时间'],[[r.confirmed,r.initiated,r.plan,r.actual&&r.actual!=='—'?r.actual:'未上线',r.cancel||'未取消']])}<div class="psw-rules"><b>卡点：${esc(r.stage||'上线节点')}</b><p>${esc(r.issue)}</p></div>`:`<div class="psw-hero"><h3>${esc(r.owner)} · 选品数量</h3><span>${esc(chains[r.chain])} · ${esc(r.metric)}</span></div>${table(['选品环节','目标数量','实际数量','偏差数量'],r.counts.map(c=>[pbStages[c.stage],c.target,c.actual,`<strong class="${c.deviation<0?'red':'green'}">${pswDeviation(c)}</strong>`]))}<p class="note">偏差＝实际−目标；负数表示未达标。</p>`;
+ const body=project?`<div class="dp-detail-head psw-hero">${riskThumbnail(r.name)}<div><h3>${esc(r.name)}</h3><small>${esc(r.model)} · ${esc(chains[r.chain])} · 采购人员 ${esc(r.owner)}</small></div><strong class="red">延期 ${r.delay} 天</strong></div>${table(['确品时间','立项时间','计划上线时间','实际上线时间','取消时间'],[[r.confirmed,r.initiated,r.plan,r.actual&&r.actual!=='—'?r.actual:'未上线',r.cancel||'未取消']])}<div class="psw-rules"><b>卡点：${esc(r.stage||'上线节点')}</b><p>${esc(r.issue)}</p></div>`:`<div class="psw-hero"><h3>${esc(r.owner)} · 选品数量</h3><span>${esc(chains[r.chain])} · ${esc(r.metric)}</span></div>${table(['选品环节','目标数量','实际数量','偏差数量'],r.counts.map(c=>[pbStages[c.stage],c.target,c.deviation<0?`<span class="target-missed">${c.actual}</span>`:c.actual,`<strong class="${c.deviation<0?'red':'green'}">${pswDeviation(c)}</strong>`]))}<p class="note">偏差＝实际−目标；负数表示未达标。</p>`;
  openModal(project?r.name+' · 自选品延期详情':r.owner+' · 选品数预警详情',body,false,periodLabel(context.period)+' · 截至 '+bounds(context.period).cutoff+' · 测试数据');$('#dialog').classList.add('psw-dialog');$('#dialogbody').querySelectorAll('table').forEach(rdTable);$('#dialogactions').insertAdjacentHTML('afterbegin','<button class="btn small" id="psw-back">返回榜单</button><button class="btn primary" id="psw-dispatch">'+(pbTask(r)?'跟进任务':'下发任务')+'</button>');$('#psw-back').onclick=()=>pswOpen(context);$('#psw-dispatch').onclick=()=>pnrRun(context,()=>{pbRemember(r);pbDispatch(r)});
 }
 const pswPreviousLists=pbRiskLists;pbRiskLists=function(includeClosed=false){const lists=pswPreviousLists(includeClosed);lists[5]=pswRows().filter(r=>includeClosed||!pbClosed(r));lists[5].forEach(pbRemember);return lists;};
@@ -7567,15 +7589,25 @@ function dwSelect(key){
 }
 const dwRender=renderDepartment;
 renderDepartment=function(){
+ if(dwActive==='research')return rdMountWorkspace();
  dwRender();dpView.dataset.department=dwActive;dpView.setAttribute('aria-label',dpDepartment+'看板');
  if(dwActive!=='product')dpView.querySelectorAll('.dp-nav-links a').forEach(a=>{a.dataset.dwModule=a.hash.slice(4);a.href='#'+dwProfiles[dwActive].route+'-'+a.dataset.dwModule});
 };
 const dwSwitch=dpSwitchView;
 function dwOpen(key,hash=true,module=null){
+ if(qcMounted&&qualityEntryView.dataset.research&&key!=='research')qcRestoreWorkspace();
  closeModal();dwSelect(key);dwSwitch('department',false);dpNavButtons.forEach((n,i)=>{const on=i===dwProfiles[key].tab;n.classList.toggle('active',on);if(on)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
  if($('.headright .optional'))$('.headright .optional').textContent=dpDepartment+'经营与执行中心';
- if(hash)history.replaceState(null,'','#'+dwProfiles[key].route+(module?'-'+module:''));
- if(module)$('#dp-'+module)?.scrollIntoView({block:'start',behavior:'instant'});
+ const researchPage=key==='research'&&dashboardEntryView==='research';
+ if(hash&&!researchPage)history.replaceState(null,'','#'+dwProfiles[key].route+(module?'-'+module:''));
+ if(key==='research'){
+  // 旧链接只用于首次定位，独立入口刷新时不再重复跳转。
+  const legacy=location.hash.match(/^#rd-department(?:-(.+))?$/);
+  const target=legacy?.[1]||module;
+  if(researchPage&&legacy)history.replaceState(history.state,'',location.href.split('#')[0]);
+  if(target)requestAnimationFrame(()=>{if(qcIsActive()&&qualityEntryView.dataset.research)qcGoToModule(qualityEntryView,target)});
+ }
+ else if(module)$('#dp-'+module)?.scrollIntoView({block:'start',behavior:'instant'});
 }
 dpSwitchView=function(view,hash=true){
  if(view==='department')return dwOpen('product',hash);
@@ -7720,7 +7752,10 @@ projects=function(){
 const nsPlatforms=filterCatalog.platforms;
 const nsHeaders=['SPU名称','产品型号','产品简称','产品归属','产品类别','产品分类','上线日期','上线天数','价格','GSV','GSV目标','规模达成率','利润额','利润率','利润达成率','退货率'];
 let nsPlatform='all',nsScopeKey='';
-const nsMoney=v=>pfMoneyYuan((v/10000)*10000);
+function nsMoney(v,target){
+ const text=pfMoneyYuan((v/10000)*10000);
+ return Number.isFinite(v)&&target>0&&v<target?`<span class="target-missed">${text}</span>`:text;
+}
 const nsRate=v=>v===null?'—':fmt(v,1)+'%';
 function nsLight(v){return v===null?'none':v>=100?'green':v>=80?'orange':'red'}
 function nsAttainment(v){const tone=nsLight(v),label={none:'无目标',green:'已达标',orange:'接近目标',red:'未达标'}[tone];return `<span class="ns-attainment ${tone}" aria-label="${nsRate(v)}，${label}"><i></i>${nsRate(v)}</span>`}
@@ -7746,15 +7781,15 @@ function nsSalesFacts(rows){
 }
 function nsVisibleRows(rows){return nsPlatform==='all'?rows:rows.map(p=>({...p.platformRows.find(r=>r.platform===nsPlatform),platformRows:p.platformRows}))}
 function nsValues(p){return [p.name,p.model,p.shortName,p.ownership,p.productType,p.season,p.actualLaunch,p.days,p.price,p.gsv,p.gsvTarget,p.scaleRate,p.profitAmount,p.profitRate,p.profitAttainment,p.returnRate]}
-function nsDisplayValues(p){return [`<div class="ns-product">${riskThumbnail(p.name)}<span>${esc(p.name)}</span></div>`,esc(p.model),esc(p.shortName),p.ownership,p.productType,p.season,p.actualLaunch,p.days+'天','¥'+fmt(p.price,2),nsMoney(p.gsv),nsMoney(p.gsvTarget),nsAttainment(p.scaleRate),nsMoney(p.profitAmount),nsRate(p.profitRate),nsAttainment(p.profitAttainment),nsRate(p.returnRate)]}
+function nsDisplayValues(p){return [`<div class="ns-product">${riskThumbnail(p.name)}<span>${esc(p.name)}</span></div>`,esc(p.model),esc(p.shortName),p.ownership,p.productType,p.season,p.actualLaunch,p.days+'天','¥'+fmt(p.price,2),nsMoney(p.gsv,p.gsvTarget),nsMoney(p.gsvTarget),nsAttainment(p.scaleRate),nsMoney(p.profitAmount,p.targetProfit),nsRate(p.profitRate),nsAttainment(p.profitAttainment),nsRate(p.returnRate)]}
 function nsTable(headers,rows,cls=''){return `<table class="ns-table ${cls}"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td data-label="${headers[i]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function nsRules(){return `<details class="ns-rules"><summary>指标口径 · 演示</summary><p>达成率＜80%红灯，80%≤达成率＜100%黄灯，≥100%绿灯；无目标不判灯。规模达成率＝GSV÷GSV目标；利润达成率＝利润额÷目标利润额。</p><p>全平台GSV、目标、利润额按平台加总；利润率＝总利润额÷总GSV，退货率＝总退货件数÷总销量，价格＝总GSV÷总销量。汇总比率不直接平均。各平台上线日期不同，汇总上线日期取最早日期。</p><p>成功产品沿用“按期上线且产生有效销售”口径。六平台经营数据、产品资料与目标均为演示数据。目标利润率为${fmt(dpStore.marginTarget,1)}%；目标按本期已上线天数折算并分配至各平台。价格单位元，GSV与利润额单位万元。</p></details>`}
 
 function nsOpenDetail(id){withPeriod('new',()=>{
  const p=nsSalesFacts(newLinkedRows(newList(),'sold','all')).find(r=>r.id===+id);if(!p)return;
  const period=periodLabel(),range={...bounds()};let platform=nsPlatform;
- openModal(p.name+' · 新品销售成功率详情',`<article class="ns-detail"><header class="ns-detail-hero" data-product-summary>${riskThumbnail(p.name)}<div><h2>${esc(p.name)}</h2><p>${esc(p.model)} · ${esc(p.shortName)}</p></div><span class="tag">6个平台在售</span></header><dl class="ns-meta">${[['产品归属',p.ownership],['产品类别',p.productType],['产品分类',p.season]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="ns-detail-toolbar"><label>数据范围<select id="ns-detail-platform"><option value="all">全平台汇总</option>${nsPlatforms.map(n=>`<option ${n===platform?'selected':''}>${n}</option>`).join('')}</select></label><span>${range.start} — ${range.cutoff}</span></div><div id="ns-detail-metrics"></div><div id="ns-detail-gaps"></div><h3 class="ns-platform-heading">各平台经营数据 <small>全量展示 · 金额单位：万元</small></h3><div class="ns-platform-table">${nsTable(['平台','上线日期','上线天数','价格','GSV','GSV目标','规模达成率','利润额','利润率','利润达成率','退货率'],p.platformRows.map(r=>[r.platform,r.actualLaunch,r.days+'天','¥'+fmt(r.price,2),nsMoney(r.gsv),nsMoney(r.gsvTarget),nsAttainment(r.scaleRate),nsMoney(r.profitAmount),nsRate(r.profitRate),nsAttainment(r.profitAttainment),nsRate(r.returnRate)]))}</div>${nsRules()}</article>`,false,'六平台经营数据 · 演示');
- function fill(){const r=platform==='all'?p:p.platformRows.find(r=>r.platform===platform);$('#ns-detail-metrics').innerHTML=`<div class="ns-detail-kpis">${[['上线日期',r.actualLaunch],['上线天数',r.days+'天'],['价格','¥'+fmt(r.price,2)],['GSV',nsMoney(r.gsv)],['GSV目标',nsMoney(r.gsvTarget)],['规模达成率',nsAttainment(r.scaleRate)],['利润额',nsMoney(r.profitAmount)],['利润率',nsRate(r.profitRate)],['利润达成率',nsAttainment(r.profitAttainment)],['退货率',nsRate(r.returnRate)]].map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>`;$('#ns-detail-gaps').innerHTML=`<div class="ns-gaps">${[['规模',r.scaleRate,r.gsvTarget-r.gsv,r.gsvTarget],['利润',r.profitAttainment,r.targetProfit-r.profitAmount,r.targetProfit]].map(([k,rate,gap,target])=>`<div class="${nsLight(rate)}"><strong>${k}${gap>0?'未达标 · 差 '+nsMoney(gap):'已达标'}</strong><span>${k}目标 ${nsMoney(target)} · ${gap>0?'优先跟进差额':'超额 '+nsMoney(-gap)}</span></div>`).join('')}</div>`}
+ openModal(p.name+' · 新品销售成功率详情',`<article class="ns-detail"><header class="ns-detail-hero" data-product-summary>${riskThumbnail(p.name)}<div><h2>${esc(p.name)}</h2><p>${esc(p.model)} · ${esc(p.shortName)}</p></div><span class="tag">6个平台在售</span></header><dl class="ns-meta">${[['产品归属',p.ownership],['产品类别',p.productType],['产品分类',p.season]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="ns-detail-toolbar"><label>数据范围<select id="ns-detail-platform"><option value="all">全平台汇总</option>${nsPlatforms.map(n=>`<option ${n===platform?'selected':''}>${n}</option>`).join('')}</select></label><span>${range.start} — ${range.cutoff}</span></div><div id="ns-detail-metrics"></div><div id="ns-detail-gaps"></div><h3 class="ns-platform-heading">各平台经营数据 <small>全量展示 · 金额单位：万元</small></h3><div class="ns-platform-table">${nsTable(['平台','上线日期','上线天数','价格','GSV','GSV目标','规模达成率','利润额','利润率','利润达成率','退货率'],p.platformRows.map(r=>[r.platform,r.actualLaunch,r.days+'天','¥'+fmt(r.price,2),nsMoney(r.gsv,r.gsvTarget),nsMoney(r.gsvTarget),nsAttainment(r.scaleRate),nsMoney(r.profitAmount,r.targetProfit),nsRate(r.profitRate),nsAttainment(r.profitAttainment),nsRate(r.returnRate)]))}</div>${nsRules()}</article>`,false,'六平台经营数据 · 演示');
+ function fill(){const r=platform==='all'?p:p.platformRows.find(r=>r.platform===platform);$('#ns-detail-metrics').innerHTML=`<div class="ns-detail-kpis">${[['上线日期',r.actualLaunch],['上线天数',r.days+'天'],['价格','¥'+fmt(r.price,2)],['GSV',nsMoney(r.gsv,r.gsvTarget)],['GSV目标',nsMoney(r.gsvTarget)],['规模达成率',nsAttainment(r.scaleRate)],['利润额',nsMoney(r.profitAmount,r.targetProfit)],['利润率',nsRate(r.profitRate)],['利润达成率',nsAttainment(r.profitAttainment)],['退货率',nsRate(r.returnRate)]].map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>`;$('#ns-detail-gaps').innerHTML=`<div class="ns-gaps">${[['规模',r.scaleRate,r.gsvTarget-r.gsv,r.gsvTarget],['利润',r.profitAttainment,r.targetProfit-r.profitAmount,r.targetProfit]].map(([k,rate,gap,target])=>`<div class="${nsLight(rate)}"><strong>${k}${gap>0?'未达标 · 差 '+nsMoney(gap):'已达标'}</strong><span>${k}目标 ${nsMoney(target)} · ${gap>0?'优先跟进差额':'超额 '+nsMoney(-gap)}</span></div>`).join('')}</div>`}
  $('#ns-detail-platform').onchange=e=>{platform=e.target.value;fill()};fill();
  $('#dialogactions').insertAdjacentHTML('afterbegin','<button class="btn small" id="ns-detail-back">返回产品明细</button>');
  $('#ns-detail-back').onclick=()=>{$('#close').click();$('#newtable').scrollIntoView({block:'nearest',behavior:'instant'})};
@@ -8626,7 +8661,7 @@ function installChainSections(pages, closeMenu) {
   const labels = {
     risk:'风险预警', ai:'AI 总诊断', management:'部门管理', sales:'销售达成', new:'新品专项',
     projects:'项目进度', lifecycle:'产品规划', matrix:'产品管理', inventory:'库存管控',
-    suppliers:'供应链采购', cost:'降本增效', 'people-rating':'人员评分',
+    suppliers:'供应商管理', cost:'降本增效', 'people-rating':'人员评分',
     'cost-benefit':'品质经营', 'cost-efficiency':'成本管控'
   };
   const tabs = (prefix, keys, overrides = {}) => keys.split(' ').map(key => [prefix + key, overrides[key] || labels[key]]);
@@ -8634,9 +8669,7 @@ function installChainSections(pages, closeMenu) {
     director: tabs('', 'risk ai sales new projects lifecycle matrix inventory suppliers cost people-rating'),
     product: tabs('dp-', 'risk ai management sales new projects lifecycle matrix inventory'),
     quality: tabs('qc-', 'risk ai management new projects cost-benefit lifecycle matrix cost'),
-    research: tabs('rd-department-', 'risk ai management new projects lifecycle matrix inventory', {
-      risk:'研发部高危预警榜单 TOP6', ai:'研发部AI 全局智能诊断'
-    }),
+    research: tabs('rd-department-', 'risk ai management projects new lifecycle matrix innovation cost', {innovation:'创新与知识产权'}),
     procurement: tabs('pb-', 'risk ai management cost-efficiency new projects lifecycle matrix', {matrix:'关键产品'}),
     supply: [['management','计划管理部'], ['fulfillment','订单管理部'], ['shipping','发货部']]
   };
@@ -8842,10 +8875,10 @@ const metricDefinitions = {
   '降本实际达成': '所选期间经财务确认的降本金额合计，不纳入预估收益。',
   '累计降本实际达成': '自年初至统计截止日经财务确认的降本金额合计。',
   '分责任部门红灯归因': '按卡点责任部门归因，同一项目只计一次。',
-  '自研上品计划': '按实际量产完成时间统计计划完成数量。',
-  '自选上品计划': '按实际量产完成时间统计计划完成数量。',
-  '自研立项规划': '按立项评审完成时间统计计划完成数量。',
-  '自选立项规划': '按立项评审完成时间统计计划完成数量。'
+  '自研上品': '按实际量产完成时间统计计划完成数量。',
+  '自选上品': '按实际量产完成时间统计计划完成数量。',
+  '自研立项': '按立项评审完成时间统计计划完成数量。',
+  '自选立项': '按立项评审完成时间统计计划完成数量。'
 };
 function metricLabelText(element) {
   return [...element.childNodes].filter(node => !(node.nodeType === 1 && node.classList.contains('metric-help')))
@@ -9136,6 +9169,7 @@ function renderMetricTooltipContent(help){
   pcRenderMonthlyScoreRules(metricTooltip);
   return;
  }
+ if(help.hasAttribute('data-rd-legal-help')){rdRenderPatentStatusHelp(metricTooltip,text);return}
  if(help.dataset.metricRuleTitle){
   const body=metricRuleCard(metricTooltip,help.dataset.metricRuleTitle);
   const lines=text.split('\n'),orderMarker=/^\d+\. /;
@@ -11942,9 +11976,12 @@ function upOperatingMetrics(m,state){
       {target:rpQualityChange(now,before),targetTone:rpQualityChangeTone(now,before)};
     return {key,name,value:format(now),tone:'',...comparison};
   });
-  const {returnTarget:totalTarget,receivedTarget}=upReturnTargets(m,state);
-  for(const [key,name,actual,target] of [['returned','总退',s.returnRate,totalTarget],['received','已收退',s.receivedRate,receivedTarget]]){
-    const comparison=rpQualityReturnRule(actual,target,key);
+  // 仅单平台使用配置目标，全平台、多平台及未配置目标的指标按同范围环比。
+  const single=Array.isArray(state.platform)?state.platform.length===1:state.platform!=='all';
+  const {returnTarget,receivedTarget}=single?upReturnTargets(m,state):{};
+  for(const [key,name,rate,target] of [['returned','总退','returnRate',returnTarget],['received','已收退','receivedRate',receivedTarget]]){
+    const actual=s[rate];
+    const comparison=Number.isFinite(target)?rpQualityReturnRule(actual,target,key):rpRiskRateComparison(actual,p[rate]);
     const noNumericSignal=(state.rankingKind===6||state.rankingKind===8)&&comparison.targetTone==='rp-quality-red';
     fields.push({key,name,value:upPercent(actual),...comparison,noNumericSignal});
   }
@@ -13204,8 +13241,14 @@ drawerProfile=function(body,title) {
   return {root,tabs:upTabs,entries:[...root.children].map(node=>({node,key:node.dataset.upPanel||'shared'})),
     activeKey:root.dataset.upTab,onSelect:(key,focus)=>{
       if(!upTabs.some(tab=>tab.key===key))return;
-      root.dataset.upTab=key;drawerView.key=key;drawerApply();body.scrollTop=0;
+      // 较短的面板也要能保留当前滚动位置，最多补到页签栏吸顶处。
+      const scrollTop=body.scrollTop;
+      const heroBottom=root.querySelector('.up-hero').getBoundingClientRect().bottom;
+      const offset=Math.ceil(scrollTop+Math.min(0,heroBottom-body.getBoundingClientRect().top));
+      root.style.minHeight=offset>0?`calc(100% + ${offset}px)`:'';
+      root.dataset.upTab=key;drawerView.key=key;drawerApply();
       const stockPeriod=root.querySelector('[data-up-stock-period]');if(stockPeriod)stockPeriod.hidden=key!=='stock';
+      body.scrollTop=scrollTop;
       if(key==='quality')upPositionReturnTrend(root);
       if(focus)drawerNav.querySelector(`[data-drawer-tab="${key}"]`)?.focus({preventScroll:true});
     }};
@@ -14274,11 +14317,13 @@ function rpLossFields(record,current,previous){
  // 主值保留负号；环比比较亏损绝对值，减亏为下降，增亏为上涨。
  const lossChange=rpLossAmountComparison(current.gsvCents>0?loss:null,previous.gsvCents>0?previousLoss:null);
  add('loss','亏损金额',rpQualityMoney(loss/100),loss,'rp-quality-red',lossChange.target,lossChange.targetTone,'亏损金额主值保留负号；环比＝（本期亏损金额绝对值－上期亏损金额绝对值）÷上期亏损金额绝对值。减亏显示↓，增亏显示↑；上期取紧邻等长区间。涨红降绿，不设10%灰色区间；持平和无可比数据灰色。');
- // 单平台与汇总均使用各自目标；汇总目标按同期原始销量加权。
- const {returnTarget:totalTarget,receivedTarget}=upReturnTargets({product},{...w,platform});
- for(const [key,name,actual,target] of [['return','总退',current.returnRate,totalTarget],['received','已收退',current.receivedRate,receivedTarget]]){
-  const rule=rpQualityReturnRule(actual,target,key);
-  const hint=Number.isFinite(target)?'偏差＝实际退货率－目标。目标 '+upPercent(target)+'；'+rpReturnDeviationHint(key):'未配置对应退货率目标，不显示偏差。';
+ // 全平台比较两期汇总退货率，指定平台保留目标偏差。
+ const targets=platform==='all'?null:upReturnTargets({product},{...w,platform});
+ for(const [key,name,rate] of [['return','总退','returnRate'],['received','已收退','receivedRate']]){
+  const actual=current[rate],target=targets?.[key+'Target'];
+  const rule=targets?rpQualityReturnRule(actual,target,key):rpReturnPeriodComparison(actual,previous[rate]);
+  const hint=!targets?'环比＝（本期退货率－上期退货率）÷上期退货率×100%。上期为零或任一期缺失时显示—。':
+   Number.isFinite(target)?'偏差＝实际退货率－目标。目标 '+upPercent(target)+'；'+rpReturnDeviationHint(key):'未配置对应退货率目标，不显示偏差。';
   add(key,name,upPercent(actual),actual,rule.tone,rule.target,rule.targetTone,hint);
  }
  add('total','总库存',stockQuantity(stock?.totalUnits),stock?.totalUnits??null,'rp-quality-normal','','','公司最新快照 '+DATA_CUTOFF+'。'+upTotalStockFormula);
@@ -14915,13 +14960,23 @@ document.addEventListener('keydown',event=>{
 function rpPlatformMenuLabel(platform){
  return platform==='all'?'<span>全平台</span>':rpPlatformMark(platform);
 }
+// 产品违规卡按 SPU 合并，抽屉按平台分行；全平台只计一次同一 SPU。
+function rpPlatformPoolCounts(kind,rows){
+ const counts=new Map(qrPlatforms.map(platform=>[platform,0]));
+ counts.set('all',kind===0?new Set(rows.map(row=>row.spuId??row.id)).size:rows.length);
+ for(const row of rows){
+  const platforms=kind===0?(row.violatedPlatforms??[row.platform]):[row.channel];
+  for(const platform of platforms)if(counts.has(platform))counts.set(platform,counts.get(platform)+1);
+ }
+ return counts;
+}
 function rpPlatformCounts(kind,currentRows){
  const selected=rpCardPlatform(kind);
  const matchSeason=rows=>rows.filter(row=>rpMatchesProduct(row,rpCardProductFilters(kind)));
  // 品质和退货按平台记录、店铺按所属平台分组；亏损须按各平台重新判定净利，不能拆分公司亏损结果。
- const pool=[0,1,6,8].includes(kind)?matchSeason(rpRowsForPlatform(kind,'all')):null;
+ if(rpHomeQualityKinds.includes(kind))return rpPlatformPoolCounts(kind,matchSeason(rpRowsForPlatform(kind,'all')));
  return new Map(['all',...qrPlatforms].map(platform=>{
-  const count=platform===selected?currentRows.length:pool?(platform==='all'?pool.length:pool.filter(row=>kind===0?row.violatedPlatforms.includes(platform):row.channel===platform).length):matchSeason(rpRowsForPlatform(kind,platform)).length;
+  const count=platform===selected?currentRows.length:matchSeason(rpRowsForPlatform(kind,platform)).length;
   return [platform,count];
  }));
 }
@@ -15411,8 +15466,8 @@ const rpExtraKeys={0:['returnTarget','sales','returned','receivedUnits','contact
   4:['warehouse','transit','factoryAvailable','unproducedOrders','unrefurbishedUnits','price','turn','age'],6:['returnTarget','sales','returned','receivedUnits','returnGap','contact','down','fineCount','fineAmount','previousReturn','previousReceived']};
 const rpListState={filters:{},sorts:{},period:null,periods:{},kind:null};
 // 库存抽屉不继承首页季品筛选；临时读取全量，立即还原首页状态。
-function rpListRows(k,excludeReviewed=rpListState.filters[k]?.excludeReviewed!==false,violationPlatform=qrState.listPlatform){
- const platform=[3,4].includes(k)?'all':k===0?violationPlatform:(rfState.listPlatforms[k]||rpCardPlatform(k));
+function rpListRows(k,excludeReviewed=rpListState.filters[k]?.excludeReviewed!==false,platformOverride){
+ const platform=platformOverride??([3,4].includes(k)?'all':k===0?qrState.listPlatform:(rfState.listPlatforms[k]||rpCardPlatform(k)));
  if(k===0){const range=qrWindow();return qfViolationPlatformRows(platform,range.start,range.end,excludeReviewed)}
  if(k===1&&!excludeReviewed)return qcOnSystemBoard()?qcSysShopViolationRows(platform,false):brShopRows(false).filter(row=>pfIncludes(platform,row.channel));
  if(![3,4].includes(k))return rpRowsForPlatform(k,platform);
@@ -15728,6 +15783,21 @@ function rpRankingDefaultSort(kind){return kind===2?{key:'loss',direction:'asc'}
 function rpResetListSession(){
  Object.assign(rpListState,{periods:{},dayRanges:{},sorts:{},filters:{}});
 }
+function rpListPlatformFilter(kind,buttons,pool){
+ const counts=rpPlatformPoolCounts(kind,pool);
+ for(const button of buttons){
+  const count=String(counts.get(button.dataset.platformValue)??0);
+  let badge=button.querySelector('.rp-platform-count');
+  if(!badge){
+   badge=document.createElement('b');
+   badge.className='rp-platform-count';
+   button.append(badge);
+  }
+  if(badge.textContent!==count)badge.textContent=count;
+ }
+ const selected=kind===0?qrState.listPlatform:rfState.listPlatforms[kind];
+ return pool.filter(row=>pfIncludes(selected,kind===0?row.platform:row.channel));
+}
 // 六榜固定表头；业务筛选按Tab保存，分组明细使用独立副本，返回保留父层状态。
 function rpOpenList(k,reset=false,scopeRows=null,restore=null){
  const first=$('#overlay').hidden,priorKind=$('#dialogbody').dataset.riskRankingKind;
@@ -15754,12 +15824,17 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
   const platformTools=`${hasPlatformFilter?`<label>平台<select ${rpQualityPlatformKinds.includes(k)?'multiple data-drawer-platform-tabs':''} aria-label="榜单平台" id="${platformId}">${rpPlatformOptions(selected,k!==1)}</select></label>`:''}${quality?rpViolationListActions():k===1?'<div class="rp-shop-config-actions"><button class="btn small" id="rp-core-link-config">配置核心链接</button><button class="btn small" id="rp-shop-type-config">配置店铺类型</button></div>':''}`;
   riskRankingOpenModal(rpRankingName(k)+(scopeRows?' · 分组SPU明细':' · 完整榜单'),`${platformTools?`<div class="qr-list-tools rp-platform-tools">${platformTools}</div>`:''}<div class="rp-list-tools">${rpFilterTools(k,filters,selected)}</div>${[0,1].includes(k)?rpQualityListChecks(filters):''}${scopeRows?'<div class="rp-group-context">当前分组的SPU明细</div>':''}<div id="${tableId}" class="rp-list-table${k===1?' rp-shop-table':k===2?' rp-loss-table':k===6?' rp-return-table':[3,4].includes(k)?' rp-stock-table':''}"></div><div id="rp-list-pagination"></div>`,false,riskRangeText());
   const host=$('#'+tableId);host.dataset.rpKind=k;
+  const countPlatforms=rpHomeQualityKinds.includes(k);
+  if(countPlatforms)drawerEnhancePlatforms();
+  const platformButtons=countPlatforms?$$('#dialogbody .rp-platform-tools [data-platform-value]'):null;
   const page=()=>quality?qrState.listPage:rfState.page,setPage=n=>{if(quality)qrState.listPage=n;else rfState.page=n};
   const sortState=()=>{const scope='spu';return sorts[scope]||(sorts[scope]=rpRankingDefaultSort(k))};
   function fill(){return rpWithListPeriod(()=>{
-   let candidates=rpListRows(k,filters.excludeReviewed);
+   // 先应用其余筛选，再按平台分组计数，最后筛选表格并分页。
+   let candidates=rpListRows(k,filters.excludeReviewed,countPlatforms?'all':undefined);
    if(scopeRows)candidates=candidates.filter(r=>scopeRows.some(s=>s.id===r.id));
-   const rows=rpFilterRows(k,candidates,filters);
+   const pool=rpFilterRows(k,candidates,filters);
+   const rows=countPlatforms?rpListPlatformFilter(k,platformButtons,pool):pool;
    const keys=rpColumnKeys(k),hasRisk=false;
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
@@ -15770,6 +15845,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
     const metric=k===4?rpStagnantMetricLabels[key]:null;
     const name=metric?.[0]??rpColumnName(key,rows,k);
     const label=key==='responsibleChannel'?`<span data-preserve-terms>${esc(name)}</span>`:rpSortHeader(key,name,state,k,rpRankingDefaultSort(k));
+    if(k===8&&key==='soldUnits')return label+'<span class="metric-help" role="button" tabindex="0" aria-label="查看销量指标口径" data-metric-rule="此处为原始销量，未扣除退货件数。"></span>';
     return label+(metric?rpStagnantMetricHelp(key):'');
    };
    const headers=['序号',k===1?'店铺信息':[3,4].includes(k)?'SKU信息':'SPU信息',...keys.map(metricHeader),...(hasRisk?[[1,3,4].includes(k)?'命中风险':'命中风险 / 优先级']:[]),'操作'];
@@ -16200,13 +16276,13 @@ function msScaleCell(r,rowspan=1){
  return '<td class="ms-scale-cell" rowspan="'+rowspan+'"><div class="ms-scale-main"><strong class="'+msTone(r.scaleDeviation)+'">'+msPercent(r.scaleRate)+'</strong>'+msRateProgress(r)+'</div><small>'+msDeltaContent('偏差',msDeviation(r.scaleDeviation),msTone(r.scaleDeviation))+'</small></td>';
 }
 function msGsvPair(r){
- return '<div class="ms-gsv-pair"><strong class="ms-gsv-actual">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(msMoney(r.target))+'</strong></div>';
+ return '<div class="ms-gsv-pair"><strong class="ms-gsv-actual'+(r.gap>0?' target-missed':'')+'">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(msMoney(r.target))+'</strong></div>';
 }
 function msGsvCell(r,rowspan=1){
  return '<td class="ms-gsv-cell" rowspan="'+rowspan+'">'+msGsvPair(r)+'<small>'+msDeltaContent('差额',msMoney(r.gap,true),msTone(r.gsvDeviation))+'</small></td>';
 }
 function msMarginCell(r,rowspan=1){
- return '<td class="ms-margin-cell" rowspan="'+rowspan+'"><div class="ms-margin-pair"><strong class="ms-margin-actual">'+esc(msPercent(r.actualMargin))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-margin-target">'+esc(msPercent(r.targetMargin))+'</strong></div><small>'+msDeltaContent('差额',msDeviation(r.marginGap),msTone(r.marginGap))+'</small></td>';
+ return '<td class="ms-margin-cell" rowspan="'+rowspan+'"><div class="ms-margin-pair"><strong class="ms-margin-actual'+(r.marginGap<0?' target-missed':'')+'">'+esc(msPercent(r.actualMargin))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-margin-target">'+esc(msPercent(r.targetMargin))+'</strong></div><small>'+msDeltaContent('差额',msDeviation(r.marginGap),msTone(r.marginGap))+'</small></td>';
 }
 function msSalesMetricHeaders(period){
  const label=period?msPeriodText(period):'';
@@ -16281,7 +16357,8 @@ function msMetricDelta(r,key){
 function msScopeValue(r,key,unit='%'){
  const raw=r[key],value=key==='sku'&&Number.isFinite(raw)?fmt(raw):msDisplay(raw);
  const suffix=!Number.isFinite(raw)?'':unit==='%'?unit:'<span>'+unit+'</span>';
- return `<strong data-ms-metric="${key}" data-value="${Number.isFinite(raw)?raw:''}">${value}${suffix}</strong>`;
+ const missed=key==='sale'&&r.gap>0||key==='actualMargin'&&r.marginGap<0;
+ return `<strong${missed?' class="target-missed"':''} data-ms-metric="${key}" data-value="${Number.isFinite(raw)?raw:''}">${value}${suffix}</strong>`;
 }
 function msScopeMetricGroup(key,label,values,detail=''){
  return `<div class="ms-summary-group" data-ms-group="${key}" role="group" aria-label="${label}">
@@ -16332,7 +16409,7 @@ function msScopeTable(section,view){
   const name=r.name==='其他'?'其他品牌':r.name;
   return `<tr><th scope="row">${brand?msBrandLabel(name):msPlatformLabel(name)}</th>
    ${cell('sale',pair(r.sale,r.target))}
-   ${share?'<td class="ms-brand-share-value">'+msDisplay(msRatio(r.sale,section.summary.sale),'%')+'</td>':''}
+   ${share?'<td class="ms-brand-share-value">'+msPercent(msRatio(r.sale,section.summary.sale))+'</td>':''}
    ${cell('gsv','<strong class="ms-rate">'+msDisplay(r.gsvRate,'%')+'</strong>')}
    ${cell('margin',pair(r.actualMargin,r.targetMargin,'%'))}
    ${cell('scale',msRateProgress(r)+'<strong class="ms-rate">'+msDisplay(r.scaleRate,'%')+'</strong>')}
@@ -17088,7 +17165,7 @@ function nspCostKpi({label,annual,rate,passed,total}){
  const mode=annual?'year':'quarter',detail=annual?'查看年度明细':'查看季度明细';
  return `<div class="newmetric nsp-cost-kpi">
   <span>${label}${nspCostTitle}${nspKpiHelp(nspCostTitle,nspCostRule)}</span>
-  <strong class="num">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${Number.isFinite(rate)&&rate<nspCostRateTarget?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details">
    <small>达成 <b>${passed}个</b> / 纳入统计 <b>${total}个</b></small>
    <button type="button" data-nsp-cost-open="${mode}" class="nsp-kpi-link" aria-haspopup="dialog">${detail}</button>
@@ -17109,7 +17186,7 @@ function nspCostProjectRow(p){
  const state=`data-cost-state="${p.passed?'passed':'failed'}"${p.followUp?' data-cost-follow-up':''}`;
  return versions.map(({version,target,final,diff},index)=>`<tr ${index?'class="nsp-cost-continuation"':state}${diff>0?' data-over':''}>
   ${index?'':product}<td>${esc(version)}</td><td class="nsp-cost-money">${money(target)}</td>
-  <td class="nsp-cost-money">${money(final)}</td>
+  <td class="nsp-cost-money${diff>0?' target-missed':''}">${money(final)}</td>
   <td class="nsp-cost-money">${diff===null?'—':(diff>0?'+':'')+money(diff)}</td>
   ${index?'':`<td rowspan="${versions.length}" class="nsp-cost-action"><button type="button" class="link" data-cost-project="${esc(p.name)}">查看</button></td>`}
  </tr>`).join('');
@@ -17370,14 +17447,16 @@ function nspFilterRows(rows,filters=nspFilters){
   &&pfIncludes(filters.developmentType,p.developmentType)
   &&(origin==='all'||p.origin===origin));
 }
-// 上市日期筛选不改变考核名单。
-function nspSuccessScope(rows){
- // 日、月明细按所选期间取主销渠道，考核卡与抽屉均按截止日所在季度取。
- if(nspFilters.channel!=='all'&&!['quarter','year'].includes(periodFor('new').mode)){
-  const {start,end}=nspSuccessPeriod();
-  rows=nspCategoryRows(nspFilters.season,{start,cutoff:end});
- }
- return nspFilterRows(rows,{...nspFilters,launchStart:'',launchEnd:''});
+// 月筛选只定位考核季度。年度复核和当月销售仍以所选截止日为准。
+function nspAssessmentQuery(source,mode){
+ const end=bounds(source).cutoff,year=Number(end.slice(0,4)),quarter=Math.ceil(Number(end.slice(5,7))/3);
+ const period={mode,year,value:mode==='year'?1:quarter};
+ const cutoff=source.mode==='month'&&mode==='quarter'?bounds(period).cutoff:end;
+ return {period,cutoff};
+}
+function nspCardAssessment(source,mode){
+ const {period,cutoff}=nspAssessmentQuery(source,mode);
+ return nspAssessmentData(period,cutoff,nspDrawerFilters());
 }
 function nspPoolRows(rows,filters=nspFilters){return nspFilterRows(rows,filters).filter(p=>p.inNewPool)}
 // 顶部筛选计数和跟进明细共用未成功名单，销售概览仍按在池范围统计。
@@ -17416,7 +17495,11 @@ function nspMetrics(p){
  ].map(f=>rpListCell({tone:'',...f}));
 }
 // 供后台检查核对明细与统一台账，不改变页面数据。
-window.dashboardNewProductsSnapshot=()=>withPeriod('new',()=>{const rows=nspCategoryRows();return {period:{...periodFor('new')},rows,visible:nspVisibleRows(rows),filtered:nspFilterRows(rows),priceDistribution:nspPriceDistributionRows(rows),successScope:nspSuccessScope(rows),success:nspSuccessSummary(nspSuccessScope(rows)),filters:{...nspFilters},metric:newProductSelection.metric,timeliness:nspDeliverySummary()}});
+window.dashboardNewProductsSnapshot=()=>withPeriod('new',()=>{
+ const period={...periodFor('new')},rows=nspCategoryRows(),assessment=nspCardAssessment(period,period.mode==='year'?'year':'quarter');
+ return {period,rows,visible:nspVisibleRows(rows),filtered:nspFilterRows(rows),priceDistribution:nspPriceDistributionRows(rows),
+  successScope:assessment.rows,success:assessment.summary,filters:{...nspFilters},metric:newProductSelection.metric,timeliness:nspDeliverySummary()};
+});
 // 上线期间独立于业绩统计期间；选中完整自然期间后转换为闭区间。
 // 默认全部上市日期，避免跨年未成功产品被默认年份条件排除。
 let nspLaunchSelection=null;
@@ -17794,21 +17877,24 @@ function nspHandleSpuPicker(event,open){
   panel.style.bottom=opensBelow?'auto':window.innerHeight-rect.top+4+'px';
  }
 }
-// 卡片和趋势的分母都取同期同链群全部已上市商品，不随新品池筛选缩小。
+// 同期同链群的 GSV 取全部已上市商品，SPU 占比只比较有销量的商品。
 function nspChainSales(periods,{daily=false,members}={}){
  const categories=pfControlValue($('#newchain'));
  const totals=periods.map(()=>({total:0,totalGsv:0,sold:0}));
  if(!periods.length)return totals;
+ const seen=new Set();
  for(const product of productRows(false)){
-  if(!pfIncludes(categories,pfCategory(product)))continue;
+  if(seen.has(product.spuId)||!pfIncludes(categories,pfCategory(product)))continue;
+  seen.add(product.spuId);
   const identity=upIdentity(product);
   const days=daily?upDaily(identity,'all',periods[0].start,periods.at(-1).end):null;
   periods.forEach(({start,end},i)=>{
    if(!kpmListedBy(product,end,'all'))return;
    const facts=days?days[i]:upSummary(identity,start,end);
-   totals[i].total++;
    totals[i].totalGsv+=facts.gsvCents;
-   if(members?.has(product.spuId)&&facts.sales>0)totals[i].sold++;
+   if(!kpmHasSales(facts))return;
+   totals[i].total++;
+   if(members?.has(product.spuId))totals[i].sold++;
   });
  }
  return totals;
@@ -17821,8 +17907,8 @@ function nspSalesIndicators(rows,range){
  const {gsvCents,profitRate,averagePriceCents}=nspOperatingTotals(rows);
  const members=new Set(rows.flatMap(row=>row.members.map(member=>member.spuId)));
  const [{total,totalGsv,sold}]=nspChainSales([range],{members});
- return {sales:gsvCents,margin:profitRate,averagePrice:averagePriceCents,spu:members.size,
-  spuShare:total?members.size/total*100:null,
+ return {sales:gsvCents,margin:profitRate,averagePrice:averagePriceCents,spu:sold,
+  spuShare:total?sold/total*100:null,
   share:nspGsvShare(gsvCents,totalGsv),totalGsv,
   efficiency:sold&&gsvCents!==null?gsvCents/1000000/sold:null};
 }
@@ -17851,15 +17937,13 @@ function nspProjectGsvShares(rows,totalGsv){
 
 function nspOperatingKpis(rows,period){
  const {current,prior}=nspSalesComparison(rows,period);
- const short=periodShortText(period);
- const prefix=short==='近30天'?'':(period.mode==='day'?'所选期间':short)+' ';
  const metrics=[
   ['sales','新品GSV',upMoney],
   ['share','新品GSV占比',upPercent,'新品 GSV ÷ 同期同链群全部商品 GSV。自研、自选分别用该类型的新品 GSV 计算，分母相同。未归类新品只计入总占比。'],
   ['margin','新品利润率',upPercent],
-  ['spu','SPU个数',n=>fmt(n)],
-  ['efficiency','新品品效',n=>fmt(n,1)+'w','新品品效 = 新品 GSV ÷ 有销量的新品 SPU 数'],
-  ['averagePrice','平均客单价',n=>fmt(n/100,2),'平均客单价 = GSV ÷ 去退后销量']
+  ['spu','新品动销SPU数',n=>fmt(n),'筛选期内有销量的新品 SPU 数，同一 SPU 只计一次。占比 = 新品动销SPU数 ÷ 同期同链群动销 SPU 总数。'],
+  ['efficiency','新品品效',n=>fmt(n,1)+'w','新品品效 = 新品 GSV ÷ 新品动销SPU数'],
+  ['averagePrice','新品平均客单价',n=>fmt(n/100,2),'平均客单价 = GSV ÷ 去退后销量']
  ];
  return metrics.map(([key,label,format,help])=>{
   const value=current[key],count=key==='spu';
@@ -17868,7 +17952,7 @@ function nspOperatingKpis(rows,period){
   const tone=!Number.isFinite(change)||Math.abs(change)<0.05?'':change>0?'green':'red';
   const comparison=count?upPercent(current.spuShare):periodRateGrowthText(change);
   return `<div class="newmetric" data-nsp-operating="${key}" data-value="${value??''}">
-   <span>${esc((count?'':prefix)+label)}${help?nspKpiHelp(label,help):''}</span>
+   <span>${esc(label)}${help?nspKpiHelp(label,help):''}</span>
    <strong class="num">${value===null?'—':esc(format(value))+(unit?'<span class="unit">'+unit+'</span>':'')}</strong>
    ${key==='share'?nspProjectGsvShares(rows,current.totalGsv):''}
    <small data-metric-help-disabled>${count?'占比':'环比'} <b class="${tone}">${comparison}</b></small>
@@ -17908,7 +17992,7 @@ function nspStructureTable(rows,period){
   const gap=actual-target;
   const badge=level?`<span class="kpm-grade ${level}">${level}级</span>`:'合计';
   return `<tr class="kpm-target-row" data-kpm-target-level="${level||'total'}">
-   <th scope="row">${badge}</th><td>${kpmProductCountValue(actual)}</td><td>${kpmProductCountValue(target)}</td>
+   <th scope="row">${badge}</th><td>${kpmProductCountValue(actual,target)}</td><td>${kpmProductCountValue(target)}</td>
    <td><span class="${gap<0?'red':gap>0?'green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span></td>
   </tr>`;
  };
@@ -17923,7 +18007,7 @@ function nspStructureTable(rows,period){
 }
 
 // 按所选截止日回看，自定义日期区间逐日展示，当前月、季、年累计到截止日。
-function salesComboPeriods(mode,start,end){
+function salesComboPeriods(mode,start,end,windowSize){
  if(mode==='day'){
   return Array.from({length:aiFlowDayDiff(start,end)+1},(_,i)=>{
    const date=shiftDate(start,i);
@@ -17931,11 +18015,14 @@ function salesComboPeriods(mode,start,end){
   });
  }
  const step={month:1,quarter:3,year:12}[mode];
- const limit={month:12,quarter:8,year:5}[mode],firstYear=dashboardYears()[0];
+ const limit=windowSize??{month:12,quarter:8,year:5}[mode],firstYear=dashboardYears()[0];
+ // 固定窗口以截止日所在的自然月、季、年为末期，跨年时保留全部刻度。
+ const monthIndex=Number(end.slice(5,7))-1;
+ const anchor=windowSize?dateRangeMonthShift(end.slice(0,7),-(monthIndex%step)):start.slice(0,7);
  const periods=[];
  for(let i=0;i<limit;i++){
-  const month=dateRangeMonthShift(start.slice(0,7),-i*step),year=month.slice(0,4);
-  if(+year<firstYear)break;
+  const month=dateRangeMonthShift(anchor,-i*step),year=month.slice(0,4);
+  if(!windowSize&&+year<firstYear)break;
   const label=mode==='year'?year+'年':mode==='quarter'?year.slice(2)+'Q'+Math.ceil(+month.slice(5)/3):month.slice(2).replace('-','/');
   periods.unshift({start:month+'-01',end:i?shiftDate(dateRangeMonthShift(month,step)+'-01',-1):end,label});
  }
@@ -17980,9 +18067,21 @@ function salesComboScale(points){
  return {money,right,zero,below,y};
 }
 
+// 上市数与动销数共用图表的周期列。
+function salesComboSpuAxis(mode,points,crossYear){
+ const columns=points.map((p,i)=>{
+  const month=Number(p.start.slice(5,7));
+  const year=crossYear&&(i===0||month===1)?`<time>${p.start.slice(2,4)}年</time>`:'';
+  const label=mode==='month'?year+month+'<small>月</small>':p.label;
+  const cell=(key,value)=>`<b data-nsp-${key}${value===0?' class="is-zero"':''}>${value}</b>`;
+  return `<div class="nsp-trend-period"><span>${label}</span>${cell('fresh',p.fresh)}${cell('sold',p.count)}</div>`;
+ });
+ return `<div class="nsp-trend-axis nsp-spu-axis">${columns.join('')}</div>`;
+}
+
 function salesComboChart({mode,points,scale,title,series,newProducts}){
  const heading='<h4>'+title+'</h4>';
- if(!points.some(p=>p.count))return `<section class="nsp-sales-trend" aria-label="${title}">${heading}<div class="empty">暂无${newProducts?'新品':''}销售数据</div></section>`;
+ if(!points.some(p=>p.count||p.fresh))return `<section class="nsp-sales-trend" aria-label="${title}">${heading}<div class="empty">暂无${newProducts?'新品':''}销售数据</div></section>`;
  const {money,right,zero,below,y}=scale;
  const x=i=>((i+.5)*100/points.length).toFixed(4);
  const legend=series.map(({key,name})=>`<div class="nsp-trend-metric" data-trend-key="${key}"><span>${name}</span><strong></strong></div>`).join('');
@@ -18009,18 +18108,27 @@ function salesComboChart({mode,points,scale,title,series,newProducts}){
   });
   return `<div data-trend-key="${key}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" vector-effect="non-scaling-stroke"/></svg>${dots}<em hidden></em></div>`;
  }).join('');
- const steps=points.length<=8?points.length-1:6;
- const labels=Array.from({length:steps+1},(_,i)=>{
+ const steps=points.length<=12?points.length-1:6;
+ const firstYear=points[0].start.slice(0,4);
+ const crossYear=mode==='month'&&!points.at(-1).end.startsWith(firstYear);
+ const caption=mode==='month'&&!crossYear?firstYear+' 年':'周期';
+ const axis=newProducts?salesComboSpuAxis(mode,points,crossYear):'<div class="nsp-trend-axis">'+Array.from({length:steps+1},(_,i)=>{
   const index=Math.round(i*(points.length-1)/(steps||1));
   return '<span style="left:'+x(index)+'%">'+points[index].label+'</span>';
- });
+ }).join('')+'</div>';
  return `<section class="nsp-sales-trend" aria-label="${title}" data-trend-mode="${mode}" data-preserve-terms data-metric-help-disabled>
   <div class="nsp-trend-title">${heading}<span></span></div>
   <div class="nsp-trend-body" tabindex="0" role="slider" aria-label="${title}，左右键切换日期" aria-valuemin="1" aria-valuemax="${points.length}" style="--periods:${points.length}">
    <div class="nsp-trend-legend">${legend}</div>
-   <div class="nsp-trend-plot" aria-hidden="true">
-    ${ticks}<div data-trend-key="gsv">${bars}</div>${lines}
-    <div class="nsp-trend-axis">${labels.join('')}</div>
+   <div class="nsp-trend-frame${crossYear?' is-cross-year':''}" aria-hidden="true">
+    ${ticks}
+    ${newProducts?`<div class="nsp-axis-caption">${caption}<b>新品上市数</b><b>新品动销数</b></div>`:''}
+    <div class="nsp-trend-window">
+     <div class="nsp-trend-plot">
+      <div data-trend-key="gsv">${bars}</div>${lines}
+      ${axis}
+     </div>
+    </div>
    </div>
   </div></section>`;
 }
@@ -18030,14 +18138,20 @@ function bindSalesCombo(root,{points,scale,series}){
  if(!body)return;
  const plot=body.querySelector('.nsp-trend-plot'),labels=body.querySelectorAll('strong');
  const markers=plot.querySelectorAll('em'),last=points.length-1;
+ const columns=plot.querySelectorAll('.nsp-trend-period');
  let active=-1;
  function select(index){
   const i=Math.max(0,Math.min(last,index));
   if(active===i)return;
+  columns[active]?.classList.remove('is-current');
   active=i;
   const p=points[i],date=salesComboDate(p),text=[date];
   root.querySelector('.nsp-trend-title span').textContent=date;
   body.style.setProperty('--cursor',(i+.5)*100/points.length+'%');
+  if(columns[i]){
+   columns[i].classList.add('is-current');
+   text.push('新品上市数 '+p.fresh+'个','新品动销数 '+p.count+'个');
+  }
   series.forEach((s,k)=>{
    const value=p[s.key],formatted=salesComboText(value,s);
    labels[k].textContent=formatted;
@@ -18057,33 +18171,96 @@ function bindSalesCombo(root,{points,scale,series}){
  plot.onpointerleave=e=>{if(e.pointerType==='mouse')select(last)};
  body.onkeydown=e=>{
   const index={ArrowLeft:active-1,ArrowRight:active+1,Home:0,End:last}[e.key];
-  if(Number.isInteger(index)){e.preventDefault();select(index)}
+  if(Number.isInteger(index)){
+   e.preventDefault();select(index);
+   const viewport=plot.parentElement;
+   if(columns[active]&&viewport.scrollWidth>viewport.clientWidth){
+    const cell=columns[active].getBoundingClientRect(),area=viewport.getBoundingClientRect();
+    viewport.scrollLeft+=Math.min(0,cell.left-area.left)+Math.max(0,cell.right-area.right);
+   }
+  }
  };
  select(last);
 }
+// 产品管理只切换可见系列，表格始终保留其余五项。
+function salesTrendControls(state){
+ const legend=kpmTrendSeries.map(key=>`<button type="button" data-kpt-series="${key}" aria-pressed="${!state.hidden.includes(key)}"><i></i><span>${kpmTrendMetrics[key][0]}</span><b></b></button>`).join('');
+ return `<div class="kpt-card">
+  <header class="kpm-statistics-heading"><h3 id="kpm-sales-heading">产品经营趋势</h3><span class="kpt-date"></span>
+   <div class="kpt-pickers" data-metric-help-disabled>${legend}</div>
+  </header>
+  <div class="kpt-scroll"><div class="kpt-plot" data-metric-help-disabled></div></div>
+  <button type="button" class="kpt-more" aria-expanded="${state.more}" aria-controls="kpt-extra">${state.more?'收起':'展开'}更多指标</button>
+ </div>`;
+}
+
+function mountSalesTrend(trend,state,points,options){
+ dashboardRenderMarkup(trend,salesTrendControls(state));
+ function renderTrend(){
+  const plot=trend.querySelector('.kpt-plot');
+  plot.style.setProperty('--kpt-count',points.length);
+  trend.kptObserver?.disconnect();
+  const viewport=plot.parentElement;
+  let width=0;
+  const draw=()=>{
+   width=viewport.clientWidth;
+   kpmDrawSalesPlot(plot,points,state,options);
+   // 窄屏首次进入时露出最新一期。
+   if(width&&plot.clientWidth>width)viewport.scrollLeft=viewport.scrollWidth-width;
+  };
+  draw();
+  trend.kptObserver=new ResizeObserver(()=>{if(width!==viewport.clientWidth)draw()});
+  trend.kptObserver.observe(viewport);
+ }
+ trend.onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  const {kptPoint:index,kptSeries:key}=button.dataset;
+  if(button.matches('.kpm-spu-link'))return options.openSpu?.(points[index]);
+  if(key){
+   const visible=state.hidden.includes(key);
+   if(!visible&&state.hidden.length===kpmTrendSeries.length-1)return;
+   state.hidden=visible?state.hidden.filter(id=>id!==key):[...state.hidden,key];
+   button.setAttribute('aria-pressed',visible);
+   kpmDrawSalesPlot(trend.querySelector('.kpt-plot'),points,state,options);
+  }else if(button.matches('.kpt-more')){
+   state.more=!state.more;
+   button.setAttribute('aria-expanded',state.more);
+   button.textContent=(state.more?'收起':'展开')+'更多指标';
+   trend.querySelector('#kpt-extra').hidden=!state.more;
+  }
+ };
+ renderTrend();
+}
+// 右上角决定回看周期。按每期截止日判断是否在池，避免用今天的名单回算历史。
 function nspSalesTrend(rows,period){
- const {start,end}=upWindow(period),mode=period.mode==='recent30'?'day':period.mode;
- const periods=salesComboPeriods(mode,start,end);
- // 保留当前筛选范围，逐期按上市日和系列出池日还原在池 SPU，金额按分累加。
+ const {end}=upWindow(period);
+ // 趋势最细按月，日区间也从截止日所在月回看，不影响卡片和平台图的统计区间。
+ const mode=period.mode==='day'?'month':period.mode;
+ const count={month:12,quarter:8,year:2}[mode];
+ const periods=salesComboPeriods(mode,end,end,count);
+ const chain=nspChainSales(periods);
  const members=new Map();
  for(const row of nspFilterRows(rows)){
-  for(const member of row.members)members.set(member.spuId,{...member,exit:row.poolExitDate});
+  for(const {spuId} of row.members){
+   if(members.has(spuId))continue;
+   const identity=upIdentity(spuId);
+   members.set(spuId,{identity,product:upProduct(identity),exit:row.poolExitDate});
+  }
  }
- const buckets=periods.map(()=>[]);
- for(const {spuId,actualLaunch,exit} of members.values()){
-  if(!periods.length||!nspIsInPool(exit,periods[0].end))continue;
-  const identity=upIdentity(spuId),daily=mode==='day'?upDaily(identity,'all',start,end):null;
-  periods.forEach((p,i)=>{
-   if(actualLaunch<=p.end&&nspIsInPool(exit,p.end)){
-    buckets[i].push({current:daily?daily[i]:upSummary(identity,p.start,p.end)});
-   }
-  });
- }
- const chainSales=nspChainSales(periods,{daily:mode==='day'});
- const points=periods.map((p,i)=>{
-  const {gsvCents,profitRate}=nspOperatingTotals(buckets[i]);
-  return {...p,gsv:gsvCents===null?null:gsvCents/1e6,count:buckets[i].length,
-   share:nspGsvShare(gsvCents,chainSales[i].totalGsv),margin:profitRate};
+ const points=periods.map((range,i)=>{
+  const pool=[];
+  let fresh=0,sold=0;
+  for(const {identity,product,exit} of members.values()){
+   if(kpmIsNewLaunch(product,range.start,range.end)&&kpmListedBy(product,range.end,'all'))fresh++;
+   if(product.actualLaunch>range.end||!nspIsInPool(exit,range.end))continue;
+   const current=upSummary(identity,range.start,range.end);
+   if(kpmHasSales(current))sold++;
+   pool.push({current});
+  }
+  const {gsvCents,profitRate}=nspOperatingTotals(pool);
+  return {...range,fresh,count:sold,gsv:gsvCents===null?null:gsvCents/1e6,
+   share:nspGsvShare(gsvCents,chain[i].totalGsv),margin:profitRate};
  });
  return salesComboModel(mode,points,true);
 }
@@ -18154,11 +18331,10 @@ function nspToolbar(){
 function nspRenderOverview(rows){
  const poolRows=nspPoolRows(rows);
  const period=periodFor('new'),quarterly=nspSuccessPeriod(period,false),annual=nspSuccessPeriod(period,true);
- const successRows=nspSuccessScope(rows);
  const unsold=nspUnsoldSummary({origin:nspSelectedOrigin()});
  newProductSelection.metric='all';
  const cost=nspCostSummary(period.mode==='year'?annual:quarterly);
- const success=[quarterly,annual].map(p=>nspSuccessKpi(nspSuccessSummary(successRows,p))).join('');
+ const success=['quarter','year'].map(mode=>nspSuccessKpi(nspCardAssessment(period,mode).summary)).join('');
  const delivery=[quarterly,annual].map(p=>nspDeliveryKpi(nspDeliverySummary(p))).join('');
  const host=$('#newtop');
  const trend=nspSalesTrend(rows,period);
@@ -18176,7 +18352,7 @@ function nspRenderOverview(rows){
    <div class="nsp-charts">${nspPriceDistribution(rows)}${nspStructureTable(poolRows,period)}</div>
   </section>`;
  dashboardRenderMarkup(host,markup);
- bindSalesCombo(host.querySelector('.nsp-sales-trend'),trend);
+ bindSalesCombo(host,trend);
  host.querySelector('[data-nsp-cost-open]').onclick=()=>nspOpenCost(cost);
  host.querySelector('[data-nsp-unsold]').onclick=()=>nspOpenUnsold(unsold);
 }
@@ -18188,18 +18364,18 @@ function nspKpiHelp(title,rule,annual=false){
  return `<span class="metric-help nsp-kpi-help" role="button" tabindex="0" aria-label="查看${esc(title.replace('上线及时率','上市及时率'))}指标口径" data-metric-rule="${esc(rule)}"${title==='SPU系列'?' data-preserve-terms':''}${annual?' data-nsp-annual="true"':''}${card}></span>`;
 }
 function nspDeliveryKpi({label,annual,rate,ontime,planned}){
- const title='新品上线及时率';
+ const title='新品上线及时率',target=brcNumber('new.deliveryRate');
  return `<div class="newmetric nsp-static-kpi" data-nsp-static-metric="ontime" data-nsp-delivery-mode="${annual?'year':'quarter'}"${annual?' data-metric-help-disabled':''}>
   <span>${label}新品上市及时率${annual?'':nspKpiHelp(title,metricDefinitions[title])}</span>
-  <strong class="num">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${Number.isFinite(rate)&&rate<target?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details"><small>按期完成 <b>${ontime}</b> / 应上市项目 <b>${planned}</b></small>
-   <span class="nsp-success-target">目标 ≥${brcNumber('new.deliveryRate')}%</span></div>
+   <span class="nsp-success-target">目标 ≥${target}%</span></div>
  </div>`;
 }
 function nspSuccessKpi(summary){
  return `<div class="newmetric nsp-success-kpi" data-nsp-metric="sold" data-nsp-assessment-mode="${summary.annual?'year':'quarter'}" data-metric-help-disabled>
   <span class="nsp-kpi-title">${summary.label}新品销售成功率</span>
-  <strong class="num">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${Number.isFinite(summary.rate)&&summary.rate<summary.target?' target-missed':''}">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details">
    <small><button type="button" data-nsp-assessment="success">成功 <b>${summary.success}个</b></button> / <button type="button" data-nsp-assessment="all">纳入统计 <b>${summary.total}个</b></button></small>
    <button type="button" class="nsp-kpi-link" data-nsp-assessment-entry>查看${summary.annual?'年度':'季度'}考核</button>
@@ -18505,11 +18681,10 @@ function nspAssessmentData(period,cutoff=null,filters={...nspFilters}){
 }
 let nspAssessmentCurrent=null;
 function nspOpenAssessment(initial=null,result='all',mode=null){
- const summary=withPeriod('new',()=>nspSuccessPeriod());
- // 文字和数字入口均沿用卡片考核周期与截止日，年度复核保持独立。
- const kind=mode||(summary.annual?'year':'quarter');
- let period=initial||{mode:kind,year:Number(summary.end.slice(0,4)),value:kind==='year'?1:Math.ceil(Number(summary.end.slice(5,7))/3)};
- let cutoff=initial?null:summary.end,page=1,data=null,matrix=null,chain='all',query='',quarter=period.mode==='quarter'?period.value:Math.ceil(Number(summary.end.slice(5,7))/3);
+ const source={...periodFor('new')},quarterQuery=nspAssessmentQuery(source,'quarter');
+ const kind=mode||(source.mode==='year'?'year':'quarter');
+ const period=initial?{...initial}:nspAssessmentQuery(source,kind).period;
+ let page=1,data=null,matrix=null,chain='all',query='',quarter=period.mode==='quarter'?period.value:quarterQuery.period.value;
  const matrices=new Map();
  const filters=nspDrawerFilters(),sort={key:'gsv',direction:'desc'};
  openModal('新品销售成功考核','<div class="nsp-assessment"><div class="nsp-assessment-head-controls" data-nsp-assessment-controls role="group" aria-label="考核筛选"></div><div data-nsp-assessment-summary></div><div class="nsp-assessment-detail-toolbar" data-nsp-assessment-detail-header></div><div class="up-table" data-nsp-assessment-table data-preserve-terms></div><div data-nsp-assessment-pages></div></div>',false);
@@ -18523,6 +18698,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null){
   data=nspAssessmentScopedData(selected.data,chain);
  };
  const render=()=>{
+  // 切换考核类型或返回原年份时，恢复对应卡片的统计范围。
+  const cutoff=!initial&&period.year===quarterQuery.period.year?nspAssessmentQuery(source,period.mode).cutoff:null;
   const key=period.year+'|'+period.mode+'|'+(cutoff||DATA_CUTOFF)+'|'+nspApprovalRevision;
   if(!matrices.has(key))matrices.set(key,nspAssessmentMatrix(period.year,period.mode==='year',cutoff,filters));
   matrix=matrices.get(key);selectData();
@@ -18548,11 +18725,11 @@ function nspOpenAssessment(initial=null,result='all',mode=null){
  });
  header.onchange=e=>{
   if(!e.target.matches('[data-nsp-assess-year]'))return;
-  period.year=Number(e.target.value);cutoff=null;matrices.clear();chain='all';page=1;render();
+  period.year=Number(e.target.value);matrices.clear();chain='all';page=1;render();
  };
  header.onclick=e=>{
   const button=e.target.closest('[data-nsp-assess-kind]');if(!button||button.dataset.nspAssessKind===period.mode)return;
-  period.mode=button.dataset.nspAssessKind;cutoff=null;page=1;render();
+  period.mode=button.dataset.nspAssessKind;page=1;render();
  };
  root.nspAssessmentSelect=key=>{if(!['all','success','failure'].includes(key)||key===result)return;
   result=key;page=1;fillTable();nspUpdateAssessmentMatrixSelection(root,quarter,chain,result);
@@ -19132,7 +19309,7 @@ const ppStages={
  '自选开发':['产品寻源期','整改测试期','首批上线期'],
  '品质整改':['整改立项','样机制作与测试','改善品生产期','销售与数据回收','改善大货退货率监控数据'],
  '产品迭代':['提需规划期','迭代开发期','首批上线期'],
- '研发创新':['第一阶段：创新需求收集与技术研判','第二阶段：技术可行性评审','第三阶段：创新难点预研','第四阶段：功能手板评审&测试','第五阶段：创新模块评审','第六阶段：专利申请']
+ '创新研发':['第一阶段：创新需求收集与技术研判','第二阶段：技术可行性评审','第三阶段：创新难点预研','第四阶段：功能手板评审&测试','第五阶段：创新模块评审','第六阶段：专利申请']
 };
 const ppProjectStates=['进行中','已完成','已暂停/取消','未开始'];
 // 项目风险责任部门目录，供风险分布、明细筛选和根因页签共用。
@@ -19156,7 +19333,7 @@ function ppMatchesRiskDepartment(risk,department){
 function ppNormalizeProjectLight(light){return light==='高危红灯'?'红灯':light}
 const ppMatchesLight=(p,values)=>!values.length||values.includes(p.status);
 const ppDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value:null;
-function ppProjectType(type){return ({'自研':'自研开发','自选':'自选开发','创新研发':'研发创新','创新项目':'研发创新'})[type]||type}
+function ppProjectType(type){return ({'自研':'自研开发','自选':'自选开发','研发创新':'创新研发','创新开发':'创新研发','创新项目':'创新研发'})[type]||type}
 function ppProjectLight(source){return ppNormalizeProjectLight(source.status)||null}
 function ppNormalizeProductGrade(value){
  const grade=String(value??'').trim().toUpperCase().replace(/级$/,'');
@@ -19248,7 +19425,7 @@ function ppCounts(rows){const red=rows.filter(p=>p.status==='红灯').length,yel
 // 报价适用范围按项目类型区分；不适用与适用但缺数据分别展示。
 function ppQuoteApplicable(project,key){
  const fields={'自研开发':['targetCosts','targetPrices','finalQuotes'],'自选开发':['targetCosts','targetPrices','finalQuotes'],
-  '品质整改':['finalQuotes'],'产品迭代':['targetPrices','finalQuotes'],'研发创新':['finalQuotes']}[ppProjectType(project.type)];
+  '品质整改':['finalQuotes'],'产品迭代':['targetPrices','finalQuotes'],'创新研发':['finalQuotes']}[ppProjectType(project.type)];
  return !fields||fields.includes(key);
 }
 // 按阶段再按款式排列。未记录的后值省略，零金额保留。
@@ -20155,7 +20332,7 @@ const ppLifecyclePlans=[
  {type:'自选开发',date:'started'},
  {type:'产品迭代',date:'started'},
  {type:'品质整改',date:'started'},
- {type:'研发创新',date:'started'}
+ {type:'创新研发',date:'started'}
 ];
 const ppLifecycleCategories=filterCatalog.chainByIndex.map(name=>[name]);
 // 完成数共用同一计划映射、真实日期与截止日；不按目标补造完成项目。
@@ -20192,7 +20369,7 @@ function ppLifecycleCompletionToast(scope,stage=lifeIndex,chain='all',brand=''){
   toast('点击跳转产品中心-预下市，筛选条件为：\n下市时间 = '+period+chainCondition+brandCondition);
  }else{
   const plan=ppLifecyclePlans[stage];if(!plan)return false;
-  const type=['自研','自选','自研','自选','产品迭代','品质整改','研发创新'][stage];
+  const type=['自研','自选','自研','自选','产品迭代','品质整改','创新研发'][stage];
   const date=stage<2?'计划量产/完成日期':'立项日期';
   toast('点击跳转项目列表，筛选条件为：\n项目类型 = '+type+'\n'+date+' = '+period+'\n项目状态 ≠ 已取消、已暂停'+chainCondition+brandCondition);
  }
@@ -20564,9 +20741,9 @@ const rmCommonModules=[
  rmModule('lifecycle','产品全生命周期','chain',{children:[rmModule('brand','品牌下钻','brand')]}),
  rmModule('key-products',moduleNames.matrix),rmInventoryModule
 ];
-const rmSuppliersModule=rmGroup('suppliers','供应链采购',[
- rmModule('strategic-suppliers','核心战略合作供应商','shared'),
- rmModule('sourcing','产品寻源预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','核心物料供应商')
+const rmSuppliersModule=rmGroup('suppliers','供应商管理',[
+ rmModule('strategic-suppliers','合作产品供应商','shared'),
+ rmModule('sourcing','供应商引入预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','二级供应商')
 ]);
 const rmCostModule=rmModule('cost','降本增效','department-picker',{departmentOptions:()=>ccDepartments.map(({id,name})=>[id,name])});
 const rmQualityPeopleModule=rmGroup('personnel',moduleNames.management,[
@@ -20596,6 +20773,32 @@ function rmQualityRoleBoard(role,label){
 const rmQualityModules=[
  rmGroup('director','总监看板',rmQualityOverviewModules),
  rmGroup('role-boards','岗位看板',qcBoardRoles.map(([role,label])=>rmQualityRoleBoard(role,label)))
+];
+const rdRoles=[['id','ID设计师'],['structure','结构工程师'],['electronics','电子工程师'],['patent','专利工程师'],['dqe','DQE工程师'],['mold','模具工艺工程师']];
+// 评分按组织岗位授权。大盘按六类指标授权，第三列是对应的指标分类。
+const rdJobTitles=[
+ ['id','工业设计师','id'],['id-lead','工业设计负责人','id'],
+ ['structure','结构工程师','structure'],['electronics','电子工程师','electronics'],
+ ['hardware','硬件工程师','electronics'],['patent','专利工程师','patent'],
+ ['dqe','DQE工程师','dqe'],['mold','模具工艺工程师','mold'],
+ ['director','研发总监'],['product-director','产品研发总监'],['bom','研发BOM文员']
+];
+const rdRatingOptions=[['all','全部'],...rdJobTitles.map(([key,title])=>[key,title])];
+const rmResearchModules=[
+ rmGroup('risk','风险预警',rmQualityRankings.slice(0,3)),rmAiModules,
+ rmGroup('personnel',moduleNames.management,[
+  rmModule('rating','人员评分','chain',{positionScope:true,positionOptions:rdRatingOptions}),
+  rmModule('people-metrics','关键指标大盘','chain',{positionScope:true,positionOptions:[['all','全部'],...rdRoles]})
+ ]),
+ {...rmProjectProgressModule,children:rmProjectProgressModule.children.map(item=>({...item,defaultDepartments:['研发中心']}))},
+ ...['new','lifecycle','key-products'].map(id=>rmCommonModules.find(item=>item.id===id)),
+ rmGroup('innovation','创新研发',[
+  rmModule('self-starts','自研立项'),rmModule('innovation-starts','创新研发立项'),
+  rmModule('patents','专利布局'),rmModule('applications','专利转化率'),
+  rmModule('proposals','创新提案采纳率'),rmModule('patent-details','专利明细')
+ ]),
+ {...rmCostModule,defaultDepartments:['research'],departmentOptions:()=>[['research','研发中心']]},
+ rmInventoryModule
 ];
 const rmBoards=[
  {id:'total',name:'总看板',modules:[rmGroup('risk','风险预警',[
@@ -20660,7 +20863,7 @@ const rmBoards=[
   rmGroup('scc-shipping','发货部',[rmModule('scc-department-indicators','部门指标','shared')])
  ]},
  {id:'project',name:'项目部',department:'项目部',modules:[rmInventoryModule]},
- {id:'research',name:'研发中心',department:'研发中心',modules:[rmInventoryModule]}
+ {id:'research',name:'研发中心',department:'研发中心',modules:rmResearchModules}
 ];
 
 function rmBoardModuleEntries(items,parents=[]){
@@ -20684,7 +20887,7 @@ function rmNewDashboardAccess(board){
   if(item.type==='department'&&board.department)return [[item.id,rmDefaultDepartmentScopes(board)]];
   return item.defaultDepartments?[[item.id,rmDepartmentGrants(item.defaultDepartments)]]:[];
  }));
- return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
+ return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='research'?{researchVersion:1}:{}),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
 }
 function rmExampleDashboardAccess(board,kind){
  const access=rmNewDashboardAccess(board);
@@ -20692,6 +20895,7 @@ function rmExampleDashboardAccess(board,kind){
  if(!director&&['total','quality'].includes(board.id))return access;
  const departments=board.department?[board.department]:rmDepartmentNames;
  for(const item of rmDashboardItems(board)){
+  if(board.id==='research'&&!director&&['report','department-picker','brand'].includes(item.type))continue;
   if(item.type==='chain')access.scopes[item.id]=director&&!item.roleBoard?'full':item.defaultScope??'chain';
   if(item.type==='department')access.departments[item.id]=Object.fromEntries(departments.map(department=>[department,director&&!item.roleBoard?'full':'chain']));
   if(director&&item.type==='department-picker'){
@@ -20699,8 +20903,8 @@ function rmExampleDashboardAccess(board,kind){
    access.departments[item.id]=rmDepartmentGrants(departments);
   }
   if(director&&item.type==='shared'&&!item.departmentOnly)access.scopes[item.id]='full';
-  const granted=item.type==='brand'?(board.id==='product'||board.id==='quality'&&director):item.type==='report'?director:rmHasModuleScope(item,access);
-  if(director&&board.id==='product'&&item.id===rmInventoryModule.id)continue;
+  const granted=item.type==='brand'?(board.id==='product'||['quality','research'].includes(board.id)&&director):item.type==='report'?director:rmHasModuleScope(item,access);
+  if((board.id==='research'||director&&board.id==='product')&&item.id===rmInventoryModule.id)continue;
   if(granted&&!item.departmentOnly)access.modules.push(item.id);
  }
  if(director&&!board.department)access.reportScope=[...rmReportNames];
@@ -20802,7 +21006,9 @@ function rmOriginalMenuMarkup(id,label,children,checked){
 function rmRoleTreeMarkup(role){
  const checked=new Set(role.menus||[]);
  const roots=rmOriginalMenus.map(([id,label,children])=>rmOriginalMenuMarkup(id,label,children,checked)).join('');
- const activeBoard=rmBoards.find(board=>role.dashboards[board.id].modules.length)||rmBoards[0];
+ // 项目部保留原库存授权，角色弹窗不再提供配置入口。
+ const boards=rmBoards.filter(board=>board.id!=='project');
+ const activeBoard=boards.find(board=>role.dashboards[board.id].modules.length)||boards[0];
  return `<section class="rm-permission-field" aria-labelledby="rm-permission-title" data-rm-permission-tree>
   <h4 id="rm-permission-title" class="rm-permission-title">权限配置</h4>
   <header class="rm-permission-header">
@@ -20824,11 +21030,11 @@ function rmRoleTreeMarkup(role){
   </div>
   <div class="rm-permission-panel" id="rm-dashboard-panel" role="tabpanel" aria-labelledby="rm-dashboard-tab" hidden>
    <div class="rm-board-tabs" role="tablist" aria-label="产品链看板" data-rm-tabs>
-    ${rmBoards.map(({id,name})=>`<button type="button" role="tab" id="rm-board-tab-${id}" aria-controls="rm-board-${id}" aria-label="${name}" aria-describedby="rm-board-state-${id}" aria-selected="${id===activeBoard.id}" tabindex="${id===activeBoard.id?0:-1}">
+    ${boards.map(({id,name})=>`<button type="button" role="tab" id="rm-board-tab-${id}" aria-controls="rm-board-${id}" aria-label="${name}" aria-describedby="rm-board-state-${id}" aria-selected="${id===activeBoard.id}" tabindex="${id===activeBoard.id?0:-1}">
      ${name}<span id="rm-board-state-${id}" class="rm-board-state"></span>
     </button>`).join('')}
    </div>
-   ${rmBoards.map(board=>rmBoardTreeMarkup(board,role.dashboards[board.id],board===activeBoard)).join('')}
+   ${boards.map(board=>rmBoardTreeMarkup(board,role.dashboards[board.id],board===activeBoard)).join('')}
   </div>
  </section>`;
 }
@@ -20866,7 +21072,7 @@ function rmPermissionSetting(board,item,access){
  const role=item.roleBoard&&qcBoardRoles.find(([id])=>'board-'+id===item.roleBoard)?.[1];
  const label=[board.name,role,item.name].filter(Boolean).join(' · ');
  if(item.positionScope){
-  const options=item.permission==='people-weekly'||item.id==='people-weekly'?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions;
+  const options=item.positionOptions??((item.permission==='people-weekly'||item.id==='people-weekly')?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions);
   const position=`<label class="rm-scope-select"><span class="rm-scope-label">岗位</span>
    <select data-rm-position="${item.id}" aria-label="${esc(label)}岗位">${rmOptions(options,access.positions?.[item.id]??item.defaultPosition??'all')}</select></label>`;
   const chain=rmChainSelect(label,`data-rm-scope="${item.id}"`,access.scopes[item.id]||item.defaultScope||'chain');
@@ -21135,13 +21341,247 @@ function rmBindRoleTree(form,role){
  });
  syncBoards();rmSyncMenuChecks(tree,linked.checked);syncBulk();
 }
+// 钉钉 2026-11-05 组织快照，研发中心子树剔除项目部，按用户去重。只保留姓名和岗位。
+const rdNamesByJob={
+ id:['姜宝坤','胡惠敏','梁义滨','晋泽超','罗法强','林若枫'],'id-lead':['张文韬'],
+ structure:['王友青','唐小飞','何志雄','熊亚军','郭林洋','许教聪','曹智惟','孙瑞','王辉杰','朱万宸'],
+ electronics:['熊鸿强'],hardware:['古昌林','王雄'],patent:['孟珂玮'],
+ dqe:['马良','李开放'],mold:['叶洪辉'],
+ director:['孟刚'],'product-director':['张金辉'],bom:['陈婷婷']
+};
+const rdRoster=rdJobTitles.flatMap(([group,role,position])=>rdNamesByJob[group].map(name=>({
+ id:'research-center:'+name,name,role,group,position,kpiRole:rdRoles.find(([key])=>key===position)?.[1]
+})));
+// 以下项目、附件及台账均为原型示例。链群权限只读取后台配置。
+const rdProducts=['净化风扇','洗地机','空气炸锅','高速吹风机'];
+const rdIdFreezeStage='ID冻结+专利申请';
+const rdIdQuarterTarget=2;
+const rdIdCostTargets=[50,90,90,80]; // 季度目标，单位万元
+function rdIdCostPerformance(mode,date){
+ // 只取研发中心授权的二级分类。实际沿用降本台账的确认时间，目标独立于部门总目标。
+ const item=ccStandardMetric('research','设计优化降本');
+ if(!qcCan('cost')||!ccDashboardMetrics().some(metric=>metric.id===item?.id))return null;
+ const period=pcPeoplePeriod(mode,date);
+ const {actual}=ccTotals([item],period,mode,false);
+ const goal=mode==='year'?rdIdCostTargets.reduce((sum,n)=>sum+n,0):
+  mode==='quarter'?rdIdCostTargets[period.value-1]:null;
+ return {actual,target:goal==null?null:goal*1000000};
+}
+// ID 冻结台账样例。每行是已冻结方案的编号、负责人和冻结日期，含未关联项目的方案。
+const rdIdFreezeLedger=[
+ ['ID-26001','姜宝坤','2026-01-12'],['ID-26002','胡惠敏','2026-01-16'],
+ ['ID-26003','梁义滨','2026-02-06'],['ID-26004','晋泽超','2026-02-26'],
+ ['ID-26005','张文韬','2026-03-05'],['ID-26006','罗法强','2026-03-12'],
+ ['ID-26007','林若枫','2026-03-17'],['ID-26008','姜宝坤','2026-03-24'],
+ ['ID-26009','晋泽超','2026-04-09'],['ID-26010','胡惠敏','2026-04-21'],
+ ['ID-26011','张文韬','2026-05-06'],['ID-26012','梁义滨','2026-05-15'],
+ ['ID-26013','林若枫','2026-05-21'],['ID-26014','罗法强','2026-06-04'],
+ ['ID-26015','姜宝坤','2026-06-17'],['ID-26016','胡惠敏','2026-06-23'],
+ ['ID-26017','林若枫','2026-07-03'],['ID-26018','胡惠敏','2026-07-16'],
+ ['ID-26019','罗法强','2026-07-27'],['ID-26020','张文韬','2026-08-06'],
+ ['ID-26021','梁义滨','2026-08-17'],['ID-26022','晋泽超','2026-08-26'],
+ ['ID-26023','姜宝坤','2026-09-08'],['ID-26024','梁义滨','2026-09-17'],
+ ['ID-26025','晋泽超','2026-09-21'],['ID-26026','林若枫','2026-09-24'],
+ ['ID-26027','姜宝坤','2026-10-12'],['ID-26028','胡惠敏','2026-10-15'],
+ ['ID-26029','晋泽超','2026-10-21'],['ID-26030','林若枫','2026-10-28'],
+ ['ID-26031','梁义滨','2026-11-03'],['ID-26032','张文韬','2026-11-10'],
+ ['ID-26033','罗法强','2026-11-13'],['ID-26034','胡惠敏','2026-11-20'],
+ ['ID-26035','姜宝坤','2026-11-26'],['ID-26036','晋泽超','2026-12-01'],
+ ['ID-26037','姜宝坤','2026-12-09']
+];
+function rdIdFreezeCounts(rows,range,ledger=rdIdFreezeLedger){
+ // 与岗位花名册共用链群和人员权限，零产出人员仍计入目标。
+ const people=new Map(rows.map(({person})=>[person.name,0])),seen=new Set();
+ for(const [code,owner,date] of ledger){
+  if(!code||seen.has(code)||!people.has(owner)||!qcPqmWithin(date,range))continue;
+  seen.add(code);
+  people.set(owner,people.get(owner)+1);
+ }
+ return {people,total:seen.size};
+}
+const rdAttachments={
+ id:[
+  ['产品立项评审','ID预研'],
+  ['ID外观设计','产品2D设计稿','CMF初版'],
+  ['ID 3D设计及评审','产品外观设计效果图&七视图','外观3D图','CMF（含丝印图）','ID设计评审问题清单（结构可行性&成本&安规）','ID外观整改方案','包装尺寸及成本评估'],
+  ['ID外观手板评审','外观评审表','产品ID修改方案'],
+  [rdIdFreezeStage,'最终版外观3D图','CMF（含丝印图）终稿','产品渲染七视图','ID渲染效果图','UI及UE交互逻辑']
+ ],
+ structure:[
+  ['产品立项评审','技术可实现性分析报告-研发部','竞品分析报告-研发部'],
+  ['创新模块预研','创新预研方案及测试报告','创新模块3D结构图初稿','创新模块初版BOM'],
+  ['结构堆叠设计','产品结构堆叠图'],
+  ['结构设计','3D结构图初稿','结构设计评审问题清单'],
+  ['功能手板打样及评审测试','品牌方测试报告','功能手板问题整改清单-研发部','研发BOM成本清单','实用新型专利申请表'],
+  ['投模评审','产品六视图（含配件）','产品报价明细表','模具清单','结构3D图','产品可制造性评估DFM'],
+  ['投模决策','ID渲染效果图','模具3D图'],
+  ['T0试模评审','T0评审问题清单'],['T1试产评审','试产问题清单']
+ ]
+};
+const rdInnovative={
+ id:[['外观风格定位','ID渲染效果图']],
+ structure:[['创新需求与痛点收集','创新需求清单'],['竞品深度拆解','竞品分析报告-研发部'],['技术可行性评审','技术可实现性分析报告-研发部'],['结构堆叠设计','创新模块3D结构图初稿'],['创新难点预研','创新预研方案及测试报告']]
+};
+const rdMoldFiles=['产品可制造性评估DFM','模具3D图'];
+const rdLedger={
+ electronics:['迭代升级方案','竞品拆机报告','实用新型专利','设计质量工程'],
+ patent:['外观专利排查报告','结构专利排查报告','专利申请数','专利受理数','专利授权数','专利应用数'],
+ dqe:['测试报告数','问题清单数'],mold:['工艺优化报告','模具验收报告']
+};
+const rdQuality={
+ id:[['设计评审一次性通过率','首评通过'],['返工次数'],['按期交付率','按期交付']],
+ structure:[['结构评审一次性通过率','首评通过'],['开模返工次数'],['评审问题闭环率','已闭环']],
+ electronics:[['硬件测试一次通过率','首测通过'],['EMC/安规问题数'],['评审问题闭环率','已闭环']],
+ patent:[],dqe:[['测试问题按时闭环率','按时闭环']],
+ mold:[['模具一次试模合格率','首次合格'],['模具验收一次通过率','首次通过'],['DFM问题闭环率','已闭环']]
+};
+const rdRiskKinds=['当前卡点项目','新增风险','已闭环风险'];
+const rdCollaboration={'包装尺寸及成本评估':'结构工程师'};
+// 立项评审只统计 ID 和结构的交付文件，不计入两个岗位的主责任务。
+const rdIdSelfStages=rdAttachments.id.map(([stage])=>stage);
+const rdTaskStages={
+ id:{自研:rdIdSelfStages.filter(stage=>stage!=='产品立项评审'),创新研发:rdInnovative.id.map(([stage])=>stage)},
+ structure:{
+  自研:['创新模块预研','结构堆叠设计','结构设计','功能手板打样及评审测试','投模评审','投模决策','T0试模评审'],
+  创新研发:['创新需求与痛点收集','竞品深度拆解','技术可行性评审','结构堆叠设计','创新难点预研']
+ }
+};
+
+// 交付台账示例。各人每季度未完成数按交付项目录排列，分摊到月份后再按所选期间汇总。
+const rdDeliveryItems={
+ electronics:rdLedger.electronics,patent:rdLedger.patent.slice(0,2),
+ dqe:rdLedger.dqe,mold:[...rdMoldFiles,...rdLedger.mold]
+};
+const rdPendingSamples={
+ 孟珂玮:[2,3],马良:[2,1],李开放:[1,1],叶洪辉:[1,0,2,1]
+};
+function rdMarkDeliveries(files,person,month){
+ const labels=rdDeliveryItems[person.position];
+ const offset=(Number(month.slice(-2))-1)%3;
+ for(const item of files){
+  const index=labels.indexOf(item.file);
+  if(index<0)continue; // 专利管理的流程事件不计入排查报告。
+  const pending=rdPendingSamples[person.name]?.[index]??0;
+  item.completed=item.qty-Math.min(item.qty,Math.floor((pending+offset)/3));
+ }
+}
+// 独立的任务台账样例，每项主责任务只有一条记录。附件数量和非必填项均不影响完成状态。
+function rdTaskRows(person,period,seed){
+ const tasks=[];
+ const date=day=>period.month+'-'+String(day).padStart(2,'0');
+ for(const [type,stages] of Object.entries(rdTaskStages[person.position])){
+  for(const [i,stage] of stages.entries()){
+   // 沿用完整环节序号，避免调整主责范围后其他环节的示例数据变化。
+   const stageIndex=person.position==='id'&&type==='自研'?rdIdSelfStages.indexOf(stage):i;
+   const n=seed+stageIndex*7+type.length;
+   // ID 每人每环节每月最多一项，保留未安排、未完成和逾期的情况。
+   const count=person.position==='id'?Number(n%4!==2):1+n%4;
+   for(let j=0;j<count;j++){
+    const day=2+(n+j*7)%25;
+    const planned=date(day);
+    if(planned<period.start||planned>period.end)continue;
+    const actual=date(day+((n+j)%4===0?1:-1));
+    const completed=(n+j)%6!==0&&actual<=period.asOf;
+    tasks.push({type,stage,planned,completed,actual:completed?actual:null});
+   }
+  }
+ }
+ return tasks;
+}
+function rdTaskProgress(tasks,stage,type){
+ const rows=stage?tasks.filter(t=>t.stage===stage&&t.type===type):tasks;
+ const done=rows.filter(t=>t.completed);
+ const onTime=done.filter(t=>t.actual&&t.actual<=t.planned).length;
+ return [{total:rows.length,completed:done.length},qcMetricRatio(onTime,rows.length)];
+}
+function rdPeopleFor(permission){
+ const {groups}=smReadChainMemberships();
+ const scopes=qcAccess.positionScopes[permission]??{};
+ return rdRoster.flatMap(person=>{
+  const key=permission==='rating'?person.group:person.position;
+  if(!key||!Object.hasOwn(scopes,key))return [];
+  const linked=smMembershipChains.filter(chain=>smChainMembers(groups,'研发中心',chain).includes(person.id));
+  const chains=qcMembershipProductChains(linked).filter(chain=>qcIncludesChain(permission,chain,key));
+  return scopes[key]===null||chains.length?[{...person,chains}]:[];
+ });
+}
+function rdAttachmentRows(position,period,c){
+ const rows=[],role=position==='mold'?'structure':position;
+ for(const [type,source] of [['自研',rdAttachments],['创新研发',rdInnovative]]){
+  for(const [index,[stage,...files]] of (source[role]||[]).entries()){
+   const project=rdProducts[c%rdProducts.length]+' '+(type==='自研'?'S':'R')+(index+1)+'-'+period.month;
+   files.forEach((file,i)=>{
+    const shared=rdMoldFiles.includes(file);
+    if(position==='mold'&&!shared)return;
+    const n=period.seed+index*3+c+i;
+    if(position==='id'?(n+index+type.length)%3!==0:n%6===1)return;
+    const partner=shared?(position==='mold'?'结构工程师':'模具工艺工程师'):rdCollaboration[file];
+    rows.push({stage,file,project,type,partner,source:'任务附件',qty:1});
+   });
+  }
+ }
+ return rows;
+}
+function rdMetricRow(person,period){
+ const role=person.position,c=Array.from(person.name).reduce((sum,ch)=>sum+ch.codePointAt(0),0);
+ const n=period.seed+c*5;
+ const electronic=role==='electronics';
+ const files=electronic?rdElectronicsDeliveries(person.name,period):rdAttachmentRows(role,period,c);
+ for(const [i,file] of (electronic?[]:rdLedger[role]||[]).entries()){
+  const source=role==='patent'?['任务附件','任务附件','钉钉 OA · FK04','风控台账','风控台账','专利应用台账'][i]:'台账';
+  const qty=(n+3*i)%9+1;
+  files.push({file,stage:file,qty,source,type:file==='专利申请数'?'审批通过':'台账'});
+ }
+ const quality=rdQuality[role].map(([label,pass],i)=>{
+  if(!pass)return {label,value:electronic?Number(n%4===0):role==='id'?Number(n%3===0):n%5,unit:label.endsWith('次数')?'次':'个'};
+  if(electronic){
+   const total=1+(n+i)%3;
+   return {label,pass,total,value:total-Number((n+i)%5===0)};
+  }
+  if(role==='id'){
+   const total=(i===0?2:4)+(n+i)%3;
+   return {label,pass,total,value:total-Number((n+i)%2===0)};
+  }
+  const total=(i===0?6:12)+(n+3*i)%9;
+  return {label,pass,total,value:total-(n+i*2)%(i===0?4:3)};
+ });
+ // 存量看阻塞任务负责人，新增与闭环按责任链主统计，两组不作差。
+ const risks=rdInnovative[role]?rdRiskKinds.map((label,i)=>role==='id'
+  ?{label,red:Number((n+2*i)%7===0),yellow:Number((n+i)%4===0)}
+  :{label,red:(n+2*i)%3,yellow:(n+i)%4}):[];
+ if(!electronic&&rdDeliveryItems[role])rdMarkDeliveries(files,person,period.month);
+ const tasks=rdTaskStages[role]?rdTaskRows(person,period,n):[];
+ return {person,tasks,files:files.map(file=>({...file,month:period.month})),quality,risks};
+}
+function rdCombine(rows){
+ const sum=(read)=>rows.reduce((s,row)=>s+read(row),0);
+ return {tasks:rows.flatMap(row=>row.tasks),files:rows.flatMap(row=>row.files.map(file=>({...file,person:row.person}))),
+  quality:rows[0].quality.map((q,i)=>({...q,value:sum(row=>row.quality[i].value),total:q.pass?sum(row=>row.quality[i].total):null})),
+  risks:rows[0].risks.map((q,i)=>({...q,red:sum(row=>row.risks[i].red),yellow:sum(row=>row.risks[i].yellow)}))};
+}
+function rdValue(q){return q.pass?(q.total?(100*q.value/q.total).toFixed(1)+'%':'—'):q.value+q.unit}
+function rdCount(files){return files.reduce((s,f)=>s+f.qty,0)}
+
+// 月份间累加交付和事件。卡点项目是期末存量，比例在合计分子分母后计算。
+function rdPeriodRows(role,[start,end],chain,person){
+ const months=[],asOf=dashboardSyncDate();
+ for(let month=start.slice(0,7);month<=end.slice(0,7);month=riskMonthShift(month,1)){
+  months.push({month,start,end,asOf,seed:Math.floor(Date.parse(month+'-01')/86400000)});
+ }
+ if(!months.length)return [];
+ return rdPeopleFor('people-metrics').filter(p=>p.position===role&&(!chain||p.chains.includes(chain))&&(!person||p.name===person)).map(p=>{
+  const rows=months.map(period=>rdMetricRow(p,period)),data=rdCombine(rows);
+  if(data.risks.length)data.risks[0]=rows.at(-1).risks[0];
+  return {person:p,...data};
+ });
+}
 const rmStorageKey='pc-system-roles-v1';
 const rmRoleStatus=[['enabled','正常'],['disabled','停用']];
 const rmRoleDataScopes=[['all','全部数据权限'],['custom','自定数据权限'],['department','本部门数据权限'],['department-tree','本部门及以下数据权限'],['self','仅本人数据权限']];
 function rmSystemAccounts(){
  const latestWeek=Object.keys(pcPeopleWeeklyReports).sort().at(-1);
  const product=(pcPeopleWeeklyReports[latestWeek]||[]).map(({name,chains})=>({id:`product-center:${name}`,name,chains}));
- return [...product,...qcRoster.map(({name})=>({id:`quality-center:${name}`,name,chains:qcMetricChainAssignments.flatMap(([labels,names])=>names.includes(name)?labels:[])}))];
+ return [...product,...rdRoster,...qcRoster.map(({name})=>({id:`quality-center:${name}`,name,chains:qcMetricChainAssignments.flatMap(([labels,names])=>names.includes(name)?labels:[])}))];
 }
 function rmRoleHasAccount(role,account){
  return (role.users||[]).some(value=>value===account.id||value===account.name);
@@ -21183,6 +21623,27 @@ function rmReadRoles(){
    const access=role.dashboards[board.id]??=(useExample?rmExampleDashboardAccess(board,role.code):rmNewDashboardAccess(board));
    rmMigrateProjectAccess(board,access);
    if(!Array.isArray(access.modules))rmMigrateModuleAccess(board,access);
+   if(board.id==='research'&&!access.researchVersion){
+    // 旧版内置总监只有库存项。保留原库存选择，不扩展自定义角色和已分配账号的权限。
+    if(role.id===1&&role.code==='director'&&!role.users?.length&&access.modules.length===1&&access.modules[0]==='inventory'){
+     const defaults=rmExampleDashboardAccess(board,'director');
+     access.modules.push(...defaults.modules);
+     Object.assign(access.scopes,defaults.scopes);
+     Object.assign(access.departments,defaults.departments);
+    }
+    access.researchVersion=1;
+   }
+   if(board.id==='research'&&access.modules.includes('unused')){
+    // 仅补齐未分配账号且原创新组全开的内置总监。自定义角色不继承新增的明细权限。
+    const preview=role.id===1&&role.code==='director'&&!role.users?.length;
+    if(preview&&['patents','applications','unused','proposals'].every(id=>access.modules.includes(id)&&access.scopes[id]==='full')){
+     for(const id of ['self-starts','innovation-starts','patent-details']){
+      if(!access.modules.includes(id)){access.modules.push(id);access.scopes[id]='full'}
+     }
+    }
+    access.modules=access.modules.filter(id=>id!=='unused');
+    delete access.scopes.unused;
+   }
    if(board.id==='product')rmMigrateProductInventory(role,access);
    if(!Array.isArray(access.reportScope)){
     access.reportScope=access.reports?.length?access.reports:rmDefaultReportScope(board);
@@ -21417,7 +21878,7 @@ function rmAssignData(snapshot,role){
 }
 function rmAssignUsers(snapshot,role){
  const accounts=rmSystemAccounts();
- const groups=[['product-center','产品中心'],['quality-center',qcDepartment]].map(([id,label])=>`<fieldset><legend>${label}人员</legend><div class="inline">
+ const groups=[['product-center','产品中心'],['quality-center',qcDepartment],['research-center','研发中心']].map(([id,label])=>`<fieldset><legend>${label}人员</legend><div class="inline">
   ${accounts.filter(account=>account.id.startsWith(id+':')).map(account=>rmCheckbox(account.name,`name="users" value="${esc(account.id)}"`,rmRoleHasAccount(role,account))).join('')}
  </div></fieldset>`).join('');
  rmShowDialog('分配用户',`<p class="note">${esc(role.name)}</p>${groups}`,fields=>rmSaveRole(snapshot,{...role,users:fields.getAll('users')}));
@@ -22350,8 +22811,8 @@ window.dashboardKeyProductManagementSnapshot=()=>withPeriod('matrix',()=>{
  const all=kpmRows(),rows=kpmFilterRows(all,true,false);
  return {view:'combined',structureGroups:kpmManagementGroups(rows,'structure'),baseIds:rows.map(p=>p.spuId),groups:kpmManagementGroups(rows),followups:kpmAiFollowups(rows).map(i=>({spuId:i.product.spuId,stage:i.stage,decision:i.advice.decision,issue:i.advice.issue,taskId:i.task?.id||null,policy:i.policy,progress:i.progress})),strategies:kpmStrategyItems(rows).map(i=>({spuId:i.product.spuId,category:i.strategyCategory,stage:i.stage,taskStatus:i.task?.status||null,goal:i.goal,taskId:i.task?.id||null,records:i.activities.map(a=>({id:a.record.id,source:a.record.source,stage:a.stage,effective:a.effective,verified:a.verified,metrics:a.metrics,newSpuId:a.record.newSpuId||null,batch:a.record.batch||null}))})),cycles:kpmManagementCycles(rows).map(c=>({id:c.record.id,spuId:c.product.spuId,state:c.state,due:c.record.due})),structure:kpmManagementStructure(kpmFilterRows(all,false,false))};
 });
-function kpmProductCountValue(count){
- return `<span class="kpm-product-count">${fmt(count)}<small class="kpm-product-count-unit">个</small></span>`;
+function kpmProductCountValue(count,target){
+ return `<span class="kpm-product-count${Number.isFinite(target)&&count<target?' target-missed':''}">${fmt(count)}<small class="kpm-product-count-unit">个</small></span>`;
 }
 
 function kpmGradeSummaryTables(rows){
@@ -22646,31 +23107,231 @@ function kpmRenderSidebar(scope,managementRows,base){
  kpmRenderManagementFacts(managementRows,base);
 }
 
-// 沿用产品统计的筛选结果，按各期截点排除尚未上架的 SPU。
-function kpmSalesTrend(rows,period,platforms){
- const {start,end}=upWindow(period),mode=period.mode==='recent30'?'day':period.mode;
- const periods=salesComboPeriods(mode,start,end);
- const totals=periods.map(()=>({count:0,gsvCents:0,profitCents:0}));
- for(const row of rows){
+// 趋势按截止日向前滚动。用完整上架池回看，避免漏掉当前筛选期内无销量的历史动销产品。
+function kpmTrendPeriod(listed,start,end,platforms){
+ const available=[],priceStart=shiftDate(end,-29);
+ for(const row of listed){
   const identity=upIdentity(row),product=upProduct(identity);
-  const daily=mode==='day'?upDaily(identity,platforms,start,end):null;
-  periods.forEach((p,i)=>{
-   if(!kpmListedBy(product,p.end,platforms))return;
-   const facts=daily?daily[i]:upSummary(identity,p.start,p.end,platforms);
-   const total=totals[i];
-   total.count++;
-   total.gsvCents+=facts.gsvCents;
-   total.profitCents+=facts.profitCents;
+  if(!kpmListedBy(product,end,platforms))continue;
+  const observed=upSummary(identity,start,end,platforms);
+  const price=start===priceStart?observed:upSummary(identity,priceStart,end,platforms);
+  available.push({...row,
+   productType:upUsesNewProductAssessment(product,end,'matrix')?'新品':'老品',
+   priceCents:price.sales>0?Math.round(price.gmvCents/price.sales):null,
+   facts:{...observed,netSales:observed.sales-observed.returned}
   });
  }
- const points=periods.map((p,i)=>{
-  const {count,gsvCents,profitCents}=totals[i];
-  return {...p,count,gsv:count?gsvCents/1e6:null,margin:gsvCents?profitCents/gsvCents*100:null};
+ const filtered=kpmFilterRows(available,false,false);
+ const rows=filtered.filter(row=>kpmHasSales(row.facts));
+ const stats=kpmProductStatistics(rows,{start,end},platforms);
+ const {gsv,margin}=kpmPriceBandFacts(rows);
+ const newGsv=rows.reduce((sum,row)=>sum+(row.productType==='新品'?row.facts.gsvCents:0),0);
+ const share=gsv>0?newGsv/gsv*100:null;
+ const fresh=filtered.filter(row=>kpmIsNewLaunch(row,start,end)).length;
+ const values={...stats.total,fresh,share,gsv:gsv===null?null:gsv/1e6,eff:stats.efficiency.wanPerSpu,
+  price:stats.averageCents===null?null:stats.averageCents/100,margin};
+ return {start,end,stats,values,priceRows:available.filter(row=>kpmHasSales(row.facts))};
+}
+
+// 季、年动销取已覆盖月份的月均数。分布按整期去重，金额和比率按整期汇总。
+function kpmSalesTrend(listed,end,platforms,mode){
+ const step=mode==='year'?12:mode==='quarter'?3:1;
+ const count=step===12?2:step===3?8:12;
+ const anchor=dateRangeMonthShift(end.slice(0,7),-((Number(end.slice(5,7))-1)%step));
+ const period=offset=>{
+  const first=dateRangeMonthShift(anchor,offset*step);
+  const last=shiftDate(dateRangeMonthShift(first,step)+'-01',-1);
+  const cutoff=last>end?end:last;
+  const point=kpmTrendPeriod(listed,first+'-01',cutoff,platforms);
+  const month=Number(first.slice(5)),year=first.slice(0,4);
+  const unit=step===12?'':step===3?'Q'+Math.ceil(month/3):month+'月';
+  point.label=step===12?year+'年':step===3?year.slice(2)+'年 '+unit:unit;
+  point.caption=year+'年'+unit;
+  point.partial=cutoff<last;
+  if(step>1){
+   const months=Number(cutoff.slice(5,7))-month+1;
+   let spus=0,skus=0;
+   for(let m=0;m<months;m++){
+    const start=dateRangeMonthShift(first,m)+'-01';
+    const finish=m===months-1?cutoff:shiftDate(dateRangeMonthShift(first,m+1)+'-01',-1);
+    const {total}=kpmTrendPeriod(listed,start,finish,platforms).stats;
+    spus+=total.spu;skus+=total.sku;
+   }
+   const spu=Math.round(spus/months),sku=Math.round(skus/months),{gsv}=point.values;
+   Object.assign(point.values,{spu,sku,eff:spu&&gsv!==null?gsv/spu:null});
+  }
+  return point;
+ };
+ const points=Array.from({length:count},(_,i)=>period(i+1-count));
+ if(step===1&&points[0].start.slice(0,4)!==end.slice(0,4)){
+  for(const point of points)if(point===points[0]||point.label==='1月')point.label=point.caption.slice(2);
+ }
+ return {points,monthlyAverage:step>1};
+}
+// 同一份指标定义驱动图例、双轴、提示及明细。空值断线，零值正常绘制。
+const kpmTrendMetrics={
+ spu:['动销 SPU 数','个',0,'月均 SPU 数'],sku:['动销 SKU 数','个',0,'月均 SKU 数'],fresh:['新品上市数','个',0],
+ gsv:['GSV','w',1],eff:['单品品效','w',2],price:['平均客单价','元',2],margin:['利润率','%',1],share:['新品 GSV 占比','%',1]
+};
+const kpmTrendSeries=['gsv','margin','share'];
+function salesTrendMetricName(metrics,key,monthlyAverage){
+ if(monthlyAverage&&metrics[key][3])return metrics[key][3];
+ return metrics[key][0];
+}
+function salesTrendValue(metrics,point,key,withUnit=false){
+ const value=point.values[key],[,unit,digits]=metrics[key];
+ if(!Number.isFinite(value))return '—';
+ return fmt(value,digits)+(withUnit||unit==='%'?unit:'');
+}
+function kpmTrendAxis(metrics,points,keys,top,bottom){
+ const values=points.flatMap(p=>keys.map(k=>p.values[k])).filter(Number.isFinite);
+ const low=Math.min(0,...values),high=Math.max(0,...values);
+ const rough=(high-low||4)/4,scale=10**Math.floor(Math.log10(rough));
+ const unit=metrics[keys[0]][1];
+ const step=Math.max(unit==='个'?1:.01,Math.ceil(rough/scale)*scale);
+ const from=Math.floor(low/step),to=Math.max(Math.ceil(high/step),from+4);
+ const y=value=>bottom-(value/step-from)*(bottom-top)/(to-from);
+ const ticks=Array.from({length:to-from+1},(_,i)=>{
+  const v=(from+i)*step;
+  return {y:y(v),label:fmt(v,step>=1?0:step>=.1?1:2)+unit};
  });
- return salesComboModel(mode,points);
+ return {y,ticks};
+}
+function kpmTrendPath(pts){
+ let d='M'+pts[0].join(' ');
+ for(let i=1;i<pts.length;i++){
+  const [x,y]=pts[i-1],[u,v]=pts[i],before=pts[i-2]||pts[i-1],after=pts[i+1]||pts[i];
+  const d1=(y-before[1])*(v-y)>0?(v-before[1])/6:0,d2=(after[1]-v)*(v-y)>0?(after[1]-y)/6:0;
+  d+=' C'+(x+(u-x)/3)+' '+(y+d1)+' '+(u-(u-x)/3)+' '+(v-d2)+' '+u+' '+v;
+ }return d;
+}
+
+function kpmTrendLine(key,points,x,axis,mark){
+ const share=key==='share',color=share?'var(--kpt-share)':'var(--kpt-line)';
+ const paths=[],dots=[];
+ let segment=[];
+ const finish=()=>{if(segment.length)paths.push(kpmTrendPath(segment));segment=[]};
+ points.forEach((point,i)=>{
+  const {values}=point;
+  if(!Number.isFinite(values[key])){finish();return}
+  const cx=x(i),y=axis.y(values[key]);
+  segment.push([cx,y]);
+  dots.push(`<circle ${mark(i)} cx="${cx}" cy="${y}" r="3.3"/>`);
+ });
+ finish();
+ return `<g class="kpt-${key}" fill="white" stroke="${color}" stroke-width="2">
+  <path d="${paths.join(' ')}" fill="none" stroke-width="2.4"/>
+  ${dots.join('')}</g>`;
+}
+
+function kpmDrawSalesPlot(host,points,state,{monthlyAverage,openSpu}){
+ const width=host.clientWidth,height=340,bottom=height-10,top=38;
+ if(!width)return;
+ const metrics=kpmTrendMetrics,keys=kpmTrendSeries.filter(k=>!state.hidden.includes(k));
+ const title=key=>salesTrendMetricName(metrics,key,monthlyAverage);
+ const caption=key=>title(key)+(['元','w'].includes(metrics[key][1])?' ('+metrics[key][1]+')':'');
+ const a=kpmTrendAxis(metrics,points,['gsv'],top,bottom);
+ const b=kpmTrendAxis(metrics,points,['margin','share'],top,bottom);
+ const measure=document.createElement('canvas').getContext('2d');
+ const font=getComputedStyle(host);
+ measure.font=font.fontSize+' '+font.fontFamily;
+ const textWidth=s=>Math.ceil(measure.measureText(s).width);
+ const axisSpace=axis=>Math.max(...axis.ticks.map(t=>textWidth(t.label)))+10;
+ const gridStart=axisSpace(a),right=axisSpace(b);
+ const left=Math.max(gridStart,...Object.keys(metrics).map(key=>textWidth(caption(key))+18));
+ const columnWidth=(width-left-right)/points.length,barWidth=Math.min(52,columnWidth*.46);
+ const latest=points.length-1;
+ const mark=i=>`data-kpt-mark="${i}" class="${i===latest?'is-current':''}"`;
+ const column=i=>`data-kpt-point="${i}"${i===latest?' data-latest':''}`;
+ const x=i=>left+columnWidth*(i+.5);
+ const bars=keys.includes('gsv')?points.map(({values},i)=>{
+  if(!Number.isFinite(values.gsv))return '';
+  const y=a.y(values.gsv),zero=a.y(0);
+  return `<rect x="${x(i)-barWidth/2}" y="${Math.min(y,zero)}" width="${barWidth}" height="${Math.abs(zero-y)}" rx="4" ${mark(i)}/>`;
+ }).join(''):'';
+ const plot=`<svg width="100%" height="${height}" aria-hidden="true">
+  <defs>
+   <linearGradient id="kpt-fill" x2="0" y2="1"><stop stop-color="#70aaff"/><stop offset="1" stop-color="#c4deff"/></linearGradient>
+   <linearGradient id="kpt-fill-latest" x2="0" y2="1"><stop stop-color="#5093f7"/><stop offset="1" stop-color="#afcfff"/></linearGradient>
+  </defs>
+  <line x1="${x(latest)}" x2="${x(latest)}" y1="${top-6}" y2="${bottom}" stroke="#abc3ec" stroke-dasharray="3 3"/>
+  ${a.ticks.map(t=>`<path d="M${gridStart} ${t.y}H${width-right}" stroke="#e3ebf6" stroke-dasharray="${t.y===bottom?'none':'4 4'}"/>
+   <text x="0" y="${t.y+4}" text-anchor="start">${t.label}</text>`).join('')}
+  ${b.ticks.map(t=>`<text x="${width-1}" y="${t.y+4}" text-anchor="end">${t.label}</text>`).join('')}
+  ${bars}
+  ${keys.filter(key=>key!=='gsv').map(key=>kpmTrendLine(key,points,x,b,mark)).join('')}</svg>`;
+ const year=points[0].start.slice(0,4);
+ const row=key=>{
+  const name=key?caption(key):points.at(-1).end.startsWith(year)?year+' 年':'周期';
+  const link=key==='spu'&&openSpu;
+  return `<div class="kpt-row"><span>${name}</span>${points.map((p,i)=>{
+   const label=p.caption+(key?title(key)+salesTrendValue(metrics,p,key,true):'');
+   const value=key?salesTrendValue(metrics,p,key):p.label;
+   const cell=column(i)+(key&&p.values[key]===0?' data-zero':'');
+   return link?`<button type="button" class="kpm-spu-link" ${cell} aria-label="${label}，查看商品明细跳转说明">${value}</button>`
+    :`<span ${cell}>${value}</span>`;
+  }).join('')}</div>`;
+ };
+ const zones=points.map((p,i)=>`<span role="img" tabindex="0" ${column(i)} aria-label="${p.caption} ${keys.map(k=>title(k)+salesTrendValue(metrics,p,k,true)).join(' ')}"></span>`).join('');
+ host.style.setProperty('--kpt-cols',`${left}px repeat(${points.length},minmax(0,1fr)) ${right}px`);
+ host.style.setProperty('--kpt-right',right+'px');
+ host.style.setProperty('--kpt-step',columnWidth+'px');
+ host.innerHTML=`<div class="kpt-graph">${plot}<div class="kpt-zones">${zones}</div><div class="kpt-tip" hidden></div></div>
+  ${['','spu','sku','fresh','eff','price'].map(row).join('')}
+  <div id="kpt-extra" ${state.more?'':'hidden'}>${kpmTrendSeries.map(row).join('')}</div>`;
+ kpmTrendHover(host,points,keys,x);
+}
+
+function kpmTrendHover(host,points,keys,x){
+ const tip=host.querySelector('.kpt-tip'),viewport=host.parentElement;
+ const card=host.closest('.kpt-card'),date=card.querySelector('.kpt-date');
+ const legend=card.querySelectorAll('[data-kpt-series]');
+ function showSummary(point){
+  date.textContent=salesComboDate(point);
+  for(const button of legend){
+   button.querySelector('b').textContent=salesTrendValue(kpmTrendMetrics,point,button.dataset.kptSeries,true);
+  }
+ }
+ function resetHover(){
+  tip.hidden=true;
+  host.querySelectorAll('.kpt-hover').forEach(el=>el.classList.remove('kpt-hover'));
+ }
+ function clear(){
+  resetHover();
+  showSummary(points.at(-1));
+ }
+ clear();
+ function show(target){
+  if(!target)return clear();
+  resetHover();
+  const i=+target.dataset.kptPoint,p=points[i];
+  showSummary(p);
+  host.querySelectorAll('[data-kpt-point="'+i+'"]').forEach(el=>el.classList.add('kpt-hover'));
+  if(!target.closest('.kpt-zones'))return;
+  tip.innerHTML=`<header><b>${p.caption}</b>${p.partial?'截至 '+p.end.slice(5).replace('-','/'):''}</header>`+
+   keys.map(k=>`<div data-series="${k}"><span>${kpmTrendMetrics[k][0]}</span><b>${salesTrendValue(kpmTrendMetrics,p,k,true)}</b></div>`).join('');
+  tip.hidden=false;
+  const {scrollLeft,clientWidth}=viewport;
+  const delta=target.offsetWidth/2+8,limit=scrollLeft+clientWidth-tip.offsetWidth;
+  const position=x(i)+delta<=limit?x(i)+delta:x(i)-delta-tip.offsetWidth;
+  tip.style.left=Math.max(scrollLeft,Math.min(position,limit))+'px';
+ }
+ host.onpointerover=event=>show(event.target.closest('[data-kpt-point]'));
+ host.onpointerleave=clear;
+ for(const cell of host.querySelectorAll('.kpt-zones [tabindex],.kpm-spu-link')){
+  cell.onfocus=()=>show(cell);
+  cell.onblur=clear;
+ }
+ // 窄屏键盘切换触发自动横滚后，按新的可视区域重新放置提示。
+ viewport.onscroll=()=>show(host.querySelector('[data-kpt-point].kpt-hover:focus-visible'));
+ host.onkeydown=event=>{if(event.key==='Escape')clear()};
 }
 // 上架日期用于判断平台可售范围；产品管理另按所选期间的销量判断是否有业绩。
 function kpmHasSales(facts){return facts?.sales>0}
+// 已上架的 SPU 按新品身份和首次上市日计数，不受当期动销、后续出池影响。
+function kpmIsNewLaunch(row,start,end){
+ return row.actualLaunch>=start&&row.actualLaunch<=end&&pfIdentity(row).isNew===true;
+}
 function kpmListedBy({actualLaunch,platformStarts},end,platforms){
  if(!actualLaunch||actualLaunch>end)return false;
  if(!platformStarts)return true;
@@ -22693,23 +23354,23 @@ function kpmSalesIndicators(facts){
  return {efficiency,averageCents};
 }
 
-function kpmProductStatistics(rows,{start,end},platforms){
+// 与 SKU 经营样例使用相同的净销量、退货分摊口径，按当前渠道计算动销。
+function kpmSoldSkuIds(identity,facts){
+ const net=upSkuNetSalesSample(facts),returned=splitTarget(facts.returned,upSkuSalesWeights);
+ return upStockSkus(identity).filter((sku,i)=>sku.skuId&&net[i]+returned[i]>0).map(sku=>sku.skuId);
+}
+
+// 分布按 SPU 去重，调用方提供对应口径的 SKU 清单。
+function productDistributionCounts(products){
  const bucket=()=>({spu:new Set(),sku:new Set()});
  const total=bucket(),brands=new Map(filterCatalog.dashboardBrands.map(name=>[name,bucket()]));
  const categories=new Map(filterCatalog.productCategories.map(name=>[name,bucket()]));
  const count=({spu,sku})=>({spu:spu.size,sku:sku.size});
- // 数量、分布与单品品效共用期间有销售的去重 SPU。
- const facts=[];
- if(start<=end)for(const row of rows){
-  const identity=upIdentity(row);
-  if(!identity||total.spu.has(identity.spuId)||!kpmHasSales(row.facts))continue;
-  const product=upProduct(identity);
-  if(!kpmListedBy(product,end,platforms))continue;
-  facts.push(row.facts);
+ for(const {identity,skus} of products){
+  if(total.spu.has(identity.spuId))continue;
   const brand=brands.has(identity.brand)?identity.brand:'其他';
   if(!brands.has(brand))brands.set(brand,bucket());
   const category=ipStockCategory(identity);
-  const skus=upStockSkus(identity).map(row=>row.skuId).filter(Boolean);
   for(const group of [total,brands.get(brand),categories.get(category)]){
    if(!group)continue;
    group.spu.add(identity.spuId);
@@ -22717,7 +23378,22 @@ function kpmProductStatistics(rows,{start,end},platforms){
   }
  }
  const groups=source=>[...source].map(([name,group])=>({name,...count(group)}));
- return {total:count(total),brands:groups(brands),categories:groups(categories),...kpmSalesIndicators(facts)};
+ return {total:count(total),brands:groups(brands),categories:groups(categories)};
+}
+
+function kpmProductStatistics(rows,{start,end},platforms){
+ const products=[],facts=[],seen=new Set();
+ if(start<=end)for(const row of rows){
+  const identity=upIdentity(row);
+  if(!identity||!kpmHasSales(row.facts))continue;
+  const product=upProduct(identity);
+  if(!kpmListedBy(product,end,platforms))continue;
+  if(seen.has(identity.spuId))continue;
+  seen.add(identity.spuId);
+  facts.push(row.facts);
+  products.push({identity,skus:kpmSoldSkuIds(identity,row.facts)});
+ }
+ return {...productDistributionCounts(products),...kpmSalesIndicators(facts)};
 }
 
 // 与明细共用前一等长时段的经营数据，上架、新老品和价格带按上期截止日判断。
@@ -22737,7 +23413,7 @@ function kpmPreviousStatistics(rows,start,platforms){
    if(!kpmPriceMatch({priceCents:sales>0?Math.round(gmvCents/sales):null},kpmFilters))continue;
   }
   spus.add(identity.spuId);
-  for(const {skuId} of upStockSkus(identity))if(skuId)skus.add(skuId);
+  for(const skuId of kpmSoldSkuIds(identity,row.previous))skus.add(skuId);
   facts.push(row.previous);
  }
  return {total:{spu:spus.size,sku:skus.size},...kpmSalesIndicators(facts)};
@@ -22778,7 +23454,7 @@ function kpmPriceAverageCard(actual,label,year,previous,target){
  const yuan=(cents,digits=2)=>cents===null?'—':fmt(cents/100,digits)+'<span class="unit">元</span>';
  return kpmStatisticCard({
   card:'kpm-price-average',label,name:'平均客单价',formula:'平均客单价 = GSV ÷ 去退后销量',
-  actual:`<dd data-kpm-price-actual>${yuan(actual)}</dd>${kpmStatTrend(actual,previous)}`,
+  actual:`<dd data-kpm-price-actual${gap<0?' class="target-missed"':''}>${yuan(actual)}</dd>${kpmStatTrend(actual,previous)}`,
   comparison:year&&{
    year,rate,
    target:`<b data-kpm-price-target>${yuan(kpmAveragePriceTargetCents,target%1?2:0)}</b>`,
@@ -22787,17 +23463,17 @@ function kpmPriceAverageCard(actual,label,year,previous,target){
  });
 }
 
-function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficiencyTarget){
- const actual=Number.isFinite(wanPerSpu)?Math.round(wanPerSpu*10)/10:null;
+function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficiencyTarget,monthlyAverage=false){
+ const actual=Number.isFinite(wanPerSpu)?Math.round(wanPerSpu*100)/100:null;
  const {gap,rate,tone}=kpmStatComparison(actual,kpmAnnualEfficiencyTarget);
- const value=actual===null?'—':fmt(actual,1)+'<span class="kpm-efficiency-wan">w</span>';
+ const value=actual===null?'—':fmt(actual,2)+'<span class="kpm-efficiency-wan">w</span>';
  return kpmStatisticCard({
-  card:'kpm-spu-efficiency',label,name:'单品品效',formula:'单品品效 = GSV ÷ 销售 SPU 数',
-  actual:`<dd data-kpm-spu-efficiency>${value}</dd>${kpmStatTrend(wanPerSpu,previous)}`,
+  card:'kpm-spu-efficiency',label,name:'单品品效',formula:monthlyAverage?'单品品效 = GSV ÷ 月均动销 SPU 数':'单品品效 = GSV ÷ 销售 SPU 数',
+  actual:`<dd data-kpm-spu-efficiency${gap<0?' class="target-missed"':''}>${value}</dd>${kpmStatTrend(wanPerSpu,previous)}`,
   comparison:year&&{
    year,rate,
    target:`<b data-kpm-efficiency-target>${kpmAnnualEfficiencyTarget==null?'—':fmt(kpmAnnualEfficiencyTarget,kpmAnnualEfficiencyTarget%1?1:0)+'w'}</b>`,
-   gap:`<b class="${tone}" data-kpm-efficiency-gap>${gap===null?'—':(gap>0?'+':'')+fmt(gap,1)+'w'}</b>`
+   gap:`<b class="${tone}" data-kpm-efficiency-gap>${gap===null?'—':(gap>0?'+':'')+fmt(gap,2)+'w'}</b>`
   }
  });
 }
@@ -22805,7 +23481,7 @@ function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficienc
 function kpmRenderStatisticsTooltip(host,group){
  const header=metricRuleNode(host,'header','');
  metricRuleNode(header,'h4',group.dataset.kpmStatBrand||group.dataset.kpmStatCategory);
- const {start,end}=upWindow(periodFor('matrix'));
+ const {start,end}=group.closest('[data-kpt-distribution]').dataset;
  metricRuleNode(header,'p',start===end?start:`${start} — ${end}`);
  const list=metricRuleNode(host,'dl','');
  for(const count of group.querySelectorAll('[data-kpm-stat-count]')){
@@ -22817,76 +23493,102 @@ function kpmRenderStatisticsTooltip(host,group){
  }
 }
 
-function kpmStatisticsChart(title,rows){
+// 两轴分别取整到易读的上限，共用四等分网格。小计数只标整数刻度。
+function kpmDistributionScale(rows,key){
+ const peak=Math.max(1,...rows.map(row=>row[key]));
+ if(peak<=2)return peak;
+ const step=peak/4,base=10**Math.floor(Math.log10(step));
+ const factor=[1,2,2.5,5,10].find(n=>n*base>=step);
+ return 4*Math.ceil(factor*base);
+}
+
+function kpmStatisticsChart(title,rows,heading='动销产品分布'){
+ const tabs=['分品牌','分类目'].map(name=>`<button type="button" data-kpt-tab="${name}" aria-pressed="${title===name}">${name}</button>`).join('');
  const dimension=title==='分品牌'?'brand':'category';
- // 各图单独取筛选后的峰值，刻度按实际整数位置排列。
- const maximum=Math.max(1,...rows.flatMap(({spu,sku})=>[spu,sku])),intervals=Math.min(4,maximum);
- const axis=Array.from({length:intervals+1},(_,i)=>{
-  const tick=Math.round(i*maximum/intervals);
-  return `<span class="kpm-stat-tick" style="--kpm-stat-position:${tick/maximum*100}%"><span>${fmt(tick)}</span></span>`;
+ const maximum={spu:kpmDistributionScale(rows,'spu'),sku:kpmDistributionScale(rows,'sku')};
+ const axis=Array.from({length:5},(_,i)=>{
+  const tick=key=>{
+   const value=maximum[key]*i/4;
+   return `<span data-kpm-axis="${key}">${Number.isInteger(value)?fmt(value):''}</span>`;
+  };
+  return `<span class="kpm-stat-tick" style="--kpm-stat-position:${i*25}%">${tick('spu')}${tick('sku')}</span>`;
  }).join('');
  const groups=rows.map(({name,spu,sku})=>{
   const label=esc(name),logo=dimension==='brand'?dashboardBrandLogo(name,24):'';
   const accessible=`${label}，SPU ${fmt(spu)} 个，SKU ${fmt(sku)} 个`;
-  const bars=[['spu',spu],['sku',sku]].map(([key,value])=>`<span class="kpm-stat-column" style="--kpm-stat-position:${value/maximum*100}%"><i class="kpm-stat-fill" data-kpm-stat-series="${key}"></i><span class="kpm-stat-value" data-kpm-stat-count="${key}">${fmt(value)}</span></span>`).join('');
+  const bars=[['spu',spu],['sku',sku]].map(([key,value])=>`<span class="kpm-stat-column" style="--kpm-stat-position:${value/maximum[key]*100}%"><i class="kpm-stat-fill" data-kpm-stat-series="${key}"></i><span class="kpm-stat-value" data-kpm-stat-count="${key}">${fmt(value)}</span></span>`).join('');
   return `<li data-kpm-stat-${dimension}="${label}" tabindex="0" aria-label="${accessible}" data-metric-rule="${accessible}"><div class="kpm-stat-bars" aria-hidden="true">${bars}</div><span class="kpm-stat-name" aria-hidden="true">${logo}${dimension==='brand'?`<span class="kpm-stat-brand-text">${label}</span>`:label}</span></li>`;
  }).join('');
- return `<section class="kpm-stat-chart" aria-label="${title}"><header><h4>${title}</h4><div class="kpm-stat-legend"><span data-kpm-stat-series="spu">SPU 数</span><span data-kpm-stat-series="sku">SKU 数</span></div></header>
+ return `<section class="kpm-stat-chart" aria-label="${title}"><header><h4>${esc(heading)}</h4><div class="kpt-tabs">${tabs}</div></header><header><div class="kpm-stat-legend"><span data-kpm-stat-series="spu">SPU 数</span><span data-kpm-stat-series="sku">SKU 数</span></div></header>
   <div class="kpm-stat-chart-body"><div class="kpm-stat-axis" aria-hidden="true">${axis}</div><ul class="kpm-stat-groups" role="list">${groups}</ul></div></section>`;
 }
 
-function kpmSpuDetailNotice(){
+function kpmSpuDetailNotice({start,end}){
  toast(['跳转数智罗盘 → 首页 → 产品 → 产品结构',
+  '时间筛选：'+start+' 至 '+end,
   '滚动至「商品明细」列表，新增「项目类型」筛选。',
   '可选项为'+kpmProjectTypes.join('、')+'。',
   '悬浮说明：'+kpmProjectTypeRule].join('\n'));
 }
+
+function kpmSoldCard(key,actual,previous,monthlyAverage){
+ const name=(monthlyAverage?'月均动销 ':'动销 ')+key.toUpperCase()+' 数';
+ return `<div><dt>${name}</dt>
+  <dd data-kpm-stat-total="${key}">${fmt(actual)}<span class="unit">个</span></dd>
+  ${kpmStatTrend(actual,previous)}</div>`;
+}
+
+// 趋势末列只作高亮，卡片和分布始终跟随模块时间筛选。
+const kpmTrendView={hidden:[],more:false,tab:'分品牌'};
 function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed}){
  let section=sidebar.previousElementSibling;
  if(!section?.matches('.kpm-statistics')){
-  section=document.createElement('div');section.className='kpm-statistics';
-  sidebar.before(section);
+  section=document.createElement('div');section.className='kpm-statistics';sidebar.before(section);
  }
- const period=periodFor('matrix');
- const range=upWindow(period),platforms=kpmBusinessPlatforms();
+ const period=periodFor('matrix'),range=upWindow(period),platforms=kpmBusinessPlatforms();
+ const {points,monthlyAverage}=kpmSalesTrend(listed,range.end,platforms,period.mode);
+ const state=kpmTrendView;
  const compare=kpmBusinessScope==='all'&&['season','category','productType','projectType'].every(key=>!pfSelected(kpmFilters[key]).length);
- const stats=kpmProductStatistics(rows,range,platforms);
- const trend=kpmSalesTrend(rows,period,platforms);
- const targetYear=compare?range.end.slice(2,4):null;
- const goals=compare?ptBusinessTargets(Number(range.end.slice(0,4))):{};
- const previous=kpmPreviousStatistics(listed,range.start,platforms);
- const totals=['spu','sku'].map(key=>{
-  const count=fmt(stats.total[key]);
-  const amount=`<span data-kpm-stat-total="${key}">${count}</span><span class="unit">个</span>`;
-  const value=key==='spu'
-   ?`<button type="button" class="kpm-spu-link" aria-label="SPU 总数 ${count} 个，查看商品明细跳转说明">${amount}</button>`
-   :amount;
-  return `<div class="kpm-actual-only"><dt data-metric-help-disabled>${key.toUpperCase()} 总数</dt>
-   <dd>${value}</dd>${kpmStatTrend(stats.total[key],previous.total[key])}</div>`;
- }).join('');
- const label=periodShortText(period).replace('近30天','');
- dashboardRenderMarkup(section,`
-  <section aria-labelledby="kpm-statistics-heading">
-   <header class="kpm-statistics-heading"><h3 id="kpm-statistics-heading">产品统计</h3></header>
+ const calendar=['month','quarter','year'].includes(period.mode);
+ const point=calendar?points.at(-1):{...range,stats:kpmProductStatistics(rows,range,platforms),priceRows};
+ function cards(){
+  const prior=points.at(-2);
+  const prev=calendar?prior.stats:kpmPreviousStatistics(listed,range.start,platforms);
+  const year=compare?point.end.slice(2,4):null;
+  const goals=compare?ptBusinessTargets(Number(point.end.slice(0,4))):{};
+  const counts=monthlyAverage?point.values:point.stats.total,base=monthlyAverage?prior.values:prev.total;
+  const efficiency=monthlyAverage?{wanPerSpu:point.values.eff}:point.stats.efficiency;
+  return `<dl class="kpm-statistics-totals" aria-label="${esc(point.caption||periodShortText(period))}" aria-live="polite">
+    ${kpmSoldCard('spu',counts.spu,base.spu,monthlyAverage)}
+    ${kpmSoldCard('sku',counts.sku,base.sku,monthlyAverage)}
+    ${kpmSpuEfficiencyCard(efficiency,'',year,monthlyAverage?prior.values.eff:prev.efficiency.wanPerSpu,goals.efficiency,monthlyAverage)}
+    ${kpmPriceAverageCard(point.stats.averageCents,'',year,prev.averageCents,goals.price)}
+   </dl>`;
+ }
+ dashboardRenderMarkup(section,`<div class="kpm-kpi-strip">${cards()}</div>
+  <section aria-labelledby="kpm-sales-heading"></section>
+  <section aria-labelledby="kpm-statistics-heading" data-kpt-distribution></section>`);
+ const trend=section.querySelector('[aria-labelledby="kpm-sales-heading"]'),distribution=section.lastElementChild;
+ function renderDistribution(){
+  distribution.dataset.start=point.start;distribution.dataset.end=point.end;
+  dashboardRenderMarkup(distribution,`<header class="kpm-statistics-heading">
+    <h3 id="kpm-statistics-heading">产品分布</h3>
+   </header>
    <div class="kpm-statistics-layout">
-    <dl class="kpm-statistics-totals">${totals}</dl>
-    ${kpmStatisticsChart('分品牌',stats.brands)}
-    ${kpmStatisticsChart('分类目',stats.categories)}
-   </div>
-  </section>
-  <section aria-labelledby="kpm-sales-heading">
-   <header class="kpm-statistics-heading"><h3 id="kpm-sales-heading">产品销售表现</h3></header>
-   <div class="kpm-statistics-layout">
-    <dl class="kpm-statistics-totals">
-     ${kpmSpuEfficiencyCard(stats.efficiency,label,targetYear,previous.efficiency.wanPerSpu,goals.efficiency)}
-     ${kpmPriceAverageCard(stats.averageCents,label,targetYear,previous.averageCents,goals.price)}
-    </dl>
-    ${salesComboChart(trend)}
-    ${kpmPriceDistribution(priceRows)}
-   </div>
-  </section>`);
- section.querySelector('.kpm-spu-link').onclick=kpmSpuDetailNotice;
- bindSalesCombo(section.querySelector('.nsp-sales-trend'),trend);
+    ${kpmStatisticsChart(state.tab,state.tab==='分品牌'?point.stats.brands:point.stats.categories)}
+    ${kpmPriceDistribution(point.priceRows)}
+   </div>`);
+ }
+ distribution.onclick=event=>{
+  const button=event.target.closest('button');
+  if(button?.dataset.kptTab)state.tab=button.dataset.kptTab;
+  else return;
+  renderDistribution();
+ };
+ mountSalesTrend(trend,state,points,{
+  monthlyAverage,openSpu:kpmSpuDetailNotice
+ });
+ renderDistribution();
 }
 // 原型的AI输出适配层：制度、经营事实、工作承诺与待办分开；真实模型接入可替换建议生成器。
 const kpmFollowupPolicy={S:'年度BOM降本5%—8%，持续迭代并保障供应',A:'半年内升级S级，重点改善成本、品质与产品溢价',B:'降本、降低退货并提升产品力，半年争取达到A级月度GSV门槛',C:'仅一次挽救，3个月无改善下市'};
@@ -23265,7 +23967,7 @@ function kpmObserveChartLayout(){
 }
 new MutationObserver(kpmObserveChartLayout).observe($('#matrix'),{childList:true,subtree:true});
 const kpmProjectTypeRule='选择「整改」或「迭代」时，只统计对应项目产出的新 SPU，原款不计入。';
-const kpmScopeCountRule='选项旁的数字表示该选项下有多少个 SPU 在筛选周期内有销量。同一 SPU 只计一次。';
+const kpmScopeCountRule='选项旁的数字表示筛选日期内的动销 SPU 数，同一 SPU 只计一次。';
 function kpmScopeGroups(rows,filters=kpmFilters,scope='main'){
  return kpmScopeGroup(rows,'season','季品',filterCatalog.seasons,filters,scope)
   +kpmScopeGroup(rows,'category','链群',pfCategories,filters,scope)
@@ -23386,6 +24088,27 @@ const scpCapabilities=(()=>{
   const alias=scpProjectSupplierAliases.find(name=>project.name.includes(name)),supplier=alias&&machine.find(s=>s.name.includes(alias)),category=scpProjectCategory(project);
   if(supplier&&!rows.some(row=>row.kind==='machine'&&row.categoryId===category.id&&row.supplierId===supplier.id))rows.push(scpCapability(supplier,{kind:'machine',categoryId:category.id,category:category.category,group:category.group,name:category.name},1));
  }
+  // 在原台账末尾补充一级供应商类目，保留已有类目的编号、关联和项目储备数据。
+  const reserveCategories = [
+    ["环境类", "生活电器", "加湿器", ["SUP0029", "SUP0039"]],
+    ["环境类", "生活电器", "除湿机", ["SUP0017"]],
+    ["环境类", "两季电器", "冷风机", ["SUP0028"]],
+    ["清洁类", "清洁电器", "蒸汽拖把", ["SUP0015"]],
+    ["清洁类", "清洁电器", "擦地机", ["SUP0025", "SUP0028"]],
+    ["清洁类", "清洁电器", "超声波清洗机", ["SUP0010"]],
+    ["厨电类", "烹饪器具", "养生壶", ["SUP0023", "SUP0025", "SUP0026"]],
+    ["厨电类", "烹饪器具", "煮蛋器", ["SUP0020"]],
+    ["个护类", "个人清洁", "洁面仪", ["SUP0011", "SUP0024", "SUP0039"]]
+  ];
+  for (const [category, group, name, supplierIds] of reserveCategories) {
+    const leaves = scpCategoryReference[category][group];
+    const categoryId = "C" + scpCategoryNames.indexOf(category) + "-" + Object.keys(scpCategoryReference[category]).indexOf(group) + "-" + leaves.length;
+    leaves.push(name);
+    scpCategories.push({id:categoryId, category, group, name, path:[category,group,name].join(" / ")});
+    for (const id of supplierIds) {
+      rows.push(scpCapability(scpCompanyMap.get(id), {kind:"machine", categoryId, category, group, name}, 1));
+    }
+  }
  return rows;
 })();
 function scpProjectCategory(p){
@@ -23404,7 +24127,7 @@ function scpProjectFacts(){
 }
 // v8仅配置年度准入目标；旧季度物料计划归档，不再参与计算。
 const stStorageKey='supplier-targets-v1',stYears=dashboardYears(1),stClone=value=>JSON.parse(JSON.stringify(value));
-const stStandardDefaults={projectReserved:5,projectAdmitted:3,categoryAdmitted:2,categoryCooperation:1,materialAdmitted:5};
+const stStandardDefaults={projectSourced:1,projectReserved:5,projectAdmitted:3,projectCooperation:1,categoryAdmitted:2,categoryCooperation:1,materialAdmitted:5,materialRoot:5};
 const stInteger=value=>Number.isSafeInteger(value)&&value>=0&&value<=99999;
 const stTargetInteger=stInteger;
 const stTotal=values=>values.every(stInteger)?values.reduce((sum,value)=>sum+value,0):null;
@@ -23415,6 +24138,7 @@ try{
  if(saved&&Number.isInteger(saved.version)&&saved.version>=1&&saved.version<=8){
   if(saved.version<8)stStore.legacy=stClone(saved);else if(saved.legacy)stStore.legacy=stClone(saved.legacy);
   for(const year of stYears){const raw=saved.years?.[year];if(!raw)continue;const value=stDefaultYear();
+   if(raw.tierGoals&&typeof raw.tierGoals==='object')value.tierGoals=raw.tierGoals;
    if(stInteger(raw.resourceAnnual))value.resourceAnnual=raw.resourceAnnual;
    for(const key of Object.keys(stStandardDefaults))if(stInteger(raw.standards?.[key])&&raw.standards[key]>0&&(saved.version>=7||['projectReserved','projectAdmitted'].includes(key)))value.standards[key]=raw.standards[key];
    stStore.years[year]=value;
@@ -23460,7 +24184,7 @@ function scpDefaultSort(scope){
  const rules={projects:['admitted','asc'],categories:['newAdmitted','asc'],materials:['',''],materialSummary:['',''],categoryList:['admitted','asc']};
  const [key,direction]=rules[scope];return {key,direction};
 }
-const scpState={projectType:'all',projectChain:'all',categoryChain:'all',projectQuery:'',categoryQuery:'',categoryPeriod:scpPeriodDefault(),resourceYear:+DATA_CUTOFF.slice(0,4),materialPeriod:scpPeriodDefault(),sorts:Object.fromEntries(['projects','categories','materialSummary'].map(scope=>[scope,scpDefaultSort(scope)]))};
+const scpState={categoryIds:new Set(),projectChain:'all',categoryChain:'all',projectQuery:'',categoryQuery:'',categoryPeriod:scpPeriodDefault(),resourceYear:+DATA_CUTOFF.slice(0,4),materialPeriod:scpPeriodDefault(),sorts:Object.fromEntries(['projects','categories','materialSummary'].map(scope=>[scope,scpDefaultSort(scope)]))};
 function scpScopedCategories(){
  const chain=pcChain();
  return chain===null?scpCategories:scpCategories.filter(category=>filterCatalog.normalizeChain(category.category)===chains[chain]);
@@ -23521,7 +24245,7 @@ function scpCoverageCell(row){
 function scpCoverageChart(){
  const rows=scpCoverageRows(),cell=(brand,material)=>scpCoverageCell(rows.find(item=>item.brand===brand&&item.material===material));
  const header='<span></span>'+scpMaterials.map(material=>`<span class="scp-coverage-axis">${material}</span>`).join(''),body=scpBrands.map(([brand])=>`<span class="scp-coverage-brand">${brand}</span>${scpMaterials.map(material=>cell(brand,material)).join('')}`).join('');
- return `<section class="scp-coverage-chart" aria-label="核心物料供应商-准入覆盖"><div class="scp-chart-heading"><div class="scp-coverage-heading"><h4 class="scp-panel-title">核心物料供应商-准入覆盖<button type="button" class="metric-help" data-scp-material-help="true" data-metric-rule="核心物料准入覆盖统计口径" data-scp-rule-year="${scpState.materialPeriod.year}" aria-label="查看准入覆盖统计口径"></button></h4><button type="button" class="btn" data-scp-import-strategic="secondary">导入数据</button></div><div class="scp-coverage-legend"><span>达标三级类目 / 全部三级类目</span><span class="scp-coverage-progress-key">蓝：覆盖进度</span><span class="green">绿：全部达标</span></div></div><div class="scp-coverage-scroll"><div class="scp-coverage-matrix" style="--scp-material-count:${scpMaterials.length}">${header}${body}</div></div></section>`;
+ return `<section class="scp-coverage-chart" aria-label="战略供应商-准入覆盖"><div class="scp-chart-heading"><div class="scp-coverage-heading"><h4 class="scp-panel-title">战略供应商-准入覆盖<button type="button" class="metric-help" data-scp-material-help="true" data-metric-rule="核心物料准入覆盖统计口径" data-scp-rule-year="${scpState.materialPeriod.year}" aria-label="查看准入覆盖统计口径"></button></h4><button type="button" class="btn" data-scp-import-strategic="secondary">导入数据</button></div>${scpPeriodControl('material',scpState.materialPeriod)}<div class="scp-coverage-legend"><span>达标三级类目 / 全部三级类目</span><span class="scp-coverage-progress-key">蓝：覆盖进度</span><span class="green">绿：全部达标</span></div></div><div class="scp-coverage-scroll"><div class="scp-coverage-matrix" style="--scp-material-count:${scpMaterials.length}">${header}${body}</div></div></section>`;
 }
 // 覆盖格和下方类目查看共用一个抽屉，只带入不同的默认筛选。
 function scpOpenCoverage(brand,material){
@@ -23529,7 +24253,7 @@ function scpOpenCoverage(brand,material){
  scpOpenMaterialCategory('all',{brand,material});
 }
 function scpRenderMaterialHelp(host,year){
- const body=metricRuleCard(host,'核心物料准入覆盖');
+ const body=metricRuleCard(host,'战略供应商-准入覆盖');
  metricRuleNode(body,'p','按所选年度首次准入统计，各品牌、三级类目、零部件分别按供应商去重。','metric-rule-note');
  metricRuleList(body,[
   {title:'达标条件',value:'年度新增准入 ≥ '+stMaterialAnnualTarget(year)+'家'},
@@ -23561,7 +24285,7 @@ function scpRenderResourceHelp(host,year){
 function scpCountDestination(scope,metric,range){
  if(scope.kind==='resource')return null;
  const coreNew=scope.kind==='material'&&metric==='newAdmitted';
- if(!coreNew&&!['reserved','admitted','cooperated','newAdmitted','newCooperation'].includes(metric))return null;
+ if(!coreNew&&!['sourced','reserved','admitted','cooperated','newAdmitted','newCooperation'].includes(metric))return null;
  if(scope.kind==='project'){
   const project=scpProjectFacts().find(row=>String(row.project.id)===String(scope.id))?.project;
   return project?{path:'供应商管理-引入全流程管理-项目详情页',filters:[['项目',project.name]]}:null;
@@ -23569,7 +24293,7 @@ function scpCountDestination(scope,metric,range){
  const status=scpMetricLabels[coreNew?'admitted':metric];
  if(scope.kind==='material')return {
   path:'供应商管理-供应商资源池-全部',
-  filters:[['聚量合作品牌',scope.brand||'全部'],['三级类目',scpCategories.find(row=>row.id===scope.categoryId)?.path||'全部'],['供应商状态',coreNew?'全部':status],['供应商类型','二级供应商'],['物料分类',scope.material||'全部'],...(coreNew?[['准入日期',range.start+' — '+range.cutoff]]:[])],
+  filters:[['聚量合作品牌',scope.brand||'全部'],scope.category?['一级类目',scope.category]:['三级类目',scpCategories.find(row=>row.id===scope.categoryId)?.path||'全部'],['供应商状态',coreNew?'全部':status],['供应商类型','二级供应商'],['物料分类',scope.material||'全部'],...(coreNew?[['准入日期',range.start+' — '+range.cutoff]]:[])],
   note:(coreNew?'按准入日期统计，包含后来已合作的供应商。':'')+'需新增“聚量合作品牌”筛选字段。'
  };
  const category=scpCategories.find(row=>row.id===scope.categoryId);
@@ -23577,6 +24301,524 @@ function scpCountDestination(scope,metric,range){
 }
 function scpCountDestinationText(destination){
  return ['跳转'+destination.path,...destination.filters.map(([label,value])=>label+'：'+value),...(destination.note?[destination.note]:[])].join('\n');
+}
+const primaryPartnerMonthlyGoals = {
+  2025: {
+    ecosystem: [1,1,0, 1,1,1, 1,0,1, 1,1,1],
+    strategic: [1,0,1, 0,1,1, 1,1,0, 1,0,1]
+  },
+  2026: {
+    ecosystem: [1,1,1, 1,1,1, 1,1,1, 0,1,2],
+    strategic: [1,0,1, 1,1,1, 1,1,1, 1,0,1]
+  }
+};
+// 原型按供应商编号关联现有产品档案的 sourceRow。正式导入以同类型、同合作年度覆盖。
+const supplierProductGroups = [
+  { key:"ecosystem", tier:"ecosystem", name:"生态链供应商", sampleLinks:{
+    SUP0001:[49], SUP0002:[40], SUP0003:[44], SUP0004:[37], SUP0005:[49], SUP0006:[40],
+    SUP0007:[44], SUP0008:[30], SUP0009:[26], SUP0013:[22,24], SUP0014:[13], SUP0015:[10],
+    SUP0016:[5], SUP0017:[1,47], SUP0018:[21,34], SUP0019:[19,31], SUP0020:[7,17],
+    SUP0021:[3,6], SUP0022:[11]
+  }},
+  { key:"strategic", tier:"primary", name:"战略供应商", sampleLinks:{
+    SUP0001:[50], SUP0002:[46], SUP0003:[35], SUP0004:[33], SUP0005:[50], SUP0006:[46],
+    SUP0007:[35], SUP0008:[33], SUP0009:[35], SUP0013:[15,16], SUP0014:[18], SUP0015:[5],
+    SUP0016:[4], SUP0017:[2,38], SUP0018:[41], SUP0019:[43,45], SUP0020:[23],
+    SUP0021:[29], SUP0022:[12]
+  }}
+];
+const supplierProductGrades = ["S","A","B","C"];
+// 二级供应商只导入汇总实际值，独立于供应商名单、类目覆盖和目标配置。
+const materialSummaryKey = "scp-secondary-supplier-monthly-v1";
+const materialSummaryFields = {
+  admitted:"总准入", cooperated:"总合作", newAdmitted:"新准入", newCooperation:"新合作", disabled:"已淘汰"
+};
+const materialSummaryHeaders = ["月份", ...Object.values(materialSummaryFields)];
+// 无导入记录时才使用内置月报。只供看板读取，不写入导入记录或浏览器存储。
+function materialSummaryDefaults() {
+  const firstYear = [
+    [1,0,0], [1,1,0], [1,1,0], [1,0,0], [1,1,0], [1,1,0],
+    [1,0,0], [1,1,0], [0,1,0], [2,1,1], [1,0,0], [1,1,0]
+  ];
+  const followingYear = [
+    [1,1,0], [1,0,0], [2,1,0], [1,1,0], [2,1,1], [1,0,0],
+    [1,1,0], [2,1,0], [1,1,0], [1,1,0], [1,1,0], [3,2,1]
+  ];
+  const rows = {};
+  let admitted = 0, cooperated = 0;
+  for (const year of stYears.filter(year=>year<=+DATA_CUTOFF.slice(0,4)).sort()) {
+    const months = year === 2025 ? firstYear : followingYear;
+    months.forEach(([newAdmitted,newCooperation,disabled], index) => {
+      admitted += newAdmitted;
+      cooperated += newCooperation;
+      rows[year+"-"+String(index+1).padStart(2,"0")] = {admitted,cooperated,newAdmitted,newCooperation,disabled};
+    });
+  }
+  return rows;
+}
+// 汇总周期各自保存，二级物料覆盖仍按独立年度统计。
+const scpTierLabels={machine:'一级供应商',material:'二级供应商'};
+const scpTierPeriods={machine:scpPeriodDefault(),material:{...scpPeriodDefault(),mode:'month',value:+DATA_CUTOFF.slice(5,7)}};
+function scpTierPrefix({year,mode,value}){
+ return String(year).slice(-2)+'年'+(mode==='quarter'?'Q'+value:mode==='month'?value+'月':'');
+}
+function scpTierGoals(kind,period){
+ const {first,last}=bounds(period),months=last-first+1;
+ const count=key=>primaryPartnerMonthlyGoals[period.year]?.[key].slice(first-1,last).reduce((sum,n)=>sum+n,0)??months;
+ const goals=kind==='machine'?{newAdmitted:2*months,newCooperation:months,ecosystem:count('ecosystem'),strategic:period.mode==='year'&&stHasResourceAnnual(period.year)?stResourceAnnual(period.year):count('strategic')}:{newAdmitted:3*months,newCooperation:2*months};
+ const saved=stYear(period.year).tierGoals?.[kind+'.'+period.mode+'.'+period.value];
+ for(const key in goals)if(stInteger(saved?.[key])&&!(key==='strategic'&&period.mode==='year'&&stHasResourceAnnual(period.year)))goals[key]=saved[key];
+ return goals;
+}
+function scpTierStats(kind,range){
+ if(range.future)return {};
+ if(kind==='machine'){
+  const rows=scpCompanies.filter(s=>s.kinds.includes('machine'));
+  const count=(key,added=false)=>new Set(rows.filter(s=>s[key]&&s[key]<=range.cutoff&&(!added||s[key]>=range.start)).map(s=>s.id)).size;
+  return {admitted:count('admitted'),cooperated:count('cooperation'),newAdmitted:count('admitted',true),newCooperation:count('cooperation',true),disabled:count('disabled',true)};
+ }
+ const reports=scpMonthlyReports(),stats={};
+ // 存量取最近的填报值，增量只加总期内已填报月份。
+ for(const month of Object.keys(reports).sort()){
+  if(month>range.cutoff.slice(0,7))break;
+  for(const [key,value] of Object.entries(reports[month])){
+   if(!stInteger(value))continue;
+   if(key==='admitted'||key==='cooperated')stats[key]=value;
+   else if(month>=range.start.slice(0,7))stats[key]=(stats[key]??0)+value;
+  }
+ }
+ return stats;
+}
+function scpTierPeriodFields(p,label){
+ const modes=[['month','月'],['quarter','季'],['year','年']].map(([key,text])=>`<button type="button" data-supplier-total-mode="${key}" class="${p.mode===key?'active':''}" aria-pressed="${p.mode===key}">${text}</button>`).join('');
+ return `<div class="period-segment">${modes}</div>${periodSelectFields(p,label,'data-supplier-total',DATA_CUTOFF)}`;
+}
+function scpTierHeading(kind){
+ const label=scpTierLabels[kind],p=scpTierPeriods[kind],machine=kind==='machine';
+ const description=machine?'总准入、总合作按截止日累计，含已淘汰供应商。新准入、新合作按首次发生日期统计，已淘汰按淘汰日期统计。':'总准入、总合作取截至期末最近填报值，新准入、新合作、已淘汰汇总期内已填报月份。';
+ return `<div id="scp-heading-${kind}" class="scp-section-heading scp-${machine?'machine-heading':'material-section-heading'}">
+  <h3>${label}<button type="button" class="metric-help" aria-label="查看${label}汇总口径" data-metric-rule="${description}"></button></h3>
+  <button type="button" class="btn" ${machine?'id="st-open-targets"':''} data-scp-goals="${kind}">配置目标</button>
+  ${machine?'':'<button type="button" class="btn" data-material-summary-import>导入数据</button>'}
+  <div class="scp-tier-actions"><div class="scp-total-controls period-picker" data-summary-tier="${kind}">
+  ${scpTierPeriodFields(p,label)}</div></div></div>${scpTierSummary(kind)}`;
+}
+function scpTierSummary(kind){
+ const period=scpTierPeriods[kind],stats=scpTierStats(kind,scpRange(period)),goals=scpTierGoals(kind,period);
+ return `<div class="scp-tier-summary" data-tier-summary="${kind}" role="group" aria-label="${scpTierLabels[kind]}汇总" data-metric-help-disabled>${Object.entries(materialSummaryFields).map(([key,title])=>{
+  const total=key==='admitted'||key==='cooperated',goal=goals[key],n=stats[key],tracked=goal!=null;
+  const actual=n==null?'<span title="本期未填报">0</span>':fmt(n);
+  return `<div class="scp-total-cell" data-supplier-kpi="${key}"><div class="scp-total-title">${total?'':scpTierPrefix(period)}${title}${total?'<span>累计</span>':tracked?'<span>实际 / 目标</span>':''}</div>
+  <div class="scp-total-data">${tracked?`<strong class="scp-total-actual" data-met="${n==null?'':n>=goal}">${actual}</strong><span class="scp-total-plan"><i>/</i>${fmt(goal)}<small>家</small></span>`:`<strong>${actual}<small>家</small></strong>`}</div></div>`;
+ }).join('')}</div>`;
+}
+const scpPartnerIcons={
+ ecosystem:'<circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4M5 16v-4h14v4"/>',
+ strategic:'<circle cx="12" cy="9" r="7"/><path d="m8 15-2 7 6-3 6 3-2-7M9 9l2 2 4-4"/>'
+};
+const scpEcoKey='scp-ecosystem-partners-v1';
+function scpEcoImports(){
+ try{return JSON.parse(localStorage.getItem(scpEcoKey)||'{}')}catch{return {}}
+}
+function supplierPartnerRoster(group, period) {
+  const { start, cutoff, future } = scpRange(period);
+  if (future) return { total:[], added:[] };
+  const suppliers = new Map();
+  const eco = group.tier==='ecosystem' ? scpEcoImports() : null;
+  const imports = eco ? Object.values(eco).flat() : ssiStore.rows.filter(row=>row.tier==='primary');
+  const bySource = new Map(sampleSpus.map(product=>[product.sourceRow,product]));
+  const byCode = new Map(sampleSpus.map(product=>[product.spuCode,product]));
+  function add(row, date, code, productName) {
+    if (!row.supplierId || !ssiValidDate(date) || date > cutoff) return;
+    let supplier = suppliers.get(row.supplierId);
+    if (!supplier) {
+      supplier = { id:row.supplierId, name:row.name, first:date, links:new Map() };
+      suppliers.set(row.supplierId,supplier);
+    }
+    if (date < supplier.first) supplier.first = date;
+    if (code) {
+      const name = String(productName || "").trim();
+      supplier.links.set(code, name && name !== code ? name : byCode.get(code)?.name || "—");
+    }
+  }
+  const firstDates = new Map(ssiBaseCompanies.map(row=>[row.id,row.cooperation]));
+  for (const row of ssiSeedRows.primary) {
+    const date = firstDates.get(row.supplierId) || row.cooperation;
+    const year=ssiDateYear(date);
+    if (eco ? Object.hasOwn(eco,year) : ssiYearCovered('primary',year) || ssiRemoved(row)) continue;
+    for (const source of group.sampleLinks[row.supplierId] || []) {
+      const product = bySource.get(source);
+      if (product) add(row,date,product.spuCode,product.name);
+    }
+  }
+  for (const row of imports) {
+    if (eco || !ssiRemoved(row)) add(row,row.cooperation,row.productCode,row.productName);
+  }
+  // 先按完整历史找出首次合作，再筛本期新增，以免老供应商新增产品时重复入榜。
+  const total = [...suppliers.values()].sort((a,b)=>b.first.localeCompare(a.first) || a.name.localeCompare(b.name,"zh-CN"));
+  const added = total.filter(supplier=>supplier.first >= start);
+  return {total, added};
+}
+function supplierPartnerStats(group, period) {
+  const {total, added} = supplierPartnerRoster(group, period);
+  const {start, cutoff} = scpRange(period);
+  const byCode = new Map(sampleSpus.map(product=>[product.spuCode, product]));
+  // 供应商按合作日期累计，SPU 在同类供应商内去重，等级按所选周期计算。
+  const graded = new Map();
+  for (const supplier of total) {
+    for (const code of supplier.links.keys()) {
+      const product = byCode.get(code);
+      if (!product) continue;
+      if (!graded.has(product.spuId)) {
+        if (!kpmListedBy(upProduct(product),cutoff,"all")) continue;
+        const { level, gsvCents } = kpmGradeAssessment(product,cutoff,"all",period.mode,start);
+        if (!supplierProductGrades.includes(level)) continue;
+        graded.set(product.spuId,{ product, level, gsvCents, suppliers:[] });
+      }
+      graded.get(product.spuId).suppliers.push(supplier);
+    }
+  }
+  const products = [...graded.values()].sort((a,b)=>b.gsvCents-a.gsvCents);
+  return { total, added, products };
+}
+
+function supplierPartnerProducts() {
+  const addedLabel = scpTierPrefix(scpTierPeriods.machine) + "新合作";
+  const goals = scpTierGoals("machine",scpTierPeriods.machine);
+  const groups = supplierProductGroups.map(group=>{
+    const { total, added, products } = supplierPartnerStats(group,scpTierPeriods.machine);
+    const goal = goals[group.key];
+    const actual = added.length;
+    const addition = `<button type="button" data-partner-scope="added" aria-haspopup="dialog"
+        aria-label="${group.name}，${addedLabel}实际 ${actual} 家，${goal == null ? "未配置目标" : "目标 " + fmt(goal) + " 家"}" ${actual ? "" : "disabled"}>
+        <span>${addedLabel}<span class="scp-partner-legend">实际 / 目标</span></span>
+        <span class="scp-partner-pair"><strong class="scp-total-actual"${goal == null ? "" : ` data-met="${actual >= goal}"`}>${fmt(actual)}</strong>
+          <span class="scp-partner-goal"><i aria-hidden="true">/</i>${goal == null ? "—" : fmt(goal)}<small>家</small></span>
+        </span>
+      </button>`;
+    const metric = (grade,quantity,label) => `<button type="button" data-partner-grade="${grade}" aria-haspopup="dialog"
+        aria-label="${group.name}，总合作范围内的${grade}级产品 ${quantity} 个" ${quantity ? "" : "disabled"}>
+        ${label}<strong>${quantity}<small>个</small></strong></button>`;
+    const icon = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${scpPartnerIcons[group.key]}</svg>`;
+    return `<div class="scp-partner-group" role="group" aria-label="${group.name}" data-partner-group="${group.key}">
+      <div class="scp-partner-summary">
+        <span class="scp-partner-name">${icon}${group.name}</span>
+        <button type="button" data-partner-scope="total" aria-haspopup="dialog"
+            aria-label="${group.name}，总合作 ${total.length} 家" ${total.length ? "" : "disabled"}>
+          <span>总合作</span><strong>${total.length}<small>家</small></strong>
+        </button>
+        ${addition}
+      </div>
+      <div class="scp-partner-levels">
+        ${supplierProductGrades.map(grade=>metric(grade,products.filter(row=>row.level===grade).length,
+          `<span class="scp-partner-badge">${grade}级</span>`)).join("")}
+      </div>
+    </div>`;
+  }).join("");
+  return `<article class="scp-partner-products" aria-label="合作产品供应商，${scpTierPrefix(scpTierPeriods.machine)}">
+    <div class="scp-resource-heading">
+      <h4 class="scp-panel-title">合作产品供应商<button type="button" class="metric-help" aria-label="查看合作产品统计口径" data-metric-rule="总合作按截止日累计，新合作按首次合作日期统计。合作产品在同类型内按 SPU 去重，等级按所选周期计算。"></button></h4>
+      <button type="button" class="btn" data-scp-partner-import>导入数据</button>
+    </div>
+    <div class="scp-partner-groups">${groups}</div>
+  </article>`;
+}
+const scpProjectStages=[
+ ['sourced','寻源目标','projectSourced'],['reserved','意向储备','projectReserved'],
+ ['admitted','准入储备','projectAdmitted'],['cooperated','确认合作','projectCooperation']
+];
+function scpAlertTabs(key,active,count){
+ const names=pcChain()===null?filterCatalog.chains:[chains[pcChain()]];
+ return `<div class="scp-chain-tabs" role="group" aria-label="${key==='project'?'供应商引入预警':'类目准入储备'}链群筛选">
+  ${['all',...names].map(name=>`<button type="button" data-scp-chain="${key}" value="${esc(name)}" aria-pressed="${active===name}">${name==='all'?'全部':esc(name)}<b>${count(name)}</b></button>`).join('')}</div>`;
+}
+function scpAlertTable(rows,heads,body,name){
+ const sort=scpState.sorts[name],defaults=scpDefaultSort(name);
+ const header=heads.map(([key,label])=>key?scpSortHead(key,label,sort,defaults):`<th data-up-basic>${label}</th>`).join('');
+ return `<div class="scp-card-scroll">${scpTable('<tr>'+header+'</tr>',scpSort(rows,sort,(r,key)=>r.stats[key]).map(body).join(''),name==='projects'?'scp-project-table':'scp-category-table')}</div>`;
+}
+function scpProjectCard(){
+ const range=scpRange(scpPeriodDefault()),goals=stStandards(+DATA_CUTOFF.slice(0,4));
+ const query=scpState.projectQuery.trim().toLowerCase(),scope=pcChain();
+ const alerts=scpProjectFacts().filter(({project})=>(scope===null||project.chain===scope)&&
+  [project.name,project.model].some(text=>String(text||'').toLowerCase().includes(query))).map(row=>{
+   const stats=scpStats({kind:'project',id:row.project.id},range);
+   const sourced=row.links.filter(link=>{
+    const s=scpCompanyMap.get(link.supplierId);
+    return s&&(!s.disabled||s.disabled>range.cutoff)&&(link.sourced||s.registered)<=range.cutoff;
+   });
+   stats.sourced=new Set(sourced.map(link=>link.supplierId)).size;
+   return {...row,stats};
+  }).filter(row=>scpProjectStages.some(([key,,target])=>row.stats[key]<goals[target]));
+ const forChain=chain=>alerts.filter(row=>chain==='all'||chains[row.project.chain]===chain);
+ const rows=forChain(scpState.projectChain);
+ const body=({project,procurementLead,stats})=>`<tr><td><button type="button" class="scp-project-link" data-project="${project.id}">${titleProduct(project,{subtitle:project.type})}</button></td>
+  <td class="scp-procurement-lead">${esc(procurementLead||'—')}</td>
+  ${scpProjectStages.map(([key,,target])=>`<td>${scpReadiness({kind:'project',id:project.id},key,stats[key],range,goals[target])}</td>`).join('')}</tr>`;
+ return `<article class="scp-card scp-project-card">
+  <header><h4 class="scp-panel-title">供应商引入预警<button type="button" class="metric-help scp-sourcing-help" data-scp-sourcing-help="true" data-metric-rule="供应商引入预警" aria-label="查看供应商引入预警规则"></button></h4>
+  <span class="scp-unit">实际 / 目标（家）</span><span class="scp-pane-total">${rows.length}项</span></header>
+  <div class="scp-card-search scp-project-tools ui-business-filters">${scpAlertTabs('project',scpState.projectChain,key=>forChain(key).length)}
+  <label class="ui-search-field unified-input-group"><input type="search" data-scp-query="project" placeholder="搜索项目 / 型号" aria-label="搜索项目 / 型号" value="${esc(scpState.projectQuery)}"></label></div>
+  ${scpAlertTable(rows,[[null,'产品名称'],[null,'采购链主'],...scpProjectStages],body,'projects')}</article>`;
+}
+function scpReserveBelowTarget(stats,goals){
+ return stats.admitted<goals.categoryAdmitted||stats.cooperated<goals.categoryCooperation;
+}
+function scpReserveCells(id,stats,range,goals){
+ const scope={kind:'machine',categoryId:id};
+ return `<td>${scpReadiness(scope,'admitted',stats.admitted,range,goals.categoryAdmitted)}</td>
+ <td>${scpReadiness(scope,'cooperated',stats.cooperated,range,goals.categoryCooperation)}</td>
+ <td>${scpCount(scope,'newAdmitted',stats.newAdmitted,range)}</td><td>${scpCount(scope,'newCooperation',stats.newCooperation,range)}</td>`;
+}
+function scpCategoryCard(){
+ const period=scpState.categoryPeriod,range=scpRange(period),goals=stStandards(period.year);
+ const categories=scpScopedCategories(),year=String(period.year).slice(-2),chain=scpState.categoryChain;
+ const current=categories.filter(c=>chain==='all'||filterCatalog.normalizeChain(c.category)===chain);
+ const ids=scpState.categoryIds;
+ const statsById=new Map(categories.map(c=>[c.id,scpStats({kind:'machine',categoryId:c.id},range)]));
+ function warnings(key){
+  const eligible=categories.filter(c=>key==='all'||filterCatalog.normalizeChain(c.category)===key);
+  const picked=eligible.filter(c=>ids.has(c.id));
+  return (picked.length?picked:eligible).map(category=>({category,stats:statsById.get(category.id)})).filter(r=>!range.future&&scpReserveBelowTarget(r.stats,goals));
+ }
+ const rows=warnings(chain),picked=current.filter(c=>ids.has(c.id));
+ const body=({category:c,stats})=>`<tr data-scp-leaf="${c.id}"><td><span>${esc(c.name)}</span><small>${esc(c.category+' / '+c.group)}</small></td>${scpReserveCells(c.id,stats,range,goals)}</tr>`;
+ const heads=[[null,'三级类目'],['admitted','总准入'],['cooperated','总合作'],['newAdmitted',year+'年新增准入'],['newCooperation',year+'年新合作']];
+ return `<article class="scp-card scp-category-card"><header><div class="scp-category-title">
+  <h4 class="scp-panel-title">类目准入储备<button type="button" class="metric-help scp-sourcing-help" data-scp-category-help="true" data-scp-rule-year="${period.year}" aria-label="查看类目准入储备规则"></button></h4>
+  <span class="scp-pane-count">${rows.length}项</span><button type="button" class="link" data-scp-all-categories>查看全部 ${categories.length}</button></div></header>
+  <div class="scp-card-search ui-business-filters">${scpAlertTabs('category',chain,key=>warnings(key).length)}
+   <button type="button" class="btn scp-category-select" data-scp-pick aria-haspopup="dialog">类目<span>${picked.length?esc(picked.map(c=>c.name).join('、')):'请选择'}</span>⌄</button>
+  </div>${scpAlertTable(rows,heads,body,'categories')}</article>`;
+}
+function scpRenderSourcingHelp(host,category=false,year=+DATA_CUTOFF.slice(0,4)){
+ const goals=stStandards(year);
+ const rules=category?[['总准入',goals.categoryAdmitted],['总合作',goals.categoryCooperation]]:scpProjectStages.map(([,label,key])=>[label,goals[key]]);
+ scpRenderCompactRules(host,category?'任一项不足即预警':'自研、自选项目满足任一条件即预警',rules.map(([label,n])=>({label,condition:'＜'+n+' 家'})));
+}
+// 两级标题为页内定位，滚动时同步当前层级。
+function scpMountTierLinks(){
+ const section=$('#suppliers'),head=section.querySelector('.sectionhead');
+ if(head.querySelector('.scp-tier-links'))return;
+ const nav=document.createElement('nav');
+ nav.className='scp-tier-links';nav.setAttribute('aria-label','供应商层级快速定位');
+ nav.innerHTML=Object.entries(scpTierLabels).map(([key,name])=>`<button type="button" data-tier-link="${key}" aria-controls="scp-heading-${key}">${name}</button>`).join('');
+ head.querySelector('.titlegroup').after(nav);
+ const offset=()=>Math.max(0,parseFloat(getComputedStyle(head).top)||0)+head.offsetHeight+12;
+ function sync(){
+  const second=$('#scp-heading-material');if(!second||!section.offsetHeight)return;
+  const key=second.getBoundingClientRect().top<=offset()+6?'material':'machine';
+  if(nav.querySelector('[aria-current]')?.dataset.tierLink===key)return;
+  for(const button of nav.children)if(button.dataset.tierLink===key)button.setAttribute('aria-current','location');else button.removeAttribute('aria-current');
+ }
+ nav.onclick=e=>{
+  const key=e.target.closest('[data-tier-link]')?.dataset.tierLink;if(!key)return;
+  const target=$('#scp-heading-'+key);
+  window.scrollBy({top:target.getBoundingClientRect().top-offset(),behavior:'instant'});sync();
+ };
+ nav.onkeydown=event=>{
+  const index={ArrowRight:1,ArrowLeft:-1,Home:0,End:1}[event.key];if(index===undefined)return;
+  event.preventDefault();
+  const button=nav.children[event.key.startsWith('Arrow')?([...nav.children].indexOf(event.target)+index+2)%2:index];
+  button.focus({preventScroll:true});button.click();
+ };
+ window.addEventListener('scroll',sync,{passive:true});
+ window.addEventListener('resize',sync);sync();
+}
+function scpUpdateTierPeriod(p,field,value){
+ if(field==='mode'){
+  if(p.mode===value)return;
+  p.mode=value;p.value=dashboardPeriodLimit(p,DATA_CUTOFF);
+ }else p[field]=Number(value);
+ p.value=p.mode==='year'?1:Math.min(p.value,dashboardPeriodLimit(p,DATA_CUTOFF));
+}
+function scpSetTierPeriod(kind,field,value){
+ scpUpdateTierPeriod(scpTierPeriods[kind],field,value);
+ $('#suppliergrid [data-tier-summary="'+kind+'"]').remove();
+ $('#scp-heading-'+kind).outerHTML=scpTierHeading(kind);
+ if(kind==='machine')$('#suppliergrid .scp-partner-products').outerHTML=supplierPartnerProducts();
+ const selector=field==='mode'?`[data-supplier-total-mode="${value}"]`:`[data-supplier-total-${field}]`;
+ $('#scp-heading-'+kind+' '+selector)?.focus({preventScroll:true});
+}
+function scpPickCategories(){
+ const chain=scpState.categoryChain;
+ const available=scpScopedCategories().filter(c=>chain==='all'||filterCatalog.normalizeChain(c.category)===chain);
+ const items=available.map(c=>`<label><input type="checkbox" value="${esc(c.id)}" ${scpState.categoryIds.has(c.id)?'checked':''}>${esc(c.path)}</label>`).join('');
+ openModal('选择类目',`<div class="scp-dialog-form"><input type="search" placeholder="搜索类目" aria-label="搜索类目"><div class="scp-options">${items}</div>
+ <footer><button class="btn" type="button" data-clear>清空</button><button class="btn primary" type="button" data-confirm>确定</button></footer></div>`);
+ const root=$('#dialogbody .scp-dialog-form'),inputs=[...root.querySelectorAll('[type=checkbox]')];
+ root.querySelector('[type=search]').oninput=e=>inputs.forEach(input=>input.parentElement.hidden=!input.parentElement.textContent.includes(e.target.value.trim()));
+ root.querySelector('[data-clear]').onclick=()=>inputs.forEach(input=>input.checked=false);
+ root.querySelector('[data-confirm]').onclick=()=>{
+  scpState.categoryIds=new Set(inputs.filter(el=>el.checked).map(el=>el.value));
+  closeModal();scpRepaint('categories');
+ };
+}
+function scpOpenPartners(button){
+ const group=supplierProductGroups.find(g=>g.key===button.closest('[data-partner-group]').dataset.partnerGroup);
+ const period={...scpTierPeriods.machine},scope=button.dataset.partnerScope;
+ const stats=supplierPartnerStats(group,period);
+ if(!scope)return scpOpenPartnerProducts(group,button.dataset.partnerGrade,period,stats.products);
+ const title=scope==='total'?'总合作':'新合作';
+ openModal(group.name+' · '+title,`<div class="scp-dialog-form" data-drawer-no-tabs>
+  <div class="scp-partner-filters"><input type="search" data-partner-query placeholder="搜索供应商 / 产品名称 / SPU 编码" aria-label="搜索供应商或产品"></div>
+  <div class="scp-partner-results"></div></div>`,false,scpTierPrefix(period));
+ const root=$('#dialogbody .scp-dialog-form'),search=root.querySelector('input');
+ const rows=stats[scope].map(s=>[s.name,s.first,s.links.size,[...s.links].map(([code,name])=>name+'（'+code+'）').join('、')]);
+ function render(){
+  const q=search.value.trim().toLowerCase();
+  const body=rows.filter(row=>row.join(' ').toLowerCase().includes(q)).map(row=>`<tr>${row.map(value=>`<td>${esc(String(value))}</td>`).join('')}</tr>`).join('');
+  root.querySelector('.scp-partner-results').innerHTML=scpTable('<tr><th>供应商名称</th><th>合作日期</th><th>合作产品数</th><th>合作产品</th></tr>',body,'scp-partner-list');
+ }
+ search.oninput=render;render();
+}
+
+// 抽屉独立切换周期，沿用看板的分级与销售台账。
+function scpOpenPartnerProducts(group,grade,period,products){
+ const columns=[['gsvCents','GSV'],['sales','销量'],['netSales','去退后销量'],['profitRate','利润率'],['profitCents','利润']];
+ const defaults={key:'gsvCents',direction:'desc'},sort={...defaults};
+ const normalize=text=>String(text??'').normalize('NFKC').toLowerCase().replace(/[\s-]+/g,'');
+ const title=key=>group.name+' · '+(key==='all'?'全部产品':key+'级产品');
+ const options=supplierProductGrades.map(key=>`<option value="${key}" ${grade===key?'selected':''}>${key}级</option>`).join('');
+ openModal(title(grade),`<div class="scp-partner-detail" data-drawer-no-tabs>
+  <div class="ui-business-filters scp-partner-filters">
+   <label class="ui-search-field unified-input-group ui-business-search"><input type="search" class="ui-search-input" data-partner-query placeholder="搜索 SPU 名称或编码" aria-label="搜索 SPU 名称或编码"></label>
+   <label class="unified-input-group scp-partner-grade"><span class="unified-field-name">等级</span><select data-partner-level aria-label="产品等级"><option value="all">全部</option>${options}</select></label>
+   <div class="scp-partner-period period-picker" role="group" aria-label="合作产品统计周期"></div>
+  </div><div class="scp-partner-results"></div></div>`,false,scpTierPrefix(period));
+ const root=$('#dialogbody .scp-partner-detail'),query=root.querySelector('[data-partner-query]'),level=root.querySelector('[data-partner-level]');
+ const controls=root.querySelector('.scp-partner-period'),results=root.querySelector('.scp-partner-results');
+ let rows=[];
+ function refresh(items){
+  controls.innerHTML=scpTierPeriodFields(period,'合作产品');
+  const {start,cutoff}=scpRange(period);
+  rows=items.map(({product,level,suppliers})=>{
+   const {gsvCents,sales,returned,profitCents,profitRate}=upSummary(product,start,cutoff,'all');
+   return {product,level,gsvCents,sales,netSales:sales-returned,profitRate,profitCents,partners:suppliers.map(s=>s.name).join('、')};
+  });
+  render();
+ }
+ function render(){
+  const q=normalize(query.value);
+  const matches=rows.filter(r=>(level.value==='all'||r.level===level.value)&&(!q||[r.product.name,r.product.spuCode].some(v=>normalize(v).includes(q))));
+  const ordered=scpSort(matches,sort,(r,key)=>r[key]);
+  $('#dialogtitle').textContent=title(level.value);
+  $('#dialogsub').textContent=scpTierPrefix(period)+' · 共 '+ordered.length+' 个';
+  const head='<tr><th>SPU名称</th>'+columns.map(([key,label])=>scpSortHead(key,label,sort,defaults)).join('')+'<th>等级</th></tr>';
+  const body=ordered.map(r=>`<tr data-partner-spu="${esc(r.product.spuId)}"><td title="合作供应商：${esc(r.partners)}">${titleProduct(r.product,{showBrand:false})}</td>
+   <td>${upMoney(r.gsvCents)}</td><td>${fmt(r.sales)}</td><td>${fmt(r.netSales)}</td><td>${Number.isFinite(r.profitRate)?fmt(r.profitRate,2)+'%':'—'}</td>
+   <td>${upMoney(r.profitCents)}</td><td>${kpmGradeBadge(r)}</td></tr>`).join('');
+  results.innerHTML=scpTable(head,body,'scp-partner-list');
+ }
+ function change(field,value){
+  scpUpdateTierPeriod(period,field,value);
+  refresh(supplierPartnerStats(group,period).products);
+ }
+ controls.onclick=e=>{const mode=e.target.closest('[data-supplier-total-mode]')?.dataset.supplierTotalMode;if(mode)change('mode',mode)};
+ controls.onchange=e=>change(e.target.hasAttribute('data-supplier-total-year')?'year':'value',e.target.value);
+ results.onclick=e=>{const key=e.target.closest('[data-rp-sort]')?.dataset.rpSort;if(key){rpSortCycle(sort,key,defaults);render()}};
+ query.oninput=render;level.onchange=render;refresh(products);
+}
+function stMaterialRootGoal(year){return stStandards(year).materialRoot??5}
+function scpOpenTierGoals(kind){
+ const period=scpTierPeriods[kind],year=period.year,goals=scpTierGoals(kind,period),machine=kind==='machine';
+ const labels={newAdmitted:'新准入',newCooperation:'新合作',ecosystem:'生态链供应商新合作',strategic:'战略供应商新合作'};
+ const rules=machine?[...scpProjectStages.map(([,title,key])=>[key,'项目 · '+title]),['categoryAdmitted','三级类目 · 总准入'],['categoryCooperation','三级类目 · 总合作']]:
+  [['materialRoot','一级类目 · 新增准入'],['materialAdmitted','三级类目 · 新增准入']];
+ const field=(key,title,n,min)=>`<label>${title}<input required type="number" step="1" min="${min}" max="99999" name="${key}" value="${n}"></label>`;
+ openModal(scpTierLabels[kind]+' · 配置目标',`<form class="scp-dialog-form">
+ <h4>${scpTierPrefix(period)}目标（家）</h4><div class="scp-goal-grid">${Object.entries(goals).map(([key,n])=>field(key,labels[key],n,0)).join('')}</div>
+ <h4>${year} 年${machine?'引入及类目':'准入'}标准（家）</h4><div class="scp-goal-grid">${rules.map(([key,title])=>field(key,title,stStandards(year)[key],1)).join('')}</div>
+ <footer><span role="alert"></span><button class="btn primary">保存</button></footer></form>`);
+ const form=$('#dialogbody form.scp-dialog-form');
+ form.onsubmit=e=>{
+  e.preventDefault();const data=new FormData(form);
+  const result=stSave(store=>{
+   const row=store.years[year]??=stDefaultYear();
+   for(const key of Object.keys(goals))goals[key]=Number(data.get(key));
+   if(machine&&period.mode==='year')row.resourceAnnual=goals.strategic;
+   (row.tierGoals??={})[[kind,period.mode,period.value].join('.')]=goals;
+   for(const [key] of rules)row.standards[key]=Number(data.get(key));
+  });
+  if(!result.ok){form.querySelector('[role=alert]').textContent=result.error;return}
+  closeModal();scpRepaint();toast('目标已保存');
+ };
+}
+function scpMonthlyReports(){
+ try{
+  const data=JSON.parse(localStorage.getItem(materialSummaryKey)||'{}');
+  if(data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length)return data;
+ }catch{}
+ return materialSummaryDefaults();
+}
+function scpReadReports(table){
+ const header=table.findIndex(row=>row.includes('月份'));
+ if(header<0)throw Error('请使用二级供应商数据导入模板');
+ const columns=materialSummaryHeaders.map(label=>table[header].indexOf(label));
+ if(columns.includes(-1))throw Error('请检查表头和指标名称');
+ const data={},keys=Object.keys(materialSummaryFields);
+ table.slice(header+1).forEach((row,i)=>{
+  const [date,...values]=columns.map(index=>String(row[index]??'').trim());
+  if(!values.some(Boolean))return;
+  const match=/^(\d{4})[-/](0?[1-9]|1[0-2])$/.exec(date);
+  const where='第 '+(header+i+2)+' 行';
+  if(!match)throw Error(where+'月份应为 YYYY/MM');
+  const month=match[1]+'-'+match[2].padStart(2,'0');
+  if(data[month])throw Error(where+'月份重复');
+  data[month]={};
+  values.forEach((value,index)=>{
+   if(!value)return;
+   if(!/^\d+$/.test(value)||!stInteger(Number(value)))throw Error(where+materialSummaryHeaders[index+1]+'须为 0 至 99999 的整数');
+   data[month][keys[index]]=Number(value);
+  });
+ });
+ if(!Object.keys(data).length)throw Error('文件没有可导入的月份');
+ return data;
+}
+function scpSaveReports(data){
+ const reports=JSON.parse(localStorage.getItem(materialSummaryKey)||'{}');
+ for(const [month,stats] of Object.entries(data))reports[month]={...reports[month],...stats};
+ localStorage.setItem(materialSummaryKey,JSON.stringify(reports));
+}
+function scpSaveEcosystem(batch){
+ const years=scpEcoImports();
+ for(const year of batch.years)years[year]=[];
+ for(const {record} of batch.entries){
+  const supplierId=scpCompanies.find(s=>s.name===record.name)?.id||'ECO-'+record.name;
+  years[ssiYear(record)].push({...record,supplierId,tier:'ecosystem'});
+ }
+ localStorage.setItem(scpEcoKey,JSON.stringify(years));
+}
+function scpImportDialog(material){
+ const types=material?'':`<select aria-label="合作供应商类型"><option value="ecosystem">生态链供应商</option><option value="primary">战略供应商</option></select>`;
+ const note=material?'同月同指标更新原值，留空保留，填 0 表示零家。':'按类型和合作年度覆盖名单，未列出的同年记录将移除。';
+ openModal(material?'导入二级供应商数据':'导入合作产品供应商',`<div class="scp-dialog-form">
+ <div>${types} <button type="button" class="btn" data-template>下载模板</button></div><p>${note}</p>
+ <input type="file" accept=".csv,.xlsx" aria-label="选择数据文件"><footer><div aria-live="polite" data-scp-feedback></div><button type="button" class="btn primary" data-save disabled>确认导入</button></footer></div>`);
+ const root=$('#dialogbody .scp-dialog-form'),input=root.querySelector('input'),save=root.querySelector('[data-save]'),status=root.querySelector('[data-scp-feedback]'),type=root.querySelector('select');
+ root.querySelector('[data-template]').onclick=()=>material?downloadImportTemplate(materialSummaryHeaders,Array.from({length:12},(_,i)=>[scpTierPeriods.material.year+'/'+String(i+1).padStart(2,'0'),'','','','','']),'二级供应商数据导入模板',{}):ssiTemplate('primary');
+ let batch;
+ if(type)type.onchange=()=>{save.disabled=true;input.value='';status.textContent=''};
+ input.onchange=async()=>{
+  const file=input.files[0];save.disabled=true;status.textContent='';if(!file)return;
+  try{
+   const table=material?await cwReadFile(file):await ssiReadFile(file,'primary');
+   if(file!==input.files[0])return;
+   batch=material?scpReadReports(table):ssiParseImport(table,'primary');
+   if(batch.errors?.length)throw Error('第 '+batch.errors[0].row+' 行 '+batch.errors[0].message);
+   status.textContent=material?Object.keys(batch).length+' 个月':batch.years.join('、')+' 年，共 '+batch.entries.length+' 条';
+   save.disabled=false;
+  }catch(err){status.textContent=err.message}
+ };
+ save.onclick=()=>{
+  try{
+   if(material)scpSaveReports(batch);
+   else if(type.value==='ecosystem')scpSaveEcosystem(batch);
+   else ssiCommit(batch);
+   closeModal();scpRepaint();toast('导入成功');
+  }catch(err){status.textContent=err.message}
+ };
 }
 const scpMetricLabels={reserved:'意向储备',newReserved:'新增意向储备',admitted:'准入储备',newAdmitted:'新增准入',cooperated:'已合作',newCooperation:'新增合作'};
 function scpPeriodControl(key,period){
@@ -23600,53 +24842,12 @@ function scpReadiness(scope,metric,value,range,minimum){
  const configured=Number.isFinite(minimum),state=range.future||!configured?'':value<minimum?'is-short':'is-ready';
  return `<div class="scp-readiness ${state}"><div>${scpCount(scope,metric,value,range,{threshold:configured?minimum:null,tag:false,unit:false})}<span class="scp-readiness-standard">/ ${configured?minimum:'—'}</span></div></div>`;
 }
-function scpChainSelect(key,selection){
- return `<label class="unified-input-group scp-chain-filter"><span class="unified-field-name">链群</span><select data-scp-chain="${key}">${pfOptions(filterCatalog.chains,selection)}</select></label>`;
-}
-function scpProjectCard(){
- const range=scpRange({year:+DATA_CUTOFF.slice(0,4),mode:'year',value:1}),query=scpState.projectQuery.trim().toLowerCase(),minimum=stStandards(+DATA_CUTOFF.slice(0,4));
- const scopeChain=pcChain(),{projectChain,projectType}=scpState;
- let rows=scpProjectFacts().filter(({project,procurementLead})=>
-  (scopeChain===null||project.chain===scopeChain)&&
-  (projectChain==='all'||chains[project.chain]===projectChain)&&
-  (projectType==='all'||project.type.startsWith(projectType))&&
-  (!query||[project.name,project.model,procurementLead].some(value=>String(value??'').toLowerCase().includes(query)))
- ).map(row=>({...row,stats:scpStats({kind:'project',id:row.project.id},range)}))
-  .filter(row=>row.stats.reserved<minimum.projectReserved||row.stats.admitted<minimum.projectAdmitted);
- rows=scpSort(rows,scpState.sorts.projects,(row,key)=>row.stats[key]);
- return `<article class="scp-card scp-project-card"><header><h4 class="scp-panel-title">产品寻源预警<button type="button" class="metric-help scp-sourcing-help" data-scp-sourcing-help="true" data-metric-rule="该列表包含自研、自选项目，仅展示意向储备数量＜${minimum.projectReserved} 或 准入储备数量＜${minimum.projectAdmitted}的项目" aria-label="查看产品寻源预警规则"></button></h4><span class="scp-pane-total">${rows.length}项</span></header><div class="scp-card-search scp-project-tools ui-business-filters"><div class="period-segment scp-project-types" role="group" aria-label="寻源项目类型">${[['all','全部'],['自研','自研'],['自选','自选']].map(([value,label])=>`<button type="button" data-scp-project-type="${value}" aria-pressed="${projectType===value}">${label}</button>`).join('')}</div>${scpChainSelect('project',projectChain)}<label class="ui-search-field unified-input-group"><input type="search" data-scp-query="project" placeholder="搜索项目名称/采购链主" aria-label="搜索项目名称/采购链主" value="${esc(scpState.projectQuery)}"></label></div><div class="scp-card-scroll">${scpTable(`<tr><th data-up-basic>产品名称</th><th data-up-basic>采购链主</th>${scpSortHead('reserved','意向储备',scpState.sorts.projects,scpDefaultSort('projects'))}${scpSortHead('admitted','准入储备',scpState.sorts.projects,scpDefaultSort('projects'))}</tr>`,rows.map(row=>{const scope={kind:'project',id:row.project.id};return `<tr><td><button type="button" class="scp-project-link" data-project="${row.project.id}">${titleProduct(row.project,{subtitle:row.project.type})}</button></td><td class="scp-procurement-lead">${esc(row.procurementLead||'—')}</td><td>${scpReadiness(scope,'reserved',row.stats.reserved,range,minimum.projectReserved)}</td><td>${scpReadiness(scope,'admitted',row.stats.admitted,range,minimum.projectAdmitted)}</td></tr>`}).join(''),'scp-project-table')}</div></article>`;
-}
-function scpRenderSourcingHelp(host,category=false,year=+DATA_CUTOFF.slice(0,4)){
- const minimum=stStandards(year);
- const rules=category?[['年度新增准入','＜'+minimum.categoryAdmitted],['年度新增合作','＜'+minimum.categoryCooperation]]:[['意向储备数量','＜'+minimum.projectReserved],['准入储备数量','＜'+minimum.projectAdmitted]];
- scpRenderCompactRules(host,category?'按所选年度统计，任一项不足即预警':'自研、自选项目满足任一条件即预警',rules.map(([label,condition])=>({label,condition})));
-}
-function scpCategoryCard(){
- const range=scpRange(scpState.categoryPeriod),q=scpState.categoryQuery.trim(),sort=scpState.sorts.categories,targets=stStandards(scpState.categoryPeriod.year);
- const categories=scpScopedCategories(),chain=scpState.categoryChain;
- let rows=categories.filter(category=>!range.future&&category.path.includes(q)&&(chain==='all'||filterCatalog.normalizeChain(category.category)===chain))
-  .map(category=>({category,stats:scpStats({kind:'machine',categoryId:category.id},range)}))
-  .filter(row=>row.stats.newAdmitted<targets.categoryAdmitted||row.stats.newCooperation<targets.categoryCooperation);
- rows=scpSort(rows,sort,(row,key)=>row.stats[key]);
- const body=rows.map(({category,stats})=>{const scope={kind:'machine',categoryId:category.id};return `<tr data-scp-leaf="${category.id}"><td><span>${esc(category.name)}</span><small>${esc(category.category+' / '+category.group)}</small></td>${['reserved','admitted','cooperated'].map(key=>`<td>${scpCount(scope,key,stats[key],range)}</td>`).join('')}<td>${scpReadiness(scope,'newAdmitted',stats.newAdmitted,range,targets.categoryAdmitted)}</td><td>${scpReadiness(scope,'newCooperation',stats.newCooperation,range,targets.categoryCooperation)}</td></tr>`}).join('');
- const year=String(range.start).slice(2,4),headers=[['reserved','意向储备（总）'],['admitted','准入储备（总）'],['cooperated','已合作（总）'],['newAdmitted',year+'年新增准入'],['newCooperation',year+'年新增合作']];
- return `<article class="scp-card scp-category-card"><header><div class="scp-category-title"><h4 class="scp-panel-title">类目准入储备<button type="button" class="metric-help scp-sourcing-help" data-scp-category-help="true" data-scp-rule-year="${scpState.categoryPeriod.year}" aria-label="查看类目准入储备规则"></button></h4><span class="scp-pane-count">${rows.length}项</span><button type="button" class="link" data-scp-all-categories>查看全部 ${categories.length}</button></div>${scpPeriodControl('category',scpState.categoryPeriod)}</header><div class="scp-card-search ui-business-filters">${scpChainSelect('category',chain)}<label class="ui-search-field unified-input-group"><input type="search" data-scp-query="category" placeholder="搜索三级类目" aria-label="搜索三级类目" value="${esc(scpState.categoryQuery)}"></label></div><div class="scp-card-scroll">${scpTable('<tr><th data-up-basic>三级类目</th>'+headers.map(([key,label])=>scpSortHead(key,label,sort,scpDefaultSort('categories'))).join('')+'</tr>',body,'scp-category-table')}</div></article>`;
-}
-
-// 核心战略供应商来自导入名单，季度实际与目标均只读。
-function scpResourceQuarterCards(){
- return scpQuarterRows(scpState.resourceYear).map(row=>`<section class="scp-quarter-card" data-scp-resource-quarter="${row.quarter}" aria-label="${scpState.resourceYear}年Q${row.quarter}新增合作"><h5 data-up-basic>Q${row.quarter} 新增合作</h5><div class="scp-quarter-value">${scpReadiness({kind:'resource'},'newCooperation',row.newCooperation,row.range,row.target)}</div><span class="scp-quarter-caption" data-up-basic>实际 / 目标</span></section>`).join('');
-}
-function scpResourceCard(){
- const annual=scpAnnual(scpState.resourceYear),yearNew=String(scpState.resourceYear).slice(-2)+'年新增合作';
- const overview=`<section class="scp-resource-summary" data-scp-annual-group="cooperated" aria-label="核心战略合作供应商年度概览"><div class="scp-resource-summary-main" data-scp-annual-metric="rate"><span data-up-basic>年度达成率</span><div class="scp-resource-summary-value">${scpRateCell(annual.rate,{tag:false})}</div></div><div class="scp-resource-summary-footer"><div data-scp-annual-metric="cooperated"><span data-up-basic>已合作（总）</span><strong>${scpCount({kind:'resource'},'cooperated',annual.cooperated,annual.range)}</strong></div><div class="scp-resource-summary-new" data-scp-annual-metric="newCooperation"><span data-up-basic>${yearNew}</span>${scpReadiness({kind:'resource'},'newCooperation',annual.newCooperation,annual.range,annual.target)}<small data-up-basic>实际 / 目标</small></div></div></section>`;
- return `<article class="scp-card scp-resource-card"><header><div class="scp-resource-heading"><h4 class="scp-panel-title">核心战略合作供应商<button type="button" class="metric-help" data-scp-resource-help="true" data-scp-rule-year="${scpState.resourceYear}" data-metric-rule="${esc(scpStrategicRuleText())}" aria-label="查看核心战略合作供应商认定规则"></button></h4><button type="button" class="btn" data-scp-import-strategic="primary">导入数据</button></div>${scpPeriodControl('resource',{year:scpState.resourceYear})}</header><div class="scp-cooperation-cards">${overview}${scpResourceQuarterCards()}</div></article>`;
-}
 function scpRender(scope=null){
- const grid=$('#suppliergrid'),parts={resources:['.scp-resource-card',scpResourceCard],projects:['.scp-project-card',scpProjectCard],categories:['.scp-category-card',scpCategoryCard],materialSummary:['.scp-material-card',scpMaterialCard]},part=parts[scope];
+ const grid=$('#suppliergrid'),parts={projects:['.scp-project-card',scpProjectCard],categories:['.scp-category-card',scpCategoryCard],materialSummary:['.scp-material-card',scpMaterialCard]},part=parts[scope];
  let host=grid;
  if(part&&grid.querySelector(part[0])){grid.querySelector(part[0]).outerHTML=part[1]();host=grid.querySelector(part[0])}
- else{grid.className='suppliergrid scp-workspace';grid.innerHTML=`<section class="scp-machine-section" aria-label="一级供应商"><div class="scp-section-heading scp-machine-heading"><h3>一级供应商</h3></div><div class="scp-machine-grid">${scpResourceCard()}${scpProjectCard()}${scpCategoryCard()}</div></section>${scpMaterialTable()}`}
+ else{grid.className='suppliergrid scp-workspace';grid.innerHTML=`<section class="scp-machine-section" aria-label="一级供应商">${scpTierHeading('machine')}<div class="scp-machine-grid">${supplierPartnerProducts()}${scpProjectCard()}${scpCategoryCard()}</div></section>${scpMaterialTable()}`}
+ scpMountTierLinks();
  host.querySelectorAll('.scp-project-card [data-rp-sort]').forEach(b=>b.dataset.scpSort='projects');host.querySelectorAll('.scp-category-table [data-rp-sort]').forEach(b=>b.dataset.scpSort='categories');host.querySelectorAll('.scp-material-summary-table [data-rp-sort]').forEach(b=>b.dataset.scpSort='materialSummary');
  for(const [key,sort] of Object.entries(scpState.sorts)){
   const buttons=[...host.querySelectorAll(`[data-scp-sort="${key}"]`)];
@@ -23668,21 +24869,21 @@ function scpMaterialCells(stats,range,materials=scpMaterials){
   return `<td class="scp-material-component-cell" data-scp-detail-material="${esc(material)}"><span class="scp-admission-pair">${actual}<span class="scp-admission-divider">/</span><span class="scp-admission-target">${scpValue(target)}</span></span></td>`;
  }).join('');
 }
-// 首页按一级类目、品牌、核心件去重计数；不显示或汇总目标。
+// 首页按一级类目、品牌、核心件去重计数；使用一级类目目标，不累加三级类目目标。
 function scpMaterialGrid(){
  const range=scpRange(scpState.materialPeriod),sort=scpState.sorts.materialSummary;
  const head='<tr><th data-up-basic>类目</th><th data-up-basic>品牌</th>'+scpMaterials.map(material=>scpSortHead(material,material,sort,scpDefaultSort('materialSummary'))).join('')+'<th data-up-basic>操作</th>';
  const body=scpCategoryNames.map(category=>{
   const rows=scpBrands.map(([brand])=>({brand,counts:Object.fromEntries(scpMaterials.map(material=>[material,range.future?null:scpMembers({kind:'material',category,brand,material},'newAdmitted',range).length]))}));
-  return scpSort(rows,sort,(row,key)=>row.counts[key]).map(({brand,counts},i)=>`<tr data-scp-material-summary="${esc(category)}" data-scp-summary-brand="${esc(brand)}">${i?'':`<td class="scp-material-summary-category" rowspan="${rows.length}">${esc(category)}</td>`}<td class="scp-material-summary-brand">${esc(brand)}</td>${scpMaterials.map(material=>`<td data-scp-summary-material="${material}">${range.future?'—':scpValue(counts[material])+'<span class="scp-summary-count-unit">家</span>'}</td>`).join('')}${i?'':`<td class="scp-material-summary-operation" rowspan="${rows.length}"><button type="button" class="link" data-scp-material-view="${esc(category)}" aria-label="查看${esc(category)}核心物料供应商准入储备">查看</button></td>`}</tr>`).join('');
+  return scpSort(rows,sort,(row,key)=>row.counts[key]).map(({brand,counts},i)=>`<tr data-scp-material-summary="${esc(category)}" data-scp-summary-brand="${esc(brand)}">${i?'':`<td class="scp-material-summary-category" rowspan="${rows.length}">${esc(category)}</td>`}<td class="scp-material-summary-brand">${esc(brand)}</td>${scpMaterials.map(material=>`<td data-scp-summary-material="${material}">${range.future?'—':scpReadiness({kind:'material',brand,category,material},'newAdmitted',counts[material],range,stMaterialRootGoal(range.start.slice(0,4)))}</td>`).join('')}${i?'':`<td class="scp-material-summary-operation" rowspan="${rows.length}"><button type="button" class="link" data-scp-material-view="${esc(category)}" aria-label="查看${esc(category)}战略供应商准入储备">查看</button></td>`}</tr>`).join('');
  }).join('');
  return `<div class="scp-material-scroll" id="scp-material-merged-scroll"><table class="scp-table scp-material-summary-table" data-column-key="scp-material-category-brand-count-v5"><colgroup><col style="width:12%"><col style="width:12%">${scpMaterials.map(()=>'<col style="width:11%">').join('')}<col style="width:10%"></colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
 function scpMaterialCard(){
- return `<section class="scp-card scp-material-card" aria-label="核心物料供应商准入储备"><div class="scp-chart-heading scp-material-table-heading"><h4 class="scp-panel-title">核心物料供应商准入储备</h4></div>${scpMaterialGrid()}</section>`;
+ return `<section class="scp-card scp-material-card" aria-label="战略供应商准入储备"><div class="scp-chart-heading scp-material-table-heading"><h4 class="scp-panel-title">战略供应商准入储备<button type="button" class="metric-help" data-metric-rule="按所选年度、一级类目、品牌及核心零部件统计首次准入的供应商，同一供应商只计一次。显示实际 / 目标（家）。" aria-label="查看战略供应商准入储备规则"></button></h4></div>${scpMaterialGrid()}</section>`;
 }
 function scpMaterialTable(){
- return `<div class="scp-section-heading scp-material-section-heading"><h3 class="scp-material-title">二级供应商</h3><div class="scp-section-actions">${scpPeriodControl('material',scpState.materialPeriod)}</div></div><div class="scp-material-layout">${scpCoverageChart()}${scpMaterialCard()}</div>`;
+ return `${scpTierHeading('material')}<div class="scp-material-layout">${scpCoverageChart()}${scpMaterialCard()}</div>`;
 }
 // 完整三级类目列表与预警卡片共用统计口径；抽屉期间和筛选独立保存。
 function scpOpenCategories(){
@@ -23707,11 +24908,11 @@ function scpOpenCategories(){
   root.querySelector('.scp-category-list-tabs').innerHTML=scpCategoryTabs(state.category,false,names);
   const range=scpRange(state.period),targets=stStandards(state.period.year),q=state.query.trim().toLocaleLowerCase();
   let rows=categories.filter(c=>c.category===state.category&&c.path.toLocaleLowerCase().includes(q)).map(category=>({category,stats:scpStats({kind:'machine',categoryId:category.id},range)}));
-  if(state.status!=='all')rows=rows.filter(row=>!range.future&&(state.status==='warning'?row.stats.newAdmitted<targets.categoryAdmitted||row.stats.newCooperation<targets.categoryCooperation:row.stats.newAdmitted>=targets.categoryAdmitted&&row.stats.newCooperation>=targets.categoryCooperation));
+  if(state.status!=='all')rows=rows.filter(row=>!range.future&&(scpReserveBelowTarget(row.stats,targets)===(state.status==='warning')));
   rows=scpSort(rows,state.sort,(row,key)=>row.stats[key]);
   state.page=Math.min(state.page,Math.max(1,Math.ceil(rows.length/listPageSize(root.querySelector('.scp-member-pages')))));
-  const body=rows.slice((state.page-1)*listPageSize(root.querySelector('.scp-member-pages')),state.page*listPageSize(root.querySelector('.scp-member-pages'))).map(({category:c,stats})=>`<tr data-scp-category-list-row="${c.id}"><td>${esc(c.name)}</td><td>${esc(c.category)}</td><td>${esc(c.group)}</td>${['reserved','admitted','cooperated','newAdmitted','newCooperation'].map(metric=>`<td>${metric.startsWith('new')?scpReadiness({kind:'machine',categoryId:c.id},metric,stats[metric],range,metric==='newAdmitted'?targets.categoryAdmitted:targets.categoryCooperation):scpCount({kind:'machine',categoryId:c.id},metric,stats[metric],range)}</td>`).join('')}</tr>`).join('');
-  result.innerHTML=scpTable(`<tr><th data-up-basic>三级类目</th><th data-up-basic>一级类目</th><th data-up-basic>二级类目</th>${[['reserved','意向储备（总）'],['admitted','准入储备（总）'],['cooperated','已合作（总）'],['newAdmitted',String(state.period.year).slice(-2)+'年新增准入'],['newCooperation',String(state.period.year).slice(-2)+'年新增合作']].map(([key,label])=>scpSortHead(key,label,state.sort,scpDefaultSort('categoryList'))).join('')}</tr>`,body,'scp-category-list-table');
+  const body=rows.slice((state.page-1)*listPageSize(root.querySelector('.scp-member-pages')),state.page*listPageSize(root.querySelector('.scp-member-pages'))).map(({category:c,stats})=>`<tr data-scp-category-list-row="${c.id}"><td>${esc(c.name)}</td><td>${esc(c.category)}</td><td>${esc(c.group)}</td>${scpReserveCells(c.id,stats,range,targets)}</tr>`).join('');
+  result.innerHTML=scpTable(`<tr><th data-up-basic>三级类目</th><th data-up-basic>一级类目</th><th data-up-basic>二级类目</th>${[['admitted','总准入'],['cooperated','总合作'],['newAdmitted',String(state.period.year).slice(-2)+'年新增准入'],['newCooperation',String(state.period.year).slice(-2)+'年新增合作']].map(([key,label])=>scpSortHead(key,label,state.sort,scpDefaultSort('categoryList'))).join('')}</tr>`,body,'scp-category-list-table');
   rpApplySortAria(root,state.sort);result.scrollTop=0;
   mountListPager(root.querySelector('.scp-member-pages'),rows.length,state.page,next=>{state.page=next;paint()});
  }
@@ -23731,7 +24932,7 @@ function scpOpenCategories(){
 // 期间在打开时固定继承首页，切换类目和排序不回写首页。
 function scpOpenMaterialCategory(category,{brand='all',material='all'}={}){
  const state={category,query:'',brand,material,period:{...scpState.materialPeriod},sort:scpDefaultSort('materials'),page:1},range=scpRange(state.period);
- openModal('核心物料供应商准入储备',`<article class="scp-drawer" data-scp-drawer="material-list"><div class="scp-material-tabs"></div><div class="scp-material-filters ui-business-filters"><label class="ui-search-field scp-material-search"><input type="search" data-scp-material-search aria-label="搜索三级类目" placeholder="搜索三级类目"></label><label class="unified-input-group"><span class="unified-field-name">品牌</span><select data-scp-material-brand aria-label="品牌" data-pf-multiple data-pf-label="品牌"><option value="all">全部</option>${scpBrands.map(([brand])=>`<option value="${esc(brand)}">${esc(brand)}</option>`).join('')}</select></label><label class="unified-input-group"><span class="unified-field-name">核心部件</span><select data-scp-material-component aria-label="核心部件" data-pf-multiple data-pf-label="核心部件"><option value="all">全部</option>${scpMaterials.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label></div><div class="scp-member-results"></div><div class="scp-material-pages"></div></article>`,false,range.start+' — '+range.cutoff);
+ openModal('战略供应商准入储备',`<article class="scp-drawer" data-scp-drawer="material-list"><div class="scp-material-tabs"></div><div class="scp-material-filters ui-business-filters"><label class="ui-search-field scp-material-search"><input type="search" data-scp-material-search aria-label="搜索三级类目" placeholder="搜索三级类目"></label><label class="unified-input-group"><span class="unified-field-name">品牌</span><select data-scp-material-brand aria-label="品牌" data-pf-multiple data-pf-label="品牌"><option value="all">全部</option>${scpBrands.map(([brand])=>`<option value="${esc(brand)}">${esc(brand)}</option>`).join('')}</select></label><label class="unified-input-group"><span class="unified-field-name">核心部件</span><select data-scp-material-component aria-label="核心部件" data-pf-multiple data-pf-label="核心部件"><option value="all">全部</option>${scpMaterials.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label></div><div class="scp-member-results"></div><div class="scp-material-pages"></div></article>`,false,range.start+' — '+range.cutoff);
  const root=$('#dialogbody>.scp-drawer'),tabs=root.querySelector('.scp-material-tabs'),results=root.querySelector('.scp-member-results'),pages=root.querySelector('.scp-material-pages'),pageKey='scp-material-list';
  function paint(resetPage=true){
   if(resetPage)state.page=1;
@@ -23746,7 +24947,7 @@ function scpOpenMaterialCategory(category,{brand='all',material='all'}={}){
   const grouped=[...pageGroups.values()];
   const head='<tr><th data-up-basic>三级类目</th><th data-up-basic>品牌</th>'+materials.map(material=>scpSortHead(material,material,state.sort,scpDefaultSort('materials'))).join('')+'</tr>';
   const body=grouped.map(rows=>rows.map(({brand,category,stats},i)=>`<tr class="scp-material-row" data-scp-brand-row="${esc(brand)}" data-scp-category-row="${category.id}">${i?'':`<td class="scp-material-category-cell" rowspan="${rows.length}" title="${esc(category.path)}"><span class="scp-material-category">${esc(category.name)}</span><small>${esc(category.category+' / '+category.group)}</small></td>`}<td class="scp-material-brand-cell">${esc(brand)}</td>${scpMaterialCells(stats,range,materials)}</tr>`).join('')).join('');
-  const empty=state.query.trim()||pfSelected(state.brand).length?'没有符合筛选条件的数据':'暂无核心物料供应商准入储备';
+  const empty=state.query.trim()||pfSelected(state.brand).length?'没有符合筛选条件的数据':'暂无战略供应商准入储备';
   results.innerHTML=scpTable(head,body||`<tr><td colspan="${materials.length+2}" class="empty">${empty}</td></tr>`,'scp-material-table scp-material-detail-table'+(materials.length<scpMaterials.length?' has-material-filter':''));
   results.querySelector('table').style.setProperty('--scp-detail-material-count',materials.length);rpApplySortAria(root,state.sort);
   mountListPager(pages,allRows.length,state.page,page=>{state.page=page;paint(false)},pageKey);
@@ -23775,13 +24976,12 @@ drawerProfile=function(body,title){
 function scpCategoryTabs(category,includeAll=false,names=scpCategoryNames){
  return `<div class="scp-category-tabs" role="tablist" aria-label="一级类目">${(includeAll?['all',...names]:names).map(name=>`<button type="button" role="tab" aria-selected="${name===category}" data-scp-category-tab="${esc(name)}">${name==='all'?'全部':esc(name)}</button>`).join('')}</div>`;
 }
-// 供应链采购模块的渲染与下钻入口。
+// 供应商管理模块的渲染与下钻入口。
 renderSuppliers=bindRender('suppliers',scpRender);
 function scpRepaint(scope=null){
  const host=$('#suppliergrid'),active=document.activeElement,query=active?.dataset.scpQuery,position=query?active.selectionStart:null;
  let focusSelector='';
- if(active?.hasAttribute('data-scp-project-type'))focusSelector=`[data-scp-project-type="${active.dataset.scpProjectType}"]`;
- if(active?.dataset.scpChain)focusSelector=`[data-scp-chain="${active.dataset.scpChain}"]`;
+ if(active?.dataset.scpChain)focusSelector=`[data-scp-chain="${active.dataset.scpChain}"][value="${active.value}"]`;
  if(active?.dataset.scpSort)focusSelector=`[data-scp-sort="${active.dataset.scpSort}"][data-rp-sort="${active.dataset.rpSort}"]`;
  const period=active?.closest('[data-scp-period]');if(period){const field=active.hasAttribute('data-scp-quarter')?'[data-scp-quarter]':active.hasAttribute('data-scp-mode')?`[data-scp-mode="${active.dataset.scpMode}"]`:'[data-scp-year]';focusSelector=`[data-scp-period="${period.dataset.scpPeriod}"] ${field}`}
  const scrollSelector='.scp-card-scroll,.scp-material-scroll';
@@ -23799,13 +24999,8 @@ $('#suppliergrid').addEventListener('input',event=>{
  scpState[key==='project'?'projectQuery':'categoryQuery']=event.target.value;scpRepaint(key==='project'?'projects':'categories');
 });
 $('#suppliergrid').addEventListener('change',event=>{
- const card=event.target.dataset.scpChain;
- if(card){
-  scpState[`${card}Chain`]=event.target.value;
-  scpRepaint(card==='project'?'projects':'categories');
-  $(`#suppliergrid .scp-${card}-card .scp-card-scroll`).scrollTop=0;
-  return;
- }
+ const tier=event.target.closest('[data-summary-tier]')?.dataset.summaryTier;
+ if(tier){scpSetTierPeriod(tier,event.target.hasAttribute('data-supplier-total-year')?'year':'value',event.target.value);return}
  const container=event.target.closest('[data-scp-period]');if(!container||!event.target.matches('[data-scp-year],[data-scp-quarter]'))return;
  const key=container.dataset.scpPeriod;
  if(key==='resource')scpState.resourceYear=+event.target.value;
@@ -23815,7 +25010,15 @@ $('#suppliergrid').addEventListener('change',event=>{
 $('#suppliergrid').addEventListener('click',event=>{
  if(event.target.closest('.scp-project-link')){event.stopPropagation();toast('打开运营罗盘-供应商管理-引入全流程管理-项目详情页');return}
  const button=event.target.closest('button');if(!button)return;
- if(button.hasAttribute('data-scp-project-type')){scpState.projectType=button.dataset.scpProjectType;scpRepaint('projects');$('#suppliergrid .scp-project-card .scp-card-scroll').scrollTop=0;return}
+ if(button.dataset.scpChain){
+  const key=button.dataset.scpChain;scpState[key+'Chain']=button.value;
+  scpRepaint(key==='project'?'projects':'categories');$('#suppliergrid .scp-'+key+'-card .scp-card-scroll').scrollTop=0;return;
+ }
+ if(button.dataset.supplierTotalMode){scpSetTierPeriod(button.closest('[data-summary-tier]').dataset.summaryTier,'mode',button.dataset.supplierTotalMode);return}
+ if(button.hasAttribute('data-scp-pick')){scpPickCategories();return}
+ if(button.closest('[data-partner-group]')){scpOpenPartners(button);return}
+ if(button.dataset.scpGoals){scpOpenTierGoals(button.dataset.scpGoals);return}
+ if(button.matches('[data-material-summary-import],[data-scp-partner-import]')){scpImportDialog(button.hasAttribute('data-material-summary-import'));return}
  if(button.hasAttribute('data-scp-mode')){const key=button.closest('[data-scp-period]').dataset.scpPeriod;scpUpdatePeriod(scpState[key==='category'?'categoryPeriod':'materialPeriod'],'mode',button.dataset.scpMode);scpRepaint(key==='category'?'categories':null);return}
  if(button.hasAttribute('data-scp-material-view')){scpOpenMaterialCategory(button.dataset.scpMaterialView);return}
  if(button.hasAttribute('data-scp-all-categories')){scpOpenCategories();return}
@@ -23836,8 +25039,8 @@ function stInput(value,scope,label){return `<input type="number" min="${scope.ty
 function stSummary(values){const total=stTotal(values);return total===null?'<span class="lt-unconfigured">未配置</span>':`<span class="lt-amount">${fmt(total)}</span>`}
 function stRenderFeedback(){$('#st-error').textContent=stEditor.error}
 function stPrimaryTargets(values){
- const rows=[['一级核心战略合作供应商','年度新增合作',stInput(stResourceAnnual(stEditor.year),{type:'resource'},'一级供应商年度新增合作目标数量')],
- ...[['每个项目（自研、自选）','意向储备','projectReserved'],['每个项目（自研、自选）','准入储备','projectAdmitted'],['每个三级类目（年度）','新增准入','categoryAdmitted'],['每个三级类目（年度）','新增合作','categoryCooperation']].map(([scope,label,key])=>[scope,label,stInput(values.standards[key],{type:'standards',key},scope+label+'目标数量')])];
+ const rows=[['战略供应商','年度新增合作',stInput(scpTierGoals('machine',{year:stEditor.year,mode:'year',value:1}).strategic,{type:'resource'},'一级供应商年度新增合作目标数量')],
+ ...[['每个项目（自研、自选）','寻源目标','projectSourced'],['每个项目（自研、自选）','意向储备','projectReserved'],['每个项目（自研、自选）','准入储备','projectAdmitted'],['每个项目（自研、自选）','确认合作','projectCooperation'],['每个三级类目（年度）','总准入','categoryAdmitted'],['每个三级类目（年度）','总合作','categoryCooperation']].map(([scope,label,key])=>[scope,label,stInput(values.standards[key],{type:'standards',key},scope+label+'目标数量')])];
  const body=rows.map(([scope,label,input],index)=>{
   const first=index===0||rows[index-1][0]!==scope;let span=1;
   while(rows[index+span]?.[0]===scope)span++;
@@ -23857,13 +25060,8 @@ registerProcurementTarget({
  markup:`<section class="lt-panel"><div id="st-error" role="alert"></div><div id="st-table" tabindex="0" aria-label="供应商目标配置表"></div></section>`,
  onShow(){stEditor.error='';stRenderPage()}
 });
-$('#suppliers .titlegroup').insertAdjacentHTML('afterend','<button type="button" class="btn" id="st-open-targets">配置目标</button>');
-$('#st-open-targets').onclick=()=>{
- stEditor.year=stYears.includes(scpState.materialPeriod.year)?scpState.materialPeriod.year:2026;
- smNavigate(stRoute);
-};
 function stMaterialTargetsView(){
- return '<section class="st-material-config"><div class="st-material-heading"><h3>二级供应商</h3></div><p class="st-common-note">每个品牌、三级类目、核心零部件统一使用年度新增准入目标。</p><table class="cec-table st-primary-table" aria-label="二级供应商目标"><thead><tr><th>适用范围</th><th>指标</th><th>目标数量</th></tr></thead><tbody><tr><th scope="row">每个品牌、三级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stMaterialAnnualTarget(stEditor.year),{type:'standards',key:'materialAdmitted'},'二级供应商年度新增准入目标数量')+'</td></tr></tbody></table></section>';
+ return '<section class="st-material-config"><div class="st-material-heading"><h3>二级供应商</h3></div><p class="st-common-note">各品牌、核心零部件按一级和三级类目分别设置年度新增准入目标。</p><table class="cec-table st-primary-table" aria-label="二级供应商目标"><thead><tr><th>适用范围</th><th>指标</th><th>目标数量</th></tr></thead><tbody><tr><th scope="row">每个品牌、一级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stStandards(stEditor.year).materialRoot,{type:'standards',key:'materialRoot'},'二级供应商一级类目年度新增准入目标数量')+'</td></tr><tr><th scope="row">每个品牌、三级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stMaterialAnnualTarget(stEditor.year),{type:'standards',key:'materialAdmitted'},'二级供应商年度新增准入目标数量')+'</td></tr></tbody></table></section>';
 }
 // 数字目标合法后逐项自动保存，年度切换保留其他年度的生效配置。
 function stApplyInput(input){
@@ -23928,10 +25126,13 @@ const ccMetrics=ccDepartments.flatMap(dept=>{
 const ccItems=ccMetrics.map(metric=>({...metric,metric:metric.name,owner:''}));
 // 目标按自然月保存；实际仅从已到确认日期的事件汇总，不能用目标乘期间天数代替实际。
 const ccLedger=ccMetrics.filter(metric=>metric.annualCents>0).flatMap((metric,ii)=>[2025,2026].flatMap(year=>{
- const targets=ccAllocate(Math.round(metric.annualCents*(year===2025?.9:1)),[8,7,9,8,8,9,8,8,9,9,9,8]);
+ const weights=[8,7,9,8,8,9,8,8,9,9,9,8];
+ const targets=ccAllocate(Math.round(metric.annualCents*(year===2025?.9:1)),weights);
+ // 只更新研发年度演示目标，已确认的历史实绩不随目标重算。
+ const plan=year===2026&&metric.department==='research'?ccAllocate(ccAllocate(2000*1000000,[4,5])[metric.metricIndex],weights):targets;
  return targets.map((target,mi)=>{
   const month=String(mi+1).padStart(2,'0'),actual=Math.round(target*metric.ratio*(.96+(mi%3)*.04)*(year===2025?.92:1)),amounts=ccAllocate(actual,[4,3,3]);
-  return {id:'CB-'+year+'-'+month+'-'+metric.id,itemId:metric.id,month:year+'-'+month,targetCents:target,
+  return {id:'CB-'+year+'-'+month+'-'+metric.id,itemId:metric.id,month:year+'-'+month,targetCents:plan[mi],
    confirmations:[7,17,27].map((day,i)=>({id:'CF-'+year+'-'+month+'-'+ii+'-'+i,date:year+'-'+month+'-'+String(day).padStart(2,'0'),cents:amounts[i]}))};
  });
 }));
@@ -24103,7 +25304,7 @@ function ccTable(period,rows,{first='部门',action,summary=null,extraSummary=nu
   const {actual,target,gap,challenge}=values[mode];
   if(actualOnly)return `<td data-cc-value="${mode}-actual">${ccAmount(actual)}</td>`;
   const challengeCell=showChallenge(mode)?`<td class="cc-challenge-cell" data-cc-value="year-challenge"><strong>${ccChallengeAmount(actual,challenge)}</strong></td>`:'';
-  return `<td data-cc-value="${mode}-amount">${ccAmount(actual)}<span class="cc-divider"> / </span>${ccAmount(target)}</td><td data-cc-value="${mode}-gap">${ccGap(gap)}</td>${challengeCell}`;
+  return `<td data-cc-value="${mode}-amount">${gap<0?`<span class="target-missed">${ccAmount(actual)}</span>`:ccAmount(actual)}<span class="cc-divider"> / </span>${ccAmount(target)}</td><td data-cc-value="${mode}-gap">${ccGap(gap)}</td>${challengeCell}`;
  }).join('');
  const summaryRow=(label,values)=>`<tr><td${contextLabel?' colspan="2"':''}>${esc(label)}</td>${cells(values)}${action?'<td>—</td>':''}</tr>`;
  return `<table class="cc-table${actualOnly?' cc-actual-only':''}${contextLabel?' cc-with-context':''}${minWidth?' cc-dashboard-table':''}"${minWidth?` style="min-width:${minWidth}px"`:''}>${columns}<thead><tr>${headers.map(({html,keys,className})=>`<th scope="col" data-up-basic${className?` class="${className}"`:''}${keys?` aria-sort="${keys.includes(sort.key)?sort.direction==='asc'?'ascending':'descending':'none'}"`:''}>${html}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(row=>`<tr data-cc-row="${esc(row.id)}"><td><span class="cc-row-name">${esc(row.name)}</span>${!contextLabel&&row.subtitle?`<small>${esc(row.subtitle)}</small>`:""}</td>${contextLabel?`<td class="cc-context" data-cc-context>${esc(row.subtitle||'—')}</td>`:''}${cells(row.values)}${action?'<td>'+action(row)+'</td>':''}</tr>`).join(''):`<tr><td colspan="${headers.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody>${summary?`<tfoot>${extraSummary?summaryRow(extraSummary.label,extraSummary.values):''}${summaryRow('合计',summary)}</tfoot>`:''}</table>`;
@@ -24120,7 +25321,7 @@ function ccRender(){
  cards.innerHTML=groups.map(({mode,label})=>{
   const {actual,target,gap,challenge,challengeComplete}=summary[mode];
   const challengeMetric=mode==='year'?`<div class="cc-challenge"><span>挑战目标</span><strong>${ccChallengeAmount(challengeComplete?actual:null,challenge,true)}</strong></div>`:'';
-  return `<article class="cc-card" data-cc-card="${mode}"><header><h3>${label}降本</h3></header><div class="cc-card-metrics"><div class="cc-actual"><span>实际</span><strong>${ccAmount(actual,true)}</strong></div><div><span>目标</span><strong>${ccAmount(target,true)}</strong></div><div><span>目标差额</span><strong>${ccGap(gap,true)}</strong></div>${challengeMetric}</div></article>`;
+  return `<article class="cc-card" data-cc-card="${mode}"><header><h3>${label}降本</h3></header><div class="cc-card-metrics"><div class="cc-actual"><span>实际</span><strong${gap<0?' class="target-missed"':''}>${ccAmount(actual,true)}</strong></div><div><span>目标</span><strong>${ccAmount(target,true)}</strong></div><div><span>目标差额</span><strong>${ccGap(gap,true)}</strong></div>${challengeMetric}</div></article>`;
  }).join('');
  ccRenderDepartments(period);
 }
@@ -24470,7 +25671,7 @@ function cecDepartmentTargetTotal(metrics,range){
 function cecMigrateChallengeTargets(store){
  if(Object.hasOwn(store,'departmentChallengeTargets'))return store;
  // 原型已有的2026年演示金额迁入配置，之后以用户保存值为准。
- const samples={research:900,purchase:3800,warehouse:200,risk:350,shipping:260,planning:48,quality:360,user:560,product:410};
+ const samples={research:3000,purchase:3800,warehouse:200,risk:350,shipping:260,planning:48,quality:360,user:560,product:410};
  const departmentChallengeTargets=Object.fromEntries(Object.entries(samples).map(([id,amount])=>[
   cecRecordKey(id,2026),{challengeCents:amount*1000000}
  ]));
@@ -25531,7 +26732,7 @@ function gdBusinessSources(){
   source('lifecycle','产品全生命周期',[['业务规划',life.length+'类'],['本期完成',life.reduce((n,r)=>n+r.actual,0)+'项']],life),
   source('matrix',moduleNames.matrix,[['产品数',key.length+'个'],['高销低利',key.filter(p=>p.level==='A').length+'个']],key),
   source('inventory','库存管控',[['我司可售库存',fmt(stock.reduce((n,p)=>n+p.warehouse,0))],['呆滞库存金额',formatStockValue(stock.reduce((n,p)=>n+p.staleValueCents,0))]],stock,{start:DATA_CUTOFF,end:DATA_CUTOFF}),
-  source('suppliers','供应链采购',[['自研寻源项目',suppliers.length+'个'],['准入不足',suppliers.filter(r=>r.stats.admitted<stStandards(+DATA_CUTOFF.slice(0,4)).projectAdmitted).length+'个']],suppliers,{start:supplyRange.start,end:supplyRange.cutoff}),
+  source('suppliers','供应商管理',[['自研寻源项目',suppliers.length+'个'],['准入不足',suppliers.filter(r=>r.stats.admitted<stStandards(+DATA_CUTOFF.slice(0,4)).projectAdmitted).length+'个']],suppliers,{start:supplyRange.start,end:supplyRange.cutoff}),
   source('cost','降本增效',[['目标降本',gdMoney(cost.target)],['实际降本',gdMoney(cost.actual)],['达成率',gdPercent(cost.rate)]],ccRows(periodFor('cost')))
  ];
 }
@@ -26967,8 +28168,8 @@ function gdProjectDiscoveryDate(workKey){
  return DATA_CUTOFF;
 }
 function gdProjectRectificationDue(discoveredAt){return discoveredAt?shiftDate(discoveredAt,3):''}
-const gdProjectTypes=['自研开发','自选开发','品质整改','产品迭代','创新开发'];
-function gdProjectFilterType(type){return type==='研发创新'?'创新开发':type||''}
+const gdProjectTypes=['自研开发','自选开发','品质整改','产品迭代','创新研发'];
+function gdProjectFilterType(type){return ppProjectType(type)||''}
 function gdProjectKeyWork(context){
  const dispatches=gdProjectDispatchRows();
  return withPeriod('projects',()=>context.by('projects').rows.flatMap(project=>{
@@ -29439,7 +30640,7 @@ renderRisks=function(changedKinds,...args){
    addMetricHelp(title,pcRiskCardNotice('initiation'));
    const help=title.querySelector('.metric-help');
    help.classList.add('card-metric-help');
-   help.setAttribute('aria-label','查看立项规划预警入榜条件与排序规则');
+   help.setAttribute('aria-label','查看立项规划预警入榜、出榜条件与排序规则');
    title.querySelector('.rp-group-caption').before(help);
   }
   $('#risk .sectionhead h2').firstChild.textContent='产品中心风险预警';
@@ -29979,11 +31180,13 @@ async function pcKpiSaveBook(dept,quarter,draft){
  await pcKpiBackupRequest('readwrite',store=>store.put({key,book}));
  pcKpiBackupBooks.set(key,book);
 }
-const pcKpiDepartments={product:'产品中心',quality:'品质中心'};
+const pcKpiDepartments={product:'产品中心',quality:'品质中心',research:'研发中心'};
 function pcKpiQuarter(date){return date.slice(0,4)+'-Q'+Math.ceil(Number(date.slice(5,7))/3)}
 function pcKpiRoster(dept){
- const rows=dept==='quality'?[...qcRoster,...qcWeek43ScoreRows.map(([name,role])=>({name,role}))]:Object.values(pcPeopleWeeklyReports).flat();
- return {names:new Set(rows.map(p=>p.name)),roles:new Set(rows.map(p=>p.role))};
+ const rows=dept==='research'?rdRoster:dept==='quality'?[...qcRoster,...qcWeek43ScoreRows.map(([name,role])=>({name,role}))]:Object.values(pcPeopleWeeklyReports).flat();
+ const roles=new Set(rows.map(p=>p.role));
+ if(dept==='research')for(const [,label] of rdRoles)roles.add(label);
+ return {names:new Set(rows.map(p=>p.name)),roles};
 }
 function pcKpiText(value){return String((typeof value==='object'?value?.cached:value)??'').trim()}
 function pcKpiParseSheet(sheet,dept,quarter,roster){
@@ -29994,8 +31197,8 @@ function pcKpiParseSheet(sheet,dept,quarter,roster){
  const col=pattern=>header.findIndex(value=>pattern.test(value));
  const kpi=col(/^KPI指标项?$/i),weight=col(/权重/),definition=col(/指标定义/),target=col(/目标值/),method=col(/计分方法/);
  if([weight,definition,target].includes(-1))throw Error('缺少权重、指标定义或目标值列');
- const other=dept==='quality'?'产品中心':'品质中心';
- if(title.includes(other))throw Error('工作表属于'+other);
+ const other=Object.values(pcKpiDepartments).find(name=>name!==pcKpiDepartments[dept]&&title.includes(name));
+ if(other)throw Error('工作表属于'+other);
  const [year,q]=quarter.split('-Q');
  const months=[...new Set([...((title+' '+header[target]).matchAll(/(\d{1,2})月/g))].map(m=>+m[1]))];
  if((title.match(/20\d\d年/)?.[0]||year+'年')!==year+'年'||
@@ -30032,8 +31235,9 @@ function pcKpiParse(sheets,dept,quarter){
 }
 function pcKpiProfile(book,person,date){
  const month=Number(date.slice(5,7));
- const eligible=(book?.profiles||[]).filter(p=>p.owner===person[p.by]&&(!p.month||p.month===month));
- return eligible.sort((a,b)=>(b.by==='name')-(a.by==='name')||b.month-a.month)[0];
+ const eligible=(book?.profiles||[]).filter(p=>(p.owner===person[p.by]||p.by==='role'&&p.owner===person.kpiRole)&&(!p.month||p.month===month));
+ const priority=p=>p.by==='name'?2:p.owner===person.role?1:0;
+ return eligible.sort((a,b)=>priority(b)-priority(a)||b.month-a.month)[0];
 }
 const pcRatingDimensions=['提交（20分）','匹配（40分）','闭环（40分）'];
 const pcRatingRules=[
@@ -30189,8 +31393,8 @@ const pcProductRatingRubric=[
 const pcProductRatingBands=[
  {label:'优秀',min:90,range:'90 分及以上',tone:'green'},
  {label:'良好',min:80,range:'80 分至不足 90 分',tone:'blue'},
- {label:'合格',min:70,range:'70 分至不足 80 分',tone:'orange'},
- {label:'待改进',min:0,range:'低于 70 分',tone:'red'}
+ {label:'待提升',min:70,range:'70 分至不足 80 分',tone:'orange'},
+ {label:'较差',min:0,range:'低于 70 分',tone:'red'}
 ];
 
 function pcScoreProductPart(rule,records){
@@ -30248,7 +31452,7 @@ function pcProductRatedPeople(context,selected,range,mode){
  const reports=new Map(reportPeople.map(person=>[person.personId||person.name,person]));
  const people=mode==='month'&&context.monthlyRoster?context.monthlyRoster().map(person=>({...reports.get(person.personId||person.name),...person})):reportPeople;
  const examples=mode==='month'&&context.monthlyRoster&&pcMonthlyExampleAvailable(range)?pcMonthlySharedScores():null;
- const department=context.department==='product'?'产品中心':'品质中心';
+ const department=examples&&pcKpiDepartments[context.department];
  return people.map(person=>{
   // 业务证据由上游按人员及期间提供，基于日报与系统清单逐项归类并标注唯一 ID。
   const evidence=context.evidenceForPerson?.(person,range);
@@ -30439,6 +31643,10 @@ function pcWeeklyDeviations(entries=[]){
  }).join('');
  return groups+(unclassified.length?pcWeeklyLines(unclassified):'')||'—';
 }
+function pcRatingDistribution(lights,bands){
+ return (bands||Object.keys(lights).map(label=>({label,tone:pcScoreTones[label]})))
+  .map(({label,tone})=>`<span class="${tone}">${label} ${lights[label]} 人</span>`).join('');
+}
 function pcRatingSummaryCards(people,deviationPeople,bands){
  const {average,rated,reported,lights,deviations,deviationStats}=pcPeopleRatingSummary(people,deviationPeople,bands);
  const card=(title,value,stats)=>`<article>
@@ -30446,8 +31654,7 @@ function pcRatingSummaryCards(people,deviationPeople,bands){
   <div class="pc-rating-card-value">${value}</div>
   <div class="pc-rating-card-meta">${stats}</div>
  </article>`;
- const distribution=(bands||Object.keys(lights).map(label=>({label,tone:pcScoreTones[label]})))
-  .map(({label,tone})=>`<span class="${tone}">${label} ${lights[label]} 人</span>`).join('');
+ const distribution=pcRatingDistribution(lights,bands);
  const deviationBreakdown=deviationStats.map(([label,count])=>`<span>${esc(label)} ${count}</span>`).join('');
  const daily=people.map(person=>person.daily);
  const counts=daily.length&&daily.every(Boolean)?Object.fromEntries(['submitted','expected','missing','late'].map(key=>[key,daily.reduce((sum,row)=>sum+row[key],0)])):null;
@@ -30584,16 +31791,18 @@ const pcProjectTypeMetrics=[
  ]
 ];
 const pcLaunchFilesTimelinessFormula='及时项目数 ÷ 已完成筹备项目数 × 100%';
-const pcPlanningMetrics=[
+const pcPlanningReports=[
  ['market','市场分析报告',null,'份'],
  ['competitor','竞品分析报告',null,'份'],
  ['linePlanning','产品线规划',null,'份'],
+];
+const pcPlanningMaterials=[
  ['training','销售推广次数',null,'次'],
  ['definition','产品定义报告',null,'份'],
  ['materials','产品培训资料',null,'份'],
  ['launchFiles','产品上市资料',null,'份'],
- ['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent']
 ];
+const pcLaunchTimeliness=['timeliness','上市资料提供及时率',pcLaunchFilesTimelinessFormula,'percent'];
 const pcOperationsMetrics=[
  ['successMeeting','新品销售分析会',null,'次'],
  ['afterSalesMeeting','产品品质分析会',null,'次'],
@@ -30655,11 +31864,16 @@ const pcMetricGroupRules={
   ]
  }),
  planning:{
-  summary:`上市资料提供及时率 = ${pcLaunchFilesTimelinessFormula}\n资料来源　产品中心知识库「产品资料相关」`,
+  summary:'资料来源　产品中心知识库「产品资料相关」',
   emphasis:'产品资料相关',
   href:'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4pt7LXgkw5Jgk9rpMq',
   items:[
-   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析'],
+   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析']
+  ]
+ },
+ system:{
+  summary:[...Object.values(pcArchiveMetricRules).map(rule=>rule.summary),`上市资料提供及时率 = ${pcLaunchFilesTimelinessFormula}`].join('\n'),
+  items:[...Object.values(pcArchiveMetricRules).flatMap(rule=>rule.items),
    ['已完成筹备项目数',[
     '取运营罗盘「项目管理」中的自研、自选、产品迭代项目',
     '「上市筹备」已完成，按任务实际结束日期筛选',
@@ -30670,10 +31884,6 @@ const pcMetricGroupRules={
     '基准日期依次取实际完成日期、延期完成日期、计划完成日期'
    ].join('\n')]
   ]
- },
- system:{
-  summary:Object.values(pcArchiveMetricRules).map(rule=>rule.summary).join('\n'),
-  items:Object.values(pcArchiveMetricRules).flatMap(rule=>rule.items)
  },
  operations:{
   summary:'会议纪要取自产品中心知识库「产品相关会议纪要」。',
@@ -30693,11 +31903,13 @@ const pcMetricGroups={
   [['iterationStarted','迭代立项数'],['delisted','下市 SKU 数']]
  ]},
  risk:{label:'项目风险',rows:[pcProjectRiskMetrics]},
- planning:{label:'竞品分析与产品企划',rows:[pcPlanningMetrics]},
- system:{label:'档案与样机',rows:[Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent'])]},
+ planning:{label:'竞品分析与产品企划',rows:[pcPlanningReports,pcPlanningMaterials]},
+ system:{label:'资料与样机交付',rows:[[
+  ...Object.entries(pcArchiveMetricRules).map(([key,rule])=>[key,rule.emphasis,rule.summary,'percent']),pcLaunchTimeliness
+ ]]},
  operations:{label:'会议管理',rows:[pcOperationsMetrics]}
 };
-const pcPeopleState={view:'metrics',mode:'quarter',date:DATA_CUTOFF};
+const pcPeopleState={view:'metrics',mode:'quarter',date:DATA_CUTOFF,chain:null};
 function pcPeoplePeriod(mode=pcPeopleState.mode,date=pcPeopleState.date){
  const month=+date.slice(5,7);
  return {mode,year:+date.slice(0,4),value:mode==='month'?month:mode==='quarter'?Math.ceil(month/3):1};
@@ -30718,53 +31930,54 @@ function pcWithModulePeriod(module,period,read){
 }
 function pcRoster(chain){
  const roster=new Map();
- for(const category of pcMetricChains(chain)){
+ for(const category of filterCatalog.chains){
   for(const name of pcMetricManagerNames(category)){
    if(!roster.has(name))roster.set(name,[]);
    roster.get(name).push(category);
   }
  }
- return [...roster].map(([name,chains])=>({name,chains}));
+ // 按链群收窄名单前，先判断个人总目标能否唯一归属。
+ return [...roster].flatMap(([name,assigned])=>{
+  if(chain===null)return [{name,chains:assigned}];
+  if(!assigned.includes(chains[chain]))return [];
+  return [{name,chains:[chains[chain]],sharedPlan:assigned.length>1}];
+ });
 }
 // 企划演示台账。只在所选期间纳入记录，及时率按分子、分母汇总。
 const pcPlanningSamples=[
- {name:'张泽昆',date:'2026-11-09',market:8,definition:5,competitor:6,materials:4,launchFiles:5,onTime:5,launches:6,training:4,linePlanning:2},
- {name:'潘东跃',date:'2026-11-11',market:7,definition:4,competitor:5,materials:3,launchFiles:4,onTime:3,launches:4,training:3,linePlanning:2},
- {name:'侯佳莉',date:'2026-11-10',market:6,definition:4,competitor:4,materials:5,launchFiles:3,onTime:2,launches:3,training:5,linePlanning:1},
- {name:'姚栋',date:'2026-11-13',market:5,definition:3,competitor:4,materials:3,launchFiles:4,onTime:4,launches:4,training:2,linePlanning:2},
- {name:'孟森祥',date:'2026-11-12',market:4,definition:5,competitor:7,materials:2,launchFiles:3,onTime:3,launches:4,training:2,linePlanning:1},
- {name:'张晓阳',date:'2026-11-16',market:3,definition:2,competitor:5,materials:2,launchFiles:3,onTime:2,launches:3,training:1,linePlanning:1},
- {name:'刘萱',date:'2026-11-17',market:2,definition:1,competitor:1,materials:2,launchFiles:2,onTime:1,launches:2,training:3,linePlanning:0},
+ {name:'张泽昆',chain:'环境',date:'2026-11-09',market:8,definition:5,competitor:6,materials:4,launchFiles:5,onTime:5,launches:6,training:4,linePlanning:2},
+ {name:'潘东跃',chain:'清洁',date:'2026-11-11',market:7,definition:4,competitor:5,materials:3,launchFiles:4,onTime:3,launches:4,training:3,linePlanning:2},
+ {name:'侯佳莉',chain:'厨电',date:'2026-11-10',market:6,definition:4,competitor:4,materials:5,launchFiles:3,onTime:2,launches:3,training:5,linePlanning:1},
+ {name:'姚栋',chain:'环境',date:'2026-11-13',market:5,definition:3,competitor:4,materials:3,launchFiles:4,onTime:4,launches:4,training:2,linePlanning:2},
+ {name:'孟森祥',chain:'清洁',date:'2026-11-12',market:4,definition:5,competitor:7,materials:2,launchFiles:3,onTime:3,launches:4,training:2,linePlanning:1},
+ {name:'张晓阳',chain:'环境',date:'2026-11-16',market:3,definition:2,competitor:5,materials:2,launchFiles:3,onTime:2,launches:3,training:1,linePlanning:1},
+ {name:'刘萱',chain:'厨电',date:'2026-11-17',market:2,definition:1,competitor:1,materials:2,launchFiles:2,onTime:1,launches:2,training:3,linePlanning:0},
  {name:'梁勋进',date:'2026-11-18',market:1,definition:2,competitor:0,materials:0,launchFiles:1,onTime:1,launches:1,training:1,linePlanning:3},
  {name:'李亦姮',date:'2026-11-19',market:0,definition:1,competitor:2,materials:3,launchFiles:4,onTime:3,launches:4,training:0,linePlanning:0}
 ];
-const pcPlanningCountKeys=pcPlanningMetrics.map(([key])=>key).filter(key=>key!=='timeliness');
+const pcPlanningCountKeys=[...pcPlanningReports,...pcPlanningMaterials].map(([key])=>key);
 const pcArchiveSamples=[
- {name:'张泽昆',date:'2026-11-09',sampleOnTime:5,sampleRequests:6},
- {name:'潘东跃',date:'2026-11-11',sampleOnTime:7,sampleRequests:8},
- {name:'侯佳莉',date:'2026-11-10',sampleOnTime:5,sampleRequests:5},
- {name:'孟森祥',date:'2026-11-12',sampleOnTime:3,sampleRequests:4},
- {name:'张晓阳',date:'2026-11-16',sampleOnTime:2,sampleRequests:3},
- {name:'姚栋',date:'2026-11-13',sampleOnTime:4,sampleRequests:5},
- {name:'刘萱',date:'2026-11-17',sampleOnTime:1,sampleRequests:2},
+ {name:'张泽昆',chain:'环境',date:'2026-11-09',sampleOnTime:5,sampleRequests:6},
+ {name:'潘东跃',chain:'清洁',date:'2026-11-11',sampleOnTime:7,sampleRequests:8},
+ {name:'侯佳莉',chain:'厨电',date:'2026-11-10',sampleOnTime:5,sampleRequests:5},
+ {name:'孟森祥',chain:'厨电',date:'2026-11-12',sampleOnTime:3,sampleRequests:4},
+ {name:'张晓阳',chain:'环境',date:'2026-11-16',sampleOnTime:2,sampleRequests:3},
+ {name:'姚栋',chain:'个护&健康',date:'2026-11-13',sampleOnTime:4,sampleRequests:5},
+ {name:'刘萱',chain:'厨电',date:'2026-11-17',sampleOnTime:1,sampleRequests:2},
  {name:'梁勋进',date:'2026-11-18',sampleOnTime:1,sampleRequests:1},
  {name:'李亦姮',date:'2026-11-19',sampleOnTime:1,sampleRequests:2}
 ];
 const pcOperationsSamples=[
- {name:'张泽昆',date:'2026-11-09',successMeeting:3,afterSalesMeeting:2,keyProductMeeting:4,brandMeeting:3},
- {name:'潘东跃',date:'2026-11-11',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:4,brandMeeting:3},
- {name:'侯佳莉',date:'2026-11-10',successMeeting:2,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:3},
- {name:'姚栋',date:'2026-11-13',successMeeting:3,afterSalesMeeting:1,keyProductMeeting:3,brandMeeting:4},
- {name:'孟森祥',date:'2026-11-12',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:3,brandMeeting:2},
- {name:'张晓阳',date:'2026-11-16',successMeeting:1,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:2},
- {name:'刘萱',date:'2026-11-17',successMeeting:2,afterSalesMeeting:1,keyProductMeeting:2,brandMeeting:3},
+ {name:'张泽昆',chain:'环境',date:'2026-11-09',successMeeting:3,afterSalesMeeting:2,keyProductMeeting:4,brandMeeting:3},
+ {name:'潘东跃',chain:'清洁',date:'2026-11-11',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:4,brandMeeting:3},
+ {name:'侯佳莉',chain:'厨电',date:'2026-11-10',successMeeting:2,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:3},
+ {name:'姚栋',chain:'个护&健康',date:'2026-11-13',successMeeting:3,afterSalesMeeting:1,keyProductMeeting:3,brandMeeting:4},
+ {name:'孟森祥',chain:'清洁',date:'2026-11-12',successMeeting:2,afterSalesMeeting:3,keyProductMeeting:3,brandMeeting:2},
+ {name:'张晓阳',chain:'环境',date:'2026-11-16',successMeeting:1,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:2},
+ {name:'刘萱',chain:'清洁',date:'2026-11-17',successMeeting:2,afterSalesMeeting:1,keyProductMeeting:2,brandMeeting:3},
  {name:'梁勋进',date:'2026-11-18',successMeeting:1,afterSalesMeeting:2,keyProductMeeting:2,brandMeeting:1},
  {name:'李亦姮',date:'2026-11-19',successMeeting:0,afterSalesMeeting:1,keyProductMeeting:1,brandMeeting:0}
 ];
-const pcPersonnelSamples={
- system:{records:pcArchiveSamples,totals:pcSampleTimelinessTotals},
- operations:{records:pcOperationsSamples,totals:pcOperationsTotals}
-};
 // 人员与部门共用加总规则，保留分子分母，缺失记录不计为 0。
 function pcMetricSums(records,keys){
  return Object.fromEntries(keys.map(key=>{
@@ -30784,27 +31997,39 @@ function pcOperationsTotals(records){
  return pcMetricSums(records,pcOperationsMetrics.map(([key])=>key));
 }
 
-const pcPlanningTargetKeys=['market','competitor','linePlanning'];
-function pcPlanningTargets(period){
+const pcPlanningTargetKeys=pcPlanningReports.map(([key])=>key);
+function pcPlanningTargets(period,chain){
  if(period.mode==='week')return null;
- const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
- // 按固定名单的累计量取月分摊差值，余数错开分给各月，切换角色不会改变个人目标。
+ const roster=ptRoster(),selected=chain===null?null:chains[chain];
  const quarters=period.mode==='year'?[1,2,3,4]:[period.mode==='quarter'?period.value:Math.ceil(period.value/3)];
- const plans=quarters.map(q=>ptQuarter(period.year,q));
- for(const {name} of ptRoster()){
-  targets.set(name,Object.fromEntries(pcPlanningTargetKeys.map((key,i)=>{
-   const count=ltAggregate(plans.map(plan=>plan[name]?.[i])).value;
-   if(!Number.isFinite(count))return [key,null];
-   if(period.mode!=='month')return [key,count];
-   const before=totals[i];
-   totals[i]+=count;
-   return [key,ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value)];
-  })));
+ const plans=quarters.map(q=>ptPlanningQuarter(period.year,q,roster));
+ const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
+ // 先按固定人员、链群顺序分摊到月，再取筛选范围。切换链群不改变余数分配。
+ function monthly(count,i){
+  if(period.mode!=='month'||!Number.isFinite(count))return count;
+  const before=totals[i];
+  totals[i]+=count;
+  return ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value);
+ }
+ for(const {name,chains:assigned} of roster){
+  const values=pcPlanningTargetKeys.map((key,i)=>{
+   const counts=plans.map(({plans,legacy})=>{
+    const parts=assigned.map(c=>monthly(plans[c][name][i],i));
+    // 尚未按链群重填的旧个人目标仅在全部视图计一次。
+    if(assigned.length>1&&!parts.some(Number.isFinite)){
+     const previous=monthly(legacy[name]?.[i],i);
+     return selected===null?previous:null;
+    }
+    return selected===null?ptSum(parts):parts[assigned.indexOf(selected)];
+   });
+   return [key,ptSum(counts)];
+  });
+  targets.set(name,Object.fromEntries(values));
  }
  return targets;
 }
 function pcPlanningPersonValues(person,chain,range,targets){
- const records=chain===null?pcPlanningSamples.filter(row=>row.name===person.name&&pcWithin(row.date,range.start,range.end)):[];
+ const records=pcPersonnelRecords(pcPlanningSamples,[person],chain,range);
  const sample=pcDecemberPeopleSamples[person.name];
  if(sample&&person.chains.includes(sample.chain)&&pcWithin(pcDecemberSampleDate,range.start,range.end))records.push(sample.planning);
  const result=pcPlanningTotals(records);
@@ -30818,7 +32043,7 @@ function pcDepartmentMetrics(members,chain,period){
  const planning=pcPlanningTotals(members.map(row=>row.planning));
  const targets=members.map(row=>row.planning.targets);
  if(targets.length&&targets.every(Boolean)){
-  planning.targets=Object.fromEntries(pcPlanningTargetKeys.map(key=>[key,ltAggregate(targets.map(plan=>plan[key])).value]));
+  planning.targets=pcMetricSums(targets,pcPlanningTargetKeys);
  }
  const archives=members.map(row=>row.system);
  const reviewed=targetSum(archives.map(row=>row.reviewed)),missing=archives.flatMap(row=>row.missing);
@@ -30829,11 +32054,10 @@ function pcDepartmentMetrics(members,chain,period){
   operations:pcOperationsTotals(members.map(row=>row.operations))
  };
 }
-// 样例只有人员归属，只能用于全链群范围。
-function pcPersonnelSampleSummary(roster,range,{records:entries,totals}){
+// 未标明链群的记录只计入全部，不能因同一人跨链群而重复统计。
+function pcPersonnelRecords(entries,roster,chain,range){
  const names=new Set(roster.map(person=>person.name));
- const records=entries.filter(row=>names.has(row.name)&&pcWithin(row.date,range.start,range.end));
- return totals(records);
+ return entries.filter(row=>names.has(row.name)&&(chain===null||row.chain===chains[chain])&&pcWithin(row.date,range.start,range.end));
 }
 function pcProjectMetricRows(range){
  const period=pcMetricPeriod(range);
@@ -30843,10 +32067,6 @@ function pcProjectMetricRows(range){
 const pcProjectTypeCounts=records=>pcProjectTypes.map(([type])=>records.filter(row=>ppProjectType(row.type)===type).length);
 const pcProjectCountable=row=>!['已取消','已暂停','已暂停/取消'].includes(row.projectState);
 function pcMetricChains(scope=pcChain()){return scope===null?filterCatalog.chains:[chains[scope]]}
-function pcPersonnelMetricValues(group,roster,chain,range){
- if(group==='system')return pcPersonnelArchiveSummary(roster,chain,range);
- return chain===null?pcPersonnelSampleSummary(roster,range,pcPersonnelSamples[group]):{};
-}
 // 运营罗盘项目总览、风险台账与新品上架记录，2026-11-19 核对。
 // 立项与上市按自研 / 自选 / 迭代，灯数按红 / 黄。只录入已核实人员归属。
 // 30 条上架记录核对出 16 个项目。2 红 1 黄未填写产品经理，新增红灯中 3 条归采购、1 条缺少可核对明细。
@@ -30919,7 +32139,7 @@ function pcArchiveReviewTotals(records){
 function pcPersonnelArchiveSummary(roster,chain,range){
  const scope=new Map(roster.map(person=>[person.name,person]));
  const records=pcArchiveReviewSamples.filter(([name,category,date])=>scope.get(name)?.chains.includes(category)&&pcWithin(date,range.start,range.end));
- const sampleSummary=chain===null?pcPersonnelSampleSummary(roster,range,pcPersonnelSamples.system):{};
+ const sampleSummary=pcSampleTimelinessTotals(pcPersonnelRecords(pcArchiveSamples,roster,chain,range));
  const review=pcArchiveReviewTotals(records);
  const person=roster.length===1?roster[0]:null;
  const category=chain===null?'全部':chains[chain];
@@ -30968,7 +32188,7 @@ function pcMetricValue(key,value,format){
  if(Array.isArray(value)){
   const slash=' '+pcMetricDivider+' ';
   if(pcProjectRiskMetrics.some(([riskKey])=>key===riskKey)){
-   return value.map((number,index)=>`<span class="pc-metric-light ${index===0?'is-red':'is-yellow'}">${esc(fmt(number))}</span>`).join(slash);
+   return value.map((number,index)=>`<span class="pc-metric-light ${number===0?'neutral':index===0?'is-red':'is-yellow'}">${esc(fmt(number))}</span>`).join(slash);
   }
   return value.map(number=>esc(fmt(number))).join(slash);
  }
@@ -30987,16 +32207,14 @@ function pcMetricItem([key,name,,format],data,group){
  }
  if(data.targets&&Object.hasOwn(data.targets,key)){
   const target=data.targets[key];
-  const unit=format?'<small>'+esc(format)+'</small>':'';
+  const unit=format&&group!=='planning'?'<small>'+esc(format)+'</small>':'';
   content=`<span class="pc-planning-comparison" data-result="${pcTargetResult(value,target)}" aria-label="实际 ${value??'—'}，目标 ${target??'未配置'}"><span><b>${pcMetricValue(key,value)}</b></span><span><b>${pcMetricValue(key,target)}</b></span>${unit}</span>`;
  }
- const meter=group==='system'&&Number.isFinite(value)
-  ?`<span class="pc-metric-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,value))}%"></i></span>`:'';
  const label=group==='risk'?pcRiskShortLabels[key]:esc(name);
- return `<div data-pc-metric="${esc(key)}"><dt>${label}</dt><dd>${content}</dd>${meter}</div>`;
+ return `<div data-pc-metric="${esc(key)}"><dt>${label}</dt><dd>${content}</dd></div>`;
 }
 
-function pcLaunchStrip(metrics,data){
+function pcLaunchStrip(metrics,data,compact){
  return '<dl class="pc-launch-strip" data-metric-help-disabled>'+metrics.map(([key,name,verb])=>{
   const {rate,passed,total}=data[key],target=data.targets[key];
   const targetText='目标 ≥ '+target+'%';
@@ -31006,7 +32224,7 @@ function pcLaunchStrip(metrics,data){
   const badge=gap<0?`<em class="pc-launch-gap">差额 ${gap}%</em>`:'';
   const detail=total?verb+' '+passed+' / '+total:'暂无考核对象';
   return `<div data-pc-metric="${key}" data-result="${status}" title="${detail}">
-   <dt>${esc(data.label)} ${name}</dt><dd><strong>${rate===null?'—':msPercent(rate)}</strong><span>${targetText}</span>${badge}</dd>
+   <dt>${compact?'':esc(data.label)+' '}${name}</dt><dd><strong>${rate===null?'—':msPercent(rate)}</strong><span>${targetText}</span>${badge}</dd>
    <div class="pc-launch-track" aria-hidden="true"><i style="width:${rate??0}%"></i><b style="left:${target}%"></b></div>
    <small>${detail}</small>
   </div>`;
@@ -31014,7 +32232,9 @@ function pcLaunchStrip(metrics,data){
 }
 function pcMetricGroupBody(group,rows,data){
  const items=row=>row.map(metric=>pcMetricItem(metric,data,group)).join('');
- if(group==='launch')return pcLaunchStrip(rows[0],data);
+ if(group==='planning')return `<div class="pc-plan-matrix" data-metric-help-disabled>
+  <div aria-hidden="true"><span>实际</span>${data.targets?'<span>目标</span>':''}</div>
+  <dl>${items(rows[0])}</dl></div><dl class="pc-metric-grid">${items(rows[1])}</dl>`;
  if(group==='risk')return `<dl class="pc-project-lights">${items(rows[0])}</dl>`;
  if(group!=='projects')return rows.map(row=>`<dl class="pc-metric-grid">${items(row)}</dl>`).join('');
  // 共用行列标题，保留每个 dt 的完整指标名，方便读屏。
@@ -31036,26 +32256,33 @@ function pcMetricIcon(group){
  };
  return `<svg class="pc-metric-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[group]}"/></svg>`;
 }
-function pcMetricSections(values,rules=pcMetricGroupRules){
+function pcMetricSections(values,rules=pcMetricGroupRules,{compactLaunch=!!values.projects}={}){
  const sections=Object.entries(pcMetricGroups).map(([group,{label,rows}])=>{
   const raw=values[group];
   if(!raw)return '';
-  const data=group==='projects'?{...pcProjectTotals(raw),targets:pcProjectTotals(raw.targets)}:raw;
+  const data=group==='projects'?{...pcProjectTotals(raw),targets:pcProjectTotals(raw.targets)}:
+   group==='system'?{...raw,timeliness:values.planning.timeliness}:raw;
+  // 产品、研发把周期放在标题中，品质沿用逐项周期。
+  const compact=group==='launch'&&compactLaunch;
+  const title=compact?data.label+' '+label:label;
+  const body=group==='launch'?pcLaunchStrip(rows[0],data,compact):pcMetricGroupBody(group,rows,data);
   const definition=rules[group];
   const rule=typeof definition==='function'?definition(data):definition;
   const help=rule?qcRuleHelpButton('查看'+label+'指标口径',rule):'';
-  const context=group==='projects'?(pcPeopleState.mode==='week'?'本周实际 / 本月目标':'实际 / 目标'):group==='planning'&&data.targets?'实际 / 目标':'';
+  const context=group==='projects'?(pcPeopleState.mode==='week'?'本周实际 / 本月目标':'实际 / 目标'):group==='planning'?'单位（份）':'';
   const legend=group==='risk'?'<span class="pc-risk-legend"><i class="is-red">红灯</i><i class="is-yellow">黄灯</i></span>':'';
   return `<section class="pc-metric-group" data-pc-metric-group="${group}" aria-label="${esc(label)}">
-   <div class="pc-group-title"><h4>${pcMetricIcon(group)}${esc(label)}${help}</h4>${context?'<span>'+context+'</span>':legend}</div>${pcMetricGroupBody(group,rows,data)}
+   <div class="pc-group-title"><h4>${pcMetricIcon(group)}${esc(title)}${help}</h4>${context?'<span>'+context+'</span>':legend}</div>${body}
   </section>`;
  }).join('');
  return `<div class="pc-department-groups">${sections}</div>`;
 }
 
-function pcDepartmentCard(values){
- return `<article class="pc-department-summary" aria-label="部门汇总">
-  <h3>${pcMetricIcon('department')}部门汇总</h3>
+function pcDepartmentCard(values,chain){
+ const name=chain===null?'':esc(chains[chain]);
+ const title=name?'链群汇总':'部门汇总';
+ return `<article class="pc-department-summary" aria-label="${name}${title}">
+  <h3>${pcMetricIcon('department')}${name?`<span class="pc-summary-chain">${name}</span>`:''}${title}</h3>
   ${pcMetricSections(values)}
  </article>`;
 }
@@ -31227,10 +32454,13 @@ const pcDecemberPeopleSamples={
  }
 };
 
-// 各季度沿用同一组企划目标，依次为市场分析报告、竞品分析报告、产品线规划。
+// 2026 年各季示例按链群配置，保留原个人合计。依次为市场分析、竞品分析、产品线规划。
 const pcQuarterlyPlanningSamples={
  2026:{
-  潘东跃:[4,3,1],张晓阳:[4,3,1],姚栋:[4,3,2],孟森祥:[4,3,1],刘萱:[4,3,2],张泽昆:[4,3,1]
+  环境:{张晓阳:[4,3,1],姚栋:[2,1,1],刘萱:[1,1,1],张泽昆:[4,3,1]},
+  清洁:{潘东跃:[4,3,1],孟森祥:[3,2,1],刘萱:[1,1,0]},
+  厨电:{姚栋:[1,1,0],孟森祥:[1,1,0],刘萱:[1,1,1]},
+  '个护&健康':{姚栋:[1,1,1],刘萱:[1,0,0]}
  }
 };
 const pcDecemberSampleDate='2026-12-10';
@@ -31240,7 +32470,15 @@ function pcDecemberPeopleMetrics(people,range){
  if(pcPeopleState.mode!=='month'||!pcWithin(sampleDate,range.start,range.end))return result;
  for(const {name,displayName,chains} of people){
   const sample=pcDecemberPeopleSamples[name];
-  if(!sample||!chains.includes(sample.chain))continue;
+  if(!sample)continue;
+  // 当月整份个人台账已由样例替代，其他链群不能再回退到原项目台账。
+  if(!chains.includes(sample.chain)){
+   result.set(name,{
+    projects:pcProjectPersonalValues(pcProjectMetricCounts({projects:[],launches:[],events:[]},range)),
+    system:{name:displayName,chain:chains.join('、'),...pcArchiveReviewTotals([])},operations:{}
+   });
+   continue;
+  }
   const {projects,archive,operations}=sample;
   result.set(name,{
    projects:pcProjectPersonalValues(projects),
@@ -31284,7 +32522,7 @@ function pcLaunchOutcomes(period,range,scope,owner){
 const pcLifeStages={selfStarted:2,selectedStarted:3,iterationStarted:4,selfLaunched:0,selectedLaunched:1};
 function pcLifecycleGoals(people,period,chain){
  const categories=pcMetricChains(chain).map(name=>ltCategories.indexOf(name));
- const goals=people.map(({name})=>({iterationLaunched:ptIterationPlan(name,period),delisted:0}));
+ const goals=people.map(({name,sharedPlan})=>({iterationLaunched:sharedPlan?null:ptIterationPlan(name,period),delisted:0}));
  const add=(index,key,count)=>{
   const previous=goals[index][key];
   goals[index][key]=Number.isFinite(previous)&&Number.isFinite(count)?previous+count:null;
@@ -31359,13 +32597,13 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const host=panel.querySelector('.pc-people-content');
  const range=pcPeopleRange(),demo=pcDecemberPeopleMetrics(samplePeople,range);
  const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
- const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period);
+ const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period,chain);
  const outcomes=pcPeopleOutcomes(samplePeople,period,range,chain);
  const members=samplePeople.map((person,index)=>{
   const metrics=demo.get(person.name)??{
    projects:projects.get(person.name),
-   system:pcPersonnelMetricValues('system',[person],chain,range),
-   operations:pcPersonnelMetricValues('operations',[person],chain,range)
+   system:pcPersonnelArchiveSummary([person],chain,range),
+   operations:pcOperationsTotals(pcPersonnelRecords(pcOperationsSamples,[person],chain,range))
   };
   return {...metrics,
    launch:outcomes.launch(person.name),risk:metrics.projects,
@@ -31375,7 +32613,7 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const total=pcDepartmentMetrics(members,chain,period);
  total.projects.delisted=outcomes.delisted();
  total.launch=outcomes.launch();
- host.innerHTML=pcDepartmentCard(total)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
+ host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
  host.onclick=event=>{
   const button=event.target.closest('[data-pc-archive-review]');
   if(!button)return;
@@ -31433,7 +32671,7 @@ function pcPersonnelSection(){
   <div class="sectionhead">
    <div class="titlegroup"><h2>${moduleNames.management}</h2>
     <div class="pc-people-view-tools"><div class="rp-group-navigation pc-people-tabs" role="tablist" aria-label="${moduleNames.management}">
-     <button type="button" role="tab" id="pc-people-tab-ratings" data-pc-people-view="ratings" aria-controls="pc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>人员评分</button>
+     <button type="button" role="tab" id="pc-people-tab-ratings" data-pc-people-view="ratings" aria-controls="pc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>员工评级</button>
      <button type="button" role="tab" id="pc-people-tab-metrics" data-pc-people-view="metrics" aria-controls="pc-people-metrics">关键指标大盘</button>
     </div></div>
    </div>
@@ -31441,7 +32679,10 @@ function pcPersonnelSection(){
    <div class="module-header-time pc-people-period"></div>
   </div>
   <div class="pc-metric-person-toolbar">
-   <nav class="pc-metric-person-tabs" aria-label="人员指标导航"></nav>
+   ${pcChain()===null?`<div class="pc-metric-chain-tabs qc-overview-chains" role="group" aria-label="链群筛选">
+    <span>链群</span>${['',...filterCatalog.chains].map(name=>`<button type="button" data-pc-metric-chain="${esc(name)}">${esc(name||'全部')}</button>`).join('')}
+   </div>`:''}
+   <div class="pc-metric-people qc-overview-chains"><span>人员</span><nav class="pc-metric-person-tabs" aria-label="人员指标导航"></nav></div>
   </div>
  </div>
   <div id="pc-people-ratings" class="pc-people-ratings" role="tabpanel" aria-labelledby="pc-people-tab-ratings" hidden></div>
@@ -31457,8 +32698,13 @@ function pcSetPersonnelTab(button,active){
  button.setAttribute('aria-selected',selected);button.classList.toggle('is-current',active);button.tabIndex=active?0:-1;
 }
 function pcPaintPeopleMetrics(panel){
- const chain=pcChain(),roster=pcRoster(chain),samplePeople=pcMetricSampleRoster(roster);
- const navigation=panel.closest('.pc-personnel').querySelector('.pc-metric-person-tabs');
+ const chain=pcChain()??pcPeopleState.chain;
+ const samplePeople=pcMetricSampleRoster(pcRoster(chain));
+ const toolbar=panel.closest('.pc-personnel').querySelector('.pc-metric-person-toolbar');
+ for(const button of toolbar.querySelectorAll('[data-pc-metric-chain]')){
+  button.setAttribute('aria-pressed',String(button.dataset.pcMetricChain===(chains[chain]??'')));
+ }
+ const navigation=toolbar.querySelector('.pc-metric-person-tabs');
  const links=samplePeople.map(({displayName},index)=>`<a href="#pc-metric-person-${index}">${esc(displayName)}</a>`);
  dashboardRenderMarkup(navigation,'<a href="#pc-person-metrics-content" aria-current="location">全部</a>'+links.join(''));
  pcPaintMetricContent(panel,chain,samplePeople);
@@ -31509,12 +32755,24 @@ function pcPaintPersonnel(section=$('#dp-management')){
  pcPaintPeopleMetrics(section.querySelector('#pc-people-metrics'));
 }
 dpView.addEventListener('click',event=>{
+ if(!pcIsActive())return;
  const view=event.target.closest('[data-pc-people-view]');
  if(view&&view.dataset.pcPeopleView!==pcPeopleState.view){
   pcPeopleState.view=view.dataset.pcPeopleView;pcPaintPersonnel(view.closest('.pc-personnel'));pcQueueNavigation();return;
  }
  const rating=event.target.closest('#pc-people-ratings [data-pc-rating-person]');
  if(rating){pcOpenPeopleScore(rating.dataset.pcRatingPerson,pcProductPeopleRatingContext);return}
+ const filter=event.target.closest('[data-pc-metric-chain]');
+ if(filter&&pcChain()===null){
+  const name=filter.dataset.pcMetricChain;
+  const chain=name?chains.indexOf(name):null;
+  if(chain===-1||chain===pcPeopleState.chain)return;
+  pcPeopleState.chain=chain;
+  const section=filter.closest('.pc-personnel');
+  pcPaintPeopleMetrics(section.querySelector('#pc-people-metrics'));
+  if(section.getBoundingClientRect().top<section.querySelector('.pc-personnel-header').getBoundingClientRect().top)pcScrollToModule('management');
+  return;
+ }
  const link=event.target.closest('.pc-metric-person-tabs a');
  if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
  const target=document.getElementById(link.hash.slice(1));
@@ -31649,7 +32907,7 @@ dpView.addEventListener('click',event=>{
 const pcProjectRiskTypes=new Map([['自研开发','自研'],['自选开发','自选'],['产品迭代','迭代'],['品质整改','品质整改']]);
 const pcMaterialsWarningDays=30;
 const pcLaunchDemoManagers=['陈宁','林晓','潘东跃'];
-const pcInitiationDocumentUrl='待定';
+const pcInitiationDocumentUrl='https://www.kdocs.cn/l/cvEFS5KNGEea';
 const pcRiskDays=(from,to)=>Math.round((Date.parse(to)-Date.parse(from))/86400000);
 function pcRiskTargetPrices(project){
  const rows=project.targetPrices;
@@ -31681,47 +32939,35 @@ function pcRiskProjectRows(rows,asOf){
  });
 }
 const pcRiskInitiationDays=5;
-// 提需池按「需求状态」判定，approvedAt 取最终审批通过时间；两处日期均转为业务时区的 ISO 日期。
-// 审批、立项及提需人使用样例；产品经理统一取模板管理的产品链人员配置样例。
-// 云文档只选名称、链群、项目类型、品牌及目标价格和成本齐备的产品行。
-const pcInitiationDemo={
- managers:{环境:'张晓阳',厨电:'刘萱',清洁:'潘东跃','个护&健康':'姚栋'},
- demand:[
-  {id:'DEMO-DEMAND-01',name:'大口径原汁机',category:'厨电',type:'自研',brand:'苏泊尔、海尔',approvedAt:'2026-11-02',status:'待立项',targetLaunchDate:'2027-02-15',channel:'兴趣电商',requester:'周晓'},
-  {id:'DEMO-DEMAND-02',name:'创维冰雾台扇',category:'环境',type:'自选',brand:'创维',approvedAt:'2026-11-03',status:'待立项',targetLaunchDate:'2027-03-25',channel:'天猫',requester:'许晨'},
-  {id:'DEMO-DEMAND-03',name:'苏泊尔无线除螨仪',category:'清洁',type:'自选',brand:'苏泊尔',approvedAt:'2026-11-05',status:'待立项',targetLaunchDate:'2027-04-14',channel:'兴趣电商',requester:'李欣'},
-  {id:'DEMO-DEMAND-05',name:'美的蒸汽炸烤箱PRO',category:'厨电',type:'迭代',brand:'美的',approvedAt:'2026-11-09',status:'待立项',targetLaunchDate:'2027-06-30',channel:'兴趣电商',requester:'张妍'}
- ],
- wps:[
-  {id:'DEMO-WPS-04',name:'苏泊尔2.5L玻璃方杯绞肉机',category:'厨电',type:'自选',brand:'苏泊尔',initiatedAt:'2026-11-04',targetCompletionDate:'2026-11-13',oaNo:'',channel:'京东'},
-  {id:'DEMO-WPS-05',name:'美的暖菜板',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-06',targetCompletionDate:'2026-11-25',oaNo:'',channel:'拼多多'},
-  {id:'DEMO-WPS-06',name:'美的真蒸汽炸烤箱',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-09',targetCompletionDate:'2026-11-26',oaNo:'',channel:'兴趣电商'}
- ]
-};
-function pcRiskInitiationRows({demand=[],wps=[],managers={}},asOf,category=null){
- const bySource=(rows,source)=>rows.flatMap(row=>{
-  const fromDemand=source==='demand';
-  const date=ppDate(row[fromDemand?'approvedAt':'initiatedAt']?.slice(0,10));
-  const targetDate=fromDemand?null:String(row.targetCompletionDate??'').slice(0,10);
+// 产品中心立项云文档样例。targetDate、closedAt、targetOnlineDate 分别对应目标立项时间、立项闭环日期、目标上线日期。
+const pcInitiationDemo=[
+ {id:'DEMO-WPS-01',name:'双杯破壁机',category:'厨电',type:'自研',brand:'苏泊尔、海尔',targetDate:'2026-11-07',targetOnlineDate:'2027-02-15',channel:'兴趣电商',operationsOwner:'周晓',manager:'刘萱'},
+ {id:'DEMO-WPS-02',name:'创维便携循环扇',category:'环境',type:'自选',brand:'创维',targetDate:'2026-11-08',targetOnlineDate:'2027-03-25',channel:'天猫',operationsOwner:'许晨',manager:'张晓阳'},
+ {id:'DEMO-WPS-03',name:'苏泊尔手持吸尘器',category:'清洁',type:'自选',brand:'苏泊尔',targetDate:'2026-11-10',targetOnlineDate:'2027-04-14',channel:'兴趣电商',operationsOwner:'李欣',manager:'潘东跃'},
+ {id:'DEMO-WPS-04',name:'苏泊尔2.5L玻璃方杯绞肉机',category:'厨电',type:'自选',brand:'苏泊尔',targetDate:'2026-11-13',targetOnlineDate:'2027-04-25',channel:'京东',operationsOwner:'张妍',manager:'姚栋'},
+ {id:'DEMO-WPS-05',name:'美的暖菜板',category:'厨电',type:'自选',brand:'美的',targetDate:'2026-11-25',targetOnlineDate:'2027-05-08',channel:'拼多多',operationsOwner:'许晨',manager:'孟森祥'},
+ {id:'DEMO-WPS-06',name:'美的真蒸汽炸烤箱',category:'厨电',type:'自选',brand:'美的',targetDate:'2026-11-26',targetOnlineDate:'2027-05-16',channel:'兴趣电商',operationsOwner:'李欣',manager:'刘萱'},
+ {id:'DEMO-WPS-07',name:'便携按摩仪',category:'个护&健康',type:'迭代',brand:'创维',targetDate:'2026-12-25',targetOnlineDate:'2027-06-30',channel:'兴趣电商',operationsOwner:'张妍',manager:'姚栋'}
+];
+function pcInitiationDate(value){
+ const match=String(value??'').trim().match(/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/);
+ if(!match)return null;
+ const date=[match[1],match[2].padStart(2,'0'),match[3].padStart(2,'0')].join('-');
+ return riskValidDate(date)?date:null;
+}
+function pcRiskInitiationRows(records,asOf,category=null){
+ return records.flatMap(row=>{
   const chain=filterCatalog.normalizeChain(row.category)??row.category;
   if(category!==null&&chain!==category)return [];
-  if(fromDemand){
-   if(row.status!=='待立项'||!riskValidDate(date))return [];
-  }else if(String(row.oaNo??'').trim()||!riskValidDate(targetDate))return [];
-  const elapsed=pcRiskDays(targetDate??date,asOf);
-  if(elapsed<(fromDemand?pcRiskInitiationDays:-pcRiskInitiationDays))return [];
+  const targetDate=pcInitiationDate(row.targetDate),closedAt=String(row.closedAt??'').trim();
+  if(!targetDate||closedAt==='项目取消'||closedAt==='已结束'||pcInitiationDate(closedAt))return [];
+  const daysToTarget=pcRiskDays(asOf,targetDate);
+  if(daysToTarget>pcRiskInitiationDays)return [];
   const type=row.projectType??row.type;
   const projectType=[...pcProjectRiskTypes].find(([key,label])=>key===type||label===type)?.[0];
-  const manager=Object.hasOwn(managers,chain)?managers[chain]:'';
-  const daysToTarget=fromDemand?null:0-elapsed;
-  const wait=Math.max(0,elapsed),remaining=Math.max(0,daysToTarget);
-  const channel=projectSalesChannelNames(projectSalesChannelValue(row)).join('、');
-  return [{...row,category:chain,projectType,date,targetDate,wait,daysToTarget,remaining,source,manager,channel}];
- });
- return [...bySource(demand,'demand'),...bySource(wps,'wps')].sort((a,b)=>{
-  const upcomingOrder=Number(a.daysToTarget>0)-Number(b.daysToTarget>0);
-  return upcomingOrder||b.wait-a.wait||(a.targetDate??a.date).localeCompare(b.targetDate??b.date)||String(a.id).localeCompare(String(b.id));
- });
+  const channel=projectSalesChannelNames(row.channel).join('、');
+  return [{...row,category:chain,projectType,channel,targetDate,targetOnlineDate:pcInitiationDate(row.targetOnlineDate),daysToTarget}];
+ }).sort((a,b)=>a.daysToTarget-b.daysToTarget||String(a.id).localeCompare(String(b.id)));
 }
 // 无渠道字段的演示项目沿用轮转样例。旧枚举有值时，仅保留能明确匹配的渠道。
 function pcLaunchDemoFields(row,index){
@@ -31731,7 +32977,7 @@ function pcLaunchDemoFields(row,index){
   manager:row.manager&&!/^(?:—|-+)$/.test(row.manager)?row.manager:pcLaunchDemoManagers[index%pcLaunchDemoManagers.length]
  };
 }
-function pcRiskData(asOf=dashboardToday(),initiationSources=pcInitiationDemo){
+function pcRiskData(asOf=dashboardToday(),initiationRecords=pcInitiationDemo){
  const period=pcMetricPeriod({start:asOf,end:asOf}),chain=pcChain(),category=chain===null?null:pcManagerCategory;
  const projects=pcWithModulePeriod('projects',period,()=>ppSourceRows(period).map(row=>ppAdapt(row,asOf)));
  const projectsById=new Map(projects.map(project=>[project.id,project]));
@@ -31757,7 +33003,7 @@ function pcRiskData(asOf=dashboardToday(),initiationSources=pcInitiationDemo){
   delayed:{asOf,rows:[...comparable,...demoDelayed].filter(row=>row.delay>=90).sort((a,b)=>b.delay-a.delay||a.launch.localeCompare(b.launch)||byId(a,b)).map(pcLaunchDemoFields)},
   unsold,
   materials:{asOf,rows:materials},
-  initiation:{asOf,rows:pcRiskInitiationRows(initiationSources,asOf,category)}
+  initiation:{asOf,rows:pcRiskInitiationRows(initiationRecords,asOf,category)}
  };
 }
 const pcRiskLabels={delayed:'上品延期榜',unsold:'已提货未销售',materials:'上市资料预警',initiation:'立项规划预警'};
@@ -31765,7 +33011,6 @@ const pcRiskDate=value=>value?String(value).slice(2,10).replaceAll('-','/'):'—
 const pcRiskText=value=>esc(value||'—');
 const pcRiskFilterBoards={launch:['delayed','unsold','materials'],initiation:['initiation']};
 const pcRiskOtherBrand='其他品牌';
-const pcRiskSources={demand:'运营提需池',wps:'立项云文档'};
 const pcRiskSelections={launch:{projectType:[],category:[]},initiation:{projectType:[],category:[],brand:[]}};
 const pcRiskScopes=[
  ['projectType','项目类型',[...pcProjectRiskTypes.keys()]],
@@ -31815,9 +33060,9 @@ function pcRiskTaskField(label,value){
  return {label,markup:value?`<button type="button" class="pc-risk-blockers" data-metric-text-label="${label}">${esc(value)}</button>`:'—'};
 }
 function pcRiskInitiationNote(row){
- if(row.daysToTarget>0)return `距目标完成还有 ${row.remaining} 天`;
+ if(row.daysToTarget>0)return `距目标立项还有 ${row.daysToTarget} 天`;
  if(row.daysToTarget===0)return '今日到期';
- return row.wait?`延期 ${row.wait}天`:'';
+ return row.daysToTarget<0?`延期 ${-row.daysToTarget}天`:'';
 }
 function pcRiskFields(key,row={},drawer=false){
  const field=(label,value,note='',tone='')=>({label,value,note,tone});
@@ -31833,11 +33078,10 @@ function pcRiskFields(key,row={},drawer=false){
   }]:[])
  ];
  if(key==='initiation')return [
-  field('预计立项日期',pcRiskDate(row.date),pcRiskInitiationNote(row),row.source==='wps'&&row.daysToTarget>=0?'orange':'pc-risk-initiation-delay'),
-  field('目标上市日期',pcRiskDate(row.targetLaunchDate)),
-  field('提需人',row.requester),
-  {...field('产品经理',row.manager),help:ppHelp('产品经理','来源于运营提需池的产品经理，如需修改，请前往【系统管理-用户管理-链群配置】中配置链群相关的产品中心人员')},
-  field('来源',pcRiskSources[row.source])
+  field('目标立项日期',pcRiskDate(row.targetDate),pcRiskInitiationNote(row),row.daysToTarget>=0?'orange':'pc-risk-initiation-delay'),
+  field('目标上线日期',pcRiskDate(row.targetOnlineDate)),
+  field('运营承接人',row.operationsOwner),
+  {...field('产品经理',row.manager),help:ppHelp('产品经理','产品经理取自立项云文档，如需修改，请在文档中更新。')}
  ];
  if(key==='delayed'){
   const planned=field('原定日期',pcRiskDate(row.planned));
@@ -31861,10 +33105,14 @@ function pcRiskFields(key,row={},drawer=false){
   ...(drawer?[pcRiskTaskField('当前任务',row.currentTask)]:[])
  ];
 }
-function pcRiskAction(key,row,preview=false){
- const target=key==='unsold'?'requisition':key==='initiation'?row.source:'project';
+function pcRiskAction(key,preview=false){
+ if(key==='initiation'){
+  const text=preview?'<span>详情</span><span class="ui-chevron-right" aria-hidden="true"></span>':'查看';
+  return `<a class="link${preview?' rp-detail-link ui-icon-label':''}" href="${pcInitiationDocumentUrl}" target="_blank" rel="noopener noreferrer" aria-label="查看立项云文档">${text}</a>`;
+ }
+ const target=key==='unsold'?'requisition':'project';
  if(!preview){
-  const label={project:'查看详情',requisition:'查看请购单',demand:'查看提需详情',wps:'查看立项云文档'}[target];
+  const label={project:'查看详情',requisition:'查看请购单'}[target];
   return `<button type="button" class="link" data-pc-risk-action="${esc(target)}">${label}</button>`;
  }
  const label=key==='unsold'?'请购单':'详情';
@@ -31875,7 +33123,7 @@ function pcRiskIdentity(key,row,preview=false){
  const detail=key==='initiation'?row.brand:preview&&row.manager;
  const sub=[projectType,row.category,detail].filter(Boolean).join(' | ');
  const channels=projectSalesChannelMarks(key==='unsold'?row.salesChannel:row.channel);
- return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?pcRiskAction(key,row,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
+ return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?pcRiskAction(key,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
 }
 const pcRiskDelayThreshold='≥ 90 天';
 function pcRiskCardNotice(key){
@@ -31899,13 +33147,15 @@ function pcRiskCardNotice(key){
    sort:['距离预计上市的天数从少到多。','天数相同时，按延期天数从多到少。']
   },
   initiation:{
-   pool:[`运营提需池：最终审批通过后满 ${pcRiskInitiationDays} 天，且截至统计日仍为「待立项」。`,`立项云文档：距立项目标完成时间 ${pcRiskInitiationDays} 天起，立项 OA 单号为空即预警，填单号后解除。`],
-   sort:['待立项及已到目标日期的记录优先，按等待或延期天数从多到少排列。','尚未到期的记录，按立项目标完成时间从早到晚排列。']
+   pool:['立项云文档中的「目标立项时间」为有效日期，且「立项闭环日期」不为「项目取消」。',`自目标立项日期前 ${pcRiskInitiationDays} 个自然日（含）起，未闭环的记录入榜。到期后未闭环，继续预警。`],
+   exit:'「立项闭环日期」填入「已结束」或有效日期后解除预警。',
+   sort:['按目标立项日期从早到晚排列。']
   }
  };
  const rule=rules[key];
  const exit=rule.exit?['','出榜条件',rule.exit]:[];
- return ['入榜条件',...rule.pool.map(line=>'• '+line),...exit,'','排序规则',...rule.sort.map((line,index)=>`${index+1}. ${line}`)].join('\n');
+ const sort=rule.sort.length===1?rule.sort:rule.sort.map((line,index)=>`${index+1}. ${line}`);
+ return ['入榜条件',...rule.pool.map(line=>'• '+line),...exit,'','排序规则',...sort].join('\n');
 }
 function pcRiskMetricNote(field,keepSpace=false){
  if(!field.note&&!keepSpace)return '';
@@ -31939,22 +33189,18 @@ function pcRiskBoard(key,{rows}){
  const emphasis=key==='delayed'?` data-rp-rule-emphasis="${esc(pcRiskDelayThreshold)}"`:'';
  return `<article class="riskcard pc-risk-card${wide?' rp-wide-fields':''}" data-rp-board="pc-${key}"${emphasis}${wide?` style="--rp-loss-table-columns:minmax(260px,2fr) repeat(${pcRiskFields(key).length},minmax(120px,1fr))"`:''}>
   <div class="rhead rp-compact-header">${heading}<div class="rp-quality-actions"><button type="button" class="link ui-icon-label" data-pc-risk-all="${key}"><span>查看全部 ${rows.length}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div></div>
-  <div class="rp-items" role="${previewRole}" aria-label="${pcRiskLabels[key]}${wide?'':'预览'}"${wide?' tabindex="0"':''}>${pcRiskPreview(key,rows,wide)}</div></article>`;
+  <div class="rp-items" role="${previewRole}" aria-label="${pcRiskLabels[key]}${wide?'':'预览'}"${wide?' tabindex="0" data-preserve-terms':''}>${pcRiskPreview(key,rows,wide)}</div></article>`;
 }
 const pcRiskSearchFields={
  delayed:[['name','产品名称'],['blockers','当前任务']],
  unsold:[['name','产品名称'],['requisitionNo','首批请购单号']],
  materials:[['name','产品名称'],['currentTask','当前任务']],
- initiation:[['name','产品名称'],['requester','提需人']]
+ initiation:[['name','产品名称'],['operationsOwner','运营承接人']]
 };
 function pcRiskListFilters(key,group){
  const channel=key==='unsold'?'salesChannel':'channel';
  const filters=pcRiskGroupScopes(group);
  filters.push([channel,'销售渠道',projectSalesChannels]);
- if(key==='initiation'){
-  const sources=Object.entries(pcRiskSources).map(([value,label])=>({value,label}));
-  filters.push(['source','来源',sources]);
- }
  if(key==='unsold')filters.push(['firstRequisitionStatus','首批单状态',['交付中','交付完成']]);
  return filters;
 }
@@ -31972,6 +33218,8 @@ function pcRiskOpenList(key){
  $('#dialogsub').replaceChildren();
  const root=$('#dialogbody'),search=root.querySelector('input'),host=root.querySelector('.rp-list-table'),pager=root.querySelector('.pc-risk-pager');
  const sizeKey='rp-list-'+kind;
+ // 保留云文档字段「目标上线日期」，不套用看板的「上市」替换规则。
+ host.toggleAttribute('data-preserve-terms',key==='initiation');
  function paint(){
   const query=state.query.trim().toLocaleLowerCase();
   const filtered=rows.filter(row=>pcRiskMatches(row,state.filters)&&(!query||fields.some(([field])=>String(row[field]??'').toLocaleLowerCase().includes(query))));
@@ -31979,7 +33227,7 @@ function pcRiskOpenList(key){
   state.page=Math.min(state.page,Math.max(1,Math.ceil(filtered.length/size)));
   const offset=(state.page-1)*size;
   const cells=field=>(field.markup??pcRiskText(field.value))+pcRiskMetricNote(field);
-  host.innerHTML=filtered.length?table(headings,filtered.slice(offset,offset+size).map(row=>[pcRiskIdentity(key,row),...pcRiskFields(key,row,true).map(cells),pcRiskAction(key,row)]),'rp-data-table'):'<div class="empty">当前筛选下暂无风险记录</div>';
+  host.innerHTML=filtered.length?table(headings,filtered.slice(offset,offset+size).map(row=>[pcRiskIdentity(key,row),...pcRiskFields(key,row,true).map(cells),pcRiskAction(key)]),'rp-data-table'):'<div class="empty">当前筛选下暂无风险记录</div>';
   host.querySelector('table')?.setAttribute('data-column-fill','');
   rpStickListHeader(host);
   mountListPager(pager,filtered.length,state.page,next=>{state.page=next;paint();root.scrollTop=0},sizeKey);
@@ -32024,7 +33272,7 @@ document.addEventListener('click',event=>{
  if(option){pcApplyRiskOption(option);return}
  const more=event.target.closest('#riskrail [data-pc-risk-all]'),action=event.target.closest('[data-pc-risk-action]');
  if(more&&pcCurrentRiskData)pcRiskOpenList(more.dataset.pcRiskAll);
- if(action)toast(({project:'跳转项目详情页-风险管理tab',requisition:'跳转请购单详情页',demand:'跳转提需详情抽屉',wps:'打开立项云文档在线地址：'+pcInitiationDocumentUrl})[action.dataset.pcRiskAction]);
+ if(action)toast(({project:'跳转项目详情页-风险管理tab',requisition:'跳转请购单详情页'})[action.dataset.pcRiskAction]);
 });
 const qcDecember={month:'2026-12',start:'2026-12-01',week:'2026-11-30',asOf:'2026-12-03',end:'2026-12-31'};
 
@@ -35328,7 +36576,7 @@ function qcSqeEliminationSummary(range){
  const items=qcSqeEliminationStats(range,rules).map(({key,label,annual,period,goal})=>{
   const bar=goal>0?`<div class="qc-exit-track" aria-hidden="true"><i style="width:${Math.min(100,annual*100/goal)}%"></i></div>`:'';
   return `<div class="qc-exit-item" data-qc-eliminated="${key}">
-   <div><strong>${label}</strong><span class="qc-exit-count"><b>${fmt(annual)}</b> / ${fmt(goal)} 家</span>
+   <div><strong>${label}</strong><span class="qc-exit-count"><b${annual<goal?' class="target-missed"':''}>${fmt(annual)}</b> / ${fmt(goal)} 家</span>
     ${periodLabel?`<small>${periodLabel} ${fmt(period)} 家</small>`:''}</div>${bar}
   </div>`;
  }).join('');
@@ -36347,6 +37595,7 @@ function qcDetailCell(row,key,i){
  if(value==null)return '—';
  if(['launch','review'].includes(key))return value.slice(2).replaceAll('-','/');
  if(key==='age')return value+'天';
+ if(key==='rate'&&row.status==='未达标')return `<span class="red">${value.toFixed(1)}%</span>`;
  if(key==='rate'||key==='target')return value.toFixed(1)+'%';
  if(key==='diff'){
   const rounded=Number(value.toFixed(1));
@@ -36433,18 +37682,23 @@ function qcRoleMetricHelp(group,label,range){
 // 图标与业务分区对应，汇总和个人明细共用。
 function qcSectionIcon(label){
  const paths={
+  研发创新:'M9 18h6m-5 3h4M9 15c0-2-4-3-4-7a7 7 0 1 1 14 0c0 4-4 5-4 7M10 9l2 2 3-3',
+  研发人效:'M3 20v-8m6 8v-5m6 5V10m6 10V7M3 6l6 4 6-6 5-2',
   新品开发:'M4 7 12 3l8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4',
   新品测试:'M9 3h6M10 3v6L4 19q-.5 2 2 2h12q2.5 0 2-2L14 9V3M8 13h8M11 17h.1',
   竞品测试:'M4 19h16M6 15V8h4v7M14 15V4h4v11',
   店铺拍单测试:'M4 8h16l1 13H3L4 8zM8 10V7a4 4 0 0 1 8 0v3M9 15l2 2 4-4',
   市场问题机分析:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6M10 7v3m0 3h.01',
   项目管理:'M3 7h18v13H3zM8 7V4h8v3M3 11l9 2 9-2m-9 1v3',
+  专利管理:'M12 3a6 6 0 1 0 0 12 6 6 0 1 0 0-12M9 9l2 2 4-4M8 14l-1 7 5-3 5 3-1-7',
+  交付文件:'M3 20V4h7l2 3h9v13zM3 10h18',
   管理文件:'M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4',
   企标文件:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
   内审稽查:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 13l3 3 5-6',
   品质培训:'M2 8l10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M21 9v7'
  };
- const path=paths[label]||'M12 3l8 3v6q0 6-8 9-8-3-8-9V6zM8 12l3 3 5-6';
+ const icon={交付管理:'新品开发',测试管理:'新品测试',专利管理与风险防控:'管理文件',交付成果:'交付文件',专利排查报告:'交付文件',测试交付:'交付文件'}[label]??label;
+ const path=paths[icon]||'M12 3l8 3v6q0 6-8 9-8-3-8-9V6zM8 12l3 3 5-6';
  return `<svg class="pc-metric-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
 }
 
@@ -36488,10 +37742,11 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
   const help=summary&&block.section?qcRoleMetricHelp(group,label,range):'';
   const attribute=summary?'data-qc-overview-value':'data-qc-person-value';
   if(value?.byGrade)return `<div class="qc-grade-metric"><dt><span>${esc(label)}</span>${help}</dt><dd>${qcGradeRateTable(label,value,attribute)}</dd></div>`;
-  const [totalLabel,doneLabel]=group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数'];
-  const counts=group.targetPercent!=null&&value?.denominator!=null?
+  const [totalLabel,doneLabel]=group.countLabels??(group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数']);
+  const counts=(group.targetPercent!=null||group.countLabels)&&value?.denominator!=null?
    `<dd class="qc-product-counts"><span>${totalLabel} <b>${fmt(value.denominator)}</b></span><span>${doneLabel} <b>${fmt(value.numerator)}</b></span></dd>`:'';
-  const result=group.targetPercent==null?`<dd ${attribute}>${value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true})}</dd>`:
+  const display=()=>value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true});
+  const result=group.targetPercent==null?`<dd ${attribute}>${group.renderValue?group.renderValue(display(),person):display()}</dd>`:
    `<dd class="qc-metric-result">${qcQualityRateButton(group,value,person,attribute)}<small>目标 ${group.targetPercent}%</small></dd>`;
   const kind=counts?'quality-rate':value?.denominator!=null?'rate':value?.amount!=null?'money':'count';
   return `<div data-qc-kind="${kind}"><dt><span>${esc(label)}</span>${help}</dt>${result}${counts}</div>`;
@@ -36519,22 +37774,22 @@ function qcRoleStageTable(block,values,{summary=false}){
 }
 
 function qcRoleCardSection(block,values,person,range,{summary=false}={}){
- const first=block.groups[0],matrix=first.summaryLayout==='taskChart';
+ const first=block.groups[0],matrix=first.summaryLayout==='taskChart'||!!first.stageTable;
  const rule=first.sectionHelp??(!block.section?first.help:null);
  const help=summary&&rule?qcRuleHelpButton('查看'+block.label+'指标口径',rule,block.label):'';
- const note=first.sectionNote?`<small>${esc(first.sectionNote)}</small>`:'';
- const body=matrix?qcRoleStageTable(block,values,{summary}):qcRoleMetricItems(block,values,person,range,{summary});
- return `<section class="qc-card-section${matrix?' qc-card-stages':''}${first.projectRiskKey?' qc-card-risks':''}" data-qc-card-section="${esc(block.label)}">
+ const note=block.headerMetric?.(person,summary)??(first.sectionNote?`<small>${esc(first.sectionNote)}</small>`:'');
+ const body=matrix?(first.stageTable??qcRoleStageTable)(block,values,{summary}):qcRoleMetricItems(block,values,person,range,{summary});
+ return `<section class="qc-card-section${matrix?' qc-card-stages':''}${first.projectRiskKey||first.riskGroup?' qc-card-risks':''}" data-qc-card-section="${esc(block.label)}">
   <header><h4>${qcSectionIcon(block.label)}${esc(qcMetricSlashText(block.label))}${help}</h4>${note}</header>${body}</section>`;
 }
 
-// PQM 只汇总授权链群，产品经理的个人归属不用于品质人员。
-function qcPqmLaunchSummary([start,end],chain=''){
- const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
- const scope=row=>qcPqmVisibleChain({group:'pqm',chain},pfCategory(row));
+// 岗位只汇总授权链群，不沿用产品经理的个人归属。
+function qcRoleLaunchSummary(role,[start,end],chain,state,compactLaunch=false){
+ const period=pcPeoplePeriod(state.mode,state.date);
+ const scope=row=>qcPqmVisibleChain({group:role,chain},pfCategory(row));
  const launch=pcLaunchOutcomes(period,{start,end},scope)();
  const items=pcMetricGroupRules.launch.items.filter(([name])=>name!=='人员归属');
- return pcMetricSections({launch},{launch:{summary:'按当前岗位可见链群统计，月视图显示截至当月的季度表现。',items}});
+ return pcMetricSections({launch},{launch:{summary:'按当前岗位可见链群统计，月视图显示截至当月的季度表现。',items}},{compactLaunch});
 }
 
 function qcRefreshPqmLaunch(){
@@ -36544,19 +37799,19 @@ function qcRefreshPqmLaunch(){
   delete summary.closest('[data-qc-metric-panel]').dataset.period;
   return;
  }
- summary.outerHTML=qcPqmLaunchSummary(qcMetricRange(),summary.parentElement.dataset.chain);
+ summary.outerHTML=qcRoleLaunchSummary('pqm',qcMetricRange(),summary.parentElement.dataset.chain,qcPeopleState);
 }
 window.addEventListener('business-rules-updated',qcRefreshPqmLaunch);
 window.addEventListener('new-approval-updated',qcRefreshPqmLaunch);
 
-function qcRoleOverview(role,blocks,range,roleName,chain=''){
- const layout=['pqm','lab'].includes(role)?'qc-card-groups':'qc-overview-grid';
+function qcRoleOverview(role,blocks,range,roleName,chain='',intro=''){
+ const layout=['pqm','lab'].includes(role)||blocks.some(block=>block.groups[0].stageTable)?'qc-card-groups':'qc-overview-grid';
  const sections=blocks.filter(block=>block.summary).map(block=>
   qcRoleCardSection(block,block.summary,{name:'汇总',chain},range,{summary:true}));
  if(chain&&!sections.length)return '';
  return `<article id="qc-role-${role}-summary" class="qc-role-overview pc-department-summary" data-chain="${esc(chain)}" tabindex="-1" data-preserve-terms>
   <h3>${pcMetricIcon('department')}<span class="qc-summary-role">${esc(roleName)}</span>岗位汇总</h3>
-  ${role==='pqm'?qcPqmLaunchSummary(range,chain):''}
+  ${role==='pqm'?qcRoleLaunchSummary(role,range,chain,qcPeopleState):intro}
   <div class="${layout}">${sections.join('')||'<div class="empty">当前范围内暂无指标数据</div>'}</div>
   ${role==='sqe'&&!chain&&sections.length?qcSqeEliminationSummary(range):''}</article>`;
 }
@@ -36573,17 +37828,17 @@ function qcPersonAllChains(name,blocks){
  });
 }
 
-function qcRolePeopleCards(role,blocks,range){
+function qcRolePeopleCards(role,blocks,range,personIntro){
  const people=new Map();
  for(const block of blocks)for(const [chain,members] of block.rows)for(const row of members){
   const {name}=row.person;
   if(name==='—')continue;
-  if(!people.has(name))people.set(name,new Map());
-  const byChain=people.get(name);
+  if(!people.has(name))people.set(name,{title:row.person.cardTitle,byChain:new Map()});
+  const {byChain}=people.get(name);
   if(!byChain.has(chain))byChain.set(chain,[]);
   byChain.get(chain).push({block,...row});
  }
- const cards=[...people].map(([name,byChain],index)=>{
+ const cards=[...people].map(([name,{title,byChain}],index)=>{
   const id=`qc-role-${role}-person-${index}`;
   const panels=[...byChain];
   if(panels.length>1)panels.unshift(['全部',qcPersonAllChains(name,blocks)]);
@@ -36592,7 +37847,7 @@ function qcRolePeopleCards(role,blocks,range){
   const groups=panels.map(([,sections],i)=>`<div class="qc-card-groups qc-person-groups" id="${id}-chain-${i}" data-qc-card-chain-panel="${i}"${i?' hidden':''}>
    ${sections.map(({block,person,values})=>qcRoleCardSection(block,values,person,range)).join('')}</div>`).join('');
   return `<article class="qc-role-person pc-metric-card" id="${id}" tabindex="-1" data-qc-role-person="${esc(name)}" data-preserve-terms>
-   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3><div class="qc-person-chains pc-metric-chains">${tabs}</div></div></header>${groups}</article>`;
+   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3><div class="qc-person-chains pc-metric-chains">${title?`<span>${esc(title)}</span>`:''}${tabs}</div></div></header>${personIntro?.(name)??''}${groups}</article>`;
  });
  return `<div class="qc-role-people">${cards.length?cards.join(''):'<div class="empty">当前范围内暂无人员指标</div>'}</div>`;
 }
@@ -37638,9 +38893,9 @@ const qcPeopleRatingContext={
  }
 };
 
-function qcMetricRange(){
+function qcMetricRange(state=qcPeopleState){
  if(qcAccess?.systemBoard)return qcLbPeriod(qcPeopleState.mode,qcPeopleState.date);
- const {start,end}=pcPeopleRange(qcPeopleState.mode,qcPeopleState.date);
+ const {start,end}=pcPeopleRange(state.mode,state.date);
  return [start,end];
 }
 
@@ -37675,16 +38930,16 @@ function qcRoleHasChain(role,chain){
  return (model.showChain!==false||model.chainSections?.length>0)&&qcIncludesChain('people-metrics',chain,role);
 }
 
-function qcOverviewChainFilter(roles){
+function qcOverviewChainFilter(roles,hasChain=qcRoleHasChain){
  if(roles.length<2)return '';
- const options=chains.filter(chain=>roles.some(([role])=>qcRoleHasChain(role,chain)));
+ const options=chains.filter(chain=>roles.some(([role])=>hasChain(role,chain)));
  if(!options.length)return '';
  return `<div class="pc-metric-person-toolbar qc-overview-chains" role="group" aria-label="链群" hidden>
   <span>链群</span>${['',...options].map(chain=>
    `<button type="button" data-qc-overview-chain="${esc(chain)}" aria-pressed="${!chain}">${esc(chain||'全部')}</button>`).join('')}</div>`;
 }
 
-function qcPaintMetricRole(panel,range,periodKey,refresh,chain){
+function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetricBoard){
  if(!refresh&&panel.dataset.period===periodKey)return;
  const group=panel.dataset.qcMetricPanel,content=panel.querySelector('[data-qc-metric-content]');
  const scrollPositions=Array.from(content.querySelectorAll('.qc-metrics-scroll'),grid=>grid.scrollLeft);
@@ -37692,16 +38947,16 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain){
  const supplierQuery=refresh?content.querySelector('.qc-sqe-grades input[type="search"]')?.value:'';
  const fixedHeaders='thead .qc-fixed-person,thead .qc-fixed-chain';
  for(const cell of content.querySelectorAll(fixedHeaders))qcNavigationObserver.unobserve(cell);
- const board=qcMetricBoard(group,range,chain);
+ const board=buildBoard(group,range,chain);
  const roleName=qcMetricRoleName(group,panel.querySelector('.qc-metric-role-title').textContent);
- const overview=qcRoleOverview(group,board.blocks,range,roleName,chain);
+ const overview=qcRoleOverview(group,board.blocks,range,roleName,chain,board.overviewIntro);
  if(chain){
   content.innerHTML=overview?`<div data-qc-role-cards>${overview}</div>`:'';
   panel.dataset.period=periodKey;
   return;
  }
- content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range)}</div>
-  <div data-qc-role-comparison hidden>${qcMetricTable(board,range)}</div>
+ content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range,board.personIntro)}</div>
+  ${board.cardsOnly?'':`<div data-qc-role-comparison hidden>${qcMetricTable(board,range)}</div>`}
   <div class="qc-role-extras">${group==='pqe'?qcPqeMeetingPanel(board.allowed,range):''}</div>`;
  for(const cell of content.querySelectorAll(fixedHeaders))qcNavigationObserver.observe(cell,{box:'border-box'});
  if(group==='pqe')qcRenderPqeTasks(content,range,taskPerson);
@@ -37714,22 +38969,24 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain){
  panel.dataset.period=periodKey;
 }
 
-function qcCreatePeopleSection(setPeriod,refreshRole){
+// 部门可替换岗位数据和授权范围，页签、期间、人员导航及评分交互共用。
+function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
+ const peopleState=profile.state??qcPeopleState,hasChain=profile.hasChain??qcRoleHasChain;
  const rating=qcCan('rating'),metrics=qcCan('people-metrics'),hasWeekly=qcCan(qcPeopleWeeklyPermission());
  const metricOrder=['pqm','pqe','sqe','lab','system'];
- const roles=qcPeopleRoles().slice().sort(([a],[b])=>metricOrder.indexOf(a)-metricOrder.indexOf(b));
+ const roles=profile.roles??qcPeopleRoles().slice().sort(([a],[b])=>metricOrder.indexOf(a)-metricOrder.indexOf(b));
  const metricRoles=roles.map(([key,label])=>[key,qcMetricRoleName(key,label)]);
  if(metricRoles.length>1)metricRoles.unshift(['all','全部']);
- let metricGroup=metricRoles.some(([key])=>key===qcPeopleState.group)?qcPeopleState.group:roles[0]?.[0];
+ let metricGroup=metricRoles.some(([key])=>key===peopleState.group)?peopleState.group:roles[0]?.[0];
  let ratingRole='all';
  const today=dashboardSyncDate();
- qcPeopleState.date||=qcAccess?.labBoard&&today>'2026-11-30'?'2026-11-30':today;
+ peopleState.date||=qcAccess?.labBoard&&today>'2026-11-30'?'2026-11-30':today;
  const views=[...(rating?['ratings']:[]),...(metrics?['metrics']:[]),...(hasWeekly?['weekly']:[])];
- if(!views.includes(qcPeopleState.view))qcPeopleState.view=views[0];
+ if(!views.includes(peopleState.view))peopleState.view=views[0];
  const section=document.createElement('section');section.id='qc-management';section.className='section pc-personnel';section.dataset.moduleSticky='';
  section.innerHTML=`<div class="pc-personnel-header"><div class="sectionhead"><div class="titlegroup"><h2>${moduleNames.management}</h2>
   <div class="pc-people-view-tools"><div class="rp-group-navigation pc-people-tabs" role="tablist" aria-label="${moduleNames.management}">
-   ${rating?'<button type="button" role="tab" id="qc-people-tab-ratings" data-qc-people-view="ratings" aria-controls="qc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>人员评分</button>':''}
+   ${rating?'<button type="button" role="tab" id="qc-people-tab-ratings" data-qc-people-view="ratings" aria-controls="qc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>员工评级</button>':''}
    ${metrics?'<button type="button" role="tab" id="qc-people-tab-metrics" data-qc-people-view="metrics" aria-controls="qc-people-metrics">关键指标大盘</button>':''}
    ${hasWeekly?'<button type="button" role="tab" id="qc-people-tab-weekly" data-qc-people-view="weekly" aria-controls="qc-people-weekly">人员周报</button>':''}
   </div></div></div>${pcRatingPeriodHTML('qc',qcAccess?.labBoard||qcAccess?.systemBoard)}
@@ -37740,17 +38997,17 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   ${metrics?`<div class="pc-people-toolbar qc-role-toolbar" hidden>
    <div class="rp-group-navigation" role="tablist" aria-label="岗位">${metricRoles.map(([key,label])=>`<button type="button" role="tab" id="qc-metric-tab-${key}" ${key==='all'?'data-qc-metric-all':`data-qc-metric="${key}"`} aria-controls="qc-metric-${key}">${esc(label)}</button>`).join('')}</div>
    ${qcSourceRefreshButton('data-qc-refresh-role','重新读取当前岗位数据源')}
-  </div>${qcOverviewChainFilter(roles)}<div class="pc-metric-person-toolbar qc-role-anchors" hidden><nav class="pc-metric-person-tabs" aria-label="岗位人员指标导航"></nav></div>`:''}</div>
+  </div>${qcOverviewChainFilter(roles,hasChain)}<div class="pc-metric-person-toolbar qc-role-anchors" hidden><nav class="pc-metric-person-tabs" aria-label="岗位人员指标导航"></nav></div>`:''}</div>
   <div class="pc-people-ratings" id="qc-people-ratings" role="tabpanel" aria-labelledby="qc-people-tab-ratings" hidden></div>
   ${metrics?`<div id="qc-people-metrics" role="tabpanel" aria-labelledby="qc-people-tab-metrics" hidden><div id="qc-metric-all">${roles.map(([key,label])=>`<div id="qc-metric-${key}" data-qc-metric-panel="${key}" aria-labelledby="qc-metric-tab-${key}" hidden>
    <h3 class="qc-metric-role-title" hidden>${esc(label)}</h3><div data-qc-metric-content></div></div>`).join('')}</div></div>`:''}
   ${hasWeekly?'<div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" data-metric-help-disabled hidden></div>':''}`;
  const minWeek=dashboardYears()[0]+'-01-01';
- const ratingContext={...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
+ const ratingContext=profile.ratingContext??{...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
  if(rating){
-  const allowed=new Set(qcRoster.filter(({name})=>qcBoardRatesPerson(name)).map(({group})=>group));
-  const options=qcPositionOptions.filter(([key])=>key==='all'||allowed.has(key));
-  ratingContext.filterPerson=({name})=>ratingRole==='all'||qcRatingPosition(name)===ratingRole;
+  const allowed=new Set(ratingContext.monthlyRoster().map(person=>person.group));
+  const options=(profile.positions??qcPositionOptions).filter(([key])=>key==='all'||allowed.has(key));
+  ratingContext.filterPerson=person=>ratingRole==='all'||(profile.positionOf?profile.positionOf(person):qcRatingPosition(person.name))===ratingRole;
   section.querySelector('.pc-rating-period').insertAdjacentHTML('afterbegin',`<label class="unified-input-group qc-rating-role"><span class="unified-field-name">岗位</span>
    <select data-qc-rating-role aria-label="岗位">${options.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>`);
  }
@@ -37763,26 +39020,26 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
  if(chainFilter)metricPanels.insertAdjacentHTML('afterend','<div class="empty" data-qc-no-metrics hidden>该链群暂无指标数据</div>');
  const metricToolbar=section.querySelector('.qc-role-toolbar'),anchors=section.querySelector('.qc-role-anchors');
  const paint=(refreshMetrics=false)=>{
-  const ratings=qcPeopleState.view==='ratings';
+  const ratings=peopleState.view==='ratings';
   section.querySelector('.pc-rating-period').hidden=!ratings;
-  if(controls)controls.hidden=qcPeopleState.view!=='metrics';
-  if(metricToolbar)metricToolbar.hidden=qcPeopleState.view!=='metrics';
-  if(anchors)anchors.hidden=qcPeopleState.view!=='metrics'||metricGroup==='all';
-  if(chainFilter)chainFilter.hidden=qcPeopleState.view!=='metrics'||metricGroup!=='all';
-  if(weeklyPeriod)weeklyPeriod.hidden=qcPeopleState.view!=='weekly';
+  if(controls)controls.hidden=peopleState.view!=='metrics';
+  if(metricToolbar)metricToolbar.hidden=peopleState.view!=='metrics';
+  if(anchors)anchors.hidden=peopleState.view!=='metrics'||metricGroup==='all';
+  if(chainFilter)chainFilter.hidden=peopleState.view!=='metrics'||metricGroup!=='all';
+  if(weeklyPeriod)weeklyPeriod.hidden=peopleState.view!=='weekly';
   for(const button of section.querySelectorAll('[data-qc-people-view]')){
-   const active=button.dataset.qcPeopleView===qcPeopleState.view;
+   const active=button.dataset.qcPeopleView===peopleState.view;
    pcSetPersonnelTab(button,active);
    section.querySelector('#'+button.getAttribute('aria-controls')).hidden=!active;
   }
   if(ratings){
    if(setPeriod){
-    const month=pcPeoplePeriod('month',qcPeopleState.date),state=ratingContext.state;
+    const month=pcPeoplePeriod('month',peopleState.date),state=ratingContext.state;
     if(state.month?.year!==month.year||state.month?.value!==month.value)Object.assign(state,{month,page:1});
    }
    pcPaintPeopleRatings(section,ratingContext);return;
   }
-  if(qcPeopleState.view==='weekly'){weekly();return}
+  if(peopleState.view==='weekly'){weekly();return}
   const all=metricGroup==='all';
   const chain=all?chainFilter?.querySelector('[aria-pressed="true"]')?.dataset.qcOverviewChain||'':'';
   metricPanels.setAttribute('role',all?'tabpanel':'presentation');
@@ -37791,16 +39048,16 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   for(const tab of section.querySelectorAll('[data-qc-metric],[data-qc-metric-all]')){
    pcSetPersonnelTab(tab,(tab.dataset.qcMetric??'all')===metricGroup);
   }
-  const range=qcMetricRange();
-  const periodKey=[qcPeopleState.mode,...range].join('/');
+  const range=qcMetricRange(peopleState);
+  const periodKey=[peopleState.mode,...range].join('/');
   if(!controls.hidden){
-   const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
+   const period=pcPeoplePeriod(peopleState.mode,peopleState.date);
    const key=setPeriod?periodKey:[period.mode,period.year,period.value,today].join('/');
    if(controls.dataset.selection!==key){
     if(setPeriod){
-     controls.innerHTML=qcLbDeptTime(qcPeopleState,'qc-system-metric',dashboardSyncDate());
-     qcLbDeptBindTime(controls,qcPeopleState,date=>{
-      setPeriod(qcPeopleState.mode,date);controls.querySelector('[data-lb-period-trigger],[data-period-month-value]')?.focus({preventScroll:true});
+     controls.innerHTML=qcLbDeptTime(peopleState,'qc-system-metric',dashboardSyncDate());
+     qcLbDeptBindTime(controls,peopleState,date=>{
+      setPeriod(peopleState.mode,date);controls.querySelector('[data-lb-period-trigger],[data-period-month-value]')?.focus({preventScroll:true});
      },dashboardSyncDate,minWeek);
     }else controls.innerHTML=periodControls('people',{period,label:'人员指标',follow:false}).replaceAll('data-time-','data-qc-period-');
     controls.dataset.selection=key;
@@ -37808,10 +39065,10 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   }
   for(const panel of metricPanels.children){
    const role=panel.dataset.qcMetricPanel;
-   panel.hidden=all?Boolean(chain&&!qcRoleHasChain(role,chain)):role!==metricGroup;
+   panel.hidden=all?Boolean(chain&&!hasChain(role,chain)):role!==metricGroup;
    panel.setAttribute('role',all?'region':'tabpanel');
    if(panel.hidden)continue;
-   qcPaintMetricRole(panel,range,chain?periodKey+'/'+chain:periodKey,refreshMetrics,chain);
+   qcPaintMetricRole(panel,range,chain?periodKey+'/'+chain:periodKey,refreshMetrics,chain,profile.buildBoard);
    if(chain){
     panel.hidden=!panel.querySelector('.qc-role-overview');
     continue;
@@ -37860,8 +39117,8 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    for(const panel of card.querySelectorAll('[data-qc-card-chain-panel]'))panel.hidden=panel.dataset.qcCardChainPanel!==chain.dataset.qcCardChain;
    return;
   }
-  if(event.target.closest('[data-qc-refresh-role]')&&qcPeopleState.view==='metrics'){
-   for(const [role] of roles)if(metricGroup==='all'||role===metricGroup)refreshRole(role);
+  if(event.target.closest('[data-qc-refresh-role]')&&peopleState.view==='metrics'){
+   for(const [role] of roles)if(metricGroup==='all'||role===metricGroup)refreshRole?.(role);
    paint(true);
    toast('已刷新当前岗位数据源');
    return;
@@ -37869,10 +39126,10 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   const tab=event.target.closest('[data-qc-people-view],[data-qc-metric],[data-qc-metric-all]');
   const person=event.target.closest('[data-pc-rating-person]');
   if(tab){
-   if(tab.dataset.qcPeopleView)qcPeopleState.view=tab.dataset.qcPeopleView;
+   if(tab.dataset.qcPeopleView)peopleState.view=tab.dataset.qcPeopleView;
    else{
     metricGroup=tab.dataset.qcMetric??'all';
-    if(roles.length>1)qcPeopleState.group=metricGroup;
+    if(roles.length>1)peopleState.group=metricGroup;
    }
    paint();
    if(!tab.dataset.qcPeopleView)qcGoToModule(qualityEntryView,'management');
@@ -37882,8 +39139,8 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    setPeriod(sharedMode);controls.querySelector('[data-lb-mode="'+sharedMode+'"]').focus({preventScroll:true});
   }
   const mode=event.target.closest('[data-qc-period-mode]')?.dataset.qcPeriodMode;
-  if(mode&&mode!==qcPeopleState.mode){
-   qcPeopleState.mode=mode;paint();
+  if(mode&&mode!==peopleState.mode){
+   peopleState.mode=mode;paint();
    section.querySelector('[data-qc-period-mode="'+mode+'"]').focus({preventScroll:true});
   }
   const ledger=event.target.closest('[data-qc-ledger-person]');
@@ -37900,10 +39157,10 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    return;
   }
   if(!field.matches('[data-qc-period-year],[data-qc-period-value]'))return;
-  const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
+  const period=pcPeoplePeriod(peopleState.mode,peopleState.date);
   const key=field.hasAttribute('data-qc-period-year')?'year':'value';
   period[key]=Number(field.value);
-  qcPeopleState.date=bounds(normalizePeriod(period)).cutoff;
+  peopleState.date=bounds(normalizePeriod(period)).cutoff;
   paint();section.querySelector('[data-qc-period-'+key+']').focus({preventScroll:true});
  });
  section.addEventListener('keydown',qcTabKeys);
@@ -38526,8 +39783,9 @@ function qcCostSummary(rows,period,showTargets,started,plan){
  counts.unshift({label:started?'整改立项':'整改项目',actual:quantities.length,target:total});
  const quantity=counts.map(({label,actual,target},i)=>{
   const gap=target===null?null:actual-target;
-  const fact=i?`<div class="qc-count-split"><span>${label}</span><b>${fmt(actual)} <small>个</small></b></div>`
-   :`<dl><dt>${label}</dt><dd>${fmt(actual)} <small>个</small></dd></dl>`;
+  const tone=showCounts&&gap<0?' class="target-missed"':'';
+  const fact=i?`<div class="qc-count-split"><span>${label}</span><b${tone}>${fmt(actual)} <small>个</small></b></div>`
+   :`<dl><dt>${label}</dt><dd${tone}>${fmt(actual)} <small>个</small></dd></dl>`;
   return `<div>${fact}${showCounts?`<div class="qc-summary-foot"><span>目标 <b data-qc-count-target>${target===null?'—':fmt(target)}</b></span>
    <span>差额 <b data-qc-count-gap class="${qcGapTone(gap)}">${gap===null?'—':(gap>0?'+':'')+fmt(gap)}</b></span></div>`:''}</div>`;
  }).join('');
@@ -38537,7 +39795,7 @@ function qcCostSummary(rows,period,showTargets,started,plan){
   const target=showTargets?qcCorrectionPeriodTarget(period,key):null;
   const gap=target===null||actual===null?null:actual-target;
   return `<div class="qc-summary-amount" data-qc-amount="${key}">
-   <dl><dt>${label}</dt><dd>${qcCostWan(actual)}</dd></dl>
+   <dl><dt>${label}</dt><dd${gap<0?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
    ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${qcGapTone(gap)}">${qcCostWan(gap,true)}</b></div>
    <div class="qc-summary-foot"><span>目标</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
  }).join('');
@@ -38708,7 +39966,7 @@ function qcMembershipProductChains(membership){
 
 function qcPositionScopesForModule(item,dashboards,linked){
  const grants=dashboards.filter(access=>access.modules.includes(item.id));
- const options=(item.permission??item.id)==='rating'?qcPositionOptions:qcRoles;
+ const options=item.positionOptions??((item.permission??item.id)==='rating'?qcPositionOptions:qcRoles);
  return Object.fromEntries(options.flatMap(([position])=>{
   const matching=grants.filter(access=>{
    const selected=access.positions?.[item.id]??item.defaultPosition??'all';
@@ -38718,23 +39976,23 @@ function qcPositionScopesForModule(item,dashboards,linked){
  }));
 }
 
-function qcResolveAccess(accountId=qcPreviewAccountId){
- const {roles}=rmReadRoles(),board=rmBoards.find(board=>board.id==='quality');
+function qcResolveAccess(accountId=qcPreviewAccountId,boardId='quality'){
+ const {roles}=rmReadRoles(),board=rmBoards.find(board=>board.id===boardId);
  const account=accountId===null?null:rmSystemAccounts().find(account=>account.id===accountId);
  const items=rmDashboardItems(board),roleItems=items.filter(item=>item.roleBoard);
  const byId=new Map(roleItems.map(item=>[item.id,item]));
  const assigned=roles.filter(role=>role.status==='enabled'&&(accountId===null?role.code==='director':account&&rmRoleHasAccount(role,account))).map(role=>{
-  const access=role.dashboards.quality,enabled=new Set(access.modules);
+  const access=role.dashboards[boardId],enabled=new Set(access.modules);
   const modules=access.modules.filter(id=>{
    const item=byId.get(id);
    return !item||enabled.has(item.roleBoard)&&(!item.requires||enabled.has(item.requires));
   });
-  return {...role,dashboards:{quality:{...access,modules}}};
+  return {...role,dashboards:{[boardId]:{...access,modules}}};
  });
- const dashboards=assigned.map(role=>role.dashboards.quality);
+ const dashboards=assigned.map(role=>role.dashboards[boardId]);
  const modules=new Set(dashboards.flatMap(access=>access.modules)),scopes={},departments={},positionScopes={};
  const {groups}=smReadChainMemberships();
- const qualityChains=account?qcMembershipProductChains(smMembershipChains.filter(chain=>smChainMembers(groups,board.department,chain).includes(account.id))):[];
+ const linkedChains=account?qcMembershipProductChains(smMembershipChains.filter(chain=>smChainMembers(groups,board.department,chain).includes(account.id))):[];
  for(const item of items){
   if(!modules.has(item.id)||!['chain','department','department-picker'].includes(item.type))continue;
   const grants=dashboards.filter(access=>access.modules.includes(item.id));
@@ -38745,10 +40003,10 @@ function qcResolveAccess(accountId=qcPreviewAccountId){
   }
   const chains=account?smChainAccessRows(account,board,item,assigned,groups):[];
   const preview=accountId===null&&[qcPqmProfile,qcPqeProfile].find(profile=>'board-'+profile.role===item.roleBoard);
-  const linked=department=>preview&&department===board.department?[preview.chain]:qcMembershipProductChains(chains.find(row=>row.department===department)?.chains||[]);
+  const linked=department=>department===board.department?(preview?[preview.chain]:linkedChains):qcMembershipProductChains(chains.find(row=>row.department===department)?.chains||[]);
   if(item.type==='chain'){
    if(!grants.some(access=>access.scopes[item.id]==='full'))scopes[item.id]=linked(board.department);
-   if(item.positionScope)positionScopes[item.id]=qcPositionScopesForModule(item,dashboards,preview?[preview.chain]:qualityChains);
+   if(item.positionScope)positionScopes[item.id]=qcPositionScopesForModule(item,dashboards,preview?[preview.chain]:linkedChains);
    continue;
   }
   departments[item.id]=Object.fromEntries(rmDepartmentNames.flatMap(department=>{
@@ -38899,6 +40157,875 @@ function qcEnterPqeFilters(){
  };
 }
 
+const rdDeliveryTitle={id:'外观设计交付',structure:'结构设计交付',electronics:'电子设计交付',patent:'专利管理与风险防控',dqe:'测试与问题清单',mold:'模具与工艺交付'};
+function rdGrid(headers,rows){
+ return `<div class="rd-scroll"><table class="rd-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function rdDeliveryLabel(role,file){return role==='mold'?file.file:file.stage}
+function rdFileUnit(stage){
+ return ({'专利申请数':'次','专利受理数':'件','专利授权数':'件','专利应用数':'件','实用新型专利':'件','设计质量工程':'项'})[stage]||'份';
+}
+
+function rdMetricLink(kind,key,label,content){
+ return `<button type="button" class="link" data-rd-detail="${kind}" data-key="${esc(key)}" aria-label="查看${esc(label)}明细">${content}</button>`;
+}
+
+function rdTaskHelp(role){
+ const scope={
+  id:'仅统计 ID 负责的任务。产品立项评审只统计「ID预研」交付份数，不计入任务数。',
+  structure:'仅统计研发链主或结构链主负责的任务。产品立项评审、T1 试产评审仅计交付文件。'
+ };
+ return {summary:scope[role],items:[
+  ['总任务','计划结束日期在所选期间内的主责任务数，每项任务只计一次。'],
+  ['已完成','上述任务中状态为已完成的任务数，含逾期完成。'],
+  ...(role==='id'?[['ID冻结数量','按《ID冻结台账》的冻结日期统计，按方案编号去重，含未关联项目的方案。每人每季度目标 '+rdIdQuarterTarget+' 个，含主管。年度目标为四季之和，月度仅显示实际值。']]:[]),
+  ['按时完成率','实际结束日期不晚于计划结束日期的已完成任务数 ÷ 总任务数 × 100%。无任务时显示「—」。']
+ ]};
+}
+// 每个项目类型按附件目录顺序列出环节，保留同名环节和当期零交付的文件。
+function rdStageGroups(role){
+ const sources=[['自研',rdAttachments[role]],['创新研发',rdInnovative[role]]];
+ return sources.flatMap(([type,stages])=>stages.map(([label,...files])=>({
+  label,type,columns:[type],stageTable:rdDesignFiles,
+  read(data){
+   const byFile=new Map(files.map(file=>[file,0]));
+   for(const item of data.files){
+    if(item.stage===label&&item.type===type)byFile.set(item.file,(byFile.get(item.file)||0)+item.qty);
+   }
+   return [{byFile,count:[...byFile.values()].reduce((sum,n)=>sum+n,0)}];
+  }
+ })));
+}
+
+function rdMetricBlocks(role,targets){
+ const groups=[];
+ if(rdDeliveryItems[role]){
+  const title={patent:'专利排查报告',dqe:'测试交付'}[role]||'交付成果';
+  const displayLabel=label=>{
+   if(role==='electronics'&&label==='实用新型专利')return '实用新型专利受理';
+   return label==='产品可制造性评估DFM'?'DFM评估':role==='dqe'?label.replace(/数$/,''):label;
+  };
+  const deliveries=rdDeliveryItems[role].map(label=>({
+   label,columns:[displayLabel(label)],target:targets?.[label],
+   sectionNote:role==='electronics'?'':'单位（份）',stageTable:rdDeliveryTable,
+   itemHeading:role==='patent'?'报告类型':'交付项',
+   sectionHelp:role==='electronics'?{
+    summary:'未完成为总任务数减去已完成数量。季度目标按岗位设置，年度目标为四季之和。',
+    items:[['迭代升级方案','按台账审核通过日期统计。'],['竞品拆机报告','按拆机报告交付日期统计。'],['实用新型专利受理','按专利受理日期统计，与关联产品首次销售分开计数。']]
+   }:'按交付项统计所选期间的应交数量。未完成为总任务数减去已完成数量。',
+   read(data){
+    const files=data.files.filter(f=>rdDeliveryLabel(role,f)===label);
+    return [{count:rdCount(files),completed:files.reduce((sum,f)=>sum+f.completed,0)}];
+   }
+  }));
+  groups.push([title,deliveries]);
+  if(role==='patent'){
+   groups.push(['专利管理',rdLedger.patent.slice(2).map(label=>({
+    label,columns:[label],
+    sectionHelp:'申请数按钉钉 OA「FK04-专利申请流程」审批通过次数统计，归属到人和链群。受理数、授权数来自风控台账，应用数来自专利应用台账。',
+    renderValue:text=>rdMetricLink('files',label,label,text),
+    read:data=>[{count:rdCount(data.files.filter(f=>f.file===label)),unit:rdFileUnit(label)}]
+   }))]);
+  }
+ }
+ if(rdQuality[role].length){
+  const counts={'按期交付率':'应交付','测试问题按时闭环率':'应闭环','硬件测试一次通过率':'测试数','模具一次试模合格率':'试模数','模具验收一次通过率':'验收数'};
+  const metrics=rdQuality[role].map(([label,pass],i)=>({
+   label,columns:[label],countLabels:pass?[counts[label]??(pass==='已闭环'?'应闭环':'评审数'),pass]:null,
+   sectionHelp:role==='dqe'?'测试问题按时闭环率 = 按时闭环问题数 ÷ 本期应闭环问题数 × 100%。按问题逐条统计，同一份清单可包含多个问题。':'取自质量台账。汇总比例按人员通过或完成的数量之和除以对应总数计算。',
+   renderValue:role==='id'||role==='structure'?undefined:text=>rdMetricLink('quality',String(i),label,text),
+   read:data=>{const q=data.quality[i];return [pass?qcMetricRatio(q.value,q.total):{count:q.value,unit:q.unit}]}
+  }));
+  // 比例在前、计数在后，明细仍使用原台账索引。
+  metrics.sort((a,b)=>Number(!a.countLabels)-Number(!b.countLabels));
+  const title={dqe:'问题闭环',electronics:'硬件测试与评审',mold:'模具验证与问题闭环'}[role];
+  groups.push([title||'交付质量',metrics]);
+ }
+ if(rdInnovative[role]){
+  groups.push(['项目管理',['项目红/黄灯数','新增红/黄灯风险数','闭环红/黄灯风险数'].map((label,i)=>({
+   label,columns:[label],riskGroup:true,sectionHelp:'项目按期末阻塞任务负责人统计，新增及闭环风险按期间内的责任链主统计。',
+   read:data=>[{lights:[data.risks[i].red,data.risks[i].yellow]}]
+  }))]);
+  groups.push(['交付文件',rdStageGroups(role)]);
+ }
+ return groups;
+}
+
+function rdOpenMetric(role,range,chain,person,{rdDetail,key}){
+ const rows=rdPeriodRows(role,range,chain,person);
+ if(!rows.length)return;
+ const period=range.join(' — ');
+ const chainLabel=person=>esc(chain||person.chains.join('、')||'—');
+ if(rdDetail==='files'){
+  const files=rows.flatMap(row=>row.files).filter(f=>rdDeliveryLabel(role,f)===key);
+  const delivery=rdDeliveryItems[role].includes(key);
+  const headers=['月份','人员','来源','交付物 / 事项',...(delivery?['总任务数','已完成','未完成']:['数量'])];
+  if(role==='mold')headers.push('项目','任务','协同岗位');
+  const cells=files.map(f=>[f.month,esc(f.person.name),esc(f.source),f.file,f.qty+rdFileUnit(key),
+   ...(delivery?[f.completed,f.qty-f.completed]:[]),...(role==='mold'?[f.project?esc(f.project)+' · '+f.type:'—',f.project?f.stage:'—',f.partner||'—']:[])]);
+  openModal(rdDeliveryTitle[role],`<div class="rd-detail">${rdGrid(headers,cells)}</div>`,false,period);
+ }else if(rdDetail==='quality'){
+  const q=rows[0].quality[key],headers=['人员','链群',...(q.pass?[q.pass,'总数']:[]),q.label];
+  openModal(q.label,rdGrid(headers,rows.map(row=>{
+   const part=row.quality[key];return [row.person.name,chainLabel(row.person),...(q.pass?[part.value,part.total]:[]),rdValue(part)];
+  })),true,period);
+ }
+}
+// 岗位和个人沿用同一组季度目标。年度逐季求和，转化销售另有发明下限。
+const rdStructureGoals=Array.from({length:4},()=>({
+ starts:3,sales:1,plans:3,utility:4,invention:1,reports:3
+}));
+const rdStructureRules={
+ 研发创新:{summary:'按所选周期统计立项和首次有效销售。',items:[
+  ['新品立项数','统计本期立项且应用了创新研发的自研项目数。同一自研项目只计一次。'],
+  ['转化销售专利数','按关联产品首次有效销售日期统计，同一专利只计一次。'],
+  ['季度目标','实用新型至少 1 项，发明单列展示。'],
+  ['年度目标','发明与实用新型合计至少 4 项，其中发明至少 1 项。']
+ ]},
+ 研发人效:{summary:'按所选周期统计审核、受理和交付成果。',items:[
+  ['迭代升级方案','按方案台账的审核通过日期统计。'],
+  ['实用新型专利、发明专利','按专利受理日期分别统计。'],
+  ['竞品拆机报告','只计自研项目「产品立项评审」下的「竞品分析报告-研发部」。复用创新研发文件时不重复计数。']
+ ]}
+};
+
+// 补充原型中尚未接入的勾选项及结构负责人，仅记录已勾选的自研项目。
+const rdInnovationOwners=new Map([
+ [19,'王友青'],[20,'唐小飞'],[67,'何志雄'],[69,'熊亚军'],[75,'郭林洋'],[96,'许教聪'],
+ [68,'曹智惟'],[119,'孙瑞'],[122,'王辉杰'],[124,'朱万宸']
+]);
+// 结构岗位台账样本，每件专利一行。受理与首次有效销售分别归期。
+const rdStructurePatents=[
+ ['王友青','清洁','invention','2025-08-15','2026-05-14'],
+ ['何志雄','厨电','invention','2025-10-09','2026-09-12'],
+ ['唐小飞','清洁','utility','2026-03-12','2026-10-22'],
+ ['郭林洋','环境','utility','2026-01-23'],
+ ['朱万宸','厨电','utility','2026-02-18'],
+ ['许教聪','清洁','invention','2026-03-13'],
+ ['熊亚军','清洁','utility','2026-04-17'],
+ ['孙瑞','环境','utility','2026-05-08'],
+ ['曹智惟','个护&健康','invention','2026-06-09'],
+ ['王辉杰','清洁','utility','2026-06-17'],
+ ['王友青','环境','invention','2026-07-28'],
+ ['郭林洋','厨电','utility','2026-08-11'],
+ ['朱万宸','清洁','utility','2026-09-21'],
+ ['唐小飞','清洁','utility','2026-10-21'],
+ ['许教聪','厨电','utility','2026-11-05'],
+ ['孙瑞','环境','utility','2026-11-18'],
+ ['王友青','清洁','utility','2026-12-08']
+];
+const rdStructurePlans=[
+ ['王友青','清洁','2026-01-19'],['郭林洋','环境','2026-02-16'],['唐小飞','清洁','2026-03-10'],
+ ['熊亚军','厨电','2026-04-20'],['王辉杰','清洁','2026-05-15'],['何志雄','厨电','2026-06-12'],
+ ['朱万宸','清洁','2026-07-09'],['孙瑞','环境','2026-09-18'],['曹智惟','清洁','2026-10-16'],
+ ['王友青','清洁','2026-11-06'],['许教聪','厨电','2026-12-09']
+];
+function rdStructurePerformance(rows,range,chain,mode){
+ const empty=()=>({starts:0,plans:0,utility:0,invention:0,utilitySales:0,inventionSales:0,reports:0});
+ const people=new Map(rows.map(({person,files})=>[person.name,{...empty(),reports:rdCount(files.filter(f=>
+  f.type==='自研'&&f.stage==='产品立项评审'&&f.file==='竞品分析报告-研发部'))}]));
+ const visible=(name,category)=>people.has(name)&&qcPqmVisibleChain({group:'structure',chain},category);
+ const projects=qcBaseLifeProjects(rdInitiations[0].stage,'period',pcPeoplePeriod(mode,range[0]));
+ const counted=new Set();
+ for(const {id,category} of projects){
+  const owner=rdInnovationOwners.get(Number(id));
+  if(!visible(owner,category)||counted.has(id))continue;
+  counted.add(id);
+  people.get(owner).starts++;
+ }
+ for(const [name,category,kind,accepted,firstSale] of rdStructurePatents){
+  if(!visible(name,category))continue;
+  if(qcPqmWithin(accepted,range))people.get(name)[kind]++;
+  if(qcPqmWithin(firstSale,range))people.get(name)[kind+'Sales']++;
+ }
+ for(const [name,category,approved] of rdStructurePlans){
+  if(visible(name,category)&&qcPqmWithin(approved,range))people.get(name).plans++;
+ }
+ const total=empty();
+ for(const person of people.values())for(const key of Object.keys(total))total[key]+=person[key];
+ return {people,total,quarter:pcPeoplePeriod('quarter',range[0]).value};
+}
+
+function rdStructureStrip(values,mode,quarter){
+ const annual=mode==='year',monthly=mode==='month';
+ const goals=annual?rdStructureGoals:rdStructureGoals.slice(quarter-1,quarter);
+ const metric=(key,label,unit)=>{
+  const sales=key==='sales',missingInvention=sales&&annual&&values.inventionSales<1;
+  const target=monthly?null:goals.reduce((sum,q)=>sum+q[key],0);
+  const actual=sales?values.utilitySales+(mode==='quarter'?0:values.inventionSales):values[key];
+  const missed=missingInvention||(!monthly&&actual<target);
+  const badge=rdGapBadge(actual,target);
+  const detail=sales?`<span class="rd-achievement"><span>发明 <b class="${missingInvention?'target-missed':''}">${values.inventionSales}</b>${annual?'/1':''}</span><span>实用新型 <b>${values.utilitySales}</b></span></span>`:'';
+  return `<div data-rd-performance="${key}"><dt>${label}${key==='reports'?rdProjectTag('自研'):''}${detail}</dt>
+   <dd><strong class="${missed?'target-missed':''}">${actual}</strong>${monthly?'':`<span>/ ${target}</span>`} ${unit}${badge}</dd></div>`;
+ };
+ const group=(title,items)=>`<section class="qc-card-section">
+  <header><h4>${qcSectionIcon(title)}${title}${qcRuleHelpButton('查看'+title+'指标口径',rdStructureRules[title],title)}</h4>
+  <small>${monthly?'实际':'实际 / 目标'}</small></header><dl data-metric-help-disabled>${items}</dl></section>`;
+ return `<div class="rd-structure-performance">
+  ${group('研发创新',metric('starts','新品立项数','个')+metric('sales','转化销售专利数','项'))}
+  ${group('研发人效',metric('plans','迭代升级方案','个')+metric('utility','实用新型专利','项')+
+   metric('invention','发明专利','项')+metric('reports','竞品拆机报告','份'))}</div>`;
+}
+// 目标按岗位配置。季度可单独调整，年度仅累加数量目标。
+const rdElectronicsGoals=Array.from({length:4},()=>({
+ starts:1,sales:1,迭代升级方案:1,竞品拆机报告:1
+}));
+function rdElectronicsTargets(mode,start){
+ if(mode==='month')return null;
+ const quarter=pcPeoplePeriod('quarter',start).value;
+ const goals=mode==='year'?rdElectronicsGoals:[rdElectronicsGoals[quarter-1]];
+ return Object.fromEntries(Object.keys(goals[0]).map(key=>[key,goals.reduce((n,g)=>n+g[key],0)]));
+}
+
+// 原型台账按年复用月日。每条专利只记录一次受理和一次关联产品首次有效销售。
+const rdElectronicsLedger={
+ 熊鸿强:{starts:['01-12','10-08'],patents:[['01-06','03-12'],['05-08','10-16'],['07-15'],['11-03']]},
+ 古昌林:{starts:['02-08','05-11'],patents:[['02-15','07-18'],['08-03'],['10-21']]},
+ 王雄:{starts:['11-12'],patents:[['03-05'],['06-12','11-07'],['08-14'],['12-06']]}
+};
+function rdElectronicsDeliveries(name,{month,start,end}){
+ const m=Number(month.slice(5)),offset=(m-1)%3,year=month.slice(0,4);
+ const inMonth=date=>date&&date.startsWith(month.slice(5))&&qcPqmWithin(year+'-'+date,[start,end]);
+ const accepted=rdElectronicsLedger[name]?.patents.filter(([date])=>inMonth(date)).length??0;
+ // 交付台账按完成事件归期，未完成任务只出现在应交月。
+ const lead=name==='熊鸿强',second=name==='古昌林';
+ const files=[];
+ function add(file,completed,source){
+  files.push({file,stage:file,qty:1,completed:Number(completed),source,type:'台账'});
+ }
+ if(offset===(lead?0:second?1:2))add('迭代升级方案',lead||second&&m===2,'方案审核台账');
+ for(let i=0;i<accepted;i++)add('实用新型专利',true,'专利受理台账');
+ if(offset===2&&lead)add('实用新型专利',false,'专利受理台账');
+ if(offset===1&&lead||offset===2&&second)add('竞品拆机报告',lead||m===6,'拆机报告台账');
+ if(offset===0||offset===1&&(lead||second))add('设计质量工程',!second||offset===0,'设计质量台账');
+ return files;
+}
+
+function rdElectronicsIntro(rows,range,chain,mode,targets){
+ const [start,end]=range,year=start.slice(0,4);
+ const inRange=date=>date&&qcPqmWithin(year+'-'+date,range);
+ const people=new Map(),total={starts:0,sales:0};
+ for(const {person:{name}} of rows){
+  const ledger=rdElectronicsLedger[name];
+  const starts=ledger?.starts.filter(inRange).length??0;
+  const sales=ledger?.patents.filter(([,firstSale])=>inRange(firstSale)).length??0;
+  people.set(name,{starts,sales});
+  total.starts+=starts;
+  total.sales+=sales;
+ }
+ // 与 ID 和结构共用新品专项的成本口径，按岗位授权链群过滤。
+ const period=pcPeoplePeriod(mode,start);
+ const scope=row=>qcPqmVisibleChain({group:'electronics',chain},pfCategory(row));
+ const launch=pcLaunchOutcomes(period,{start,end},scope)();
+ const costMetrics=pcMetricGroups.launch.rows[0].filter(([key])=>key==='costPass');
+ const innovationHelp=qcRuleHelpButton('查看研发创新指标口径',{
+  summary:'按所选期间统计电子硬件立项和实用新型专利销售转化。',
+  items:[['电子硬件创新立项数','按电子硬件创新项目的立项日期统计。'],
+   ['转化销售专利数','按关联产品首次有效销售日期统计，每件实用新型专利只计一次。']]
+ },'研发创新');
+ const costHelp=qcRuleHelpButton('查看新品目标成本达标率口径',{
+  summary:'按岗位可见链群统计，月视图显示截至当月的季度表现。',
+  items:pcMetricGroupRules.launch.items.filter(([key])=>key==='新品目标成本达标率')
+ },'新品目标成本达标率');
+ const missed=(value,target)=>pcTargetResult(value,target)==='below'?'target-missed':'';
+ const cost=`<section class="qc-card-section pc-metric-group rd-electronics-cost">
+  <header><h4>${pcMetricIcon('launch')}${launch.label} 新品表现${costHelp}</h4></header>
+  ${pcLaunchStrip(costMetrics,launch,true)}</section>`;
+ function intro(values,summary){
+  const metric=(key,title,unit)=>{
+   const target=summary?targets?.[key]:null;
+   return `<div><dt>${title}</dt><dd><strong class="${missed(values[key],target)}">${values[key]}</strong>${target==null?'':`<span>/ ${target}</span>`} ${unit}</dd></div>`;
+  };
+  return `<div class="rd-electronics-performance" data-metric-help-disabled>
+   <section class="qc-card-section rd-electronics-innovation"><header><h4>${qcSectionIcon('研发创新')}研发创新${summary?innovationHelp:''}</h4>
+    ${summary&&targets?'<small>实际 / 目标</small>':''}</header>
+    <dl>${metric('starts','电子硬件创新立项数','个')}${metric('sales','转化销售专利数<small>（实用新型）</small>','项')}</dl>
+   </section>${summary?cost:''}</div>`;
+ }
+ return {overviewIntro:intro(total,true),personIntro:name=>intro(people.get(name),false)};
+}
+// 台账岗位每项只展示一次数量，汇总与个人共用相同的合计口径。
+function rdDeliveryTable(block,values,{summary=false}={}){
+ const first=block.groups[0];
+ const hasTarget=summary&&block.groups.some(g=>g.target!=null);
+ const headers=[first.itemHeading,'总任务数',hasTarget?'已完成 / 目标':'已完成','未完成'];
+ const row=(title,quantity,done,total,target)=>{
+  const goal=target==null?'':`<span class="rd-delivery-target"> / ${fmt(target)}</span>`;
+  const tone=pcTargetResult(done,target)==='below'?' class="target-missed"':'';
+  return `<tr><th scope="row">${title}</th><td>${quantity}</td><td${tone}>${fmt(done)}${goal}</td><td>${fmt(total-done)}</td></tr>`;
+ };
+ let total=0,done=0;
+ const rows=values.map(({count,completed},i)=>{
+  const {label,columns}=block.groups[i];
+  total+=count;
+  done+=completed;
+  const unit=first.sectionNote?'':`<small>（${rdFileUnit(label)}）</small>`;
+  return row(esc(columns[0])+unit,rdMetricLink('files',label,label,fmt(count)),completed,count,hasTarget?block.groups[i].target:null);
+ });
+ return `<table class="rd-delivery-table" aria-label="${esc(block.label)}">
+  <thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
+  <tbody>${rows.join('')}</tbody><tfoot>${row('合计',fmt(total),done,total)}</tfoot></table>`;
+}
+
+function rdProjectTag(type){
+ return `<span class="rd-project-type" data-type="${esc(type)}">${esc(type)}</span>`;
+}
+
+// 任务按计划结束日归期，合计直接用任务数计算，不平均各环节百分比。
+function rdDesignTasks(block,values){
+ const totals={total:0,completed:0,onTime:0};
+ const row=(title,{total,completed,onTime},showBar=true)=>{
+  const percent=qcMetricPercent(qcMetricRatio(onTime,total));
+  const bar=showBar&&total?`<i aria-hidden="true" style="--rate:${percent}"></i>`:'';
+  return `<tr><th scope="row">${title}</th><td>${fmt(total)}</td><td>${fmt(completed)}</td><td>${fmt(onTime)}</td>
+   <td><span class="qc-stage-rate">${bar}${percent}</span></td></tr>`;
+ };
+ const rows=block.groups.map(({label,type},index)=>{
+  const [progress,rate]=values.slice(index*2,index*2+2);
+  const stats={...progress,onTime:rate.numerator};
+  for(const key of Object.keys(totals))totals[key]+=stats[key];
+  return row(esc(label)+rdProjectTag(type),stats);
+ });
+ return `<div class="qc-stage-scroll" role="region" aria-label="交付管理"${rows.length>5?' tabindex="0"':''}><table class="qc-stage-table">
+  <thead><tr>${['任务环节','总任务','已完成','按时完成','按时完成率'].map(title=>`<th scope="col">${title}</th>`).join('')}</tr></thead>
+  <tbody>${rows.join('')}</tbody><tfoot>${row('合计',totals,false)}</tfoot></table></div>`;
+}
+
+function rdDesignFiles(block,values){
+ const totals=new Map([['自研',0],['创新研发',0]]);
+ const qty=n=>`<span class="rd-qty">${fmt(n)}</span>`;
+ // 自研按各岗位的长文件组分栏，创新研发按原目录顺序接在末栏。
+ const columns=[[],[],[]];
+ const selfColumns={
+  'ID 3D设计及评审':1,[rdIdFreezeStage]:2,
+  '功能手板打样及评审测试':1,'投模评审':1,'投模决策':1,'T0试模评审':2,'T1试产评审':2
+ };
+ values.forEach(({byFile,count},i)=>{
+  const {type,label:stage}=block.groups[i];
+  const column=type==='创新研发'?2:selfColumns[stage]??0;
+  totals.set(type,totals.get(type)+count);
+  const files=[...byFile].map(([name,n])=>`<div class="rd-file-row"><span>${esc(name)}</span>${qty(n)}</div>`).join('');
+  columns[column].push(`<section class="rd-file-stage" data-type="${esc(type)}">
+   <h5><span>${esc(stage)}</span>${rdProjectTag(type)}<span class="rd-qty">${fmt(count)}<small>份</small></span></h5>${files}</section>`);
+ });
+ const sum=[...totals.values()].reduce((a,b)=>a+b,0);
+ return `<div class="rd-delivery-totals">${[...totals].map(([type,n])=>`<span>${esc(type)}${qty(n)}</span>`).join('')}
+  <span>合计${qty(sum)}份</span></div><div class="rd-file-columns">${columns.map(items=>`<div>${items.join('')}</div>`).join('')}</div>`;
+}
+
+function rdGapBadge(actual,target,unit='',format=fmt){
+ if(!Number.isFinite(actual)||!Number.isFinite(target))return '';
+ const gap=actual-target;
+ const tone=gap<0?'':gap>0?' rd-surplus':' rd-on-target';
+ return `<em class="pc-launch-gap${tone}">差额 ${gap>0?'+':''}${format(gap)}${unit}</em>`;
+}
+
+function rdIdPerformanceIntro(data,range,mode){
+ const {people,total}=rdIdFreezeCounts(data,range);
+ const quarters={quarter:1,year:4}[mode];
+ const cost=rdIdCostPerformance(mode,range[0]);
+ const amount=cents=>ccMoney(cents).replace(/\.?0{1,2}$/,'');
+ const metric=(key,label,actual,target,unit,format)=>{
+  const tone=pcTargetResult(actual,target)==='below'?' class="target-missed"':'';
+  const goal=target==null?'':`<span class="rd-${key}-target">目标 ${format(target)}${unit}</span>`;
+  const value=Number.isFinite(actual)?`<strong${tone}>${format(actual)}</strong>${unit}`:'—';
+  const path=key==='freeze'?'M14 3H5v18h14V8zM14 3v6h5M8 14l3 3 5-5':'M19 8V3L4 7a2 2 0 0 0-1 2v9a2 2 0 0 0 2 2h16V8H5M21 12h-5a2 2 0 0 0 0 4h5M16 14h.2';
+  return `<div class="rd-${key}-count"><h4><svg class="pc-metric-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>${label}</h4>
+   <span>${value}</span>${goal}${rdGapBadge(actual,target,unit,format)}</div>`;
+ };
+ const intro=name=>{
+  const actual=name?people.get(name):total;
+  const target=quarters?rdIdQuarterTarget*quarters*(name?1:people.size):null;
+  const freeze=metric('freeze','ID冻结数量',actual,target,' 个',fmt);
+  const saving=cost?metric('saving',name?'岗位降本达成':'降本达成',cost.actual,cost.target,' 万元',amount):'';
+  return `<section class="rd-id-performance" aria-label="ID绩效指标">${freeze}${saving}</section>`;
+ };
+ return {overviewIntro:intro(),personIntro:intro};
+}
+
+function rdMetricBoard(role,range,chain,mode){
+ const data=rdPeriodRows(role,range,chain);
+ const allowed=data.map(({person})=>[[person.chains.join('、')],[{...person,cardTitle:person.role}]]);
+ const byName=new Map(data.map(row=>[row.person.name,row]));
+ const combined=data.length?rdCombine(data):null;
+ const targets=role==='electronics'?rdElectronicsTargets(mode,range[0]):null;
+ const order=rdMetricBlocks(role,targets);
+ if(rdTaskStages[role]){
+  const tasks=Object.entries(rdTaskStages[role]).flatMap(([type,stages])=>
+   stages.map(label=>({label,type,columns:qcMetricProgressColumns,stageTable:rdDesignTasks,
+    sectionHelp:rdTaskHelp(role),read:row=>rdTaskProgress(row.tasks,label,type)})));
+  order.unshift(['交付管理',tasks]);
+ }
+ const blocks=order.map(([label,items])=>{
+  const values=row=>items.flatMap(g=>g.read(row));
+  const rows=qcMetricRows(allowed,p=>values(byName.get(p.name)),new Map());
+  return {label,section:label,groups:items,rows,summary:combined?values(combined):null};
+ });
+ const board={cardsOnly:true,allowed,blocks};
+ if(role==='id'&&combined)Object.assign(board,rdIdPerformanceIntro(data,range,mode));
+ if(role==='electronics'&&combined)Object.assign(board,rdElectronicsIntro(data,range,chain,mode,targets));
+ if(role==='structure'&&combined){
+  const performance=rdStructurePerformance(data,range,chain,mode);
+  board.overviewIntro=rdStructureStrip(performance.total,mode,performance.quarter);
+  board.personIntro=name=>rdStructureStrip(performance.people.get(name),mode,performance.quarter);
+ }
+ return board;
+}
+// 接入产品、品质共用的月度评分和品质中心岗位大盘。两类数据分别读取岗位及链群权限。
+function rdPeopleSection(){
+ const state={view:'ratings',group:'id',mode:'quarter',date:dashboardSyncDate()};
+ const ratingContext={
+  department:'research',state:{mode:'month',week:'',month:null,page:1},
+  pager:'rd-people-ratings-pager',afterPaint:qcQueueNavigation,
+  scoring:pcProductRatingScoring,monthlyRoster:()=>rdPeopleFor('rating'),
+  weeks:()=>[],defaultWeek:()=>dateRangeWeek(dashboardSyncDate()).start
+ };
+ const roles=rdRoles.filter(([role])=>Object.hasOwn(qcAccess.positionScopes['people-metrics']??{},role));
+ const hasChain=(role,chain)=>qcIncludesChain('people-metrics',chain,role);
+ const {section,paint}=qcCreatePeopleSection(null,null,{
+  state,roles,hasChain,ratingContext,positions:rdRatingOptions,positionOf:person=>person.group,
+  buildBoard(role,range,chain){
+   const board=rdMetricBoard(role,range,chain,state.mode);
+   if(rdTaskStages[role]&&board.allowed.length){
+    board.overviewIntro=qcRoleLaunchSummary(role,range,chain,state,true)+(board.overviewIntro??'');
+   }
+   return board;
+  }
+ });
+ section.addEventListener('click',event=>{
+  const button=event.target.closest('[data-rd-detail]');
+  if(!button)return;
+  const role=button.closest('[data-qc-metric-panel]').dataset.qcMetricPanel;
+  const person=button.closest('[data-qc-role-person]')?.dataset.qcRolePerson;
+  const chain=button.closest('.qc-role-overview')?.dataset.chain;
+  rdOpenMetric(role,qcMetricRange(state),chain,person,button.dataset);
+ });
+ qualityEntryView.qcPaintPeople=paint;
+ return section;
+}
+
+// 特批或目标变化时，隐藏岗位在下次切换时重算。
+function rdRefreshLaunch(){
+ if(!qcIsActive()||!qcAccess?.research||!qualityEntryView.qcPaintPeople)return;
+ const panels=qualityEntryView.querySelectorAll('#qc-metric-id,#qc-metric-structure,#qc-metric-electronics');
+ for(const panel of panels)delete panel.dataset.period;
+ if([...panels].some(panel=>!panel.closest('[hidden]')))qualityEntryView.qcPaintPeople();
+}
+window.addEventListener('business-rules-updated',rdRefreshLaunch);
+window.addEventListener('new-approval-updated',rdRefreshLaunch);
+const rdInnovationKeys=rmResearchModules.find(group=>group.id==='innovation').children.map(item=>item.id);
+const rdInitiations=[
+ {key:'self-starts',type:'自研',stage:ltPlans.find(plan=>plan.id==='self-project').stage},
+ {key:'innovation-starts',type:'创新研发',stage:ltInnovationStage}
+];
+const rdPatentTypes=['发明专利','实用新型专利','外观设计专利'];
+// 国内专利演示台账。每件专利一行，关联项目 ID 或上市 SPU，授权和应用独立发生。
+const rdGrantTargets={2026:[4,8,24]};
+// legal 对应法律状态，status 对应案件状态。跨年申请另存授权前的状态。
+const rdPatentLedger=[
+ [40,1,'吸尘器滚刷防缠绕组件','2025-12-26',{priorLegal:'受理',legal:'专利权维持',grant:'2026-08-04',use:'2026-09-16'}],
+ [40,2,'吸尘器集尘杯','2025-12-29',{priorLegal:'受理',legal:'专利权维持',grant:'2026-06-19',review:'负面'}],
+ [19,0,'洗地机滚刷自清洁控制方法','2026-03-02',{legal:'专利权维持',grant:'2026-10-23',use:'2026-11-09'}],
+ [19,1,'可拆卸滚刷组件','2026-03-06',{legal:'专利权维持',grant:'2026-09-08',use:'2026-10-16',review:'正面'}],
+ [48,2,'手持吹风机','2026-03-18',{legal:'专利权维持',grant:'2026-08-26',use:'2026-09-02'}],
+ [69,1,'污水箱防溢结构','2026-06-03',{legal:'专利权维持',grant:'2026-12-02'}],
+ [96,0,'泡沫清洁剂定量投放方法','2026-07-27',{use:'2026-11-02',legal:'一审',status:'一审-待答复'}],
+ [67,1,'面条机自动供水机构','2026-02-26',{legal:'专利权维持',grant:'2026-08-10',use:'2026-09-18'}],
+ [67,2,'全自动面条机','2026-03-11',{legal:'专利权维持',grant:'2026-07-06',review:'部分正面'}],
+ [92,0,'果蔬清洗水质检测方法','2026-06-25',{legal:'驳回',status:'驳回'}],
+ [92,1,'清洗机可拆卸电极组件','2026-06-16',{legal:'专利权维持',grant:'2026-12-04',use:'2026-12-16'}],
+ [100,2,'果蔬清洗机','2026-06-09',{legal:'专利权维持',grant:'2026-11-10'}],
+ [27,0,'取暖器分区温控方法','2026-03-13',{legal:'专利权维持',grant:'2026-11-16'}],
+ [95,2,'冰雾手持风扇','2026-07-13',{legal:'专利权维持',grant:'2026-12-08',use:'2026-12-14'}],
+ [124,1,'挂脖风扇分流风道','2026-10-15',{use:'2026-12-08',legal:'办登',status:'办登'}],
+ [62,0,'循环扇空气净化控制方法','2026-10-13',{legal:'初审公告',status:'等待实审提案'}],
+ [81,2,'环形出风循环扇','2026-11-06',{legal:'驳回',status:'视为撤回'}],
+ [82,1,'车载净化器复合滤芯','2026-11-25',{legal:'',status:'已提交'}],
+ [66,1,'腰部按摩仪浮动按摩头','2026-02-23',{legal:'专利权维持',grant:'2026-07-28',use:'2026-08-20',review:'正面'}],
+ [74,2,'眼部按摩器','2026-02-02',{legal:'专利权维持',grant:'2026-06-02',use:'2026-06-21'}],
+ ['SPU-SOURCE-006',2,'润眼雾化仪','2026-04-12',{legal:'专利权维持',grant:'2026-11-05',use:'2026-10-02'}],
+ ['SPU-SOURCE-009',2,'无线吸尘器','2026-05-18',{legal:'专利权维持',grant:'2026-12-01',use:'2026-10-04'}],
+ ['SPU-SOURCE-009',2,'无线吸尘器（延伸款）','2026-05-20',{legal:'-',status:'转出',grant:'2026-12-15'}],
+ ['SPU-SOURCE-019',2,'石墨烯高塔取暖器','2026-06-07',{legal:'受理',use:'2026-09-03'}],
+ ['SPU-SOURCE-021',2,'循环扇','2026-03-11',{legal:'专利权维持',grant:'2026-09-16',use:'2026-09-06',review:'正面'}],
+ ['SPU-SOURCE-031',2,'防蓝光眼镜','2026-07-05',{legal:'受理',use:'2026-09-26'}],
+ ['SPU-SOURCE-036',2,'车载吸尘器','2026-02-18',{legal:'专利权维持',grant:'2026-07-28',use:'2026-08-02',review:'正面'}],
+ ['SPU-SOURCE-034',2,'壁挂风扇','2026-04-02',{use:'2026-09-18',legal:'一审',status:'一审-待答复'}],
+ ['SPU-SOURCE-047',2,'水暖毯','2026-03-21',{legal:'专利权维持',grant:'2026-09-07',use:'2026-08-26'}]
+];
+// 原型仅补尚未立项的提案。成功立项的提案由项目台账提供，不再单独维护采纳标记。
+const rdUnstartedProposals=[
+ ['2026-02-12','自研','环境','壁挂式静音循环扇'],
+ ['2026-03-08','自研','清洁','床褥深层除螨仪'],
+ ['2026-03-21','创新研发','厨电','蒸汽烹饪湿度自适应控制'],
+ ['2026-04-03','自研','厨电','便携式真空封口机'],
+ ['2026-04-26','自研','环境','桌面冷热两用风扇'],
+ ['2026-05-14','创新研发','环境','室内多点温差感知送风'],
+ ['2026-06-08','自研','个护&健康','可折叠颈部按摩仪'],
+ ['2026-07-17','自研','清洁','无线手持布艺清洗机'],
+ ['2026-08-02','创新研发','清洁','滚刷毛发缠绕自动检测'],
+ ['2026-08-21','自研','环境','窄体塔式暖风机'],
+ ['2026-09-10','自研','厨电','小型免洗豆浆机'],
+ ['2026-10-19','创新研发','环境','空气净化滤芯寿命预测'],
+ ['2026-11-06','自研','清洁','双水箱蒸汽拖把'],
+ ['2026-12-02','自研','环境','卧室低噪加湿器']
+].map(([submitted,type,category,name])=>({submitted,type,category,name}));
+// 复用立项事实和截止日，入口按创新研发授权取数。各项指标再分别限定类目与明细权限。
+function rdInitiationGroups(period){
+ return rdInitiations.flatMap(item=>{
+  const keys=[item.key,'proposals','patents','applications','patent-details'];
+  if(!keys.some(qcCan))return [];
+  const rows=qcBaseLifeProjects(item.stage,'period',period).filter(p=>keys.some(key=>qcIncludesChain(key,p.category)));
+  return [{...item,rows}];
+ });
+}
+// 类目数量合计两类立项，无对应授权时不展示数量。
+function rdInnovationCategoryCount(groups,category){
+ if(!groups.length||groups.some(item=>!qcCan(item.key)))return null;
+ if(category!=='all'&&groups.some(item=>!qcIncludesChain(item.key,category)))return null;
+ return groups.reduce((total,item)=>total+item.rows.filter(p=>
+  (category==='all'||p.category===category)&&qcIncludesChain(item.key,p.category)).length,0);
+}
+function rdInnovationData(period,category,groups){
+ const {cutoff,start}=bounds(period);
+ const chains=key=>ltCategories.filter(chain=>(category==='all'||category===chain)&&qcIncludesChain(key,chain));
+ const starts=groups.flatMap(({key,type,stage,rows})=>{
+  const scope=chains(key);
+  if(!scope.length)return [];
+  const target=ltTargetFor(stage,scope.map(chain=>ltCategories.indexOf(chain)),period).value;
+  return [{key,type,target,actual:rows.filter(p=>scope.includes(p.category)).length}];
+ });
+ const proposalScope=chains('proposals');
+ const breakdown=groups.map(({type,rows,key})=>{
+  const adopted=rows.filter(p=>proposalScope.includes(p.category)).length;
+  const pending=rdUnstartedProposals.filter(p=>p.type===type&&p.submitted>=start&&p.submitted<=cutoff&&proposalScope.includes(p.category)).length;
+  return {type,adopted,total:adopted+pending,visible:proposalScope.every(c=>qcIncludesChain(key,c))};
+ });
+ const proposals=proposalScope.length?{
+  adopted:breakdown.reduce((sum,p)=>sum+p.adopted,0),total:breakdown.reduce((sum,p)=>sum+p.total,0),
+  breakdown:breakdown.every(p=>p.visible)?breakdown:[]
+ }:null;
+ const patents=rdPatentData(start,cutoff,chains);
+ return {starts,proposals,...patents};
+}
+function rdLegalStatus(value){
+ const status=String(value??'').trim();
+ return !status||/^[-—–]+$/.test(status)?'其他':status;
+}
+// 分布表、口径说明和明细筛选共用台账的法律状态及顺序。
+const rdPatentStateNotes={
+ 受理:'专利局已正式接收申请，进入审查流程。',
+ 初审公告:'发明专利申请已通过初步审查，进入公布阶段，尚未授权。',
+ 一审:'专利局已发出第一次审查意见，通常需要申请人答复或修改。',
+ 办登:'申请已通过审查，进入登记缴费阶段，等待授权公告。',
+ 专利权维持:'专利已获授权并下证，目前仍在有效保护期内。',
+ 驳回:'专利申请未通过审查，未获授权。',
+ 专利权终止:'已授权的专利因保护期届满等原因不再有效。',
+ 本国优先权视撤:'因新申请主张原申请的本国优先权，原申请依法视为撤回。',
+ 其他:'法律状态为空或填「-」，可能尚未进入专利申请流程，或已转出、不再维护。'
+};
+const rdPatentStates=Object.keys(rdPatentStateNotes);
+function rdRenderPatentStatusHelp(host,summary){
+ const body=metricRuleCard(host,'专利法律状态说明');
+ metricRuleNode(body,'p',summary);
+ metricRuleTable(body,['法律状态','含义'],Object.entries(rdPatentStateNotes),'rd-state-notes');
+}
+function rdPatentData(start,cutoff,chains){
+ const scope=chains('patents'),apps=chains('applications'),details=chains('patent-details');
+ if(!scope.length&&!apps.length&&!details.length)return {};
+ // 立项年度与专利事件年度相互独立。按原始项目或 SPU 关联，跨年下证也能追到来源。
+ const sources=new Map(sampleProjectSource.map(p=>[p.id,p]));
+ const history=rdPatentLedger.flatMap(([id,kind,name,submitted,{grant,use,legal,priorLegal,status:state}={}])=>{
+  if(!submitted||submitted>cutoff)return [];
+  const spu=typeof id==='string'?upIdentity(id):null;
+  const source=spu||sources.get(id);
+  if(!source||(spu&&!['自研','创新研发'].includes(spu.developmentType)))return [];
+  const granted=grant&&grant<=cutoff?grant:null,applied=use&&use<=cutoff?use:null;
+  const filed=submitted>=start,issued=!!granted&&granted>=start;
+  const type=spu?spu.developmentType:ppProjectType(source.type)==='创新研发'?'创新研发':'自研';
+  // 空白法律状态不从案件状态或授权日期推断，转出也保留历史申报。
+  const beforeGrant=grant&&grant>cutoff;
+  const status=rdLegalStatus(beforeGrant?priorLegal:legal);
+  const caseState=beforeGrant?priorLegal:state||(granted?'下证':legal);
+  return [{kind,name,submitted,granted,applied,issued,filed,status,caseState,category:pfCategory(source),product:source.name,type,
+   usage:applied?'已应用':'未应用'}];
+ });
+ const byType=(allowed,compute)=>allowed.length?rdPatentTypes.map((type,kind)=>{
+  const subset=history.filter(r=>r.kind===kind&&allowed.includes(r.category));
+  return {type,...compute(subset,kind)};
+ }):null;
+ // 授权目标按年度配置，季度视图也按年初至截止日计算差额。
+ const year=start.slice(0,4);
+ const layout=byType(scope,(subset,kind)=>{
+  const filings=subset.filter(r=>r.filed);
+  return {totalFiled:subset.length,totalGranted:subset.filter(r=>r.granted).length,
+   filed:filings.length,granted:subset.filter(r=>r.issued).length,
+   grantedYtd:subset.filter(r=>r.granted?.startsWith(year)).length,
+   target:scope.length===ltCategories.length?rdGrantTargets[year]?.[kind]??null:null,
+   stages:rdPatentStates.map(state=>filings.filter(r=>r.status===state).length)};
+ });
+ // 按申请日确定本期范围，按截止日判断应用状态，授权与否不影响转化统计。
+ const conversion=byType(apps,subset=>{
+  const filings=subset.filter(r=>r.filed);
+  return {filed:filings.length,used:filings.filter(r=>r.applied).length};
+ });
+ // 明细仍按所选期间发生的申报、授权或应用筛选。
+ const rows=details.length?history.filter(r=>details.includes(r.category)&&(r.filed||r.issued||(r.applied&&r.applied>=start)))
+  .sort((a,b)=>b.submitted.localeCompare(a.submitted)):null;
+ return {layout,conversion,details:rows};
+}
+
+function rdPatentDetails(host,rows){
+ const kinds=rdPatentTypes.map(type=>type.replace(/专利$/,''));
+ const fields=[['kind','专利类型',kinds],['status','法律状态',rdPatentStates],['usage','应用状态',['已应用','未应用']]];
+ const options=fields.map(field=>rdScopeGroup(...field)).join('');
+ host.innerHTML=`<div class="rd-ip-title"><h3>专利明细</h3></div>
+  <div class="kpm-scope-tabs">${options}</div><div class="rd-ip-list"></div>`;
+ const tabs=host.querySelector('.kpm-scope-tabs'),list=host.querySelector('.rd-ip-list');
+ const selected=new Map();
+ const valueOf=(row,key)=>key==='kind'?kinds[row.kind]:row[key];
+ const matches=(row,except)=>fields.every(([key])=>key===except||!selected.has(key)||valueOf(row,key)===selected.get(key));
+ function refresh(){
+  // 同组标签展示可选数量，只叠加另外两组条件。
+  for(const [key] of fields){
+   const candidates=rows.filter(row=>matches(row,key));
+   for(const button of tabs.querySelectorAll('[data-rd-patent-filter="'+key+'"]')){
+    const count=button.value==='all'?candidates.length:candidates.filter(row=>valueOf(row,key)===button.value).length;
+    button.firstElementChild.textContent=fmt(count);
+    button.setAttribute('aria-pressed',String(button.value===(selected.get(key)||'all')));
+   }
+  }
+  paint();
+ }
+ const headers=['专利名称','申报日期','法律状态','授权日期','关联产品 / 项目','应用状态','应用日期'];
+ function paint(page=1){
+  const filtered=rows.filter(row=>matches(row));
+  const size=listPageSize('rd-patent-list',10);
+  const values=filtered.slice((page-1)*size,page*size).map(r=>[
+   `<span class="rd-patent-name">${esc(r.name)}</span><span class="tag" data-rd-kind="${kinds[r.kind]}">${kinds[r.kind]}</span>`,
+   r.submitted,
+   `<span class="rd-legal-status" data-rd-state="${esc(r.status)}"><i class="dot" aria-hidden="true"></i>${esc(r.status)}</span>`,
+   r.granted||'—',
+   `${esc(r.product)}<span class="rd-project-tail">&nbsp;<span class="nsp-assessment-project-type" data-project-type="${esc(r.type)}">${esc(r.type)}</span></span>`,
+   `<span class="${r.applied?'rd-converted':'rd-unapplied'}">${esc(r.usage)}</span>`,
+   r.applied||'—'
+  ]);
+  list.innerHTML=values.length?`<div class="tablewrap">${table(headers,values)}</div>`+listPager(filtered.length,page,size):'<div class="empty">暂无符合条件的专利</div>';
+  bindListPager(list,paint,'rd-patent-list');
+ }
+ tabs.onclick=event=>{
+  const button=event.target.closest('[data-rd-patent-filter]');
+  if(!button)return;
+  const key=button.dataset.rdPatentFilter;
+  if(button.value==='all')selected.delete(key);
+  else selected.set(key,button.value);
+  refresh();
+ };
+ refresh();
+}
+function rdScopeGroup(key,label,values){
+ const category=key==='category';
+ const attribute=category?'data-rd-filter':'data-rd-patent-filter';
+ const options=category&&values.length===1?values:['all',...values];
+ return `<div class="kpm-scope-group" role="group" aria-label="${label}"><span class="kpm-scope-label">${label}</span>
+  ${options.map(value=>`<button type="button" ${attribute}="${key}" value="${esc(value)}">${value==='all'?'全部':esc(value)}<span></span></button>`).join('')}</div>`;
+}
+function rdPercent(n,total){return qcMetricPercent(qcMetricRatio(n,total))}
+function rdInnovationCards({starts,proposals,layout,conversion},period){
+ const fact=(label,value)=>`<div><span class="lt-card-label">${label}</span><b>${value}</b></div>`;
+ const card=(key,label,main,foot,columns='')=>`<div class="lifecard rd-ip-card" data-rd-card="${key}">
+  <h4>${label}</h4>${columns}<div class="lt-card-completion rd-ip-main">${main}</div>
+  ${foot?`<div class="lt-card-counts rd-ip-foot">${foot}</div>`:''}</div>`;
+ const group=(key,label,items,help='')=>items.length?`<div class="rd-ip-group rd-ip-${key}" style="--size:${items.length}">
+  <div class="rd-ip-caption"><h3 class="rd-ip-head">${label}${help}</h3></div>
+  <div class="rd-ip-strip" data-metric-help-disabled>${items.join('')}</div></div>`:'';
+ const goal=(label,actual,target,gap='差额')=>fact(label,target==null?'—':fmt(target))+fact(gap,ltDeviation(actual,target));
+ const projects=starts.map(({key,type,actual,target})=>card(key,type+'立项',
+  `<strong${ltActualTone(actual,target)}>${fmt(actual)}</strong><span class="lt-card-unit">个</span>`,goal('目标',actual,target)));
+ if(proposals){
+  const {adopted,total,breakdown}=proposals;
+  projects.push(card('proposals','创新提案采纳率',`<strong>${rdPercent(adopted,total)}</strong>`,
+   breakdown.length?fact('已采纳',fmt(adopted))+fact('提案数',fmt(total)):''));
+ }
+ const added=periodShortText(period)+'新增',gap=period.mode==='quarter'?'年度差额':'差额';
+ const periods=`<span class="lt-card-label">累计</span><span class="lt-card-label">${added}</span>`;
+ const patentValue=(label,total,current,annualTarget)=>`<span class="lt-card-fact"><span class="lt-card-label">${label}</span><b>${fmt(total)}</b><strong${ltActualTone(current,annualTarget)}>${fmt(current)}</strong></span>`;
+ const patents=(layout||[]).map(({type,totalFiled,totalGranted,filed,granted,grantedYtd,target},kind)=>{
+  const foot=goal('年度授权目标',grantedYtd,target,gap);
+  return card('patent-'+kind,type,patentValue('申报',totalFiled,filed)+patentValue('授权',totalGranted,granted,period.mode==='year'?target:null),foot,periods);
+ });
+ const heading=starts.length?'项目立项':'创新提案';
+ const rule={summary:'申报按申请日统计，授权按授权日统计。',items:[
+  ['累计','截至所选期间结束日的历年合计，含本期新增。累计授权包含已终止的专利。'],
+  [added,'统计所选期间的申报和授权。此前申报、本期授权的专利只计入本期新增授权。'],
+  [gap,'年初至统计截止日的授权数减去年度授权目标。']
+ ]};
+ const summary=group('projects',heading,projects)+group('layout','专利布局',patents,qcRuleHelpButton('查看专利布局口径',rule));
+ return (summary?`<div class="rd-ip-cards">${summary}</div>`:'')+rdPatentPanels(layout,conversion);
+}
+
+function rdPatentPanels(layout,conversion){
+ const panel=(key,title,help,headers,body,footer)=>`<section class="kpm-structure-targets rd-ip-${key}">
+  <h4 class="rd-ip-head">${title}${help}</h4>
+  <div class="rd-ip-matrix"><table aria-label="${title}"><thead><tr><th scope="col">专利类型</th>
+  ${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody><tfoot>${footer}</tfoot></table></div></section>`;
+ const row=(type,values)=>`<tr><th scope="row">${type}</th>${values.map(value=>`<td>${value}</td>`).join('')}</tr>`;
+ const total=(rows,get)=>rows.reduce((sum,item)=>sum+get(item),0);
+ const panels=[];
+ if(layout){
+  const headings=rdPatentStates.map(state=>{
+   return state.length>4?`<span class="rd-ip-long-state">${state}</span>`:state;
+  });
+  const stateCount=(count,index)=>count
+   ?`<span class="rd-ip-state" data-rd-state="${rdPatentStates[index]}">${count}</span>`
+   :'<span class="rd-ip-zero">0</span>';
+  const help=` <button type="button" class="metric-help" aria-label="查看专利法律状态分布口径" data-preserve-terms data-rd-legal-help data-metric-rule="按申请日统计所选期间内申报的专利，未填写申请日的记录不计入本期申报数。"></button>`;
+  const progressRow=({type,filed,stages})=>row(type,[`<strong>${filed}</strong>`,...stages.map(stateCount)]);
+  panels.push(panel('progress','专利法律状态分布',help,['申报数',...headings],layout.map(progressRow),
+   progressRow({type:'本期合计',filed:total(layout,r=>r.filed),stages:headings.map((_,i)=>total(layout,r=>r.stages[i]))})));
+ }
+ if(conversion){
+  const help=qcRuleHelpButton('查看专利转化应用口径',{
+   summary:'按申请日统计所选年度或季度内申报的专利，无论是否授权，每件只计一次。',
+   items:[
+    ['已应用','本期申报且应用日期在统计截止日当天或之前的专利。'],
+    ['未应用','本期申报，应用日期为空或晚于统计截止日的专利。'],
+    ['转化率','已应用数 ÷ 申报数 × 100%。申报数为 0 时显示「—」。'],
+    ['本期合计','三类专利的已应用总数 ÷ 申报总数 × 100%。']
+   ]
+  },'','专利转化应用口径');
+  const conversionRow=({type,filed,used})=>row(type,[filed,used,filed-used,
+   `<span class="nsp-distribution-rate${filed?'':' missing'}">${rdPercent(used,filed)}</span>`]);
+  panels.push(panel('conversion','专利转化应用',help,
+   ['申报数','已应用','未应用','转化率'],conversion.map(conversionRow),
+   conversionRow({type:'本期合计',filed:total(conversion,r=>r.filed),used:total(conversion,r=>r.used)})));
+ }
+ return panels.length?`<div class="nsp-charts rd-ip-pair">${panels.join('')}</div>`:'';
+}
+function rdInnovationSection(){
+ const section=document.createElement('section'),year=+dashboardSyncDate().slice(0,4);
+ section.className='section rd-innovation';section.id='rd-innovation';
+ const categories=ltCategories.filter(c=>rdInnovationKeys.some(key=>qcIncludesChain(key,c)));
+ const period={year,mode:'year',value:1};
+ let groups;
+ let category=categories.length===1?categories[0]:'all';
+ section.innerHTML=`<div class="sectionhead"><div class="titlegroup"><h2>创新研发</h2></div>
+  <div class="module-header-time"></div></div>
+  <div class="kpm-scope-tabs">${categories.length?rdScopeGroup('category','类目',categories):''}</div>
+  <div class="rd-ip-body"></div>`;
+ const host=section.querySelector('.rd-ip-body'),time=section.querySelector('.module-header-time');
+ function renderPeriod(){
+  normalizePeriod(period);
+  groups=rdInitiationGroups(period);
+  const {start,cutoff}=bounds(period);
+  const controls=periodControls('rd-innovation',{period,label:'创新研发',modes:['quarter','year'],follow:false})
+   .replaceAll('data-time-','data-rd-innovation-');
+  time.innerHTML=`${controls}<span class="period-range">${start} — ${cutoff}</span>`;
+  for(const button of section.querySelectorAll('[data-rd-filter]')){
+   const count=rdInnovationCategoryCount(groups,button.value);
+   button.firstElementChild.textContent=count===null?'':fmt(count);
+  }
+  render();
+ }
+ function render(){
+  for(const button of section.querySelectorAll('[data-rd-filter]'))button.setAttribute('aria-pressed',String(category===button.value));
+  const data=rdInnovationData(period,category,groups);
+  const cards=rdInnovationCards(data,period);
+  host.innerHTML=cards+(data.details?'<div class="rd-ip-details"></div>':'')||'<div class="empty">授权范围内暂无数据</div>';
+  const detail=host.querySelector('.rd-ip-details');
+  if(detail)rdPatentDetails(detail,data.details);
+ }
+ time.onclick=event=>{
+  const mode=event.target.closest('[data-rd-innovation-mode]')?.dataset.rdInnovationMode;
+  if(!mode||mode===period.mode)return;
+  period.mode=mode;
+  period.value=dashboardPeriodLimit(period);
+  renderPeriod();
+ };
+ time.onchange=event=>{
+  const field=event.target;
+  if(!field.matches('[data-rd-innovation-year],[data-rd-innovation-value]'))return;
+  period[field.hasAttribute('data-rd-innovation-year')?'year':'value']=Number(field.value);
+  renderPeriod();
+ };
+ section.querySelector('.kpm-scope-tabs').onclick=event=>{
+  const button=event.target.closest('[data-rd-filter]');
+  if(!button)return;
+  category=button.value;
+  render();
+ };
+ renderPeriod();
+ return section;
+}
+// 复用总看板的真实模块节点和部门授权过滤器，研发只维护自己的导航与两个专属板块。
+const rdSections=[
+ ['risk','风险预警',['violation','returns-worse','returns-gap']],
+ ['ai','AI 总诊断',Object.values(qcDiagnosisPermissions)],
+ ['management',moduleNames.management,['rating','people-metrics']],
+ ['projects','项目进度',['projects','project-risk']],['new','新品专项',['new']],
+ ['lifecycle',moduleNames.lifecycle,['lifecycle']],['matrix',moduleNames.matrix,['key-products']],
+ ['innovation','创新研发',rdInnovationKeys],
+ ['cost','降本增效',['cost']],['inventory','库存管控',['inventory']]
+];
+function rdStockSection(){
+ const node=document.createElement('section'),access=ipInventoryAccess('research');
+ node.id='dp-inventory';node.className='section dp-section';
+ node.innerHTML=dpWith('inventory',()=>`<div class="sectionhead"><div class="titlegroup"><h2>库存管控</h2>${dpInventoryChainFilter(access)}</div><div class="dp-controls">${dpPeriodHTML('inventory')}</div></div>${dpRenderInventory(access)}`);
+ return node;
+}
+function rdMountWorkspace(){
+ if(pcMounted)pcRestoreModules();
+ if(qcMounted){
+  while(!$('#overlay').hidden)closeModal();
+  qcRestoreWorkspace();
+ }
+ const grants=qcResolveAccess(ipPreviewAccountId,'research');
+ const permitted=new Set(rmDashboardItems(rmBoards.find(board=>board.id==='research')).map(item=>item.id));
+ qcAccess={...grants,research:true,modules:grants.modules.filter(key=>permitted.has(key))};
+ const visible=rdSections.filter(([, ,keys])=>keys.some(key=>qcAccess.modules.includes(key)));
+ qcDiagnosisState={filters:gdState.filters,pages:gdState.pages,part:gdState.part};
+ gdState.filters={};gdState.pages={};
+ const root=document.createElement('div');
+ root.className='qc-workspace rd-workspace';root.dataset.research='true';
+ dpView.dataset.department='research';dpView.setAttribute('aria-label','研发中心看板');
+ dpView.replaceChildren(root);qualityEntryView=root;qcMounted=true;dpState.view='department';
+ root.innerHTML=`<div class="navigation-toolbar qc-navigation-toolbar">
+  <nav class="jumpnav" aria-label="研发中心模块导航">${visible.map(([key,label])=>`<a href="#rd-department-${key}" data-rd-nav="${key}">${label}</a>`).join('')}</nav></div>
+  <div class="page qc-director-panel">${visible.length?'':'<div class="empty">暂无研发中心看板权限</div>'}</div>`;
+ const toolbar=root.firstElementChild,panel=root.lastElementChild;
+ toolbar.append(brcEntry,navigationActions);
+ const sections=root.qcSections=new Map(),ids=[];
+ qcBindSingleChainFilters(root);
+ const costTitle=$('#cost .sectionhead h2').firstChild,previousTitle=costTitle.textContent;
+ costTitle.textContent='研发中心降本增效';
+ const reset=root.qcRestoreFilters;
+ root.qcRestoreFilters=()=>{costTitle.textContent=previousTitle;reset?.()};
+ for(const key of qcSharedIds)pcSharedNodes.get(key).node.hidden=true;
+ for(const [key] of visible){
+  const section=key==='management'?rdPeopleSection():key==='innovation'?rdInnovationSection():key==='inventory'?rdStockSection():pcSharedNodes.get(key).node;
+  section.dataset.moduleSticky='';
+  panel.append(section);section.hidden=false;
+  if(key==='innovation')sectionStickyWatchHeader(section);
+  sections.set(key,section);
+  if(qcSharedIds.includes(key))ids.push(key);
+ }
+ $('#ai .sectionhead h2').textContent='研发中心 AI 总诊断';
+ $('#risk .sectionhead h2').firstChild.textContent='研发中心高危预警榜单';
+ toolbar.addEventListener('click',event=>{
+  const link=event.target.closest('[data-rd-nav]');if(!link)return;
+  event.preventDefault();qcGoToModule(root,link.dataset.rdNav);
+ });
+ qcNavigationObserver.observe(toolbar);
+ if(sections.has('management')){
+  qcNavigationObserver.observe(sections.get('management'));
+  root.qcPaintPeople();
+ }
+ qcMarkModule(root,'#qc-'+visible[0]?.[0]);
+ renderAll(ids);
+ qcQueueNavigation();
+}
 const qcModules=[
  ['risk','风险预警'],['ai','AI 总诊断'],['management'],['new','新品专项'],['projects','项目进度'],
  ['cost-benefit','品质经营'],['lifecycle',moduleNames.lifecycle],['matrix',moduleNames.matrix],['cost','降本增效']
@@ -38906,7 +41033,7 @@ const qcModules=[
 const qcSharedIds=qcModules.map(([key])=>key).filter(key=>pcSharedNodes.has(key));
 let qcMounted=false,qcDiagnosisState;
 
-function qcIsActive(){return dpState.view==='quality'&&qcMounted}
+function qcIsActive(){return qcMounted&&(dpState.view==='quality'||dwActive==='research'&&dpState.view==='department')}
 
 function qcTabKeys(event,activate=true){
  const tab=event.target.closest('[role="tab"]');
@@ -39141,6 +41268,7 @@ function qcGoToFirstModule(){
 }
 
 function qcMarkModule(root,hash){
+ if(root.dataset.research)hash=hash.replace('#qc-','#rd-department-');
  for(const link of root.querySelectorAll('.qc-navigation-toolbar a')){
   const active=link.hash===hash;
   link.classList.toggle('is-current',active);
@@ -39157,7 +41285,9 @@ function qcQueueNavigation(){
   const updateMetricColumns=people&&qcMeasureMetricColumns(people);
   const updateMetricAnchor=people&&qcMeasureRoleAnchors(people);
   const updateRatingViewport=people&&pcMeasureRatingViewport(people,people.parentElement,offset);
-  const bottom=toolbar.getBoundingClientRect().bottom+36;
+  // 研发末屏可能不足一屏，滚到底时最后一节无法再靠近导航。
+  const atEnd=root.dataset.research&&scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-1;
+  const bottom=atEnd?innerHeight:toolbar.getBoundingClientRect().bottom+36;
   let current=root.qcSections.keys().next().value;for(const [key,section] of root.qcSections){
    if(!section.hasAttribute('data-qc-pending')&&section.getBoundingClientRect().top<=bottom)current=key;
   }
@@ -39180,7 +41310,10 @@ window.addEventListener('storage',event=>{
  if(qcIsActive()&&!smActiveRoute&&event.key?.startsWith('qc-person-weekly-v1/')){
   qualityEntryView.qcPaintPeople?.();qualityEntryView.qcPaintSpecials?.();
  }
- if(qcIsActive()&&!smActiveRoute&&[rmStorageKey,smChainMembershipKey].includes(event.key))qcMountWorkspace();
+ if(qcIsActive()&&!smActiveRoute&&[rmStorageKey,smChainMembershipKey].includes(event.key)){
+  if(qualityEntryView.dataset.research)rdMountWorkspace();
+  else qcMountWorkspace();
+ }
 });
 // PQM 和 PQE 共用的诊断范围，以事项或任务的业务链群为准。
 function qcChainTask({task}){
@@ -39366,13 +41499,10 @@ function qcScopedRiskRows(kind,rows){
 rpRowsForPlatform=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskRows(kind,...args))};
 rpListRows=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskList(kind,...args))};
 openRisk=function(kind,...args){
- if(qcIsActive()){
-  if(!qcRiskKinds().includes(kind))return;
-  if(qcOnSystemBoard())return rpOpenList(kind,true);
- }
- return qcPreviousOpenRisk(kind,...args);
+ if(!qcIsActive())return qcPreviousOpenRisk(kind,...args);
+ if(qcRiskKinds().includes(kind))return rpOpenList(kind,true);
 };
-riskRankingTitle=function(){return qcOnSystemBoard()?'风险预警 · 完整榜单':qcIsActive()?'品质部高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
+riskRankingTitle=function(){return qcOnSystemBoard()?'风险预警 · 完整榜单':qcIsActive()?(qcAccess.research?'研发中心':'品质部')+'高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
 renderRisks=function(changedKinds,...args){
  if(!qcIsActive())return qcPreviousRiskRender(changedKinds,...args);
  return rpWithCardRows(()=>withPeriod('risk',()=>{
@@ -40421,6 +42551,12 @@ const pcMonthlyRatingTopics={
  system:['制度受控发布','内审核查','核对内审结论和受控文档版本'],
  sqe:['供应商过程审核','工厂整改复验','核对供应商整改证据和验收节点'],
  quality:['品质风险复核','质量整改验收','复核问题批次及整改闭环'],
+ id:['外观手板评审','CMF 终稿确认','冻结外观方案并提交七视图'],
+ structure:['结构可行性复核','投模评审','跟进试模问题并更新结构图'],
+ electronics:['硬件测试复核','安规整改验证','复测电磁兼容性并归档测试报告'],
+ patent:['外观专利检索','专利侵权风险排查','核对规避方案和专利申请回执'],
+ dqe:['样机测试','测试问题复验','复核逾期问题并归档测试数据'],
+ mold:['模具可制造性评估','试模验收','协同结构工程师修订模具图纸'],
  shared:['风险事项核查','重点任务验收','核对进度和交付，回填验收结论']
 };
 const pcMonthlyExampleScores=[
@@ -40473,7 +42609,8 @@ function pcMonthlyRatingExample(person,range,department,targetScores){
  if(!days.length)return {...person,...pcScoreProductEvidence()};
  const seed=Array.from(person.name+range.start).reduce((sum,char)=>sum+char.codePointAt(0),0);
  const scores=targetScores??pcMonthlyExampleScores[seed%pcMonthlyExampleScores.length];
- const [risk,task,plan]=pcMonthlyRatingTopics[person.group]||pcMonthlyRatingTopics[department]||pcMonthlyRatingTopics.shared;
+ const topic=department==='research'?person.position:person.group;
+ const [risk,task,plan]=pcMonthlyRatingTopics[topic]||pcMonthlyRatingTopics[department]||pcMonthlyRatingTopics.shared;
  const evidence={},deviations=[];
  let daily;
  pcProductRatingRubric.forEach((rule,index)=>{
@@ -40537,6 +42674,17 @@ function totalPeopleRatingData(month,monthCutoff){
  const exampleMonth=(month.year===2026&&month.value===10)||(month.year===currentYear&&month.value===currentMonth);
  if(!exampleMonth||roster.some(person=>Number.isFinite(person.score)))return roster;
  return totalPeopleRatingWithExampleScores(roster,uiNaturalPeriodRange(month,monthCutoff));
+}
+
+function totalPeopleRatingDepartmentAverages(people){
+ const totals=new Map();
+ for(const person of people){
+  if(!Number.isFinite(person.score))continue;
+  const entry=totals.get(person.department)||{sum:0,count:0};
+  entry.sum+=person.score;entry.count++;
+  totals.set(person.department,entry);
+ }
+ return new Map(Array.from(totals,([name,{sum,count}])=>[name,sum/count]));
 }
 
 function totalPeopleRatingRanks(people){
@@ -40641,7 +42789,7 @@ function totalPeopleRatingDetails(people,start,sort){
     data-total-rating-sort="${key}" data-direction="${direction}" aria-label="${esc(label)}，切换为${direction==='desc'?'升序':'降序'}">${esc(label)}<span class="rp-sort-arrows" aria-hidden="true"></span></button></th>`;
   });
  const rows=people.map((person,index)=>{
-  const score=Number.isFinite(person.score)?`<span class="total-rating-detail-score">${pcScoreValue(person.score)}</span>`:'<span class="total-rating-pending">待评分</span>';
+  const score=Number.isFinite(person.score)?`<span class="total-rating-detail-score">${pcScoreValue(person.score,pcProductRatingBands)}</span>`:'<span class="total-rating-pending">待评分</span>';
   const fields=[esc(person.department||'—'),score,
    ...pcProductRatingRubric.map((_,index)=>Number.isFinite(person.parts[index]?.points)?fmt(person.parts[index].points):'—')];
   const rank=totalPeopleRatingRankValue(start+index+1,Number.isFinite(totalPeopleRatingSortValue(person,sort.key)));
@@ -40653,8 +42801,9 @@ function totalPeopleRatingDetails(people,start,sort){
   <tbody>${rows||`<tr><td colspan="${identityHeadings.length+scoreHeadings.length}" class="total-rating-empty">暂无符合条件的人员</td></tr>`}</tbody></table>`;
 }
 
-function totalPeopleRatingMatches(person,{department,chain}){
- return (!department||person.department===department)&&(!chain||person.chains.includes(chain));
+function totalPeopleRatingMatches(person,{department,chain,grade}){
+ if((department&&person.department!==department)||(chain&&!person.chains.includes(chain)))return false;
+ return !grade||(Number.isFinite(person.score)&&pcProductRatingBands.find(band=>person.score>=band.min)?.label===grade);
 }
 
 function totalPeopleRatingFilterGroup(people,selection,key,label,values){
@@ -40671,9 +42820,11 @@ function mountTotalPeopleRatings(){
  if(!root)return;
  const monthFields=root.querySelector('[data-total-rating-month]'),rangeLabel=root.querySelector('[data-total-rating-range]');
  const ranks=root.querySelector('.total-rating-bands'),tableHost=root.querySelector('[data-total-rating-table]');
- const filters=root.querySelector('.total-rating-filters'),selection={department:'',chain:''};
+ const filters=root.querySelector('.total-rating-filters'),grades=root.querySelector('[data-total-rating-grades]');
+ const averages=root.querySelector('[data-total-rating-averages]');
+ const selection={department:'',chain:'',grade:''};
  const pager=root.querySelector('[data-total-rating-pager]');
- const state={month:totalPeopleRatingDefaultMonth(),people:[],page:1};
+ const state={month:totalPeopleRatingDefaultMonth(),people:[],departments:[],page:1};
  const sort={key:'score',direction:'desc'};
  const rankRowObserver=new ResizeObserver(()=>{
   // 两榜前三均使用台座，余下条目按相同名次对齐。
@@ -40688,10 +42839,22 @@ function mountTotalPeopleRatings(){
    row.style.setProperty('--rating-matched-row-height',heights[index]+'px');
   });
  });
+ const paintAverages=()=>{
+  const scores=totalPeopleRatingDepartmentAverages(state.people);
+  dashboardRenderMarkup(averages,state.departments.map(name=>{
+   const score=scores.get(name);
+   const value=score===undefined?'—':`<strong>${fmt(score,1)}</strong> 分`;
+   return `<div data-department="${esc(name)}"><span>${esc(name)}</span><span>${value}</span></div>`;
+  }).join(''));
+ };
  const paintFilters=()=>{
-  const departments=[...new Set(state.people.map(person=>person.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
-  if(!departments.includes(selection.department))selection.department='';
-  dashboardRenderMarkup(filters,totalPeopleRatingFilterGroup(state.people,selection,'department','部门',departments)+
+  // 卡片人数只受月份、部门和链群限制，切换等级时仍能看到其他档位的人数。
+  const scope={...selection,grade:''};
+  const {lights}=pcPeopleRatingSummary(state.people.filter(person=>totalPeopleRatingMatches(person,scope)),[],pcProductRatingBands);
+  const cards=pcProductRatingBands.map(({label,tone})=>
+   `<button type="button" data-grade="${label}" data-tone="${tone}" aria-pressed="${selection.grade===label}"><span>${label}</span><span><strong>${lights[label]}</strong> 人</span></button>`);
+  dashboardRenderMarkup(grades,cards.join(''));
+  dashboardRenderMarkup(filters,totalPeopleRatingFilterGroup(state.people,selection,'department','部门',state.departments)+
    totalPeopleRatingFilterGroup(state.people,selection,'chain','链群',filterCatalog.chains));
  };
  const paintDetails=()=>{
@@ -40703,6 +42866,9 @@ function mountTotalPeopleRatings(){
  const paintMonth=()=>{
   const today=dashboardSyncDate(),{start,cutoff}=bounds(state.month);
   state.people=totalPeopleRatingData(state.month,today);state.page=1;
+  state.departments=[...new Set(state.people.map(person=>person.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  if(!state.departments.includes(selection.department))selection.department='';
+  paintAverages();
   const {high,low}=totalPeopleRatingRanks(state.people);
   dashboardRenderMarkup(monthFields,periodSelectFields(state.month,'人员评分','data-period-month',today));
   rangeLabel.textContent=`${pcRiskDate(start)} — ${pcRiskDate(cutoff)}`;
@@ -40726,6 +42892,13 @@ function mountTotalPeopleRatings(){
   sort.key=key;state.page=1;
   paintDetails();
   tableHost.querySelector(`[data-total-rating-sort="${CSS.escape(key)}"]`)?.focus({preventScroll:true});
+ };
+ grades.onclick=event=>{
+  const grade=event.target.closest('button[data-grade]')?.dataset.grade;
+  if(!grade)return;
+  selection.grade=selection.grade===grade?'':grade;
+  state.page=1;paintFilters();paintDetails();
+  grades.querySelector(`[data-grade="${CSS.escape(grade)}"]`)?.focus({preventScroll:true});
  };
  filters.onclick=event=>{
   const button=event.target.closest('[data-total-rating-filter]');if(!button)return;
@@ -42467,16 +44640,38 @@ const ptProjectFields=[
 function ptRoster(chain){
  return pcMetricSampleRoster(pcRoster(null)).filter(person=>!chain||person.chains.includes(chain));
 }
-function ptQuarter(year,q){
- const samples=pcQuarterlyPlanningSamples[year]||{};
- const defaults=Object.fromEntries(ptRoster().map(({name})=>[name,[
-  ...(samples[name]||[null,null,null]),...Array(3).fill(pcMonthlyProjectSamples[year]?.[name]?.launched[2]??null)
- ]]));
- return ptRead('people/'+year+'/'+q,defaults);
+const ptPlanningLabels=['市场分析报告','竞品分析报告','产品线规划'];
+const ptPlanningKey=(year,q,chain)=>['planning',year,q,chain].join('/');
+// 旧版 people 行前三列是个人企划总数，后三列是每月迭代上品。
+function ptPlanningQuarter(year,q,roster){
+ const legacy=ptRead('people/'+year+'/'+q,{});
+ const plans={};
+ for(const chain of ltCategories){
+  const saved=ptRead(ptPlanningKey(year,q,chain),{});
+  plans[chain]={};
+  for(const person of roster){
+   if(!person.chains.includes(chain))continue;
+   const {name}=person;
+   const fallback=legacy[name]?(person.chains.length===1?legacy[name]:null):pcQuarterlyPlanningSamples[year]?.[chain]?.[name];
+   const row=saved[name]??fallback;
+   plans[chain][name]=ptPlanningLabels.map((_,i)=>row?.[i]??null);
+  }
+ }
+ return {plans,legacy};
+}
+function ptIterationQuarter(year,q,draft=false){
+ const prefix=draft?'draft/':'';
+ const saved=ptRead(prefix+'iteration/'+year+'/'+q,null);
+ if(saved)return saved;
+ if(draft&&ptRead('iteration/'+year+'/'+q,null))return null;
+ const legacy=ptRead(prefix+'people/'+year+'/'+q,null);
+ if(legacy)return Object.fromEntries(Object.entries(legacy).map(([name,row])=>[name,row.slice(3,6)]));
+ if(draft)return null;
+ return Object.fromEntries(ptRoster().map(({name})=>[name,Array(3).fill(pcMonthlyProjectSamples[year]?.[name]?.launched[2]??null)]));
 }
 function ptIterationPlan(name,period){
  const months=targetIndexes(period.mode,period.value);
- return ltAggregate(months.map(i=>ptQuarter(period.year,1+Math.floor(i/3))[name]?.[3+i%3])).value;
+ return ltAggregate(months.map(i=>ptIterationQuarter(period.year,1+Math.floor(i/3))[name]?.[i%3])).value;
 }
 function ptAllocationKey(period,chain){return ['allocation',period.year,period.value,chain].join('/')}
 function ptMonthlyGoals(period,chain){
@@ -42542,55 +44737,56 @@ ptBusiness.addEventListener('change',e=>{
  input.removeAttribute('aria-invalid');msg.classList.remove('red');msg.textContent='已自动保存';
  ptRefresh('business/');
 });
-// 企划按季，迭代上品按人按月。沿用原来的季度存储，跨链群只计一次。
+// 企划按链群、季度和人员保存，迭代上品仍由各链群共用个人月度值。
 const ptToday=dashboardToday();
 const ptState={year:+ptToday.slice(0,4),chain:ltCategories[0],allocation:false};
-const ptPlanningLabels=['市场分析报告','竞品分析报告','产品线规划'];
-function ptPeriodGrid(month){
- const {year,chain,allocation}=ptState;
+function ptPeriodGrid(month,chain){
+ const {year,allocation}=ptState;
  const q=Math.ceil(month/3),period={year,mode:'month',value:month};
- const names=ptRoster(allocation?chain:null);
- const peopleKey='people/'+year+'/'+q;
- const key=allocation?ptAllocationKey(period,chain):peopleKey;
- const labels=allocation?[...ptProjectFields.map(([,label])=>label),'迭代上品']:ptPlanningLabels;
- const totals=allocation?ptMonthlyGoals(period,chain):null;
- const people=ptQuarter(year,q),pending=ptRead('draft/'+peopleKey,people);
- const split=allocation?ptMonthlyAllocation(period,chain):null;
- const draftSplit=allocation?ptRead('draft/'+key,split):null;
- const monthIndex=3+(month-1)%3;
- const rows=(plans,amounts)=>Object.fromEntries(names.map(({name})=>{
-  const row=plans[name]||[];
-  return [name,allocation?[...ptProjectFields.map((_,i)=>amounts[name]?.[i]??null),row[monthIndex]??null]:row.slice(0,3)];
- }));
+ const names=ptRoster(chain);
+ if(!allocation){
+  const {plans,legacy}=ptPlanningQuarter(year,q,names);
+  return {key:ptPlanningKey(year,q,chain),names,labels:ptPlanningLabels,saved:plans[chain],legacy};
+ }
+ const peopleKey='iteration/'+year+'/'+q;
+ const key=ptAllocationKey(period,chain);
+ const labels=[...ptProjectFields.map(([,label])=>label),'迭代上品'];
+ const totals=ptMonthlyGoals(period,chain);
+ const people=ptIterationQuarter(year,q),pending=ptIterationQuarter(year,q,true)??people;
+ const split=ptMonthlyAllocation(period,chain);
+ const draftSplit=ptRead('draft/'+key,split);
+ const monthIndex=(month-1)%3;
+ const rows=(plans,amounts)=>Object.fromEntries(names.map(({name})=>
+  [name,[...ptProjectFields.map((_,i)=>amounts[name]?.[i]??null),plans[name]?.[monthIndex]??null]]));
  const saved=rows(people,split),edited=rows(pending,draftSplit);
  const draft=JSON.stringify(edited)===JSON.stringify(saved)?null:edited;
  return {key,peopleKey,year,q,monthIndex,names,labels,totals,saved,draft};
 }
-// 企划与迭代上品共用季度记录，只更新当前页签涉及的字段。
+// 只更新当前链群的企划；立项与上品按原规则处理配平和暂存。
 function ptStoreGrid(grid,live,edited){
  const {key,peopleKey,year,q,monthIndex,totals,names}=grid;
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const previous=grid.draft||grid.saved;
  if(same(grid.saved,live)&&same(previous,edited))return;
- if(totals){
-  const split=data=>Object.fromEntries(names.map(({name})=>[name,data[name].slice(0,totals.length)]));
-  const saved=split(live),pending=split(edited);
-  if(!same(saved,split(grid.saved)))ptWrite(key,saved);
-  if(same(saved,pending))localStorage.removeItem(ptPrefix+'draft/'+key);
-  else ptWrite('draft/'+key,pending);
+ if(!totals){
+  ptWrite(key,live);
+  grid.saved=live;
+  return;
  }
- const saved=ptQuarter(year,q),draft=ptRead('draft/'+peopleKey,structuredClone(saved));
+ const split=data=>Object.fromEntries(names.map(({name})=>[name,data[name].slice(0,totals.length)]));
+ const allocated=split(live),pendingSplit=split(edited);
+ if(!same(allocated,split(grid.saved)))ptWrite(key,allocated);
+ if(same(allocated,pendingSplit))localStorage.removeItem(ptPrefix+'draft/'+key);
+ else ptWrite('draft/'+key,pendingSplit);
+ const saved=ptIterationQuarter(year,q),draft=ptIterationQuarter(year,q,true)??structuredClone(saved);
  let changed=false;
  for(const {name} of names){
   const row=live[name];
-  const unchanged=data=>totals?row[totals.length]===data[name][totals.length]:same(row,data[name]);
+  const unchanged=data=>row[totals.length]===data[name][totals.length];
   if(unchanged(grid.saved)&&unchanged(previous))continue;
-  const current=saved[name]??=Array(6).fill(null);
+  const current=saved[name]??=Array(3).fill(null);
   const pending=draft[name]??=[...current];
-  for(const target of [current,pending]){
-   if(totals)target[monthIndex]=row[totals.length];
-   else target.splice(0,3,...row);
-  }
+  current[monthIndex]=pending[monthIndex]=row[totals.length];
   changed=true;
  }
  if(changed){
@@ -42608,11 +44804,11 @@ function ptSum(values){
  const known=values.filter(Number.isFinite);
  return known.length?targetSum(known):null;
 }
-function ptPeopleGrid(){
- const {year,chain,allocation}=ptState;
- const periods=ptQuarters.map((_,q)=>(allocation?[1,2,3]:[1]).map(m=>ptPeriodGrid(q*3+m)));
+function ptPeopleGrid(chain=ptState.chain){
+ const {year,allocation}=ptState;
+ const periods=ptQuarters.map((_,q)=>(allocation?[1,2,3]:[1]).map(m=>ptPeriodGrid(q*3+m,chain)));
  const {names,labels}=periods[0][0];
- const scope=allocation?[year+'年',chain]:[year+'年'];
+ const scope=[year+'年',chain];
  const plans=labels.map((label,j)=>{
   const goals=allocation&&j<ptProjectFields.length?periods.map(months=>ltAggregate(months.map(m=>m.totals[j])).value):null;
   const rows=names.map(({name,displayName})=>{
@@ -42656,15 +44852,17 @@ function ptWriteQuarter(grid,q,pending){
  });
  months.forEach((m,i)=>ptStoreGrid(m,live[i],data[i]));
 }
-function ptCommitGrid(grid,pending){
- if(grid.allocation){
-  const goals=g=>JSON.stringify(g.periods.flat().map(m=>m.totals));
-  if(goals(grid)!==goals(ptPeopleGrid())){
+function ptCommitGrids(batches){
+ for(const {grid} of batches){
+  if(!grid.allocation)continue;
+  const totals=grid.periods.flat().map(m=>m.totals);
+  const current=totals.map((_,i)=>ptMonthlyGoals({year:ptState.year,mode:'month',value:i+1},grid.scope[1]));
+  if(JSON.stringify(totals)!==JSON.stringify(current)){
    ptPaintPeople();ptFeedback('规划目标已更新，请核对后重新填写',true);return false;
   }
  }
  try{
-  ptQuarters.forEach((_,q)=>ptWriteQuarter(grid,q,pending));
+  for(const {grid,pending} of batches)ptQuarters.forEach((_,q)=>ptWriteQuarter(grid,q,pending));
  }catch{ptFeedback('保存失败，请检查浏览器存储空间',true);return false}
  pcRefreshOutcomes();
  return true;
@@ -42681,11 +44879,14 @@ function ptGridHtml(grid){
   const toggle=`<button type="button" data-pt-toggle="${j}" class="lt-plan-toggle ui-icon-label ui-disclosure" aria-expanded="${expanded}">${ltEditorChevron}<span>${label}</span></button>`;
   const parent=`<tr class="pt-parent"><th scope="row">${toggle}</th>${ptQuarters.map((_,q)=>`<td data-pt-total="${j}-${q}"></td>`).join('')}</tr>`;
   if(!expanded)return parent;
-  return parent+rows.map(({displayName,values},i)=>{
+  return parent+rows.map(({name,displayName,values},i)=>{
    const cells=values.map((n,q)=>{
     const disabled=goals&&goals[q]===null;
     const attr=`max="199998" data-pt-plan="${j}" data-pt-row="${i}" data-pt-col="${q}"`;
-    return `<td>${disabled?'<span class="lt-unconfigured">—</span>':ptInput([label,displayName,ptQuarters[q]].join(' '),n,attr)}</td>`;
+    const period=grid.periods[q][0];
+    const original=period.names[i].chains.length>1?period.legacy?.[name]?.[j]:null;
+    const reference=Number.isFinite(original)?`<small class="pt-original-goal">原个人目标 ${fmt(original)} 份</small>`:'';
+    return `<td>${disabled?'<span class="lt-unconfigured">—</span>':ptInput([label,displayName,ptQuarters[q]].join(' '),n,attr)}${reference}</td>`;
    }).join('');
    return `<tr class="pt-person"><th scope="row">${esc(displayName)}</th>${cells}</tr>`;
   }).join('');
@@ -42699,16 +44900,16 @@ function ptGridCheck(grid){
   ptQuarters.forEach((quarter,q)=>{
    const values=rows.map(row=>row.values[q]);
    const sum=ptSum(values),goal=goals?goals[q]:sum;
-   const cell=ptPeople.querySelector(`[data-pt-total="${j}-${q}"]`);
-   cell.textContent=goal===null?'—':fmt(goal);
+   const cell=grid===ptGrid?ptPeople.querySelector(`[data-pt-total="${j}-${q}"]`):null;
+   if(cell)cell.textContent=goal===null?'—':fmt(goal);
    if(goals&&goal!==null){
     const left=goal-(sum??0);
-    cell.title='季度目标 '+goal+'，已填 '+(sum??0);
+    if(cell)cell.title='季度目标 '+goal+'，已填 '+(sum??0);
     if(left<0)error||=label+' '+quarter+' 人员合计超过季度目标';
     const blank=values.includes(null);
     if(left||blank){
      pending.add(j+'-'+q);
-     cell.insertAdjacentHTML('beforeend',`<small class="${left<0?'red':''}">${left<0?'超出 '+(-left):left?'还差 '+left:'有未填项'}</small>`);
+     cell?.insertAdjacentHTML('beforeend',`<small class="${left<0?'red':''}">${left<0?'超出 '+(-left):left?'还差 '+left:'有未填项'}</small>`);
     }
    }
   });
@@ -42723,7 +44924,7 @@ const ptPeople=registerProductTarget({
     <button type="button" data-pt-mode="quarter">企划任务</button>
     <button type="button" data-pt-mode="month">立项与上品</button>
    </div>
-   <div id="pt-chains" class="sm-target-options" role="group" aria-label="链群" hidden>
+   <div id="pt-chains" class="sm-target-options" role="group" aria-label="链群">
     ${ltCategories.map(c=>`<button type="button" data-pt-chain="${esc(c)}">${esc(c)}</button>`).join('')}
    </div>
    <div class="pt-actions">
@@ -42755,20 +44956,19 @@ function ptPaintPeople(){
  for(const b of ptPeople.querySelectorAll('[data-pt-mode]')){
   b.setAttribute('aria-pressed',String((b.dataset.ptMode==='month')===allocation));
  }
- $('#pt-chains').hidden=!allocation;
  for(const b of ptPeople.querySelectorAll('[data-pt-chain]'))b.setAttribute('aria-pressed',String(b.dataset.ptChain===chain));
  const even=ptPeople.querySelector('[data-pt-even]');
  even.hidden=!allocation;
  even.disabled=!ptGrid.plans.some(p=>p.goals?.some(Number.isFinite));
  const {error,pending}=ptRenderGrid();
- const hint=allocation?'迭代上品按人填写，跨链群共用，不参与均分':'企划任务按季度填写份数';
+ const hint=allocation?'迭代上品按人填写，跨链群共用，不参与均分':'按当前链群填写各季度目标份数';
  ptFeedback(error||(pending.size?'人员合计与季度目标一致后自动生效':ptGrid.draft?'已恢复上次编辑，修改后自动保存':hint),!!error);
 }
-function ptEditPeople(prefix=''){
+function ptEditPeople(){
  const {error,pending}=ptGridCheck(ptGrid);
- if(!ptCommitGrid(ptGrid,pending))return;
+ if(!ptCommitGrids([{grid:ptGrid,pending}]))return;
  const message=pending.size?(error?error+'，':'')+'已暂存，人员合计与季度目标一致后自动生效':'已自动保存';
- ptFeedback(prefix+message,!!error);
+ ptFeedback(message,!!error);
 }
 ptPeople.addEventListener('change',e=>{
  const el=e.target;
@@ -42807,43 +45007,69 @@ ptPeople.addEventListener('click',e=>{
  if(b.hasAttribute('data-pt-template'))ptPlanTemplate(ptGrid);
  if(b.hasAttribute('data-pt-import'))$('#pt-file').click();
 });
-function ptPlanHeaders(grid){
- return ['年度',...(grid.allocation?['链群']:[]),'计划','人员',...ptQuarters];
+function ptPlanHeaders(){
+ return ['年度','链群','计划','人员',...ptQuarters];
+}
+// 模板和导入共用人员归属。迭代上品按人保存，跨链群人员只需填一行。
+function ptPlanEntries(){
+ const entries=[],shared=new Map();
+ for(const chain of ltCategories){
+  const grid=ptPeopleGrid(chain);
+  for(const plan of grid.plans){
+   for(const person of plan.rows){
+    const entry={grid,plan,person,chain};
+    if(grid.allocation&&!plan.goals){
+     if(!shared.has(person.name))shared.set(person.name,{...entry,chain:'全链群',chains:[]});
+     shared.get(person.name).chains.push(chain);
+    }else entries.push(entry);
+   }
+  }
+ }
+ return [...entries,...shared.values()];
 }
 function ptPlanTemplate(grid){
- const rows=grid.plans.flatMap(({label,rows})=>rows.map(({displayName,values})=>
-  [...grid.scope,label,displayName,...values.map(v=>v??'')]));
- downloadImportTemplate(ptPlanHeaders(grid),rows,(grid.allocation?'立项与上品-':'企划任务-')+grid.scope.join('-'),{layout:{dataExport:true}});
+ const year=grid.scope[0];
+ const rows=ptPlanEntries().map(({chain,plan,person})=>
+  [year,chain,plan.label,person.displayName,...person.values.map(v=>v??'')]);
+ downloadImportTemplate(ptPlanHeaders(),rows,(grid.allocation?'立项与上品-':'企划任务-')+year+'-全链群',{
+  layout:{dataExport:true,frozenColumns:4,widths:[12,18,22,14,12,12,12,12]}
+ });
 }
 // 先按年度、链群、计划、人员匹配，验证通过后自动保存。
 async function ptImportPlan(file,grid){
  try{
   if(!/\.xlsx$/i.test(file.name)||file.size>5*1024*1024)throw Error('请选择 5 MB 以内的 xlsx 文件');
   const [header,...rows]=await cwReadXlsx(await file.arrayBuffer());
-  const headers=ptPlanHeaders(grid);
+  if(grid!==ptGrid)return;
+  const headers=ptPlanHeaders();
   if(!header||headers.some((h,i)=>header[i]!==h)||header.length!==headers.length)throw Error('表头不符，请下载当前页签模板');
   if(!rows.length)throw Error('没有可导入的计划');
-  const pending=new Map(),offset=grid.scope.length;
+  const entries=ptPlanEntries(),seen=new Set(),affected=new Set();
   for(const row of rows){
    const fail=msg=>{throw Error('第 '+row.sourceRow+' 行，'+msg)};
-   if(grid.scope.some((s,i)=>row[i]!==s))fail('年度或链群与当前选择不符');
-   const plan=grid.plans.find(p=>p.label===row[offset]);
-   if(!plan)fail('计划不存在');
-   const name=String(row[offset+1]||'').trim();
-   const person=plan.rows.find(p=>p.displayName===name||p.name===name);
-   if(!person||pending.has(person))fail('人员不存在或同一计划下人员重复');
-   pending.set(person,ptQuarters.map((quarter,q)=>{
-    const raw=String(row[offset+2+q]??'').trim();
+   const [year,chain,label,name]=row.slice(0,4).map(v=>String(v??'').trim());
+   if(year!==grid.scope[0])fail('年度与当前选择不符');
+   if(!grid.plans.some(p=>p.label===label))fail('计划不存在');
+   // 兼容旧版单链群模板中的迭代上品行。
+   const entry=entries.find(e=>e.plan.label===label&&(e.chain===chain||e.chains?.includes(chain))&&
+    (e.person.displayName===name||e.person.name===name));
+   if(!entry)fail('链群与人员或计划不匹配');
+   if(seen.has(entry))fail('同一目标重复填写');
+   seen.add(entry);
+   affected.add(entry.grid);
+   entry.person.values=ptQuarters.map((quarter,q)=>{
+    const raw=String(row[4+q]??'').trim();
     if(!raw)return null;
     if(!/^\d+$/.test(raw)||+raw>199998)fail(quarter+' 须为 0 至 199998 的整数');
-    if(plan.goals&&plan.goals[q]===null)fail(quarter+' 未配置规划目标');
+    if(entry.plan.goals&&entry.plan.goals[q]===null)fail(quarter+' 未配置规划目标');
     return +raw;
-   }));
+   });
   }
-  if(grid!==ptGrid)return;
-  for(const [person,values] of pending)person.values=values;
-  ptRenderGrid();
-  ptEditPeople('已导入 '+pending.size+' 条，');
+  const batches=[...affected].map(grid=>({grid,...ptGridCheck(grid)}));
+  if(!ptCommitGrids(batches))return;
+  ptPaintPeople();
+  const pending=batches.filter(b=>b.pending.size).map(b=>b.grid.scope[1]);
+  ptFeedback('已导入 '+seen.size+' 条，'+(pending.length?pending.join('、')+'未配平的目标已暂存':'已自动保存'),!!pending.length);
  }catch(err){if(grid===ptGrid)ptFeedback(err.message||'无法解析文件',true)}
 }
 const startupDestination=dashboardEntryDestination();

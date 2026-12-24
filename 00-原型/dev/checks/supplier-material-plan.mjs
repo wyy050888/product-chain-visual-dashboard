@@ -4,13 +4,13 @@ export async function supplierMaterialPlan(page){
  const audit=()=>page.evaluate(()=>supplierPlanningAudit());
  try{
   await page.evaluate(key=>localStorage.removeItem(key),key);await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
-  await page.evaluate(()=>location.hash='#suppliers');await page.locator('.scp-resource-card').waitFor();
+  await page.evaluate(()=>location.hash='#suppliers');await page.locator('.scp-partner-products').waitFor();
   const a=await audit();assert(a.projects.some(p=>p.type.startsWith('自研')));assert(a.projects.some(p=>p.type.startsWith('自选')));
-  assert.equal(await page.locator('.scp-resource-card [data-scp-annual-group]').count(),1);
-  assert.deepEqual(await page.locator('.scp-quarter-card h5').allTextContents(),['Q1 新增合作','Q2 新增合作','Q3 新增合作','Q4 新增合作']);
+  assert.equal(await page.locator('[data-tier-summary] .scp-total-cell').count(),10);
+  assert.deepEqual(await page.locator('.scp-partner-name').allTextContents(),['生态链供应商','战略供应商']);
   assert.equal(await page.locator('[data-scp-period="category"] [data-scp-mode]').count(),0);
-  assert.deepEqual(await page.locator('.scp-category-table thead th').allTextContents(),['三级类目','意向储备（总）','准入储备（总）','已合作（总）','26年新增准入','26年新增合作']);
-  const annualAdmissions=await page.locator('.scp-category-table tbody tr td:nth-child(5) .scp-count').allTextContents();
+  assert.deepEqual(await page.locator('.scp-category-table thead th').allTextContents(),['三级类目','总准入','总合作','26年新增准入','26年新合作']);
+  const annualAdmissions=await page.locator('.scp-category-table tbody tr td:nth-child(4) .scp-count').evaluateAll(nodes=>nodes.map(n=>n.textContent.replace('家','')));
   const admissions=annualAdmissions.map(Number);assert(admissions.length>1);
   assert(admissions.every((value,i)=>i===0||value>=admissions[i-1]),'类目预警默认按年度新增准入实际数升序');
   assert.equal(await page.locator('.scp-category-table th').filter({has:page.locator('[data-rp-sort="newAdmitted"]')}).getAttribute('aria-sort'),'ascending');

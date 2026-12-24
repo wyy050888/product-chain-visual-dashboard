@@ -16,7 +16,9 @@ export async function qualityPermissions(page){
  async function scopeLayout(department){
   await create.getByRole('tab',{name:department,exact:true}).click();
   return create.getByRole('tabpanel',{name:department,exact:true}).evaluate(pane=>{
-   return ['key-work','deviation','weekly-report','tasks','project-risk','cost'].map(id=>{
+   const ids=['key-work','deviation','weekly-report','tasks','project-risk'];
+   if(pane.dataset.rmBoard!=='product')ids.push('cost');
+   return ids.map(id=>{
     const cell=pane.querySelector(`[data-rm-module="${id}"] td`),left=cell.getBoundingClientRect().left;
     const top=cell.querySelector('.rm-department-trigger').getBoundingClientRect().top;
     return [...cell.querySelectorAll('.rm-department-trigger,.rm-scope-select')].map(node=>{
@@ -30,7 +32,10 @@ export async function qualityPermissions(page){
  for(const width of [1920,760]){
   await page.setViewportSize({width,height:1080});
   const productLayout=await scopeLayout('产品中心');
-  assert.deepEqual(await scopeLayout('品质中心'),productLayout,'品质中心与产品中心数据范围控件逐行对齐');
+  const researchLayout=await scopeLayout('研发中心');
+  const qualityLayout=await scopeLayout('品质中心');
+  assert.deepEqual(qualityLayout.slice(0,5),productLayout,'品质中心与产品中心共用数据范围控件逐行对齐');
+  assert.deepEqual(qualityLayout,researchLayout,'研发中心与品质中心含降本的部门授权逐行对齐');
  }
  const newQuality=create.getByRole('tabpanel',{name:'品质中心',exact:true});
  assert.deepEqual(await newQuality.getByRole('tablist',{name:'品质中心看板权限'}).getByRole('tab').allTextContents(),['总看板','岗位看板']);
@@ -160,7 +165,7 @@ export async function qualityPermissions(page){
  await page.goto(account.href);
  const home=page.locator('#quality-department');
  await home.getByRole('tab',{name:'关键指标大盘',selected:true}).waitFor();
- assert.equal(await home.getByRole('tab',{name:'人员评分',exact:true}).count(),0);
+ assert.equal(await home.getByRole('tab',{name:'员工评级',exact:true}).count(),0);
  assert.deepEqual([...new Set(await home.locator('#qc-metric-pqm tbody:not(.pc-data-total) .qc-fixed-person').allTextContents())],['魏涛','窦辉身']);
  const metrics=home.getByRole('tabpanel',{name:'关键指标大盘'});
  const roleTabs=home.locator('#qc-management').getByRole('tablist',{name:'岗位',exact:true});
@@ -248,7 +253,7 @@ export async function qualityPermissions(page){
  assert(relatedProjects.length&&relatedProjects.every(chain=>chain==='清洁'));
  assert(new Set(await page.evaluate(()=>dashboardLifecycleSnapshot().filteredChains.map(row=>row.name))).size>1,'同岗位的生命周期模块可配置全链');
  assert.equal(await home.getByRole('tab',{name:'关键指标大盘',exact:true}).count(),0);
- await home.getByRole('tab',{name:'人员评分',exact:true}).click();
+ await home.getByRole('tab',{name:'员工评级',exact:true}).click();
  assert.deepEqual(await home.getByRole('combobox',{name:'岗位',exact:true}).locator('option').allTextContents(),['全部','实验室工程师']);
  assert.deepEqual(await home.locator('[data-pc-rating-person]').evaluateAll(rows=>rows.map(row=>row.dataset.pcRatingPerson)),['韩强强']);
  await home.getByRole('tab',{name:'人员周报',exact:true}).click();
@@ -321,11 +326,11 @@ export async function qualityPermissions(page){
  await savedPersonnel.dialog.getByRole('button',{name:'取消',exact:true}).click();
 
  await page.goto(account.href);
- const ratingTab=home.getByRole('tab',{name:'人员评分',exact:true});
+ const ratingTab=home.getByRole('tab',{name:'员工评级',exact:true});
  await ratingTab.click();
  assert.deepEqual(await home.getByRole('combobox',{name:'岗位',exact:true}).locator('option').allTextContents(),['全部','实验室工程师']);
  const names=await home.locator('[data-pc-rating-person]').evaluateAll(rows=>rows.map(row=>row.dataset.pcRatingPerson).sort());
- assert.deepEqual(names,['屈晨晨','宋文豪','韩强强'].sort());
+ assert.deepEqual(names,['屈晨晨','宋文毫','韩强强','刘炜'].sort());
  const metricTab=home.getByRole('tab',{name:'关键指标大盘',exact:true});
  await metricTab.click();
  assert.deepEqual(await roleTabs.getByRole('tab').allTextContents(),['PQM']);

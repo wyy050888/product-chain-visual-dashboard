@@ -16,9 +16,9 @@ const qcPeopleRatingContext={
  }
 };
 
-function qcMetricRange(){
+function qcMetricRange(state=qcPeopleState){
  if(qcAccess?.systemBoard)return qcLbPeriod(qcPeopleState.mode,qcPeopleState.date);
- const {start,end}=pcPeopleRange(qcPeopleState.mode,qcPeopleState.date);
+ const {start,end}=pcPeopleRange(state.mode,state.date);
  return [start,end];
 }
 
@@ -53,16 +53,16 @@ function qcRoleHasChain(role,chain){
  return (model.showChain!==false||model.chainSections?.length>0)&&qcIncludesChain('people-metrics',chain,role);
 }
 
-function qcOverviewChainFilter(roles){
+function qcOverviewChainFilter(roles,hasChain=qcRoleHasChain){
  if(roles.length<2)return '';
- const options=chains.filter(chain=>roles.some(([role])=>qcRoleHasChain(role,chain)));
+ const options=chains.filter(chain=>roles.some(([role])=>hasChain(role,chain)));
  if(!options.length)return '';
  return `<div class="pc-metric-person-toolbar qc-overview-chains" role="group" aria-label="链群" hidden>
   <span>链群</span>${['',...options].map(chain=>
    `<button type="button" data-qc-overview-chain="${esc(chain)}" aria-pressed="${!chain}">${esc(chain||'全部')}</button>`).join('')}</div>`;
 }
 
-function qcPaintMetricRole(panel,range,periodKey,refresh,chain){
+function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetricBoard){
  if(!refresh&&panel.dataset.period===periodKey)return;
  const group=panel.dataset.qcMetricPanel,content=panel.querySelector('[data-qc-metric-content]');
  const scrollPositions=Array.from(content.querySelectorAll('.qc-metrics-scroll'),grid=>grid.scrollLeft);
@@ -70,16 +70,16 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain){
  const supplierQuery=refresh?content.querySelector('.qc-sqe-grades input[type="search"]')?.value:'';
  const fixedHeaders='thead .qc-fixed-person,thead .qc-fixed-chain';
  for(const cell of content.querySelectorAll(fixedHeaders))qcNavigationObserver.unobserve(cell);
- const board=qcMetricBoard(group,range,chain);
+ const board=buildBoard(group,range,chain);
  const roleName=qcMetricRoleName(group,panel.querySelector('.qc-metric-role-title').textContent);
- const overview=qcRoleOverview(group,board.blocks,range,roleName,chain);
+ const overview=qcRoleOverview(group,board.blocks,range,roleName,chain,board.overviewIntro);
  if(chain){
   content.innerHTML=overview?`<div data-qc-role-cards>${overview}</div>`:'';
   panel.dataset.period=periodKey;
   return;
  }
- content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range)}</div>
-  <div data-qc-role-comparison hidden>${qcMetricTable(board,range)}</div>
+ content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range,board.personIntro)}</div>
+  ${board.cardsOnly?'':`<div data-qc-role-comparison hidden>${qcMetricTable(board,range)}</div>`}
   <div class="qc-role-extras">${group==='pqe'?qcPqeMeetingPanel(board.allowed,range):''}</div>`;
  for(const cell of content.querySelectorAll(fixedHeaders))qcNavigationObserver.observe(cell,{box:'border-box'});
  if(group==='pqe')qcRenderPqeTasks(content,range,taskPerson);
@@ -92,22 +92,24 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain){
  panel.dataset.period=periodKey;
 }
 
-function qcCreatePeopleSection(setPeriod,refreshRole){
+// 部门可替换岗位数据和授权范围，页签、期间、人员导航及评分交互共用。
+function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
+ const peopleState=profile.state??qcPeopleState,hasChain=profile.hasChain??qcRoleHasChain;
  const rating=qcCan('rating'),metrics=qcCan('people-metrics'),hasWeekly=qcCan(qcPeopleWeeklyPermission());
  const metricOrder=['pqm','pqe','sqe','lab','system'];
- const roles=qcPeopleRoles().slice().sort(([a],[b])=>metricOrder.indexOf(a)-metricOrder.indexOf(b));
+ const roles=profile.roles??qcPeopleRoles().slice().sort(([a],[b])=>metricOrder.indexOf(a)-metricOrder.indexOf(b));
  const metricRoles=roles.map(([key,label])=>[key,qcMetricRoleName(key,label)]);
  if(metricRoles.length>1)metricRoles.unshift(['all','全部']);
- let metricGroup=metricRoles.some(([key])=>key===qcPeopleState.group)?qcPeopleState.group:roles[0]?.[0];
+ let metricGroup=metricRoles.some(([key])=>key===peopleState.group)?peopleState.group:roles[0]?.[0];
  let ratingRole='all';
  const today=dashboardSyncDate();
- qcPeopleState.date||=qcAccess?.labBoard&&today>'2026-11-30'?'2026-11-30':today;
+ peopleState.date||=qcAccess?.labBoard&&today>'2026-11-30'?'2026-11-30':today;
  const views=[...(rating?['ratings']:[]),...(metrics?['metrics']:[]),...(hasWeekly?['weekly']:[])];
- if(!views.includes(qcPeopleState.view))qcPeopleState.view=views[0];
+ if(!views.includes(peopleState.view))peopleState.view=views[0];
  const section=document.createElement('section');section.id='qc-management';section.className='section pc-personnel';section.dataset.moduleSticky='';
  section.innerHTML=`<div class="pc-personnel-header"><div class="sectionhead"><div class="titlegroup"><h2>${moduleNames.management}</h2>
   <div class="pc-people-view-tools"><div class="rp-group-navigation pc-people-tabs" role="tablist" aria-label="${moduleNames.management}">
-   ${rating?'<button type="button" role="tab" id="qc-people-tab-ratings" data-qc-people-view="ratings" aria-controls="qc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>人员评分</button>':''}
+   ${rating?'<button type="button" role="tab" id="qc-people-tab-ratings" data-qc-people-view="ratings" aria-controls="qc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>员工评级</button>':''}
    ${metrics?'<button type="button" role="tab" id="qc-people-tab-metrics" data-qc-people-view="metrics" aria-controls="qc-people-metrics">关键指标大盘</button>':''}
    ${hasWeekly?'<button type="button" role="tab" id="qc-people-tab-weekly" data-qc-people-view="weekly" aria-controls="qc-people-weekly">人员周报</button>':''}
   </div></div></div>${pcRatingPeriodHTML('qc',qcAccess?.labBoard||qcAccess?.systemBoard)}
@@ -118,17 +120,17 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   ${metrics?`<div class="pc-people-toolbar qc-role-toolbar" hidden>
    <div class="rp-group-navigation" role="tablist" aria-label="岗位">${metricRoles.map(([key,label])=>`<button type="button" role="tab" id="qc-metric-tab-${key}" ${key==='all'?'data-qc-metric-all':`data-qc-metric="${key}"`} aria-controls="qc-metric-${key}">${esc(label)}</button>`).join('')}</div>
    ${qcSourceRefreshButton('data-qc-refresh-role','重新读取当前岗位数据源')}
-  </div>${qcOverviewChainFilter(roles)}<div class="pc-metric-person-toolbar qc-role-anchors" hidden><nav class="pc-metric-person-tabs" aria-label="岗位人员指标导航"></nav></div>`:''}</div>
+  </div>${qcOverviewChainFilter(roles,hasChain)}<div class="pc-metric-person-toolbar qc-role-anchors" hidden><nav class="pc-metric-person-tabs" aria-label="岗位人员指标导航"></nav></div>`:''}</div>
   <div class="pc-people-ratings" id="qc-people-ratings" role="tabpanel" aria-labelledby="qc-people-tab-ratings" hidden></div>
   ${metrics?`<div id="qc-people-metrics" role="tabpanel" aria-labelledby="qc-people-tab-metrics" hidden><div id="qc-metric-all">${roles.map(([key,label])=>`<div id="qc-metric-${key}" data-qc-metric-panel="${key}" aria-labelledby="qc-metric-tab-${key}" hidden>
    <h3 class="qc-metric-role-title" hidden>${esc(label)}</h3><div data-qc-metric-content></div></div>`).join('')}</div></div>`:''}
   ${hasWeekly?'<div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" data-metric-help-disabled hidden></div>':''}`;
  const minWeek=dashboardYears()[0]+'-01-01';
- const ratingContext={...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
+ const ratingContext=profile.ratingContext??{...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
  if(rating){
-  const allowed=new Set(qcRoster.filter(({name})=>qcBoardRatesPerson(name)).map(({group})=>group));
-  const options=qcPositionOptions.filter(([key])=>key==='all'||allowed.has(key));
-  ratingContext.filterPerson=({name})=>ratingRole==='all'||qcRatingPosition(name)===ratingRole;
+  const allowed=new Set(ratingContext.monthlyRoster().map(person=>person.group));
+  const options=(profile.positions??qcPositionOptions).filter(([key])=>key==='all'||allowed.has(key));
+  ratingContext.filterPerson=person=>ratingRole==='all'||(profile.positionOf?profile.positionOf(person):qcRatingPosition(person.name))===ratingRole;
   section.querySelector('.pc-rating-period').insertAdjacentHTML('afterbegin',`<label class="unified-input-group qc-rating-role"><span class="unified-field-name">岗位</span>
    <select data-qc-rating-role aria-label="岗位">${options.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>`);
  }
@@ -141,26 +143,26 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
  if(chainFilter)metricPanels.insertAdjacentHTML('afterend','<div class="empty" data-qc-no-metrics hidden>该链群暂无指标数据</div>');
  const metricToolbar=section.querySelector('.qc-role-toolbar'),anchors=section.querySelector('.qc-role-anchors');
  const paint=(refreshMetrics=false)=>{
-  const ratings=qcPeopleState.view==='ratings';
+  const ratings=peopleState.view==='ratings';
   section.querySelector('.pc-rating-period').hidden=!ratings;
-  if(controls)controls.hidden=qcPeopleState.view!=='metrics';
-  if(metricToolbar)metricToolbar.hidden=qcPeopleState.view!=='metrics';
-  if(anchors)anchors.hidden=qcPeopleState.view!=='metrics'||metricGroup==='all';
-  if(chainFilter)chainFilter.hidden=qcPeopleState.view!=='metrics'||metricGroup!=='all';
-  if(weeklyPeriod)weeklyPeriod.hidden=qcPeopleState.view!=='weekly';
+  if(controls)controls.hidden=peopleState.view!=='metrics';
+  if(metricToolbar)metricToolbar.hidden=peopleState.view!=='metrics';
+  if(anchors)anchors.hidden=peopleState.view!=='metrics'||metricGroup==='all';
+  if(chainFilter)chainFilter.hidden=peopleState.view!=='metrics'||metricGroup!=='all';
+  if(weeklyPeriod)weeklyPeriod.hidden=peopleState.view!=='weekly';
   for(const button of section.querySelectorAll('[data-qc-people-view]')){
-   const active=button.dataset.qcPeopleView===qcPeopleState.view;
+   const active=button.dataset.qcPeopleView===peopleState.view;
    pcSetPersonnelTab(button,active);
    section.querySelector('#'+button.getAttribute('aria-controls')).hidden=!active;
   }
   if(ratings){
    if(setPeriod){
-    const month=pcPeoplePeriod('month',qcPeopleState.date),state=ratingContext.state;
+    const month=pcPeoplePeriod('month',peopleState.date),state=ratingContext.state;
     if(state.month?.year!==month.year||state.month?.value!==month.value)Object.assign(state,{month,page:1});
    }
    pcPaintPeopleRatings(section,ratingContext);return;
   }
-  if(qcPeopleState.view==='weekly'){weekly();return}
+  if(peopleState.view==='weekly'){weekly();return}
   const all=metricGroup==='all';
   const chain=all?chainFilter?.querySelector('[aria-pressed="true"]')?.dataset.qcOverviewChain||'':'';
   metricPanels.setAttribute('role',all?'tabpanel':'presentation');
@@ -169,16 +171,16 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   for(const tab of section.querySelectorAll('[data-qc-metric],[data-qc-metric-all]')){
    pcSetPersonnelTab(tab,(tab.dataset.qcMetric??'all')===metricGroup);
   }
-  const range=qcMetricRange();
-  const periodKey=[qcPeopleState.mode,...range].join('/');
+  const range=qcMetricRange(peopleState);
+  const periodKey=[peopleState.mode,...range].join('/');
   if(!controls.hidden){
-   const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
+   const period=pcPeoplePeriod(peopleState.mode,peopleState.date);
    const key=setPeriod?periodKey:[period.mode,period.year,period.value,today].join('/');
    if(controls.dataset.selection!==key){
     if(setPeriod){
-     controls.innerHTML=qcLbDeptTime(qcPeopleState,'qc-system-metric',dashboardSyncDate());
-     qcLbDeptBindTime(controls,qcPeopleState,date=>{
-      setPeriod(qcPeopleState.mode,date);controls.querySelector('[data-lb-period-trigger],[data-period-month-value]')?.focus({preventScroll:true});
+     controls.innerHTML=qcLbDeptTime(peopleState,'qc-system-metric',dashboardSyncDate());
+     qcLbDeptBindTime(controls,peopleState,date=>{
+      setPeriod(peopleState.mode,date);controls.querySelector('[data-lb-period-trigger],[data-period-month-value]')?.focus({preventScroll:true});
      },dashboardSyncDate,minWeek);
     }else controls.innerHTML=periodControls('people',{period,label:'人员指标',follow:false}).replaceAll('data-time-','data-qc-period-');
     controls.dataset.selection=key;
@@ -186,10 +188,10 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   }
   for(const panel of metricPanels.children){
    const role=panel.dataset.qcMetricPanel;
-   panel.hidden=all?Boolean(chain&&!qcRoleHasChain(role,chain)):role!==metricGroup;
+   panel.hidden=all?Boolean(chain&&!hasChain(role,chain)):role!==metricGroup;
    panel.setAttribute('role',all?'region':'tabpanel');
    if(panel.hidden)continue;
-   qcPaintMetricRole(panel,range,chain?periodKey+'/'+chain:periodKey,refreshMetrics,chain);
+   qcPaintMetricRole(panel,range,chain?periodKey+'/'+chain:periodKey,refreshMetrics,chain,profile.buildBoard);
    if(chain){
     panel.hidden=!panel.querySelector('.qc-role-overview');
     continue;
@@ -238,8 +240,8 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    for(const panel of card.querySelectorAll('[data-qc-card-chain-panel]'))panel.hidden=panel.dataset.qcCardChainPanel!==chain.dataset.qcCardChain;
    return;
   }
-  if(event.target.closest('[data-qc-refresh-role]')&&qcPeopleState.view==='metrics'){
-   for(const [role] of roles)if(metricGroup==='all'||role===metricGroup)refreshRole(role);
+  if(event.target.closest('[data-qc-refresh-role]')&&peopleState.view==='metrics'){
+   for(const [role] of roles)if(metricGroup==='all'||role===metricGroup)refreshRole?.(role);
    paint(true);
    toast('已刷新当前岗位数据源');
    return;
@@ -247,10 +249,10 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
   const tab=event.target.closest('[data-qc-people-view],[data-qc-metric],[data-qc-metric-all]');
   const person=event.target.closest('[data-pc-rating-person]');
   if(tab){
-   if(tab.dataset.qcPeopleView)qcPeopleState.view=tab.dataset.qcPeopleView;
+   if(tab.dataset.qcPeopleView)peopleState.view=tab.dataset.qcPeopleView;
    else{
     metricGroup=tab.dataset.qcMetric??'all';
-    if(roles.length>1)qcPeopleState.group=metricGroup;
+    if(roles.length>1)peopleState.group=metricGroup;
    }
    paint();
    if(!tab.dataset.qcPeopleView)qcGoToModule(qualityEntryView,'management');
@@ -260,8 +262,8 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    setPeriod(sharedMode);controls.querySelector('[data-lb-mode="'+sharedMode+'"]').focus({preventScroll:true});
   }
   const mode=event.target.closest('[data-qc-period-mode]')?.dataset.qcPeriodMode;
-  if(mode&&mode!==qcPeopleState.mode){
-   qcPeopleState.mode=mode;paint();
+  if(mode&&mode!==peopleState.mode){
+   peopleState.mode=mode;paint();
    section.querySelector('[data-qc-period-mode="'+mode+'"]').focus({preventScroll:true});
   }
   const ledger=event.target.closest('[data-qc-ledger-person]');
@@ -278,10 +280,10 @@ function qcCreatePeopleSection(setPeriod,refreshRole){
    return;
   }
   if(!field.matches('[data-qc-period-year],[data-qc-period-value]'))return;
-  const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
+  const period=pcPeoplePeriod(peopleState.mode,peopleState.date);
   const key=field.hasAttribute('data-qc-period-year')?'year':'value';
   period[key]=Number(field.value);
-  qcPeopleState.date=bounds(normalizePeriod(period)).cutoff;
+  peopleState.date=bounds(normalizePeriod(period)).cutoff;
   paint();section.querySelector('[data-qc-period-'+key+']').focus({preventScroll:true});
  });
  section.addEventListener('keydown',qcTabKeys);

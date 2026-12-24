@@ -17,7 +17,18 @@ export async function lifecycleTargets(page){
  assert.equal(ctx.ltTargetFor(0,[0,1,2,3],{year:2026,mode:'month',value:10}).value,28);
  assert.equal(ctx.ltTargetFor(5,[0,1,2,3],{year:2026,mode:'month',value:10}).value,30,'品质整改合计包含普通和专项');
  const correctionPlans=vm.runInContext('ltPlans.filter(plan=>plan.stage===5).map(plan=>plan.name)',ctx);
- assert.deepEqual(Array.from(correctionPlans),['品质普通整改目标','品质专项整改目标']);
+ assert.deepEqual(Array.from(correctionPlans),['品质整改立项（普通）','品质整改立项（专项）']);
+ vm.runInContext(fs.readFileSync(new URL('../../src/modules/lifecycle-targets/01-transactions.js',import.meta.url),'utf8'),ctx);
+ const plans=Array.from(vm.runInContext('ltPlans.map(p=>p.name)',ctx));
+ assert.deepEqual(plans,['自研上品','自选上品','自研立项','自选立项','产品迭代立项','品质整改立项（普通）','品质整改立项（专项）','创新研发立项','SKU下市']);
+ const previous=['自研上品计划','自选上品计划','自研立项规划','自选立项规划','产品迭代规划','品质普通整改目标','品质专项整改目标','研发创新规划','产品下市规划'];
+ const parse=names=>ctx.ltParseTargetImport([['年度','链群','计划','Q1','Q2','Q3','Q4'],...names.map(name=>[2026,'环境',name,1,'','',''])],2026);
+ for(const names of [plans,previous]){
+  const batch=parse(names);
+  assert.equal(batch.errors.length,0);
+  assert.deepEqual(Array.from(batch.entries,r=>r.plan),plans.map((_,i)=>i));
+ }
+ assert.match(parse([previous[7],plans[7]]).errors[0].message,/重复/);
  assert.equal(ctx.ltTargetFor(6,[0,1,2,3],{year:2026,mode:'year',value:1}).value,276);
  assert.equal(ctx.ltTargetFor(0,[0,1,2,3],{year:2027,mode:'year',value:1}).state,'missing');
  const grid=vm.runInContext('ltEmptyGrid()',ctx);grid[0][0]=[1,0,0,0];
@@ -34,7 +45,7 @@ export async function lifecycleTargets(page){
  await page.evaluate(()=>localStorage.removeItem('lifecycle-quarter-targets-v1'));await page.reload();
  const actuals=(await audit()).dashboard.map(d=>[d.actual,d.yearActual]);assert.deepEqual(actuals,(await audit()).sourceActuals);
  assert((await audit()).dashboard.every(d=>d.targetMeta.state==='complete'));
- assert.deepEqual(await page.locator('#lifecards .lifecard h3').allTextContents(),['自研立项','自选立项','产品迭代立项','品质整改立项','研发创新立项','自研上品','自选上品','SKU下市']);
+ assert.deepEqual(await page.locator('#lifecards .lifecard h3').allTextContents(),['自研立项','自选立项','产品迭代立项','品质整改立项','创新研发立项','自研上品','自选上品','SKU下市']);
  const card=page.locator('#lifecards [data-life="0"]');
  assert.match(await card.locator('.lt-card-completion').innerText(),/^\d+\s*个$/);
  assert.equal(await page.locator('#lifecards .lifecard.active').getAttribute('data-life'),'2');
@@ -66,8 +77,8 @@ export async function lifecycleTargets(page){
  assert.equal(await page.locator('#lt-table tbody tr').count(),9);assert.equal(await page.locator('#lt-table input[type=number]').count(),36);
  assert.equal(await page.locator('#lt-save,#lt-table select,#lt-view,#lt-updated,#lt-dirty,#lt-return,#lt-discard,.lt-breadcrumb,#lt-system h1').count(),0);
  assert.deepEqual(await page.locator('#lt-table thead th').allTextContents(),['计划展开品牌','Q1','Q2','Q3','Q4','年度目标']);
- const ordinary=page.getByRole('spinbutton',{name:'品质普通整改目标 Q4目标数',exact:true});
- const special=page.getByRole('spinbutton',{name:'品质专项整改目标 Q4目标数',exact:true});
+ const ordinary=page.getByRole('spinbutton',{name:'品质整改立项（普通） Q4目标数',exact:true});
+ const special=page.getByRole('spinbutton',{name:'品质整改立项（专项） Q4目标数',exact:true});
  assert.equal(await ordinary.inputValue(),'15');assert.equal(await special.inputValue(),'9');
  await special.fill('');
  await ordinary.fill('0');

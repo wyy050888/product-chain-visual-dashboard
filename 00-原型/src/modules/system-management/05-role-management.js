@@ -103,7 +103,7 @@ function rmAssignData(snapshot,role){
 }
 function rmAssignUsers(snapshot,role){
  const accounts=rmSystemAccounts();
- const groups=[['product-center','产品中心'],['quality-center',qcDepartment]].map(([id,label])=>`<fieldset><legend>${label}人员</legend><div class="inline">
+ const groups=[['product-center','产品中心'],['quality-center',qcDepartment],['research-center','研发中心']].map(([id,label])=>`<fieldset><legend>${label}人员</legend><div class="inline">
   ${accounts.filter(account=>account.id.startsWith(id+':')).map(account=>rmCheckbox(account.name,`name="users" value="${esc(account.id)}"`,rmRoleHasAccount(role,account))).join('')}
  </div></fieldset>`).join('');
  rmShowDialog('分配用户',`<p class="note">${esc(role.name)}</p>${groups}`,fields=>rmSaveRole(snapshot,{...role,users:fields.getAll('users')}));

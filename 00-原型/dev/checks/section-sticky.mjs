@@ -5,13 +5,13 @@ async function scroll(page,top){await page.evaluate(top=>window.scrollTo({top,be
 async function measure(page,id){return page.evaluate(id=>{
  const section=document.getElementById(id),head=section.querySelector(':scope>:is(.sectionhead,.pc-personnel-header)'),rect=node=>node.getBoundingClientRect();
  const filters=section.querySelector(':scope>.nsp-scope-tabs,:scope>.pp-scope-tabs,:scope>.kpm-scope-tabs,:scope>.qc-cost-body>.qc-cost-filters');
- const content=[...section.children].find(node=>node!==head&&node!==filters&&rect(node).height>0),s=rect(section),h=rect(head),nav=rect((section.closest('#quality-department')||section.parentElement).querySelector(':scope>.navigation-toolbar'));
+ const content=[...section.children].find(node=>node!==head&&node!==filters&&rect(node).height>0),s=rect(section),h=rect(head),nav=rect((section.closest('.qc-workspace')||section.parentElement).querySelector(':scope>.navigation-toolbar'));
  const filter=filters&&{top:rect(filters).top,bottom:rect(filters).bottom,position:getComputedStyle(filters).position};
  return {filter,viewport:innerHeight,top:h.top,bottom:h.bottom,height:h.height,width:h.width,nav:nav.bottom,navTop:nav.top,documentTop:s.top+scrollY,sectionHeight:s.height,contentTop:rect(content).top+scrollY,position:getComputedStyle(head).position,
  controls:[...head.querySelectorAll('button,select,input')].filter(node=>!node.closest('.pf-multi-menu,[popover],[role="dialog"]')&&rect(node).height>0&&getComputedStyle(node).visibility==='visible').every(node=>rect(node).top>=h.top-1&&rect(node).bottom<=h.bottom+1)};
  },id)}
 function verifyFilter(id,stuck,width){
- if(!['new','projects','lifecycle','matrix','inventory','qc-cost-benefit'].includes(id))return;
+ if(!['new','projects','lifecycle','matrix','inventory','qc-cost-benefit','rd-innovation'].includes(id))return;
  assert.equal(stuck.filter?.position,'sticky',id+'模块筛选吸顶');
  const gap=stuck.filter.top-stuck.bottom;
  assert(gap>=0&&gap<=10,id+'筛选贴合标题下沿 '+width+' '+gap);
@@ -128,6 +128,32 @@ export async function productSectionSticky(page){
  const full=await measure(page,'dp-management');
  assert(Math.abs(full.top-full.nav)<1.5&&Math.abs(full.navTop)<2,'全屏时按实际导航位置吸顶 '+JSON.stringify(full));
  console.log('通过：产品中心九模块吸顶与交接（桌面/手机）、人员日期切换、锚点及全屏');
+}
+
+export async function researchSectionSticky(page){
+ await page.goto(new URL('研发中心.html',page.url()).href);
+ await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+ const modules=['risk','ai','qc-management','projects','new','lifecycle','matrix','rd-innovation','cost'];
+ for(const width of [1920,1280,390]){
+  await page.setViewportSize({width,height:600});await scroll(page,0);
+  for(const id of modules){
+   const before=await measure(page,id);
+   assert.equal(before.position,'sticky',id+' 标题启用吸顶 '+width);
+   await scroll(page,before.documentTop-before.nav+80);
+   const stuck=await measure(page,id);
+   if(stuck.documentTop-(await page.evaluate(()=>scrollY))<stuck.nav){
+    assert(Math.abs(stuck.top-stuck.nav)<1.5,id+' 标题贴合研发导航 '+width+' '+JSON.stringify(stuck));
+   }
+   verifyFilter(id,stuck,width);
+   assert.equal(stuck.contentTop,before.contentTop,id+' 吸顶不移动内容');
+   if(id==='cost')continue;
+   await scroll(page,before.documentTop+before.sectionHeight-before.nav+4);
+   const after=await measure(page,id);
+   assert(after.bottom<=after.nav+1,id+' 离开模块释放标题 '+width);
+   if(after.filter)assert(after.filter.bottom<=after.nav+1,id+' 离开模块释放筛选');
+  }
+  await verifyNavigationScroll(page);
+ }
 }
 
 export async function qualitySectionSticky(page){

@@ -114,7 +114,7 @@ export async function qualityDirector(page){
  assert.match(await ai.locator('[data-gd-part="execution"] .gd-card-stats').textContent(),/已上传第44周/);
 
  const management=director.locator('#qc-management');
- const scores=management.getByRole('tabpanel',{name:'人员评分'});
+ const scores=management.getByRole('tabpanel',{name:'员工评级'});
  const scoreTable=scores.getByRole('table');
  assert.deepEqual(await scoreTable.getByRole('columnheader').allTextContents(),['姓名/岗位','人员评分','提交（20分）','匹配（40分）','闭环（40分）','整改建议','操作']);
  assert.match(await scores.innerText(),/22 \/ 27 人/);

@@ -846,7 +846,7 @@
     ]
   },
   "sectionSticky": {
-    "label": "总看板、产品中心与品质中心的模块标题和筛选吸顶",
+    "label": "总看板、产品中心、品质中心与研发中心的模块标题和筛选吸顶",
     "sources": [
       "src/modules/section-sticky/01.js",
       "src/modules/section-sticky/02-navigation-scroll.js",
@@ -860,6 +860,7 @@
       "sectionSticky",
       "productSectionSticky",
       "qualitySectionSticky",
+      "researchSectionSticky",
       "riskSticky",
       "smoke"
     ]
@@ -1238,6 +1239,9 @@
       "src/modules/new-products/02-series-view.js",
       "src/modules/new-products/02-sales-overview.js",
       "src/modules/unified-product/07-sales-combo.js",
+      "src/modules/unified-product/08-sales-trend-view.js",
+      "src/modules/key-products/35-product-statistics.js",
+      "src/modules/key-products/36-sales-plot.js",
       "src/modules/new-products/02-sales-trend.js",
       "src/modules/new-products/02-view.js",
       "src/modules/new-product-facts/01.js",
@@ -1260,6 +1264,8 @@
     "styles": [
       "styles/48-new-products.css",
       "styles/48-sales-trend.css",
+      "styles/75-key-product-sidebar.css",
+      "styles/76-key-product-trend.css",
       "styles/48-target-cost.css",
       "styles/74-kpm-price-filter.css"
     ],
@@ -1751,6 +1757,7 @@
       "styles/59-key-products.css",
       "styles/68-product-management.css",
       "styles/75-key-product-sidebar.css",
+      "styles/76-key-product-trend.css",
       "styles/88-key-product-dual-cards.css"
     ],
     "checks": [
@@ -2123,13 +2130,16 @@
     "sources": [
       "src/modules/key-products/20-sidebar.js",
       "src/modules/unified-product/07-sales-combo.js",
+      "src/modules/unified-product/08-sales-trend-view.js",
       "src/modules/key-products/35-sales-trend.js",
+      "src/modules/key-products/36-sales-plot.js",
       "src/modules/key-products/35-product-statistics.js",
       "src/data/product-guide-prices.js"
     ],
     "styles": [
       "styles/48-sales-trend.css",
-      "styles/75-key-product-sidebar.css"
+      "styles/75-key-product-sidebar.css",
+      "styles/76-key-product-trend.css"
     ],
     "checks": [
       "keyProductSidebar",
@@ -3354,6 +3364,12 @@
       "src/modules/supplier-planning/00-resource-metrics.js",
       "src/modules/supplier-planning/01-ledger.js",
       "src/modules/supplier-planning/02-model.js",
+      "src/modules/supplier-planning/02-tier-data.js",
+      "src/modules/supplier-planning/02-tier-summary.js",
+      "src/modules/supplier-planning/03-partners.js",
+      "src/modules/supplier-planning/03-alerts.js",
+      "src/modules/supplier-planning/04-tier-controls.js",
+      "src/modules/supplier-planning/04-tier-settings.js",
       "src/modules/supplier-planning/03-charts.js",
       "src/modules/supplier-planning/03-material-help.js",
       "src/modules/supplier-planning/03-material-view.js",
@@ -3385,6 +3401,7 @@
     ],
     "styles": [
       "styles/63-supplier-planning.css",
+      "styles/63-supplier-management.css",
       "styles/66-supplier-targets.css",
       "styles/79-strategic-supplier-import.css"
     ],
@@ -3452,6 +3469,13 @@
     "styles": ["styles/quality-center.css", "styles/98-risk-board-period.css"],
     "checks": ["qualityCorrectionTargets", "qualityViolationTargets", "qualityCostColumns", "systemMenuStructure"],
     "manual": ["年度目标保存在当前浏览器，未接入正式配置服务。"]
+  },
+  "researchCenter": {
+    "label": "研发中心看板",
+    "keywords": ["研发中心","研发指标大盘","创新研发","专利布局"],
+    "sources": ["src/modules/research-center/01-model.js","src/modules/research-center/02-metrics.js","src/modules/research-center/02-structure-performance.js","src/modules/research-center/02-electronics-performance.js","src/modules/research-center/02-role-cards.js","src/modules/research-center/03-people.js","src/modules/research-center/04-innovation-model.js","src/modules/research-center/04-patents.js","src/modules/research-center/04-innovation.js","src/modules/research-center/05-workspace.js"],
+    "styles": ["styles/research-center.css","styles/research-innovation.css"],
+    "checks": ["researchCenter","researchSectionSticky","qualityPermissions","roleDashboardPermissions","chainMemberships","inventoryChainPermissions","pageEntries","costControl"]
   },
   "qualityDirector": {
     "label": "品质中心总监与岗位看板",

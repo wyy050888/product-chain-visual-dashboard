@@ -8,7 +8,7 @@ function pnrDecision(rate,target){
  return {light:({red:'红灯',yellow:'黄灯',green:'绿灯'})[tone],tone:tone==='yellow'?'orange':tone,warning:['red','yellow'].includes(tone),delta};
 }
 function pnrGap(r){if(r.delta===null)return '无销量，不判灯';if(Math.abs(r.delta)<1e-9)return '已达目标上限';const gap=Math.abs(r.delta),value=gap<.05?'＜0.1%':fmt(gap,1)+'%';return (r.delta>0?'超目标 ':'低于目标 ')+value;}
-function pnrRateHTML(r){return `<strong class="pnr-value ${r.tone}">${r.returnRate===null?'—':fmt(r.returnRate,1)+'%'}</strong><small class="pnr-light ${r.tone}">● ${r.light} · ${pnrGap(r)}</small>`;}
+function pnrRateHTML(r){return `<strong class="pnr-value ${r.tone}${r.delta>0?' target-missed':''}">${r.returnRate===null?'—':fmt(r.returnRate,1)+'%'}</strong><small class="pnr-light ${r.tone}">● ${r.light} · ${pnrGap(r)}</small>`;}
 function pnrContext(){const period={...pbPeriod('risk')},key=periodKey(period),limit=bounds(period).cutoff;if(!pnrState||pnrState.key!==key)pnrState={key,period,limit,mode:'30',start:shiftDate(limit,-29),end:limit,platform:'all'};return pnrState;}
 function pnrRun(context,fn){const old=localPeriods['pb-risk'];localPeriods['pb-risk']={...context.period};try{return withPeriod('pb-risk',fn)}finally{if(old)localPeriods['pb-risk']=old;else delete localPeriods['pb-risk'];}}
 function pnrDays(start,end){return Math.round((Date.parse(end)-Date.parse(start))/86400000)+1;}

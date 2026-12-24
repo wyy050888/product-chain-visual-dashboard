@@ -25,13 +25,13 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const host=panel.querySelector('.pc-people-content');
  const range=pcPeopleRange(),demo=pcDecemberPeopleMetrics(samplePeople,range);
  const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
- const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period);
+ const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period,chain);
  const outcomes=pcPeopleOutcomes(samplePeople,period,range,chain);
  const members=samplePeople.map((person,index)=>{
   const metrics=demo.get(person.name)??{
    projects:projects.get(person.name),
-   system:pcPersonnelMetricValues('system',[person],chain,range),
-   operations:pcPersonnelMetricValues('operations',[person],chain,range)
+   system:pcPersonnelArchiveSummary([person],chain,range),
+   operations:pcOperationsTotals(pcPersonnelRecords(pcOperationsSamples,[person],chain,range))
   };
   return {...metrics,
    launch:outcomes.launch(person.name),risk:metrics.projects,
@@ -41,7 +41,7 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const total=pcDepartmentMetrics(members,chain,period);
  total.projects.delisted=outcomes.delisted();
  total.launch=outcomes.launch();
- host.innerHTML=pcDepartmentCard(total)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
+ host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
  host.onclick=event=>{
   const button=event.target.closest('[data-pc-archive-review]');
   if(!button)return;
@@ -99,7 +99,7 @@ function pcPersonnelSection(){
   <div class="sectionhead">
    <div class="titlegroup"><h2>${moduleNames.management}</h2>
     <div class="pc-people-view-tools"><div class="rp-group-navigation pc-people-tabs" role="tablist" aria-label="${moduleNames.management}">
-     <button type="button" role="tab" id="pc-people-tab-ratings" data-pc-people-view="ratings" aria-controls="pc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>人员评分</button>
+     <button type="button" role="tab" id="pc-people-tab-ratings" data-pc-people-view="ratings" aria-controls="pc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>员工评级</button>
      <button type="button" role="tab" id="pc-people-tab-metrics" data-pc-people-view="metrics" aria-controls="pc-people-metrics">关键指标大盘</button>
     </div></div>
    </div>
@@ -107,7 +107,10 @@ function pcPersonnelSection(){
    <div class="module-header-time pc-people-period"></div>
   </div>
   <div class="pc-metric-person-toolbar">
-   <nav class="pc-metric-person-tabs" aria-label="人员指标导航"></nav>
+   ${pcChain()===null?`<div class="pc-metric-chain-tabs qc-overview-chains" role="group" aria-label="链群筛选">
+    <span>链群</span>${['',...filterCatalog.chains].map(name=>`<button type="button" data-pc-metric-chain="${esc(name)}">${esc(name||'全部')}</button>`).join('')}
+   </div>`:''}
+   <div class="pc-metric-people qc-overview-chains"><span>人员</span><nav class="pc-metric-person-tabs" aria-label="人员指标导航"></nav></div>
   </div>
  </div>
   <div id="pc-people-ratings" class="pc-people-ratings" role="tabpanel" aria-labelledby="pc-people-tab-ratings" hidden></div>
@@ -123,8 +126,13 @@ function pcSetPersonnelTab(button,active){
  button.setAttribute('aria-selected',selected);button.classList.toggle('is-current',active);button.tabIndex=active?0:-1;
 }
 function pcPaintPeopleMetrics(panel){
- const chain=pcChain(),roster=pcRoster(chain),samplePeople=pcMetricSampleRoster(roster);
- const navigation=panel.closest('.pc-personnel').querySelector('.pc-metric-person-tabs');
+ const chain=pcChain()??pcPeopleState.chain;
+ const samplePeople=pcMetricSampleRoster(pcRoster(chain));
+ const toolbar=panel.closest('.pc-personnel').querySelector('.pc-metric-person-toolbar');
+ for(const button of toolbar.querySelectorAll('[data-pc-metric-chain]')){
+  button.setAttribute('aria-pressed',String(button.dataset.pcMetricChain===(chains[chain]??'')));
+ }
+ const navigation=toolbar.querySelector('.pc-metric-person-tabs');
  const links=samplePeople.map(({displayName},index)=>`<a href="#pc-metric-person-${index}">${esc(displayName)}</a>`);
  dashboardRenderMarkup(navigation,'<a href="#pc-person-metrics-content" aria-current="location">全部</a>'+links.join(''));
  pcPaintMetricContent(panel,chain,samplePeople);
@@ -175,12 +183,24 @@ function pcPaintPersonnel(section=$('#dp-management')){
  pcPaintPeopleMetrics(section.querySelector('#pc-people-metrics'));
 }
 dpView.addEventListener('click',event=>{
+ if(!pcIsActive())return;
  const view=event.target.closest('[data-pc-people-view]');
  if(view&&view.dataset.pcPeopleView!==pcPeopleState.view){
   pcPeopleState.view=view.dataset.pcPeopleView;pcPaintPersonnel(view.closest('.pc-personnel'));pcQueueNavigation();return;
  }
  const rating=event.target.closest('#pc-people-ratings [data-pc-rating-person]');
  if(rating){pcOpenPeopleScore(rating.dataset.pcRatingPerson,pcProductPeopleRatingContext);return}
+ const filter=event.target.closest('[data-pc-metric-chain]');
+ if(filter&&pcChain()===null){
+  const name=filter.dataset.pcMetricChain;
+  const chain=name?chains.indexOf(name):null;
+  if(chain===-1||chain===pcPeopleState.chain)return;
+  pcPeopleState.chain=chain;
+  const section=filter.closest('.pc-personnel');
+  pcPaintPeopleMetrics(section.querySelector('#pc-people-metrics'));
+  if(section.getBoundingClientRect().top<section.querySelector('.pc-personnel-header').getBoundingClientRect().top)pcScrollToModule('management');
+  return;
+ }
  const link=event.target.closest('.pc-metric-person-tabs a');
  if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
  const target=document.getElementById(link.hash.slice(1));

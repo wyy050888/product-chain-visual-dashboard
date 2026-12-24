@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {verifyStockRankingModel,assertRankingOrder,agedTuple} from './stock-ranking-model.mjs';
+import {setProductCenterRole} from './product-center-role-fixture.mjs';
 import {fileURLToPath} from 'node:url';
 
 export async function inventoryStagnantTop(page){
@@ -68,6 +69,7 @@ export async function inventoryStagnantTop(page){
  await verifyPresentation();await titleHelp.evaluate(node=>node.scrollIntoView({behavior:'instant',block:'center'}));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.mouse.move(0,0);await titleHelp.hover();await titleHelp.evaluate(node=>node.focus({preventScroll:true}));
  const tooltip=page.locator('#metric-tooltip');await tooltip.waitFor({state:'visible'});
  assert.deepEqual(await tooltip.locator('.metric-rule-section h4').allTextContents(),['入榜条件','排序规则'],'提示只保留入榜及排序');
+ assert.match(await tooltip.locator('.metric-rule-section').first().textContent(),/呆滞库存统计不含库龄为60天的京东现货库存。/);
  assert.doesNotMatch(await tooltip.textContent(),/按SKU统计|沿用库存模块|我司可售库存÷|仅我司可售天数判色|各自占比正常展示|按未取整天数判定|按当前季品范围排序后取前10条/,'仅保留入榜、红黄及排序条目');
  assert.match(await tooltip.textContent(),/存在库龄≥60天的库存/);assert.match(await tooltip.textContent(),/呆滞库存占比降序/);assert.doesNotMatch(await tooltip.textContent(),/45≤|红黄规则|我司可售库存＞0|净销量＞0|可售天数≥/);
  await tooltip.screenshot({path:fileURLToPath(new URL('../../outputs/inventory-stagnant-rule.png',import.meta.url))});
@@ -140,6 +142,7 @@ export async function inventoryStagnantTop(page){
  console.log('通过：Top10库龄≥60天独立入榜、金额/库龄/占比排序、季品筛选、查看跳转提示、精简提示及响应式布局');
  await page.goto(new URL('产品中心.html',page.url()).href);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready',null,{timeout:60000});
+ await setProductCenterRole(page,'owner');
  await page.locator('.pc-navigation-toolbar a[href="#dp-inventory"]').click();
  assert.equal(await host.locator('[data-rp-sort="age"]').innerText(),'最高库龄区间');
  await verifyPresentation();

@@ -36,9 +36,9 @@ const rmCommonModules=[
  rmModule('lifecycle','产品全生命周期','chain',{children:[rmModule('brand','品牌下钻','brand')]}),
  rmModule('key-products',moduleNames.matrix),rmInventoryModule
 ];
-const rmSuppliersModule=rmGroup('suppliers','供应链采购',[
- rmModule('strategic-suppliers','核心战略合作供应商','shared'),
- rmModule('sourcing','产品寻源预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','核心物料供应商')
+const rmSuppliersModule=rmGroup('suppliers','供应商管理',[
+ rmModule('strategic-suppliers','合作产品供应商','shared'),
+ rmModule('sourcing','供应商引入预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','二级供应商')
 ]);
 const rmCostModule=rmModule('cost','降本增效','department-picker',{departmentOptions:()=>ccDepartments.map(({id,name})=>[id,name])});
 const rmQualityPeopleModule=rmGroup('personnel',moduleNames.management,[
@@ -68,6 +68,32 @@ function rmQualityRoleBoard(role,label){
 const rmQualityModules=[
  rmGroup('director','总监看板',rmQualityOverviewModules),
  rmGroup('role-boards','岗位看板',qcBoardRoles.map(([role,label])=>rmQualityRoleBoard(role,label)))
+];
+const rdRoles=[['id','ID设计师'],['structure','结构工程师'],['electronics','电子工程师'],['patent','专利工程师'],['dqe','DQE工程师'],['mold','模具工艺工程师']];
+// 评分按组织岗位授权。大盘按六类指标授权，第三列是对应的指标分类。
+const rdJobTitles=[
+ ['id','工业设计师','id'],['id-lead','工业设计负责人','id'],
+ ['structure','结构工程师','structure'],['electronics','电子工程师','electronics'],
+ ['hardware','硬件工程师','electronics'],['patent','专利工程师','patent'],
+ ['dqe','DQE工程师','dqe'],['mold','模具工艺工程师','mold'],
+ ['director','研发总监'],['product-director','产品研发总监'],['bom','研发BOM文员']
+];
+const rdRatingOptions=[['all','全部'],...rdJobTitles.map(([key,title])=>[key,title])];
+const rmResearchModules=[
+ rmGroup('risk','风险预警',rmQualityRankings.slice(0,3)),rmAiModules,
+ rmGroup('personnel',moduleNames.management,[
+  rmModule('rating','人员评分','chain',{positionScope:true,positionOptions:rdRatingOptions}),
+  rmModule('people-metrics','关键指标大盘','chain',{positionScope:true,positionOptions:[['all','全部'],...rdRoles]})
+ ]),
+ {...rmProjectProgressModule,children:rmProjectProgressModule.children.map(item=>({...item,defaultDepartments:['研发中心']}))},
+ ...['new','lifecycle','key-products'].map(id=>rmCommonModules.find(item=>item.id===id)),
+ rmGroup('innovation','创新研发',[
+  rmModule('self-starts','自研立项'),rmModule('innovation-starts','创新研发立项'),
+  rmModule('patents','专利布局'),rmModule('applications','专利转化率'),
+  rmModule('proposals','创新提案采纳率'),rmModule('patent-details','专利明细')
+ ]),
+ {...rmCostModule,defaultDepartments:['research'],departmentOptions:()=>[['research','研发中心']]},
+ rmInventoryModule
 ];
 const rmBoards=[
  {id:'total',name:'总看板',modules:[rmGroup('risk','风险预警',[
@@ -132,7 +158,7 @@ const rmBoards=[
   rmGroup('scc-shipping','发货部',[rmModule('scc-department-indicators','部门指标','shared')])
  ]},
  {id:'project',name:'项目部',department:'项目部',modules:[rmInventoryModule]},
- {id:'research',name:'研发中心',department:'研发中心',modules:[rmInventoryModule]}
+ {id:'research',name:'研发中心',department:'研发中心',modules:rmResearchModules}
 ];
 
 function rmBoardModuleEntries(items,parents=[]){
@@ -156,7 +182,7 @@ function rmNewDashboardAccess(board){
   if(item.type==='department'&&board.department)return [[item.id,rmDefaultDepartmentScopes(board)]];
   return item.defaultDepartments?[[item.id,rmDepartmentGrants(item.defaultDepartments)]]:[];
  }));
- return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
+ return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='research'?{researchVersion:1}:{}),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
 }
 function rmExampleDashboardAccess(board,kind){
  const access=rmNewDashboardAccess(board);
@@ -164,6 +190,7 @@ function rmExampleDashboardAccess(board,kind){
  if(!director&&['total','quality'].includes(board.id))return access;
  const departments=board.department?[board.department]:rmDepartmentNames;
  for(const item of rmDashboardItems(board)){
+  if(board.id==='research'&&!director&&['report','department-picker','brand'].includes(item.type))continue;
   if(item.type==='chain')access.scopes[item.id]=director&&!item.roleBoard?'full':item.defaultScope??'chain';
   if(item.type==='department')access.departments[item.id]=Object.fromEntries(departments.map(department=>[department,director&&!item.roleBoard?'full':'chain']));
   if(director&&item.type==='department-picker'){
@@ -171,8 +198,8 @@ function rmExampleDashboardAccess(board,kind){
    access.departments[item.id]=rmDepartmentGrants(departments);
   }
   if(director&&item.type==='shared'&&!item.departmentOnly)access.scopes[item.id]='full';
-  const granted=item.type==='brand'?(board.id==='product'||board.id==='quality'&&director):item.type==='report'?director:rmHasModuleScope(item,access);
-  if(director&&board.id==='product'&&item.id===rmInventoryModule.id)continue;
+  const granted=item.type==='brand'?(board.id==='product'||['quality','research'].includes(board.id)&&director):item.type==='report'?director:rmHasModuleScope(item,access);
+  if((board.id==='research'||director&&board.id==='product')&&item.id===rmInventoryModule.id)continue;
   if(granted&&!item.departmentOnly)access.modules.push(item.id);
  }
  if(director&&!board.department)access.reportScope=[...rmReportNames];

@@ -15,7 +15,7 @@ function verifyStaleModels(){
  assert.equal(batches.reduce((n,batch)=>n+batch.units,0),row.staleUnits);assert.equal(batches.reduce((n,batch)=>n+batch.valueCents,0),row.staleValueCents);assert.equal(JSON.stringify(batches),JSON.stringify(ctx.ipStaleSampleBatches(row,snapshot.date)),'刷新不使用随机值');
  assert.equal(ctx.ipStaleDistribution(sample,'all').unknown.units,0);assert.equal(ctx.ipStaleDistribution(sample,'all').unknown.valueCents,0);
  const generated=ctx.ipStaleSampleHistory(sample,[{...sample,date:'2025-06-18',source:'snapshot'}]);assert.equal(generated.length,20);assert(generated.every(item=>item.source==='local-sample'&&item.date<'2026-10-01'&&!item.date.startsWith('2025-06')),'真实和已存月份不覆盖');
- const data=ctx.ipStaleDistribution(snapshot,'all');assert.deepEqual(Array.from(data.bands,band=>band.units),[20,20,20,20,30]);assert.deepEqual(Array.from(data.bands,band=>band.valueCents),[200,200,200,200,300]);assert.equal(data.other.units,10);assert.equal(data.unknown.units,10);assert.equal(data.unknown.valueCents,100);
+ const data=ctx.ipStaleDistribution(snapshot,'all');assert.deepEqual(Array.from(data.bands,band=>band.units),[30,20,20,20,20]);assert.deepEqual(Array.from(data.bands,band=>band.valueCents),[300,200,200,200,200]);assert.equal(data.other.units,10);assert.equal(data.unknown.units,10);assert.equal(data.unknown.valueCents,100);
  assert.equal(data.units,data.bands.reduce((n,band)=>n+band.units,0)+data.other.units+data.unknown.units);
  assert.equal(data.totalUnits,140);assert.equal(data.totalValueCents,1400);
  const empty=ctx.ipStaleDistribution(snapshot,['冬季品']);assert.equal(empty.totalUnits,0);assert.equal(empty.totalValueCents,0);
@@ -51,10 +51,19 @@ export async function inventoryStaleAnalysis(page){
  assert.equal(original.distribution.totalValueCents,balance.goodsValueCents);
  assert.equal(original.distribution.units,overview.staleUnits);assert.equal(original.distribution.valueCents,overview.staleValueCents);assert(original.snapshots.length>=12,'补齐月度样例快照');assert(original.snapshots.every(snapshot=>snapshot.source==='local-sample'),'样例保留来源标记');
  assert.equal(original.distribution.unknown.units,0);assert.equal(original.distribution.unknown.valueCents,0);
- assert.deepEqual(original.distribution.bands.map(band=>band.label),['60–90天','90–120天','120–150天','150–450天','450天及以上']);
+ assert.deepEqual(original.distribution.bands.map(band=>band.label),['60–90天','91–120天','121–150天','151–450天','451天及以上']);
  for(const band of original.distribution.bands){assert(band.units>=0&&band.valueCents>=0);assert(band.seasons.every(season=>season.units>=0&&season.valueCents>=0),'库龄区间允许真实零值');}
  assert.equal(original.distribution.bands.reduce((n,band)=>n+band.units,0)+original.distribution.other.units,overview.staleUnits);assert.equal(original.distribution.bands.reduce((n,band)=>n+band.valueCents,0)+original.distribution.other.valueCents,overview.staleValueCents);
  assert.deepEqual(await host.locator('h3').allTextContents(),['呆滞库存分布','呆滞货值占比趋势']);assert.equal(await host.locator('.ip-stale-footnote,.ip-stale-source').count(),0,'不展示冗余实现说明');
+ for(const title of ['呆滞库存分布','呆滞货值占比趋势']){
+  const help=host.locator('h3').filter({hasText:title}).locator('.metric-help');
+  await help.hover();
+  const tip=page.locator('#metric-tooltip');
+  await tip.waitFor({state:'visible'});
+  assert.equal(await tip.textContent(),'呆滞库存统计不含库龄为60天的京东现货库存。');
+  await page.mouse.move(0,0);
+  await tip.waitFor({state:'hidden'});
+ }
  assert.equal(await host.locator('.ip-stale-insight').count(),0,'删除150天以上提示条');
  assert.deepEqual(await host.locator('.ip-stale-age-columns>span').allTextContents(),['库龄','夏季品','冬季品','四季品','合计占比']);
  assert.deepEqual(await host.locator('.ip-stale-age-label').allTextContents(),original.distribution.bands.map(band=>band.label));

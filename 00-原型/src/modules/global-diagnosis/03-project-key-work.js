@@ -50,8 +50,8 @@ function gdProjectDiscoveryDate(workKey){
  return DATA_CUTOFF;
 }
 function gdProjectRectificationDue(discoveredAt){return discoveredAt?shiftDate(discoveredAt,3):''}
-const gdProjectTypes=['自研开发','自选开发','品质整改','产品迭代','创新开发'];
-function gdProjectFilterType(type){return type==='研发创新'?'创新开发':type||''}
+const gdProjectTypes=['自研开发','自选开发','品质整改','产品迭代','创新研发'];
+function gdProjectFilterType(type){return ppProjectType(type)||''}
 function gdProjectKeyWork(context){
  const dispatches=gdProjectDispatchRows();
  return withPeriod('projects',()=>context.by('projects').rows.flatMap(project=>{

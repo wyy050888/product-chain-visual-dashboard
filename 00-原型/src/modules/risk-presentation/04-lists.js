@@ -3,6 +3,21 @@ function rpRankingDefaultSort(kind){return kind===2?{key:'loss',direction:'asc'}
 function rpResetListSession(){
  Object.assign(rpListState,{periods:{},dayRanges:{},sorts:{},filters:{}});
 }
+function rpListPlatformFilter(kind,buttons,pool){
+ const counts=rpPlatformPoolCounts(kind,pool);
+ for(const button of buttons){
+  const count=String(counts.get(button.dataset.platformValue)??0);
+  let badge=button.querySelector('.rp-platform-count');
+  if(!badge){
+   badge=document.createElement('b');
+   badge.className='rp-platform-count';
+   button.append(badge);
+  }
+  if(badge.textContent!==count)badge.textContent=count;
+ }
+ const selected=kind===0?qrState.listPlatform:rfState.listPlatforms[kind];
+ return pool.filter(row=>pfIncludes(selected,kind===0?row.platform:row.channel));
+}
 // 六榜固定表头；业务筛选按Tab保存，分组明细使用独立副本，返回保留父层状态。
 function rpOpenList(k,reset=false,scopeRows=null,restore=null){
  const first=$('#overlay').hidden,priorKind=$('#dialogbody').dataset.riskRankingKind;
@@ -29,12 +44,17 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
   const platformTools=`${hasPlatformFilter?`<label>平台<select ${rpQualityPlatformKinds.includes(k)?'multiple data-drawer-platform-tabs':''} aria-label="榜单平台" id="${platformId}">${rpPlatformOptions(selected,k!==1)}</select></label>`:''}${quality?rpViolationListActions():k===1?'<div class="rp-shop-config-actions"><button class="btn small" id="rp-core-link-config">配置核心链接</button><button class="btn small" id="rp-shop-type-config">配置店铺类型</button></div>':''}`;
   riskRankingOpenModal(rpRankingName(k)+(scopeRows?' · 分组SPU明细':' · 完整榜单'),`${platformTools?`<div class="qr-list-tools rp-platform-tools">${platformTools}</div>`:''}<div class="rp-list-tools">${rpFilterTools(k,filters,selected)}</div>${[0,1].includes(k)?rpQualityListChecks(filters):''}${scopeRows?'<div class="rp-group-context">当前分组的SPU明细</div>':''}<div id="${tableId}" class="rp-list-table${k===1?' rp-shop-table':k===2?' rp-loss-table':k===6?' rp-return-table':[3,4].includes(k)?' rp-stock-table':''}"></div><div id="rp-list-pagination"></div>`,false,riskRangeText());
   const host=$('#'+tableId);host.dataset.rpKind=k;
+  const countPlatforms=rpHomeQualityKinds.includes(k);
+  if(countPlatforms)drawerEnhancePlatforms();
+  const platformButtons=countPlatforms?$$('#dialogbody .rp-platform-tools [data-platform-value]'):null;
   const page=()=>quality?qrState.listPage:rfState.page,setPage=n=>{if(quality)qrState.listPage=n;else rfState.page=n};
   const sortState=()=>{const scope='spu';return sorts[scope]||(sorts[scope]=rpRankingDefaultSort(k))};
   function fill(){return rpWithListPeriod(()=>{
-   let candidates=rpListRows(k,filters.excludeReviewed);
+   // 先应用其余筛选，再按平台分组计数，最后筛选表格并分页。
+   let candidates=rpListRows(k,filters.excludeReviewed,countPlatforms?'all':undefined);
    if(scopeRows)candidates=candidates.filter(r=>scopeRows.some(s=>s.id===r.id));
-   const rows=rpFilterRows(k,candidates,filters);
+   const pool=rpFilterRows(k,candidates,filters);
+   const rows=countPlatforms?rpListPlatformFilter(k,platformButtons,pool):pool;
    const keys=rpColumnKeys(k),hasRisk=false;
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
@@ -45,6 +65,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
     const metric=k===4?rpStagnantMetricLabels[key]:null;
     const name=metric?.[0]??rpColumnName(key,rows,k);
     const label=key==='responsibleChannel'?`<span data-preserve-terms>${esc(name)}</span>`:rpSortHeader(key,name,state,k,rpRankingDefaultSort(k));
+    if(k===8&&key==='soldUnits')return label+'<span class="metric-help" role="button" tabindex="0" aria-label="查看销量指标口径" data-metric-rule="此处为原始销量，未扣除退货件数。"></span>';
     return label+(metric?rpStagnantMetricHelp(key):'');
    };
    const headers=['序号',k===1?'店铺信息':[3,4].includes(k)?'SKU信息':'SPU信息',...keys.map(metricHeader),...(hasRisk?[[1,3,4].includes(k)?'命中风险':'命中风险 / 优先级']:[]),'操作'];

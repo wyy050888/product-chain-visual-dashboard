@@ -2,7 +2,7 @@
 const pcProjectRiskTypes=new Map([['自研开发','自研'],['自选开发','自选'],['产品迭代','迭代'],['品质整改','品质整改']]);
 const pcMaterialsWarningDays=30;
 const pcLaunchDemoManagers=['陈宁','林晓','潘东跃'];
-const pcInitiationDocumentUrl='待定';
+const pcInitiationDocumentUrl='https://www.kdocs.cn/l/cvEFS5KNGEea';
 const pcRiskDays=(from,to)=>Math.round((Date.parse(to)-Date.parse(from))/86400000);
 function pcRiskTargetPrices(project){
  const rows=project.targetPrices;
@@ -34,47 +34,35 @@ function pcRiskProjectRows(rows,asOf){
  });
 }
 const pcRiskInitiationDays=5;
-// 提需池按「需求状态」判定，approvedAt 取最终审批通过时间；两处日期均转为业务时区的 ISO 日期。
-// 审批、立项及提需人使用样例；产品经理统一取模板管理的产品链人员配置样例。
-// 云文档只选名称、链群、项目类型、品牌及目标价格和成本齐备的产品行。
-const pcInitiationDemo={
- managers:{环境:'张晓阳',厨电:'刘萱',清洁:'潘东跃','个护&健康':'姚栋'},
- demand:[
-  {id:'DEMO-DEMAND-01',name:'大口径原汁机',category:'厨电',type:'自研',brand:'苏泊尔、海尔',approvedAt:'2026-11-02',status:'待立项',targetLaunchDate:'2027-02-15',channel:'兴趣电商',requester:'周晓'},
-  {id:'DEMO-DEMAND-02',name:'创维冰雾台扇',category:'环境',type:'自选',brand:'创维',approvedAt:'2026-11-03',status:'待立项',targetLaunchDate:'2027-03-25',channel:'天猫',requester:'许晨'},
-  {id:'DEMO-DEMAND-03',name:'苏泊尔无线除螨仪',category:'清洁',type:'自选',brand:'苏泊尔',approvedAt:'2026-11-05',status:'待立项',targetLaunchDate:'2027-04-14',channel:'兴趣电商',requester:'李欣'},
-  {id:'DEMO-DEMAND-05',name:'美的蒸汽炸烤箱PRO',category:'厨电',type:'迭代',brand:'美的',approvedAt:'2026-11-09',status:'待立项',targetLaunchDate:'2027-06-30',channel:'兴趣电商',requester:'张妍'}
- ],
- wps:[
-  {id:'DEMO-WPS-04',name:'苏泊尔2.5L玻璃方杯绞肉机',category:'厨电',type:'自选',brand:'苏泊尔',initiatedAt:'2026-11-04',targetCompletionDate:'2026-11-13',oaNo:'',channel:'京东'},
-  {id:'DEMO-WPS-05',name:'美的暖菜板',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-06',targetCompletionDate:'2026-11-25',oaNo:'',channel:'拼多多'},
-  {id:'DEMO-WPS-06',name:'美的真蒸汽炸烤箱',category:'厨电',type:'自选',brand:'美的',initiatedAt:'2026-11-09',targetCompletionDate:'2026-11-26',oaNo:'',channel:'兴趣电商'}
- ]
-};
-function pcRiskInitiationRows({demand=[],wps=[],managers={}},asOf,category=null){
- const bySource=(rows,source)=>rows.flatMap(row=>{
-  const fromDemand=source==='demand';
-  const date=ppDate(row[fromDemand?'approvedAt':'initiatedAt']?.slice(0,10));
-  const targetDate=fromDemand?null:String(row.targetCompletionDate??'').slice(0,10);
+// 产品中心立项云文档样例。targetDate、closedAt、targetOnlineDate 分别对应目标立项时间、立项闭环日期、目标上线日期。
+const pcInitiationDemo=[
+ {id:'DEMO-WPS-01',name:'双杯破壁机',category:'厨电',type:'自研',brand:'苏泊尔、海尔',targetDate:'2026-11-07',targetOnlineDate:'2027-02-15',channel:'兴趣电商',operationsOwner:'周晓',manager:'刘萱'},
+ {id:'DEMO-WPS-02',name:'创维便携循环扇',category:'环境',type:'自选',brand:'创维',targetDate:'2026-11-08',targetOnlineDate:'2027-03-25',channel:'天猫',operationsOwner:'许晨',manager:'张晓阳'},
+ {id:'DEMO-WPS-03',name:'苏泊尔手持吸尘器',category:'清洁',type:'自选',brand:'苏泊尔',targetDate:'2026-11-10',targetOnlineDate:'2027-04-14',channel:'兴趣电商',operationsOwner:'李欣',manager:'潘东跃'},
+ {id:'DEMO-WPS-04',name:'苏泊尔2.5L玻璃方杯绞肉机',category:'厨电',type:'自选',brand:'苏泊尔',targetDate:'2026-11-13',targetOnlineDate:'2027-04-25',channel:'京东',operationsOwner:'张妍',manager:'姚栋'},
+ {id:'DEMO-WPS-05',name:'美的暖菜板',category:'厨电',type:'自选',brand:'美的',targetDate:'2026-11-25',targetOnlineDate:'2027-05-08',channel:'拼多多',operationsOwner:'许晨',manager:'孟森祥'},
+ {id:'DEMO-WPS-06',name:'美的真蒸汽炸烤箱',category:'厨电',type:'自选',brand:'美的',targetDate:'2026-11-26',targetOnlineDate:'2027-05-16',channel:'兴趣电商',operationsOwner:'李欣',manager:'刘萱'},
+ {id:'DEMO-WPS-07',name:'便携按摩仪',category:'个护&健康',type:'迭代',brand:'创维',targetDate:'2026-12-25',targetOnlineDate:'2027-06-30',channel:'兴趣电商',operationsOwner:'张妍',manager:'姚栋'}
+];
+function pcInitiationDate(value){
+ const match=String(value??'').trim().match(/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/);
+ if(!match)return null;
+ const date=[match[1],match[2].padStart(2,'0'),match[3].padStart(2,'0')].join('-');
+ return riskValidDate(date)?date:null;
+}
+function pcRiskInitiationRows(records,asOf,category=null){
+ return records.flatMap(row=>{
   const chain=filterCatalog.normalizeChain(row.category)??row.category;
   if(category!==null&&chain!==category)return [];
-  if(fromDemand){
-   if(row.status!=='待立项'||!riskValidDate(date))return [];
-  }else if(String(row.oaNo??'').trim()||!riskValidDate(targetDate))return [];
-  const elapsed=pcRiskDays(targetDate??date,asOf);
-  if(elapsed<(fromDemand?pcRiskInitiationDays:-pcRiskInitiationDays))return [];
+  const targetDate=pcInitiationDate(row.targetDate),closedAt=String(row.closedAt??'').trim();
+  if(!targetDate||closedAt==='项目取消'||closedAt==='已结束'||pcInitiationDate(closedAt))return [];
+  const daysToTarget=pcRiskDays(asOf,targetDate);
+  if(daysToTarget>pcRiskInitiationDays)return [];
   const type=row.projectType??row.type;
   const projectType=[...pcProjectRiskTypes].find(([key,label])=>key===type||label===type)?.[0];
-  const manager=Object.hasOwn(managers,chain)?managers[chain]:'';
-  const daysToTarget=fromDemand?null:0-elapsed;
-  const wait=Math.max(0,elapsed),remaining=Math.max(0,daysToTarget);
-  const channel=projectSalesChannelNames(projectSalesChannelValue(row)).join('、');
-  return [{...row,category:chain,projectType,date,targetDate,wait,daysToTarget,remaining,source,manager,channel}];
- });
- return [...bySource(demand,'demand'),...bySource(wps,'wps')].sort((a,b)=>{
-  const upcomingOrder=Number(a.daysToTarget>0)-Number(b.daysToTarget>0);
-  return upcomingOrder||b.wait-a.wait||(a.targetDate??a.date).localeCompare(b.targetDate??b.date)||String(a.id).localeCompare(String(b.id));
- });
+  const channel=projectSalesChannelNames(row.channel).join('、');
+  return [{...row,category:chain,projectType,channel,targetDate,targetOnlineDate:pcInitiationDate(row.targetOnlineDate),daysToTarget}];
+ }).sort((a,b)=>a.daysToTarget-b.daysToTarget||String(a.id).localeCompare(String(b.id)));
 }
 // 无渠道字段的演示项目沿用轮转样例。旧枚举有值时，仅保留能明确匹配的渠道。
 function pcLaunchDemoFields(row,index){
@@ -84,7 +72,7 @@ function pcLaunchDemoFields(row,index){
   manager:row.manager&&!/^(?:—|-+)$/.test(row.manager)?row.manager:pcLaunchDemoManagers[index%pcLaunchDemoManagers.length]
  };
 }
-function pcRiskData(asOf=dashboardToday(),initiationSources=pcInitiationDemo){
+function pcRiskData(asOf=dashboardToday(),initiationRecords=pcInitiationDemo){
  const period=pcMetricPeriod({start:asOf,end:asOf}),chain=pcChain(),category=chain===null?null:pcManagerCategory;
  const projects=pcWithModulePeriod('projects',period,()=>ppSourceRows(period).map(row=>ppAdapt(row,asOf)));
  const projectsById=new Map(projects.map(project=>[project.id,project]));
@@ -110,6 +98,6 @@ function pcRiskData(asOf=dashboardToday(),initiationSources=pcInitiationDemo){
   delayed:{asOf,rows:[...comparable,...demoDelayed].filter(row=>row.delay>=90).sort((a,b)=>b.delay-a.delay||a.launch.localeCompare(b.launch)||byId(a,b)).map(pcLaunchDemoFields)},
   unsold,
   materials:{asOf,rows:materials},
-  initiation:{asOf,rows:pcRiskInitiationRows(initiationSources,asOf,category)}
+  initiation:{asOf,rows:pcRiskInitiationRows(initiationRecords,asOf,category)}
  };
 }

@@ -38,8 +38,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  case 'selection-stage':pbState.tabs.stage=String(key);pbSampleSet(pbStageRows(+key),pbStages[+key]+'产品明细');break;
  case 'sample-owner':case 'sample-chain':case 'sample-supplier':case 'sample-ops':pbSampleSet(pbStageRows(+pbState.tabs.stage).filter(r=>action==='sample-owner'?r.owner===key:action==='sample-chain'?chains[r.chain]===key:action==='sample-supplier'?r.supplierState===key:r.ops===key),key+' · 选品明细');break;
  case 'life-stage':pbState.tabs.lifecycle=String(key);break;case 'life-detail':pbLifeDetail(key);break;
- case 'channel-detail':pbModal(dpChannelNames[+key]+' · 采购交付',dpTable(['规划类型','周期目标','周期完成','完成率','年度目标','年度完成'],[0,1,2,3,4,6].map(i=>{const d=pbLifeChannels(i)[+key];return[lifeNames[i],d.target,pbBtn(d.actual+'','life-detail',i+'|period|'+key+'|all'),pbPct(d.actual,d.target),d.yearTarget,pbBtn(d.yearActual+'','life-detail',i+'|year|'+key+'|all')]})));break;
- 
+ case 'channel-detail':pbModal(dpChannelNames[+key]+' · 采购交付',dpTable(['规划类型','周期目标','周期完成','完成率','年度目标','年度完成'],[0,1,2,3,4,6].map(i=>{const d=pbLifeChannels(i)[+key];return[lifeNames[i],d.target,pbBtn(d.actual+'','life-detail',i+'|period|'+key+'|all',d.actual<d.target?'link target-missed':'link'),pbPct(d.actual,d.target),d.yearTarget,pbBtn(d.yearActual+'','life-detail',i+'|year|'+key+'|all',d.yearActual<d.yearTarget?'link target-missed':'link')]})));break;
+
  case 'tasks':pbState.tabs.tasks=key;pbOpenTaskRecords();break;
  case 'modal-set':if(key==='people')pbModalList('采购人员与评分',pbScores(),['姓名 / 岗位','品类','AI得分','状态','任务闭环率','关键问题','过程问题','操作'],pbScoreCells);else pbRiskSet(key==='projects'?pbProjectRows():pbRiskLists(true)[6],key==='projects'?'采购责任项目':'工作过程偏差');break;
  }

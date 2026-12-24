@@ -52,7 +52,7 @@ export async function verifyNewProductUnsoldDrawer(page){
  await page.locator('#nsp-season-tabs [data-nsp-season="all"]').click();
 }
 
-export async function verifyNewProductOperatingTotals(page,rows,prefix){
+export async function verifyNewProductOperatingTotals(page,rows){
  const sales=page.locator('#newtop [data-nsp-operating="sales"]'),margin=page.locator('#newtop [data-nsp-operating="margin"]');
  const gsv=rows.reduce((sum,row)=>sum+row.current.gsvCents,0);
  const profit=rows.reduce((sum,row)=>sum+row.current.profitCents,0);
@@ -62,12 +62,9 @@ export async function verifyNewProductOperatingTotals(page,rows,prefix){
  assert.equal(await average.locator('[data-metric-rule]').getAttribute('data-metric-rule'),'平均客单价 = GSV ÷ 去退后销量');
  assert.equal(await sales.getAttribute('data-value'),rows.length?String(gsv):'');
  assert.equal(await margin.getAttribute('data-value'),gsv>0?String(profit/gsv*100):'');
- if(prefix){
-  const cardPrefix=prefix==='近30日'?'':prefix+' ';
-  assert.equal(await sales.locator('span').innerText(),cardPrefix+'新品GSV');
-  assert.equal(await margin.locator('span').innerText(),cardPrefix+'新品利润率');
-  assert.equal(await average.locator('span').first().textContent(),cardPrefix+'平均客单价');
- }
+ assert.deepEqual(await page.locator('#newtop .nsp-sales-kpis .newmetric > span:first-child').allTextContents(),[
+  '新品GSV','新品GSV占比','新品利润率','新品动销SPU数','新品品效','新品平均客单价'
+ ],'切换统计周期后销售指标名称不带日期前缀');
  if(gsv>0)assert.equal(await margin.locator('strong').innerText(),(profit/gsv*100).toFixed(1)+'%');
 }
 export async function verifyNewProductOverview(page){

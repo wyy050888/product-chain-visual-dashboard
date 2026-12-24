@@ -29,9 +29,12 @@ function upOperatingMetrics(m,state){
       {target:rpQualityChange(now,before),targetTone:rpQualityChangeTone(now,before)};
     return {key,name,value:format(now),tone:'',...comparison};
   });
-  const {returnTarget:totalTarget,receivedTarget}=upReturnTargets(m,state);
-  for(const [key,name,actual,target] of [['returned','总退',s.returnRate,totalTarget],['received','已收退',s.receivedRate,receivedTarget]]){
-    const comparison=rpQualityReturnRule(actual,target,key);
+  // 仅单平台使用配置目标，全平台、多平台及未配置目标的指标按同范围环比。
+  const single=Array.isArray(state.platform)?state.platform.length===1:state.platform!=='all';
+  const {returnTarget,receivedTarget}=single?upReturnTargets(m,state):{};
+  for(const [key,name,rate,target] of [['returned','总退','returnRate',returnTarget],['received','已收退','receivedRate',receivedTarget]]){
+    const actual=s[rate];
+    const comparison=Number.isFinite(target)?rpQualityReturnRule(actual,target,key):rpRiskRateComparison(actual,p[rate]);
     const noNumericSignal=(state.rankingKind===6||state.rankingKind===8)&&comparison.targetTone==='rp-quality-red';
     fields.push({key,name,value:upPercent(actual),...comparison,noNumericSignal});
   }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {editImportWorkbookCells,inspectImportWorkbook} from './import-template-workbook.mjs';
 
 export async function centerTargetSettings(page){
  await page.clock.setFixedTime(new Date('2026-12-17T04:00:00Z'));
@@ -10,36 +11,77 @@ export async function centerTargetSettings(page){
  const fill=async(input,value)=>{await input.fill(value);await input.press('Tab')};
  await open('index.html#system-product-people');
  const grid=page.locator('#pt-people-page');
+ const chooseChain=name=>grid.locator('[data-pt-chain="'+name+'"]').click();
+ const shared=grid.getByLabel('市场分析报告 刘萱 Q4',{exact:true});
+ assert.deepEqual(await grid.locator('#pt-chains button:visible').allTextContents(),['环境','清洁','厨电','个护&健康']);
  const first=grid.getByLabel('市场分析报告 潘东跃 Q4',{exact:true});
  const labels=()=>grid.locator('[data-pt-toggle]').allTextContents();
  assert.deepEqual(await grid.locator('#pt-people-table thead th').allTextContents(),['计划展开人员','Q1','Q2','Q3','Q4']);
  assert.deepEqual(await labels(),['市场分析报告','竞品分析报告','产品线规划']);
  const bulk=grid.locator('[data-pt-bulk]');
  await bulk.click();
- assert.equal(await grid.locator('.pt-person').count(),18);
+ assert.equal(await grid.locator('.pt-person').count(),12);
  await bulk.click();
  assert.equal(await grid.locator('.pt-person').count(),0);
  await grid.locator('[data-pt-toggle="0"]').click();
+ await fill(shared,'5');
+ await chooseChain('清洁');
+ assert.equal(await shared.inputValue(),'1');
+ await fill(shared,'2');
  const transfer=async(field,value,rows)=>{
   const download=page.waitForEvent('download');
   await grid.locator('[data-pt-template]').click();
-  const buffer=await readFile(await (await download).path());
+  const file=await download;
+  assert.match(file.suggestedFilename(),/2026年-全链群\.xlsx$/);
+  const buffer=await readFile(await file.path());
+  const [, ...data]=inspectImportWorkbook(buffer).rows;
+  assert.equal(data.length,rows);
+  const groups=[...new Set(data.map(r=>r.values[1]))];
+  assert.deepEqual(groups,['环境','清洁','厨电','个护&健康',...(field===first?[]:['全链群'])]);
+  const upload=buffer=>grid.locator('#pt-file').setInputFiles({name:'计划.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer});
   await fill(field,value);
-  await grid.locator('#pt-file').setInputFiles({name:'计划.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer});
+  if(field===first){
+   await upload(editImportWorkbookCells(buffer,{['B'+data.at(-1).row]:'无效链群'}));
+   await grid.getByText(/链群与人员或计划不匹配/).waitFor();
+   assert.equal(await first.inputValue(),value);
+   await chooseChain('环境');
+   await fill(shared,'12');
+  }else{
+   const common=data.filter(r=>r.values[2]==='迭代上品');
+   assert.equal(common.length,6);
+   assert.equal(new Set(common.map(r=>r.values[3])).size,6);
+   assert(common.every(r=>r.values[1]==='全链群'));
+   await chooseChain('清洁');
+   await fill(grid.getByLabel('自研立项 潘东跃 Q4',{exact:true}),'100');
+  }
+  await upload(buffer);
   await grid.getByText('已导入 '+rows+' 条',{exact:false}).waitFor();
+  if(field===first){
+   assert.equal(await shared.inputValue(),'5');
+   await chooseChain('清洁');
+   assert.equal(await shared.inputValue(),'2');
+  }else{
+   assert.notEqual(await grid.getByLabel('自研立项 潘东跃 Q4',{exact:true}).inputValue(),'100');
+   assert.equal(await field.inputValue(),'17');
+   await chooseChain('环境');
+  }
  };
  const autoSaved=async()=>assert.equal(await grid.locator('.pt-message').innerText(),'已自动保存');
  assert.equal(await grid.getByRole('button',{name:/撤销修改|保存计划/}).count(),0);
  await fill(first,'23');
  assert.equal(await grid.locator('.pt-person').first().locator('td').count(),4);
- assert.equal(await grid.locator('[data-pt-total="0-3"]').innerText(),'43');
+ assert.equal(await grid.locator('[data-pt-total="0-3"]').innerText(),'28');
  await autoSaved();
  await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await shared.inputValue(),'5');
+ await chooseChain('清洁');
+ assert.equal(await shared.inputValue(),'2');
  assert.equal(await first.inputValue(),'23');
- await transfer(first,'30',18);
+ await transfer(first,'30',36);
  assert.equal(await first.inputValue(),'23');
  await first.fill('27');
  await grid.getByRole('button',{name:'立项与上品',exact:true}).click();
+ await chooseChain('环境');
  assert.deepEqual(await grid.locator('#pt-chains button:visible').allTextContents(),['环境','清洁','厨电','个护&健康']);
  assert.equal(await grid.locator('.pt-toolbar select').count(),0);
  assert.deepEqual(await grid.locator('#pt-people-table thead th:not(:first-child)').allTextContents(),['Q1','Q2','Q3','Q4']);
@@ -48,7 +90,7 @@ export async function centerTargetSettings(page){
  const iteration=grid.getByLabel('迭代上品 刘萱 Q4',{exact:true});
  assert.equal(await iteration.inputValue(),'12');
  await fill(iteration,'17');
- await transfer(iteration,'0',24);
+ await transfer(iteration,'0',66);
  assert.equal(await iteration.inputValue(),'17');
  const project=grid.getByLabel('自研立项 张晓阳 Q4',{exact:true});
  const before=await project.inputValue();
@@ -93,6 +135,13 @@ export async function centerTargetSettings(page){
 
  const projects=page.locator('#dp-management [data-pc-metric-group=projects] [data-qc-rule]').first();
  assert.match(await projects.getAttribute('data-qc-rule'),/迭代上品数.*目标 59/);
+ const sharedGoal=page.locator('#dp-management [data-pc-metric-person="刘萱"] [data-pc-metric="market"] .pc-planning-comparison>span:nth-child(2) b');
+ assert.equal(await sharedGoal.textContent(),'9');
+ await page.locator('[data-pc-metric-chain="环境"]').click();
+ assert.equal(await sharedGoal.textContent(),'5');
+ await page.locator('[data-pc-metric-chain="清洁"]').click();
+ assert.equal(await sharedGoal.textContent(),'2');
+ assert.equal(await page.locator('#dp-management .pc-department-summary [data-pc-metric=market] .pc-planning-comparison>span:nth-child(2) b').textContent(),'28');
  await open('品质中心.html#system-correction-targets');
  await page.locator('#qc-role-tab').click();
  const roleTable=page.locator('#qc-role-target-panel table');
@@ -145,7 +194,7 @@ export async function centerTargetSettings(page){
  await section.locator('[data-qc-cost-clear]').click();
  await page.locator('#lt-system-nav').click();
  await page.locator('#lt-system .lt-sidebar').getByRole('link',{name:'产品链目标',exact:true}).click();
- const ordinary=page.getByRole('spinbutton',{name:'品质普通整改目标 Q4目标数',exact:true});
+ const ordinary=page.getByRole('spinbutton',{name:'品质整改立项（普通） Q4目标数',exact:true});
  await fill(ordinary,String(Number(await ordinary.inputValue())+3));
  await open('品质中心.html#quality-department');
  await page.locator('#quality-department .jumpnav').getByRole('link',{name:'品质经营',exact:true}).click();

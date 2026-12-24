@@ -24,6 +24,7 @@ button,input,select,textarea,.num,.cec-dialog{font-family:var(--ui-font-family)}
 .page #matrix.kpm-main .kpm-statistics-heading h3,
 .page #matrix.kpm-main .kpm-sidebar :is(.kpm-chart-head h3,.kpm-price-heading h3),
 .page #qc-cost-benefit .qc-cost-list-heading h3,
+.page .rd-ip-body h3,
 .page .pp-ai-heading h3,.page .scp-section-heading h3,.page .ms-scope-heading h3,
 .page :is(.ip-group-panel,.ip-brand-share-card,.ip-stagnant-heading) h3{
  font-size:var(--type-section)!important;font-weight:var(--weight-heading)!important;line-height:1.45;
@@ -115,6 +116,9 @@ button,input,select,textarea,.num,.cec-dialog{font-family:var(--ui-font-family)}
 }
 .page .tabs button>span,.page .kpm-scope-tabs :is(.up,.down)>span{font-size:var(--type-meta)!important}
 .page .ms-line-values>span:not(.ms-inline-deviation){font-size:var(--type-data)!important}
+
+/* 仅标记与目标同口径的实际值，不改变目标、分隔符或进度灯色。 */
+.target-missed{color:var(--red)!important}
 
 
 

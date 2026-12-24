@@ -3,8 +3,8 @@ function stInput(value,scope,label){return `<input type="number" min="${scope.ty
 function stSummary(values){const total=stTotal(values);return total===null?'<span class="lt-unconfigured">未配置</span>':`<span class="lt-amount">${fmt(total)}</span>`}
 function stRenderFeedback(){$('#st-error').textContent=stEditor.error}
 function stPrimaryTargets(values){
- const rows=[['一级核心战略合作供应商','年度新增合作',stInput(stResourceAnnual(stEditor.year),{type:'resource'},'一级供应商年度新增合作目标数量')],
- ...[['每个项目（自研、自选）','意向储备','projectReserved'],['每个项目（自研、自选）','准入储备','projectAdmitted'],['每个三级类目（年度）','新增准入','categoryAdmitted'],['每个三级类目（年度）','新增合作','categoryCooperation']].map(([scope,label,key])=>[scope,label,stInput(values.standards[key],{type:'standards',key},scope+label+'目标数量')])];
+ const rows=[['战略供应商','年度新增合作',stInput(scpTierGoals('machine',{year:stEditor.year,mode:'year',value:1}).strategic,{type:'resource'},'一级供应商年度新增合作目标数量')],
+ ...[['每个项目（自研、自选）','寻源目标','projectSourced'],['每个项目（自研、自选）','意向储备','projectReserved'],['每个项目（自研、自选）','准入储备','projectAdmitted'],['每个项目（自研、自选）','确认合作','projectCooperation'],['每个三级类目（年度）','总准入','categoryAdmitted'],['每个三级类目（年度）','总合作','categoryCooperation']].map(([scope,label,key])=>[scope,label,stInput(values.standards[key],{type:'standards',key},scope+label+'目标数量')])];
  const body=rows.map(([scope,label,input],index)=>{
   const first=index===0||rows[index-1][0]!==scope;let span=1;
   while(rows[index+span]?.[0]===scope)span++;
@@ -24,8 +24,3 @@ registerProcurementTarget({
  markup:`<section class="lt-panel"><div id="st-error" role="alert"></div><div id="st-table" tabindex="0" aria-label="供应商目标配置表"></div></section>`,
  onShow(){stEditor.error='';stRenderPage()}
 });
-$('#suppliers .titlegroup').insertAdjacentHTML('afterend','<button type="button" class="btn" id="st-open-targets">配置目标</button>');
-$('#st-open-targets').onclick=()=>{
- stEditor.year=stYears.includes(scpState.materialPeriod.year)?scpState.materialPeriod.year:2026;
- smNavigate(stRoute);
-};

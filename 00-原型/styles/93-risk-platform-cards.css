@@ -144,7 +144,6 @@
 #dialogbody .pc-risk-list th:last-child{width:124px}
 #dialogbody .pc-risk-list td:last-child{white-space:nowrap}
 #dialogbody .pc-risk-list[data-pc-risk-list="initiation"] th:first-child{width:28%}
-#dialogbody .pc-risk-list[data-pc-risk-list="initiation"] th:nth-last-child(2){width:124px}
 #dialogbody .pc-risk-list[data-pc-risk-list="unsold"] table{min-width:1100px}
 #dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:nth-child(4){width:132px}
 #dialogbody .pc-risk-list[data-pc-risk-list="unsold"] th:is(:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(6),:nth-child(8)){width:110px}

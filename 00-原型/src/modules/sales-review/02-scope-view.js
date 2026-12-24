@@ -14,7 +14,8 @@ function msMetricDelta(r,key){
 function msScopeValue(r,key,unit='%'){
  const raw=r[key],value=key==='sku'&&Number.isFinite(raw)?fmt(raw):msDisplay(raw);
  const suffix=!Number.isFinite(raw)?'':unit==='%'?unit:'<span>'+unit+'</span>';
- return `<strong data-ms-metric="${key}" data-value="${Number.isFinite(raw)?raw:''}">${value}${suffix}</strong>`;
+ const missed=key==='sale'&&r.gap>0||key==='actualMargin'&&r.marginGap<0;
+ return `<strong${missed?' class="target-missed"':''} data-ms-metric="${key}" data-value="${Number.isFinite(raw)?raw:''}">${value}${suffix}</strong>`;
 }
 function msScopeMetricGroup(key,label,values,detail=''){
  return `<div class="ms-summary-group" data-ms-group="${key}" role="group" aria-label="${label}">
@@ -65,7 +66,7 @@ function msScopeTable(section,view){
   const name=r.name==='其他'?'其他品牌':r.name;
   return `<tr><th scope="row">${brand?msBrandLabel(name):msPlatformLabel(name)}</th>
    ${cell('sale',pair(r.sale,r.target))}
-   ${share?'<td class="ms-brand-share-value">'+msDisplay(msRatio(r.sale,section.summary.sale),'%')+'</td>':''}
+   ${share?'<td class="ms-brand-share-value">'+msPercent(msRatio(r.sale,section.summary.sale))+'</td>':''}
    ${cell('gsv','<strong class="ms-rate">'+msDisplay(r.gsvRate,'%')+'</strong>')}
    ${cell('margin',pair(r.actualMargin,r.targetMargin,'%'))}
    ${cell('scale',msRateProgress(r)+'<strong class="ms-rate">'+msDisplay(r.scaleRate,'%')+'</strong>')}

@@ -22,7 +22,7 @@ function pcArchiveReviewTotals(records){
 function pcPersonnelArchiveSummary(roster,chain,range){
  const scope=new Map(roster.map(person=>[person.name,person]));
  const records=pcArchiveReviewSamples.filter(([name,category,date])=>scope.get(name)?.chains.includes(category)&&pcWithin(date,range.start,range.end));
- const sampleSummary=chain===null?pcPersonnelSampleSummary(roster,range,pcPersonnelSamples.system):{};
+ const sampleSummary=pcSampleTimelinessTotals(pcPersonnelRecords(pcArchiveSamples,roster,chain,range));
  const review=pcArchiveReviewTotals(records);
  const person=roster.length===1?roster[0]:null;
  const category=chain===null?'全部':chains[chain];

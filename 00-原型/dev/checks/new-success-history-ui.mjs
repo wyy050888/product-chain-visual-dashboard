@@ -101,5 +101,26 @@ export async function newSuccessHistoryUI(page){
  }
  await page.setViewportSize({width:320,height:1080});assert(await page.locator('#new').evaluate(n=>n.scrollWidth<=n.clientWidth+2));
  await page.setViewportSize({width:1920,height:1080});await reload('2027-01-15T04:00:00Z');const cross=await snapshot();assert.equal(cross.filters.launchStart,'');assert(cross.successScope.some(r=>r.successAssessment.included&&r.successAssessment.carried),'跨年滚入不被默认上市年份排除');await page.locator('[data-nsp-assessment="all"]').first().click();data=await audit();assert(data.rows.length>0);assert(data.rows.every(r=>r.actualLaunch<'2027-01-01'&&r.successAssessment.carried));assert.equal(data.matrix.periods.filter(p=>!p.available).length,3,'未到的季度不可选择');await page.locator('#close').click();
- await page.locator('#time-new [data-time-mode="month"]').click();await page.locator('#time-new [data-time-year]').selectOption('2026');await page.locator('#time-new [data-time-value]').selectOption('8');const monthly=await snapshot();assert.equal(monthly.success.end,'2026-08-31');await page.locator('[data-nsp-assessment="all"]').first().click();data=await audit();assert.equal(data.assessment.end,'2026-08-31');assert.equal(data.summary.total,monthly.success.total);assert.equal(data.summary.success,monthly.success.success);assert(data.rows.every(r=>!r.successAssessment.firstSuccess||r.successAssessment.firstSuccess.date<='2026-08-31'),'月度下钻不能提前读取季度末数据');await page.locator('#close').click();
+ await reload('2026-12-21T04:00:00Z');
+ await page.locator('#time-new [data-time-mode="month"]').click();
+ let members;
+ for(const month of ['8','9']){
+  await page.locator('#time-new [data-time-value]').selectOption(month);
+  const monthly=await snapshot(),end=month==='8'?'2026-08-31':'2026-09-30';
+  assert.deepEqual([monthly.success.start,monthly.success.end,monthly.success.success,monthly.success.total],['2026-07-01','2026-09-30',1,16]);
+  assert(monthly.rows.every(row=>row.actualLaunch<=end),'季度名单不影响当月新品明细');
+  const card=page.locator('[data-nsp-assessment-mode="quarter"]');
+  assert.equal(await card.locator('strong').textContent(),'6.3%');
+  await card.locator(month==='8'?'[data-nsp-assessment-entry]':'[data-nsp-assessment="all"]').click();
+  data=await audit();
+  assert.deepEqual(data.summary,monthly.success);
+  const ids=data.rows.map(row=>row.seriesId).sort();
+  if(members)assert.deepEqual(ids,members,'同季度不同月份纳入名单一致');
+  members=ids;
+  await page.locator('[data-nsp-assess-kind="year"]').click();
+  assert.equal((await audit()).assessment.end,end,'年度仍统计到所选月末');
+  await page.locator('[data-nsp-assess-kind="quarter"]').click();
+  assert.deepEqual((await audit()).summary,monthly.success,'切回季度后还原卡片范围');
+  await page.locator('#close').click();
+ }
 }

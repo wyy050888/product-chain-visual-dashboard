@@ -1437,6 +1437,10 @@
       "module": "销售趋势组合图"
     },
     {
+      "file": "src/modules/unified-product/08-sales-trend-view.js",
+      "module": "销售趋势图例与周期联动"
+    },
+    {
       "file": "src/modules/new-products/02-sales-trend.js",
       "module": "新品销售趋势"
     },
@@ -1583,6 +1587,10 @@
       "module": "角色管理数据权限树"
     },
     {
+      "file": "src/modules/research-center/01-model.js",
+      "module": "研发岗位与交付台账样例"
+    },
+    {
       "file": "src/modules/system-management/04-role-store.js",
       "module": "角色管理本地角色数据"
     },
@@ -1711,6 +1719,10 @@
       "module": "产品管理销售趋势"
     },
     {
+      "file": "src/modules/key-products/36-sales-plot.js",
+      "module": "产品销售双指标图表"
+    },
+    {
       "file": "src/modules/key-products/35-product-statistics.js",
       "module": "产品管理SPU和SKU统计"
     },
@@ -1801,6 +1813,30 @@
     {
       "file": "src/modules/supplier-planning/03-navigation.js",
       "module": "供应商数量跳转提示与筛选条件"
+    },
+    {
+      "file": "src/modules/supplier-planning/02-tier-data.js",
+      "module": "供应商月报与产品关联"
+    },
+    {
+      "file": "src/modules/supplier-planning/02-tier-summary.js",
+      "module": "供应商两级汇总"
+    },
+    {
+      "file": "src/modules/supplier-planning/03-partners.js",
+      "module": "合作产品与供应商分级"
+    },
+    {
+      "file": "src/modules/supplier-planning/03-alerts.js",
+      "module": "引入和类目预警"
+    },
+    {
+      "file": "src/modules/supplier-planning/04-tier-controls.js",
+      "module": "供应商定位与合作明细"
+    },
+    {
+      "file": "src/modules/supplier-planning/04-tier-settings.js",
+      "module": "供应商目标与数据导入"
     },
     {
       "file": "src/modules/supplier-planning/03-view.js",
@@ -2729,6 +2765,42 @@
       "module": "PQE 模拟身份与可见范围"
     },
     {
+      "file": "src/modules/research-center/02-metrics.js",
+      "module": "研发岗位指标和交付明细"
+    },
+    {
+      "file": "src/modules/research-center/02-structure-performance.js",
+      "module": "结构工程师研发创新与人效"
+    },
+    {
+      "file": "src/modules/research-center/02-electronics-performance.js",
+      "module": "电子工程师研发创新与新品成本"
+    },
+    {
+      "file": "src/modules/research-center/02-role-cards.js",
+      "module": "研发岗位汇总、人员对比及个人指标"
+    },
+    {
+      "file": "src/modules/research-center/03-people.js",
+      "module": "研发人员评分与筛选"
+    },
+    {
+      "file": "src/modules/research-center/04-innovation-model.js",
+      "module": "研发立项、专利与提案统计"
+    },
+    {
+      "file": "src/modules/research-center/04-patents.js",
+      "module": "国内专利统计与明细"
+    },
+    {
+      "file": "src/modules/research-center/04-innovation.js",
+      "module": "创新研发"
+    },
+    {
+      "file": "src/modules/research-center/05-workspace.js",
+      "module": "研发看板入口"
+    },
+    {
       "file": "src/modules/quality-center/06-workspace.js",
       "module": "品质中心总监和岗位看板入口"
     },
@@ -3191,6 +3263,10 @@
       "module": "呆滞分布与快照趋势图布局"
     },
     {
+      "file": "styles/63-supplier-management.css",
+      "module": "供应商管理汇总与预警"
+    },
+    {
       "file": "styles/63-supplier-planning.css",
       "module": "供应链采购资源管控"
     },
@@ -3224,6 +3300,9 @@
     },
     {
       "file": "styles/75-key-product-sidebar.css"
+    },
+    {
+      "file": "styles/76-key-product-trend.css"
     },
     {
       "file": "styles/78-global-action-table.css"
@@ -3279,6 +3358,14 @@
     {
       "file": "styles/quality-correction-trends.css",
       "module": "品质整改趋势折线图"
+    },
+    {
+      "file": "styles/research-center.css",
+      "module": "研发岗位大盘"
+    },
+    {
+      "file": "styles/research-innovation.css",
+      "module": "创新研发"
     },
     {
       "file": "styles/quality-center.css",

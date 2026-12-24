@@ -86,7 +86,7 @@ export async function salesCards(page){
      assert.deepEqual(item.colors,['rgb(0, 0, 0)','rgb(0, 0, 0)']);
      [row.sale,gsvRate,row.actualMargin,row.scaleRate].forEach((n,k)=>closeTo(item.values[k],n));
      closeTo(item.targets[0],row.target);closeTo(item.targets[1],row.targetMargin);
-     if(share)closeTo(item.share,row.sale/summary.sale*100);
+     if(share)assert.equal(item.share,(row.sale/summary.sale*100).toFixed(1)+'%');
      const deviation=gsvRate-summary.progress;
      assert.deepEqual(item.diff.map(d=>d[1]),[deviation,deviation,row.marginGap,row.scaleDeviation].map(tone));
      [row.sale-row.target,deviation,row.marginGap,row.scaleDeviation].forEach((n,k)=>closeTo(item.diff[k][0],n));

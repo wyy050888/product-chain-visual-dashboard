@@ -23,10 +23,13 @@ const ccMetrics=ccDepartments.flatMap(dept=>{
 const ccItems=ccMetrics.map(metric=>({...metric,metric:metric.name,owner:''}));
 // 目标按自然月保存；实际仅从已到确认日期的事件汇总，不能用目标乘期间天数代替实际。
 const ccLedger=ccMetrics.filter(metric=>metric.annualCents>0).flatMap((metric,ii)=>[2025,2026].flatMap(year=>{
- const targets=ccAllocate(Math.round(metric.annualCents*(year===2025?.9:1)),[8,7,9,8,8,9,8,8,9,9,9,8]);
+ const weights=[8,7,9,8,8,9,8,8,9,9,9,8];
+ const targets=ccAllocate(Math.round(metric.annualCents*(year===2025?.9:1)),weights);
+ // 只更新研发年度演示目标，已确认的历史实绩不随目标重算。
+ const plan=year===2026&&metric.department==='research'?ccAllocate(ccAllocate(2000*1000000,[4,5])[metric.metricIndex],weights):targets;
  return targets.map((target,mi)=>{
   const month=String(mi+1).padStart(2,'0'),actual=Math.round(target*metric.ratio*(.96+(mi%3)*.04)*(year===2025?.92:1)),amounts=ccAllocate(actual,[4,3,3]);
-  return {id:'CB-'+year+'-'+month+'-'+metric.id,itemId:metric.id,month:year+'-'+month,targetCents:target,
+  return {id:'CB-'+year+'-'+month+'-'+metric.id,itemId:metric.id,month:year+'-'+month,targetCents:plan[mi],
    confirmations:[7,17,27].map((day,i)=>({id:'CF-'+year+'-'+month+'-'+ii+'-'+i,date:year+'-'+month+'-'+String(day).padStart(2,'0'),cents:amounts[i]}))};
  });
 }));

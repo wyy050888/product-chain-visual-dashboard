@@ -95,7 +95,7 @@ export async function lifecycleBrandPlanning(page){
  assert(await planToggle.evaluate(button=>button===document.activeElement));
  assert.deepEqual(await lines.locator('th').allTextContents(),['创维','美的','苏泊尔','康佳','海尔']);
  assert.equal(await input.inputValue(),'9');
- assert.equal(await page.locator('#lt-table').getByRole('rowheader',{name:'研发创新规划'}).count(),1);
+ assert.equal(await page.locator('#lt-table').getByRole('rowheader',{name:'创新研发立项'}).count(),1);
  await input.fill('42');
  assert.equal((await year()).brandValues[0]['创维'][0][3],42);
  assert.equal((await year()).values[0][0][3],Number(parent));

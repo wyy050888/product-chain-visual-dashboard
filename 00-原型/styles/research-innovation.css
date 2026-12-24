@@ -1,0 +1,129 @@
+#rd-innovation>.sectionhead{min-height:61px}
+#rd-innovation .kpm-scope-tabs button>span:empty{display:none}
+#rd-innovation>.kpm-scope-tabs,.rd-ip-body{margin-inline:var(--dashboard-content-inset)}
+.rd-ip-body{container:rd-innovation / inline-size;margin-top:16px;display:grid;gap:18px;font-variant-numeric:tabular-nums}
+.rd-ip-body h3,.rd-ip-card h4{margin:0}
+
+/* 复用产品规划的指标结构，按业务分组设置底色和主值。 */
+.rd-ip-cards{display:flex;gap:18px;min-width:0}
+.rd-ip-group{flex:var(--size) 1 0;min-width:0}
+.rd-ip-projects{--rd-value:#205dce;--rd-accent:#5287f8;--rd-fill:linear-gradient(115deg,#f2f6ff,#e6efff)}
+.rd-ip-layout{--rd-value:#087f83;--rd-accent:#24adac;--rd-fill:linear-gradient(115deg,#effafa,#e0f5f3)}
+.rd-ip-caption,.rd-ip-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rd-ip-caption,.rd-ip-title{justify-content:space-between;margin-bottom:12px}
+.rd-ip-strip{display:grid;grid-template-columns:repeat(var(--size),minmax(0,1fr));gap:9px}
+.rd-ip-card.lifecard{
+ container:rd-card / inline-size;position:relative;min-width:0;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:24px 60px auto;align-items:center;
+ padding:10px clamp(10px,calc(2cqi - 15px),20px) 10px;border:0;
+ background:linear-gradient(126deg,transparent 69%,#ffffff75 69%,#ffffff0a 79%),
+  linear-gradient(126deg,transparent 82%,#ffffff94 82%,#ffffff0a 92%),var(--rd-fill);
+}
+.rd-ip-card::before{content:"";position:absolute;top:13px;left:0;width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--rd-accent)}
+.rd-ip-card h4{--type-card:var(--type-body);white-space:nowrap}
+.rd-ip-card .rd-ip-main{grid-column:1/-1;margin:0;align-self:stretch;align-items:baseline;white-space:nowrap}
+.rd-ip-card .rd-ip-main strong{color:var(--rd-value);font-size:var(--type-compact-kpi)}
+.rd-ip-projects .rd-ip-main{align-content:center;flex-wrap:wrap;padding-bottom:5px}
+.rd-ip-layout .rd-ip-card{grid-template-columns:minmax(78px,1.6fr) minmax(24px,1fr) minmax(max-content,1fr);column-gap:4px}
+.rd-ip-layout .rd-ip-card>.lt-card-label{text-align:center;white-space:nowrap}
+.rd-ip-layout .rd-ip-main,.rd-ip-layout .lt-card-fact{display:grid;grid-template-columns:subgrid;gap:0 4px;align-items:center}
+.rd-ip-layout .rd-ip-main{grid-template-rows:repeat(2,1fr);padding-bottom:6px}
+.rd-ip-layout .lt-card-fact{grid-column:1/-1;text-align:center}
+.rd-ip-layout .lt-card-fact .lt-card-label{text-align:left}
+.rd-ip-layout .lt-card-fact :is(b,strong){font-size:var(--type-secondary-kpi);font-weight:600;line-height:1.25}
+.rd-ip-layout .lt-card-fact b{color:var(--ink)}
+.rd-ip-card .rd-ip-foot{grid-column:1/-1;border-top:1px solid #203c6a16;padding-top:8px}
+.rd-ip-card .lt-card-counts>div{white-space:nowrap}
+.rd-ip-card .lt-card-label{color:#60748d}
+@container rd-card (max-width:200px){
+ .rd-ip-card h4{--type-card:var(--type-data)}
+}
+
+/* 两张专利表共用表头底色和行高，便于按专利类型横向对照。 */
+.rd-ip-pair{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;min-width:0}
+.rd-ip-pair>section:only-child{grid-column:1/-1}
+.rd-ip-matrix{min-width:0;overflow-x:auto}
+#rd-innovation .rd-ip-matrix table{min-width:450px}
+#rd-innovation .rd-ip-matrix thead tr{background:#f3f7fd}
+#rd-innovation .rd-ip-matrix thead th{height:40px}
+#rd-innovation .rd-ip-matrix thead th:first-child{border-radius:6px 0 0 6px}
+#rd-innovation .rd-ip-matrix thead th:last-child{border-radius:0 6px 6px 0}
+#rd-innovation .rd-ip-matrix tr>:first-child{padding-left:12px}
+#rd-innovation .rd-ip-matrix tbody th{font-weight:var(--weight-medium)}
+#rd-innovation .rd-ip-matrix tbody tr>*{height:48px}
+#rd-innovation .rd-ip-matrix tfoot tr>*{height:44px;background:#f5f8fc}
+#rd-innovation .rd-ip-conversion table{table-layout:auto}
+.rd-ip-matrix .nsp-distribution-rate{display:inline-block}
+/* 状态名长短不一，按表头内容分配列宽。 */
+#rd-innovation .rd-ip-progress .rd-ip-matrix table{table-layout:auto;min-width:600px}
+#rd-innovation .rd-ip-progress tr>:nth-child(2){box-shadow:inset -1px 0 #e2eaf6}
+.rd-ip-progress strong{font-size:var(--type-card);color:#255fc1}
+.rd-ip-zero{color:#91a1b6}
+.rd-ip-state{display:inline-block;font-weight:var(--weight-medium)}
+.rd-ip-state:is([data-rd-state="专利权维持"],[data-rd-state="驳回"]){
+ min-width:40px;padding:0 6px;line-height:24px;border-radius:5px
+}
+.rd-ip-state[data-rd-state="专利权维持"]{background:#e3f6f0;color:#08755f}
+.rd-ip-state[data-rd-state="驳回"]{background:#fff0f2;color:#c44451}
+#metric-tooltip.metric-rule-card:has(.rd-state-notes){width:656px;padding:12px 16px}
+#metric-tooltip.metric-rule-card .metric-rule-table.rd-state-notes :is(th,td){padding:7px 9px;line-height:22px;border-bottom:0}
+#metric-tooltip.metric-rule-card .rd-state-notes th:first-child{width:116px}
+#metric-tooltip.metric-rule-card .rd-state-notes td:first-child{font-weight:var(--weight-heading);color:var(--rule-title-color);white-space:nowrap}
+@container nsp-chart (max-width:820px){
+ #rd-innovation .rd-ip-progress .rd-ip-matrix :is(th,td){padding-inline:5px}
+}
+@container nsp-chart (max-width:560px){
+ #rd-innovation .rd-ip-conversion .rd-ip-matrix :is(th,td){padding-inline:4px}
+}
+@container nsp-chart (max-width:680px){
+ #rd-innovation .rd-ip-progress .rd-ip-matrix thead th{line-height:17px;height:46px}
+ .rd-ip-long-state{display:inline-block;white-space:normal;text-wrap:balance;max-width:5em;vertical-align:middle}
+}
+
+.rd-ip-details{min-width:0}
+.rd-ip-details>.kpm-scope-tabs{margin-bottom:12px}
+#rd-innovation .rd-ip-details .kpm-scope-tabs{column-gap:12px}
+#rd-innovation .rd-ip-details .kpm-scope-group{column-gap:2px}
+@container rd-innovation (max-width:1770px){
+ #rd-innovation .rd-ip-details>.kpm-scope-tabs{row-gap:6px}
+ #rd-innovation .rd-ip-details .kpm-scope-group:has([data-rd-patent-filter="status"]){
+  order:1;flex-basis:100%;padding-left:0;border-left:0
+ }
+}
+@container rd-innovation (max-width:860px){
+ #rd-innovation .rd-ip-details .kpm-scope-tabs>.kpm-scope-group{order:0;flex-basis:100%;padding-left:0;border-left:0}
+}
+.rd-ip-details .tablewrap{border-radius:8px}
+.rd-ip-details table{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse}
+/* 名称和项目为行内标签留出宽度，日期和应用状态均分余量。 */
+.rd-ip-details th:first-child{width:clamp(226px,25cqi,338px)}
+.rd-ip-details th:nth-child(5){width:clamp(208px,23cqi,278px)}
+.rd-ip-details th:nth-child(3){width:calc(6cqi + 64px)}
+.rd-ip-details :is(th,td){text-align:center;white-space:nowrap;padding:13px clamp(7px,.7cqi,14px)}
+.rd-ip-details tr>:is(:first-child,:nth-child(5)){text-align:left;white-space:normal;overflow-wrap:anywhere}
+.rd-ip-details tr>:nth-child(3){text-align:left;padding-left:max(7px,calc(4cqi - 26px))}
+.rd-project-tail{white-space:nowrap}
+.rd-project-tail .nsp-assessment-project-type{margin-inline-start:2px;vertical-align:middle}
+.rd-ip-details [data-rd-kind]{margin-inline-start:8px;vertical-align:middle;white-space:nowrap}
+.rd-ip-details [data-rd-kind="实用新型"]{background:#f1eeff;color:#6852bc}
+.rd-ip-details [data-rd-kind="外观设计"]{background:#e6f7f5;color:#087f83}
+.rd-legal-status{display:inline-flex;align-items:center}
+.rd-legal-status .dot{background:currentColor}
+.rd-legal-status:is([data-rd-state="受理"],[data-rd-state="初审公告"],[data-rd-state="一审"],[data-rd-state="办登"]) .dot{background:var(--blue)}
+.rd-ip-details thead th{background:#f5f8fc;color:var(--muted);height:50px;padding-block:11px}
+.rd-ip-details tbody tr:nth-child(even){background:#fbfcff}
+.rd-ip-details tbody tr:hover{background:#f2f7ff}
+.rd-converted,.rd-ip-details [data-rd-state="专利权维持"]{color:#07846d}
+.rd-ip-details [data-rd-state="驳回"]{color:#c44451}
+.rd-unapplied,.rd-ip-details [data-rd-state="其他"]{color:#6b7280}
+.rd-ip-details :is([data-rd-state="本国优先权视撤"],[data-rd-state="专利权终止"]){color:var(--muted)}
+
+@container rd-innovation (max-width:1230px){
+ .rd-ip-pair{grid-template-columns:minmax(0,1fr)}
+}
+@container rd-innovation (max-width:1140px){
+ .rd-ip-cards{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+@container rd-innovation (max-width:600px){
+ .rd-ip-strip{grid-template-columns:1fr}
+}

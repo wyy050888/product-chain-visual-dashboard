@@ -12,7 +12,7 @@ export function assertRankingOrder(rows,tuple){
 }
 export const shortageTuple=r=>[r.shortageType,r.shortageType===1?r.sellableCoverage15:r.totalCoverage15,-r.dailyNet15,-r.goodsValueCents].map(v=>Number.isFinite(v)?v:Infinity);
 export const warningTuple=r=>[-r.coverage15,-r.staleValueCents,r.dailyNet15].map(v=>Number.isFinite(v)?v:Infinity);
-export const agedTuple=r=>[-r.staleValueCents,-[450,150,120,90,60].find(min=>r.staleMaxAgeDays>=min),-r.staleUnits/r.totalUnits].map(v=>Number.isFinite(v)?v:Infinity);
+export const agedTuple=r=>[-r.staleValueCents,-[451,151,121,91,60].find(min=>r.staleMaxAgeDays>=min),-r.staleUnits/r.totalUnits].map(v=>Number.isFinite(v)?v:Infinity);
 
 export function verifyStockRankingModel(){
  const ctx=businessRuleContext({window:{},pfCategories:['环境','清洁','厨电','个护&健康'],pfIdentity:r=>r,ipSeasonLedger:rows=>rows.filter(r=>r.attribute==='夏季品')});
@@ -50,7 +50,11 @@ export function verifyStockRankingModel(){
  assert.equal(ctx.rpStagnantEligible(warning(60)),warningBefore,'Top10与呆滞预警规则各自独立');
  assert(ctx.ipStagnantCompare(aged({staleValueCents:101}),aged({staleMaxAgeDays:999}))<0);
  assert.equal(ctx.ipStagnantCompare(aged({staleMaxAgeDays:87}),aged({staleMaxAgeDays:75})),0,'同档同指标不能按隐藏的准确天数排序');
- assert(ctx.ipStagnantCompare(aged({staleMaxAgeDays:90}),aged({staleMaxAgeDays:89}))<0);
+ for(const end of [90,120,150,450]){
+  const at=staleMaxAgeDays=>aged({staleMaxAgeDays});
+  assert.equal(ctx.ipStagnantCompare(at(end),at(end-1)),0);
+  assert(ctx.ipStagnantCompare(at(end+1),at(end))<0);
+ }
  const cohorts=[[87,10],[75,20],[120,3]].map(([days,units])=>aged({staleMaxAgeDays:days,staleAgeBandUnits:units}));
  assert.deepEqual(Array.from(ctx.ipSortByAgeBand(cohorts,'desc'),r=>r.staleMaxAgeDays),[120,75,87]);
  assert.deepEqual(Array.from(ctx.ipSortByAgeBand(cohorts,'asc'),r=>r.staleMaxAgeDays),[75,87,120]);

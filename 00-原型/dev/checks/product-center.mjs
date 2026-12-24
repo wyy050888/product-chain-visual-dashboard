@@ -11,22 +11,25 @@ function verifyInitiationWarningDates(){
  });
  runInContext(readFileSync(new URL('../../src/modules/project-panorama/00-sales-channels.js',import.meta.url),'utf8'),context);
  runInContext(readFileSync(new URL('../../src/modules/product-center/10-risk-model.js',import.meta.url),'utf8'),context);
- const cloud={id:'cloud',category:'环境',initiatedAt:'2026-11-01',targetCompletionDate:'2026-11-30',oaNo:''};
- const rows=(date,wps=[cloud],demand=[])=>context.pcRiskInitiationRows({wps,demand},date);
+ const cloud={id:'cloud',name:'同名产品',category:'环境',targetDate:'2026-11-30',closedAt:''};
+ const rows=(date,records=[cloud])=>context.pcRiskInitiationRows(records,date);
  assert.equal(rows('2026-11-24').length,0,'早于预警首日不入榜');
- assert.equal(rows('2026-11-25')[0].remaining,5,'距目标完成时间 5 个自然日开始预警');
- assert.equal(rows('2026-11-28')[0].remaining,2,'剩余天数计入周末');
+ assert.equal(rows('2026-11-25')[0].daysToTarget,5,'目标立项日期前 5 个自然日开始预警');
+ assert.equal(rows('2026-11-28')[0].daysToTarget,2,'剩余天数计入周末');
  assert.equal(rows('2026-11-30')[0].daysToTarget,0,'目标日期仍入榜');
- assert.equal(rows('2026-12-01')[0].wait,1,'逾期未填单号继续入榜');
- assert.equal(rows('2026-12-01',[{...cloud,oaNo:' OA-001 '}]).length,0,'填入 OA 单号后退出');
- assert.equal(rows('2026-12-01',[{...cloud,targetCompletionDate:''},{...cloud,targetCompletionDate:'2026-11-31'}]).length,0,'无有效日期不入榜');
- assert.equal(rows('2026-12-06')[0].wait,6,'延期天数计入周末');
- assert.equal(rows('2026-11-28',[{...cloud,targetCompletionDate:'2026-12-03'}])[0].remaining,5,'预警首日为周末也入榜');
- const demand={id:'demand',status:'待立项',approvedAt:'2026-11-16'};
- assert.equal(rows('2026-11-20',[],[demand]).length,0,'运营提需审批不足 5 天不入榜');
- assert.equal(rows('2026-11-21',[],[demand])[0].wait,5,'运营提需审批满 5 天，周末也入榜');
- assert.deepEqual(Array.from(rows('2026-11-25',[cloud,{...cloud,id:'late',targetCompletionDate:'2026-11-12'},
-  {...cloud,id:'sooner',targetCompletionDate:'2026-11-27'}],[demand]),row=>row.id),['late','demand','sooner','cloud']);
+ assert.equal(rows('2026-12-01',[{...cloud,oaNo:'OA-001'}])[0].daysToTarget,-1,'填写单号不解除预警');
+ for(const closedAt of ['项目取消',' 项目取消 ','已结束',' 2026-11-27 ','2026/11/27','2026年11月27日','2026-11-27 10:00:00']){
+  assert.equal(rows('2026-12-01',[{...cloud,closedAt}]).length,0,'已取消或已闭环的记录不入榜');
+ }
+ for(const closedAt of ['待确认','2026-11-31','—',null]){
+  assert.equal(rows('2026-12-06',[{...cloud,closedAt}])[0].daysToTarget,-6,'未有效闭环继续预警');
+ }
+ const invalid=[{status:'待立项',approvedAt:'2026-11-16'},{...cloud,targetDate:''},{...cloud,targetDate:'2026-11-31'}];
+ assert.equal(rows('2026-12-01',invalid).length,0,'无有效目标立项时间不入榜');
+ assert.equal(rows('2026-11-28',[{...cloud,targetDate:'2026-12-03'}])[0].daysToTarget,5,'预警首日为周末也入榜');
+ assert.deepEqual(Array.from(rows('2026-11-25',[cloud,{...cloud,id:'late',targetDate:'2026-11-12'},
+  {...cloud,id:'today',targetDate:'2026-11-25'},{...cloud,id:'sooner',targetDate:'2026-11-27'}]),row=>row.id),
+  ['late','today','sooner','cloud'],'按目标日期排序，同名记录不合并');
 }
 const common=['#ai .gd-card','#sales .ms-scope-section','#new .nsp-layout','#projects .pp-layout','#matrix .matrixlayout'];
 async function ready(page){await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))}
@@ -150,8 +153,8 @@ export async function productCenter(page){
  assert.ok(business.delayed.rows.every(row=>row.delay>=90));
  assert.ok(business.delayed.rows.every((row,index,rows)=>!index||row.delay<=rows[index-1].delay));
  assert.ok(business.materials.rows.every(row=>row.daysUntil>=0&&row.daysUntil<=30));
- assert.ok(business.initiation.rows.filter(row=>row.source==='demand').every(row=>row.wait>=5));
- assert.ok(business.initiation.rows.filter(row=>row.source==='wps').every(row=>row.targetDate&&!row.oaNo&&row.remaining<=5));
+ assert.ok(business.initiation.rows.length>0);
+ assert.ok(business.initiation.rows.every(row=>row.targetDate&&row.daysToTarget<=5));
  for(const [key,data] of Object.entries(business))assert.equal(await page.locator(`#riskrail [data-rp-board="pc-${key}"] .rp-entry`).count(),Math.min(6,data.rows.length));
  const delayBoard=page.locator('[data-rp-board="pc-delayed"]');
  const delayedRows=delayBoard.locator('.rp-entry');
@@ -165,9 +168,10 @@ export async function productCenter(page){
  assert.equal(await initiationHelp.evaluate(node=>node.nextElementSibling.classList.contains('rp-group-caption')),true);
  await initiationHelp.hover();
  const initiationTooltip=page.locator('#metric-tooltip.metric-tooltip-card');
- assert.deepEqual(await initiationTooltip.locator('.metric-rule-section h4').allTextContents(),['入榜条件','排序规则']);
- assert.match(await initiationTooltip.innerText(),/最终审批通过后满 5 天/);
- assert.match(await initiationTooltip.innerText(),/距立项目标完成时间 5 天起，立项 OA 单号为空即预警，填单号后解除。/);
+ assert.deepEqual(await initiationTooltip.locator('.metric-rule-section h4').allTextContents(),['入榜条件','出榜条件','排序规则']);
+ assert.match(await initiationTooltip.innerText(),/目标立项日期前 5 个自然日/);
+ assert.match(await initiationTooltip.innerText(),/「立项闭环日期」不为「项目取消」[\s\S]*「立项闭环日期」填入「已结束」或有效日期/);
+ assert.doesNotMatch(await initiationTooltip.innerText(),/提需池|OA|审批/);
  await page.keyboard.press('Escape');
  const launchCutoff=page.locator('#rp-group-launch .rp-group-caption');
  assert.equal(await launchCutoff.innerText(),'截至 '+dateText(today));
@@ -395,33 +399,38 @@ export async function productCenter(page){
  await page.locator('#dialogbody').getByRole('button',{name:'查看请购单',exact:true}).click();
  assert.equal(await page.locator('#toast').textContent(),'跳转请购单详情页');await page.locator('#close').click();
  const initiation=page.locator('[data-rp-board="pc-initiation"]');
- const initiationHeaders=['产品信息','预计立项日期','目标上市日期','提需人','产品经理','来源'];
+ const initiationHeaders=['产品信息','目标立项日期','目标上线日期','运营承接人','产品经理'];
  assert.deepEqual(await initiation.getByRole('columnheader').allTextContents(),initiationHeaders);
  await verifyChannelMarks(initiation.locator('.rp-entry'),business.initiation.rows.slice(0,6),'channel');
- const managerByChain={厨电:'刘萱',环境:'张晓阳',清洁:'潘东跃'};
- const initiationManagers=business.initiation.rows.map(row=>managerByChain[row.category]);
- assert.deepEqual(business.initiation.rows.map(row=>row.manager),initiationManagers);
+ const initiationManagers=business.initiation.rows.map(row=>row.manager);
+ assert(new Set(business.initiation.rows.filter(row=>row.category==='厨电').map(row=>row.manager)).size>1);
  assert.deepEqual(await initiation.locator('[aria-label="产品经理"] .rp-metric-text').allTextContents(),initiationManagers.slice(0,6));
  const managerHelp=panel=>panel.getByRole('columnheader',{name:/^产品经理/}).getByRole('button',{name:'产品经理说明'});
- const managerHelpText='来源于运营提需池的产品经理，如需修改，请前往【系统管理-用户管理-链群配置】中配置链群相关的产品中心人员';
+ const managerHelpText='产品经理取自立项云文档，如需修改，请在文档中更新。';
  await managerHelp(initiation).hover();
  assert.equal(await page.locator('#metric-tooltip').innerText(),managerHelpText);
  const firstInitiation=initiation.locator('.rp-entry').first();
- assert.equal(await firstInitiation.locator('.pc-risk-initiation-delay').textContent(),`延期 ${business.initiation.rows[0].wait}天`);
- assert.equal(await firstInitiation.locator('[aria-label="目标上市日期"] .rp-metric-text').textContent(),'27/02/15');
- assert.equal(await firstInitiation.locator('[aria-label="提需人"] .rp-metric-text').textContent(),'周晓');
+ assert.equal(await firstInitiation.locator('.pc-risk-initiation-delay').textContent(),`延期 ${-business.initiation.rows[0].daysToTarget}天`);
+ assert.equal(await firstInitiation.locator('[aria-label="目标立项日期"] .rp-metric-text').textContent(),'26/11/07');
+ assert.equal(await firstInitiation.locator('[aria-label="目标上线日期"] .rp-metric-text').textContent(),'27/02/15');
+ assert.equal(await firstInitiation.locator('[aria-label="运营承接人"] .rp-metric-text').textContent(),'周晓');
  assert.equal(await initiation.locator('.rp-identity-subtitle').first().textContent(),'自研 | 厨电 | 苏泊尔、海尔');
- assert.deepEqual(await initiation.locator('.rp-entry [role="cell"]:last-child[aria-label="来源"] .rp-metric-text').allTextContents(),
-  business.initiation.rows.slice(0,6).map(row=>({demand:'运营提需池',wps:'立项云文档'})[row.source]));
+ const verifyCloudLink=async panel=>{
+  const link=panel.getByRole('link',{name:'查看立项云文档',exact:true});
+  assert.equal(await link.getAttribute('href'),'https://www.kdocs.cn/l/cvEFS5KNGEea');
+  assert.equal(await link.getAttribute('target'),'_blank');
+  assert.match(await link.getAttribute('rel'),/noopener/);
+ };
+ await verifyCloudLink(firstInitiation);
  const initiationFilter=(key,value)=>filter(key,value,'initiation');
  const brandFilter=value=>initiationFilter('brand',value);
  const brandOptions=initiation.getByRole('group',{name:'品牌筛选'}).locator('[data-pc-risk-option]');
  const dashboardBrands=await page.evaluate(()=>window.FilterCatalog.dashboardBrands);
  assert.deepEqual(await brandOptions.evaluateAll(nodes=>nodes.map(node=>node.dataset.pcRiskOption)),['all',...dashboardBrands,'其他品牌']);
  await brandFilter('海尔').click();
- assert.deepEqual(await initiation.locator('.rp-entry .rp-identity b').allTextContents(),['大口径原汁机']);
+ assert.deepEqual(await initiation.locator('.rp-entry .rp-identity b').allTextContents(),['双杯破壁机']);
  await brandFilter('苏泊尔').click();
- assert.deepEqual((await initiation.locator('.rp-entry .rp-identity b').allTextContents()).sort(),['大口径原汁机','苏泊尔2.5L玻璃方杯绞肉机','苏泊尔无线除螨仪'].sort());
+ assert.deepEqual((await initiation.locator('.rp-entry .rp-identity b').allTextContents()).sort(),['双杯破壁机','苏泊尔2.5L玻璃方杯绞肉机','苏泊尔手持吸尘器'].sort());
  await brandFilter('all').click();
  await initiationFilter('projectType','自选开发').click();
  await initiationFilter('category','个护&健康').click();
@@ -436,7 +445,13 @@ export async function productCenter(page){
  const selectedInitiationMatches=[initiationMatches[0]];
  assert.deepEqual(await initiation.locator('.rp-entry .rp-identity b').allTextContents(),selectedInitiationMatches);
  await initiation.locator('[data-pc-risk-all]').click();
- await verifyDrawerFilters('initiation',['项目类型','链群','品牌','销售渠道','来源']);
+ await verifyDrawerFilters('initiation',['项目类型','链群','品牌','销售渠道']);
+ assert.equal(await search.getAttribute('placeholder'),'产品名称 / 运营承接人 / 产品经理');
+ await search.fill('张妍');
+ assert.deepEqual(await page.locator('#dialogbody .pc-risk-list tbody .rp-identity b').allTextContents(),selectedInitiationMatches);
+ await search.fill('周晓');
+ assert.equal(await page.locator('#dialogbody .pc-risk-list tbody tr').count(),0);
+ await search.fill('');
  await verifyManagerSearch(business.initiation.rows.filter(row=>selectedInitiationMatches.includes(row.name)));
  assert.equal(await activeRanking.getAttribute('data-drawer-tab'),'ranking-pc-initiation');
  assert.equal(await page.locator('#dialogbody > .note').count(),0);
@@ -447,11 +462,10 @@ export async function productCenter(page){
  assert.equal(await page.locator('#metric-tooltip').innerText(),managerHelpText);
  await page.locator('#dialogbody input[type="search"]').hover();
  await page.locator('#metric-tooltip').waitFor({state:'hidden'});
- assert.equal(await page.locator('#dialogbody .pc-risk-initiation-delay').first().textContent(),`延期 ${business.initiation.rows.find(row=>row.name===initiationMatches[0]).wait}天`);
+ assert.equal(await page.locator('#dialogbody .pc-risk-initiation-delay').first().textContent(),`延期 ${-business.initiation.rows.find(row=>row.name===initiationMatches[0]).daysToTarget}天`);
  assert.equal(await page.locator('#dialogbody .rp-list-table .rp-identity-subtitle').first().textContent(),'自选 | 厨电 | 苏泊尔');
- assert.equal(await page.locator('#dialogbody .rp-list-table tbody tr').first().locator('td:nth-last-child(2)').textContent(),'立项云文档');
- await page.locator('#dialogbody').getByRole('button',{name:'查看立项云文档',exact:true}).click();
- assert.match(await page.locator('#toast').textContent(),/打开立项云文档在线地址：待定/);await page.locator('#close').click();
+ await verifyCloudLink(page.locator('#dialogbody .rp-list-table'));
+ await page.locator('#close').click();
  await brandFilter('all').click();await initiationFilter('category','all').click();await initiationFilter('projectType','all').click();
  await page.locator('#riskrail [data-risk="0"]').click();
  assert.deepEqual(await rankingTabs.evaluateAll(nodes=>nodes.map(node=>node.dataset.drawerTab)),rankingKeys);
@@ -506,7 +520,7 @@ export async function productCenter(page){
  await page.setViewportSize({width:1920,height:1080});
  await page.locator('a[href="#dp-management"]').click();
  const people=page.locator('#dp-management');
- assert.equal(await people.getByRole('tab',{name:'人员评分'}).count(),1);
+ assert.equal(await people.getByRole('tab',{name:'员工评级'}).count(),1);
  const edit=people.getByRole('button',{name:'配置人员',exact:true});
  assert.equal(await edit.count(),0);
  await verifyPeopleMetricCards(page);

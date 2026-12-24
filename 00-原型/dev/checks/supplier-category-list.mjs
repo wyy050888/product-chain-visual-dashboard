@@ -5,9 +5,9 @@ export async function verifySupplierCategoryList(page,root,audit){
  const drawer=page.locator('[data-scp-drawer="categories"]'),rows=drawer.locator('[data-scp-category-list-row]'),search=drawer.locator('[data-scp-category-search]'),status=drawer.locator('[data-scp-category-filter="status"]'),year=page.locator('#dialogsub [data-scp-year]');
  assert.deepEqual(await drawer.locator('[role=tab]').allTextContents(),names);assert.equal(await drawer.locator('[data-scp-category-filter="category"]').count(),0);
  assert.equal(await drawer.locator('[role=tab][aria-selected=true]').innerText(),names[0]);
- assert.deepEqual(await drawer.locator('thead th').allTextContents(),['三级类目','一级类目','二级类目','意向储备（总）','准入储备（总）','已合作（总）','26年新增准入','26年新增合作']);
+ assert.deepEqual(await drawer.locator('thead th').allTextContents(),['三级类目','一级类目','二级类目','总准入','总合作','26年新增准入','26年新增合作']);
  assert(await drawer.locator('.scp-member-pages').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'新增Tab后分页仍在视口内');
- await page.screenshot({path:'outputs/supplier-revision-20261030/category-tabs.png'});
+ await page.screenshot({path:'outputs/supplier-management/category-tabs.png'});
  const seen=[];
  for(const name of names){
   await drawer.locator('[data-scp-category-tab='+JSON.stringify(name)+']').click();

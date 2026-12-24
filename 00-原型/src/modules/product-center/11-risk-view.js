@@ -3,7 +3,6 @@ const pcRiskDate=value=>value?String(value).slice(2,10).replaceAll('-','/'):'—
 const pcRiskText=value=>esc(value||'—');
 const pcRiskFilterBoards={launch:['delayed','unsold','materials'],initiation:['initiation']};
 const pcRiskOtherBrand='其他品牌';
-const pcRiskSources={demand:'运营提需池',wps:'立项云文档'};
 const pcRiskSelections={launch:{projectType:[],category:[]},initiation:{projectType:[],category:[],brand:[]}};
 const pcRiskScopes=[
  ['projectType','项目类型',[...pcProjectRiskTypes.keys()]],
@@ -53,9 +52,9 @@ function pcRiskTaskField(label,value){
  return {label,markup:value?`<button type="button" class="pc-risk-blockers" data-metric-text-label="${label}">${esc(value)}</button>`:'—'};
 }
 function pcRiskInitiationNote(row){
- if(row.daysToTarget>0)return `距目标完成还有 ${row.remaining} 天`;
+ if(row.daysToTarget>0)return `距目标立项还有 ${row.daysToTarget} 天`;
  if(row.daysToTarget===0)return '今日到期';
- return row.wait?`延期 ${row.wait}天`:'';
+ return row.daysToTarget<0?`延期 ${-row.daysToTarget}天`:'';
 }
 function pcRiskFields(key,row={},drawer=false){
  const field=(label,value,note='',tone='')=>({label,value,note,tone});
@@ -71,11 +70,10 @@ function pcRiskFields(key,row={},drawer=false){
   }]:[])
  ];
  if(key==='initiation')return [
-  field('预计立项日期',pcRiskDate(row.date),pcRiskInitiationNote(row),row.source==='wps'&&row.daysToTarget>=0?'orange':'pc-risk-initiation-delay'),
-  field('目标上市日期',pcRiskDate(row.targetLaunchDate)),
-  field('提需人',row.requester),
-  {...field('产品经理',row.manager),help:ppHelp('产品经理','来源于运营提需池的产品经理，如需修改，请前往【系统管理-用户管理-链群配置】中配置链群相关的产品中心人员')},
-  field('来源',pcRiskSources[row.source])
+  field('目标立项日期',pcRiskDate(row.targetDate),pcRiskInitiationNote(row),row.daysToTarget>=0?'orange':'pc-risk-initiation-delay'),
+  field('目标上线日期',pcRiskDate(row.targetOnlineDate)),
+  field('运营承接人',row.operationsOwner),
+  {...field('产品经理',row.manager),help:ppHelp('产品经理','产品经理取自立项云文档，如需修改，请在文档中更新。')}
  ];
  if(key==='delayed'){
   const planned=field('原定日期',pcRiskDate(row.planned));
@@ -99,10 +97,14 @@ function pcRiskFields(key,row={},drawer=false){
   ...(drawer?[pcRiskTaskField('当前任务',row.currentTask)]:[])
  ];
 }
-function pcRiskAction(key,row,preview=false){
- const target=key==='unsold'?'requisition':key==='initiation'?row.source:'project';
+function pcRiskAction(key,preview=false){
+ if(key==='initiation'){
+  const text=preview?'<span>详情</span><span class="ui-chevron-right" aria-hidden="true"></span>':'查看';
+  return `<a class="link${preview?' rp-detail-link ui-icon-label':''}" href="${pcInitiationDocumentUrl}" target="_blank" rel="noopener noreferrer" aria-label="查看立项云文档">${text}</a>`;
+ }
+ const target=key==='unsold'?'requisition':'project';
  if(!preview){
-  const label={project:'查看详情',requisition:'查看请购单',demand:'查看提需详情',wps:'查看立项云文档'}[target];
+  const label={project:'查看详情',requisition:'查看请购单'}[target];
   return `<button type="button" class="link" data-pc-risk-action="${esc(target)}">${label}</button>`;
  }
  const label=key==='unsold'?'请购单':'详情';
@@ -113,7 +115,7 @@ function pcRiskIdentity(key,row,preview=false){
  const detail=key==='initiation'?row.brand:preview&&row.manager;
  const sub=[projectType,row.category,detail].filter(Boolean).join(' | ');
  const channels=projectSalesChannelMarks(key==='unsold'?row.salesChannel:row.channel);
- return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?pcRiskAction(key,row,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
+ return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?pcRiskAction(key,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
 }
 const pcRiskDelayThreshold='≥ 90 天';
 function pcRiskCardNotice(key){
@@ -137,13 +139,15 @@ function pcRiskCardNotice(key){
    sort:['距离预计上市的天数从少到多。','天数相同时，按延期天数从多到少。']
   },
   initiation:{
-   pool:[`运营提需池：最终审批通过后满 ${pcRiskInitiationDays} 天，且截至统计日仍为「待立项」。`,`立项云文档：距立项目标完成时间 ${pcRiskInitiationDays} 天起，立项 OA 单号为空即预警，填单号后解除。`],
-   sort:['待立项及已到目标日期的记录优先，按等待或延期天数从多到少排列。','尚未到期的记录，按立项目标完成时间从早到晚排列。']
+   pool:['立项云文档中的「目标立项时间」为有效日期，且「立项闭环日期」不为「项目取消」。',`自目标立项日期前 ${pcRiskInitiationDays} 个自然日（含）起，未闭环的记录入榜。到期后未闭环，继续预警。`],
+   exit:'「立项闭环日期」填入「已结束」或有效日期后解除预警。',
+   sort:['按目标立项日期从早到晚排列。']
   }
  };
  const rule=rules[key];
  const exit=rule.exit?['','出榜条件',rule.exit]:[];
- return ['入榜条件',...rule.pool.map(line=>'• '+line),...exit,'','排序规则',...rule.sort.map((line,index)=>`${index+1}. ${line}`)].join('\n');
+ const sort=rule.sort.length===1?rule.sort:rule.sort.map((line,index)=>`${index+1}. ${line}`);
+ return ['入榜条件',...rule.pool.map(line=>'• '+line),...exit,'','排序规则',...sort].join('\n');
 }
 function pcRiskMetricNote(field,keepSpace=false){
  if(!field.note&&!keepSpace)return '';
@@ -177,22 +181,18 @@ function pcRiskBoard(key,{rows}){
  const emphasis=key==='delayed'?` data-rp-rule-emphasis="${esc(pcRiskDelayThreshold)}"`:'';
  return `<article class="riskcard pc-risk-card${wide?' rp-wide-fields':''}" data-rp-board="pc-${key}"${emphasis}${wide?` style="--rp-loss-table-columns:minmax(260px,2fr) repeat(${pcRiskFields(key).length},minmax(120px,1fr))"`:''}>
   <div class="rhead rp-compact-header">${heading}<div class="rp-quality-actions"><button type="button" class="link ui-icon-label" data-pc-risk-all="${key}"><span>查看全部 ${rows.length}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div></div>
-  <div class="rp-items" role="${previewRole}" aria-label="${pcRiskLabels[key]}${wide?'':'预览'}"${wide?' tabindex="0"':''}>${pcRiskPreview(key,rows,wide)}</div></article>`;
+  <div class="rp-items" role="${previewRole}" aria-label="${pcRiskLabels[key]}${wide?'':'预览'}"${wide?' tabindex="0" data-preserve-terms':''}>${pcRiskPreview(key,rows,wide)}</div></article>`;
 }
 const pcRiskSearchFields={
  delayed:[['name','产品名称'],['blockers','当前任务']],
  unsold:[['name','产品名称'],['requisitionNo','首批请购单号']],
  materials:[['name','产品名称'],['currentTask','当前任务']],
- initiation:[['name','产品名称'],['requester','提需人']]
+ initiation:[['name','产品名称'],['operationsOwner','运营承接人']]
 };
 function pcRiskListFilters(key,group){
  const channel=key==='unsold'?'salesChannel':'channel';
  const filters=pcRiskGroupScopes(group);
  filters.push([channel,'销售渠道',projectSalesChannels]);
- if(key==='initiation'){
-  const sources=Object.entries(pcRiskSources).map(([value,label])=>({value,label}));
-  filters.push(['source','来源',sources]);
- }
  if(key==='unsold')filters.push(['firstRequisitionStatus','首批单状态',['交付中','交付完成']]);
  return filters;
 }
@@ -210,6 +210,8 @@ function pcRiskOpenList(key){
  $('#dialogsub').replaceChildren();
  const root=$('#dialogbody'),search=root.querySelector('input'),host=root.querySelector('.rp-list-table'),pager=root.querySelector('.pc-risk-pager');
  const sizeKey='rp-list-'+kind;
+ // 保留云文档字段「目标上线日期」，不套用看板的「上市」替换规则。
+ host.toggleAttribute('data-preserve-terms',key==='initiation');
  function paint(){
   const query=state.query.trim().toLocaleLowerCase();
   const filtered=rows.filter(row=>pcRiskMatches(row,state.filters)&&(!query||fields.some(([field])=>String(row[field]??'').toLocaleLowerCase().includes(query))));
@@ -217,7 +219,7 @@ function pcRiskOpenList(key){
   state.page=Math.min(state.page,Math.max(1,Math.ceil(filtered.length/size)));
   const offset=(state.page-1)*size;
   const cells=field=>(field.markup??pcRiskText(field.value))+pcRiskMetricNote(field);
-  host.innerHTML=filtered.length?table(headings,filtered.slice(offset,offset+size).map(row=>[pcRiskIdentity(key,row),...pcRiskFields(key,row,true).map(cells),pcRiskAction(key,row)]),'rp-data-table'):'<div class="empty">当前筛选下暂无风险记录</div>';
+  host.innerHTML=filtered.length?table(headings,filtered.slice(offset,offset+size).map(row=>[pcRiskIdentity(key,row),...pcRiskFields(key,row,true).map(cells),pcRiskAction(key)]),'rp-data-table'):'<div class="empty">当前筛选下暂无风险记录</div>';
   host.querySelector('table')?.setAttribute('data-column-fill','');
   rpStickListHeader(host);
   mountListPager(pager,filtered.length,state.page,next=>{state.page=next;paint();root.scrollTop=0},sizeKey);
@@ -262,5 +264,5 @@ document.addEventListener('click',event=>{
  if(option){pcApplyRiskOption(option);return}
  const more=event.target.closest('#riskrail [data-pc-risk-all]'),action=event.target.closest('[data-pc-risk-action]');
  if(more&&pcCurrentRiskData)pcRiskOpenList(more.dataset.pcRiskAll);
- if(action)toast(({project:'跳转项目详情页-风险管理tab',requisition:'跳转请购单详情页',demand:'跳转提需详情抽屉',wps:'打开立项云文档在线地址：'+pcInitiationDocumentUrl})[action.dataset.pcRiskAction]);
+ if(action)toast(({project:'跳转项目详情页-风险管理tab',requisition:'跳转请购单详情页'})[action.dataset.pcRiskAction]);
 });

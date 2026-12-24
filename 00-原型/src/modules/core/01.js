@@ -7,7 +7,7 @@ function formatSalesQuantity(value,unit=''){
  return display+unit;
 }
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chains=filterCatalog.chainByIndex,brands=[...new Set(['海尔','创维','康佳','美的','苏泊尔',...sampleSpus.map(p=>p.brand)])],channels=filterCatalog.platforms,depts=['产品部','项目部','品质部','研发部','采购部'],types=['自研立项','选品立项','自研上品','选品上品','产品迭代','研发创新','产品下市','自选','自研','品质整改','创新项目'];
+const chains=filterCatalog.chainByIndex,brands=[...new Set(['海尔','创维','康佳','美的','苏泊尔',...sampleSpus.map(p=>p.brand)])],channels=filterCatalog.platforms,depts=['产品部','项目部','品质部','研发部','采购部'],types=['自研立项','选品立项','自研上品','选品上品','产品迭代','创新研发','产品下市','自选','自研','品质整改','创新项目'];
 const config={green:brcNumber('lights.green'),yellow:brcNumber('lights.yellow'),low:20,high:60,profit:10,delay:brcNumber('lights.projectDelay'),returnGrowth:5,inventory:1.2};
 let quarter=3,projectStatus='all',projectPage=1,lifeIndex=2,lifeView='chain',matrixTab='B',invView='chain',modalData=[],modalHeaders=[],activeRisk=0,aiTab=0,lastFocus=null,toastTimer,activeSales=-1,salesView='brand';
 // 六个位置仅是旧演示计算的模板；所有名称都取SPU主表，不生成新产品。

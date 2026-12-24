@@ -5,13 +5,13 @@ import vm from 'node:vm';
 // 完成数只说明拟跳转条件，不改项目查询、不跳模块、不打开下市产品抽屉。
 export async function lifecycleProjectLinks(page){
  await page.locator('a[href="#lifecycle"]').click();
- const types=['自研','自选','自研','自选','产品迭代','品质整改','研发创新'];
+ const types=['自研','自选','自研','自选','产品迭代','品质整改','创新研发'];
  const notice=(stage,period)=>stage===7?'点击跳转产品中心-预下市，筛选条件为：\n下市时间 = '+period:
   '点击跳转项目列表，筛选条件为：\n项目类型 = '+types[stage]+'\n'+(stage<2?'计划量产/完成日期':'立项日期')+' = '+period+'\n项目状态 ≠ 已取消、已暂停';
  // 同一天的完成记录中，取消/暂停不计入七类项目规划。
  const ctx=vm.createContext({window:{},filterCatalog:{chainByIndex:[]},periodFor:()=>({year:2026,mode:'month',value:10}),bounds:()=>({start:'2026-10-01',cutoff:'2026-10-31'}),ppProjectType:type=>type,pfCategory:row=>row.category,ppDate:value=>value,lifeChainMonthFacts:()=>[],renderLife:()=>{}});
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/14-lifecycle-links.js',import.meta.url),'utf8'),ctx);
- for(const [stage,type] of ['自研开发','自选开发','自研开发','自选开发','产品迭代','品质整改','研发创新'].entries()){
+ for(const [stage,type] of ['自研开发','自选开发','自研开发','自选开发','产品迭代','品质整改','创新研发'].entries()){
   ctx.ppSourceRows=()=>['未开始','进行中','已完成','已暂停','已取消','已暂停/取消'].map((projectState,id)=>({id,type,category:'环境',projectState,actual:'2026-10-01',started:'2026-10-01'}));
   assert.deepEqual(Array.from(ctx.ppLifecycleCompletedProjects(stage,'period'),row=>row.projectState),['未开始','进行中','已完成']);
  }

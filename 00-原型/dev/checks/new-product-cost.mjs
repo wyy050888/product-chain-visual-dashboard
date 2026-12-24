@@ -16,7 +16,7 @@ function verifyCostModel(){
   {...base,id:3,productOwner:'经理',stageData:[{tasks:[{name:'封样报价',owner:'采购甲',done:true},{name:'核价',owner:'其他'}]}],finalQuotes:[line('基础款',510)]},
   {...base,id:4,projectState:'已完成',finalQuotes:[line('中配款',611)]},
   {...base,id:5,projectState:'已暂停'},{...base,id:6,projectState:'已取消'},
-  {...base,id:7,type:'产品迭代'},{...base,id:8,type:'品质整改'},{...base,id:9,type:'研发创新'},
+  {...base,id:7,type:'产品迭代'},{...base,id:8,type:'品质整改'},{...base,id:9,type:'创新研发'},
   {...base,id:10,actual:'—',plan:range.start},{...base,id:11,actual:'2026-12-16'},{...base,id:12,actual:'2026-11-15'}];
  const result=ctx.nspCostAssessment(rows,range);
  assert.deepEqual([result.total,result.failed,result.passed,result.followUp,result.rate],[4,3,1,1,25]);

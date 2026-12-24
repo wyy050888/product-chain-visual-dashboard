@@ -1,0 +1,292 @@
+.rd-workspace{--rd-blue:#2264db;--rd-ink:#183653;--rd-muted:#60748d;--rd-edge:#dfe8f3;color:var(--rd-ink)}
+.rd-workspace .qc-navigation-toolbar{gap:12px}
+.rd-workspace #cc-import-data{display:none}
+.rd-workspace .jumpnav{overflow:auto;min-width:0;scrollbar-width:thin}
+.rd-workspace .jumpnav a{white-space:nowrap}
+/* 卡头、通栏指标和正文沿用同一条左右边线。 */
+.rd-workspace :is(.qc-role-person,.qc-role-overview){
+ --pc-inset:28px;--rd-section-pad:22px;
+ --rd-text:var(--type-body);font-variant-numeric:tabular-nums;padding-bottom:var(--rd-section-pad)
+}
+@media(max-width:1100px){
+ .rd-workspace :is(.qc-role-person,.qc-role-overview){--pc-inset:16px;--rd-section-pad:18px}
+}
+.rd-workspace .qc-role-overview>h3,.rd-workspace .qc-role-person>.pc-metric-card-head{padding-block:12px}
+.rd-workspace .qc-role-overview [data-pc-metric-group="launch"]{padding-block:var(--rd-section-pad)}
+.rd-workspace :is(.qc-card-groups,.rd-electronics-performance){padding-top:var(--rd-section-pad)}
+.rd-workspace .qc-card-section h4{font-size:16px;line-height:22px;font-weight:600;color:#203955;gap:6px}
+.rd-workspace .qc-card-section>header{margin:0 0 14px}
+.rd-structure-performance{
+ display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,4fr);gap:22px;
+ padding:var(--rd-section-pad) 0;border-bottom:1px solid var(--qc-line);color:var(--rd-muted)
+}
+:is(.rd-structure-performance,.rd-electronics-innovation) dl{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:15px 0;
+ border-radius:8px;background:#f5f8fd;height:calc(100% - 36px);box-sizing:border-box
+}
+.rd-structure-performance section:last-child dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+:is(.rd-structure-performance,.rd-electronics-innovation) dl>div{padding:0 clamp(10px,1.25cqi,22px)}
+:is(.rd-structure-performance,.rd-electronics-innovation) dl>div+div{border-left:1px solid #dce7fa}
+:is(.rd-structure-performance,.rd-electronics-innovation) dt{font-size:14px;line-height:21px}
+:is(.rd-structure-performance,.rd-electronics-innovation) dd{margin:8px 0 0;display:flex;align-items:baseline;gap:6px;font-size:14px}
+:is(.rd-structure-performance,.rd-electronics-innovation) strong{font-size:24px;line-height:30px;font-weight:600;color:var(--rd-ink)}
+:is(.rd-structure-performance,.rd-electronics-innovation) dd:first-of-type span{font-size:16px}
+.rd-structure-performance section:first-child dl{grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr)}
+.rd-structure-performance [data-rd-performance="sales"] dt{display:flex;align-items:baseline;justify-content:space-between;gap:0 6px;flex-wrap:wrap}
+.rd-structure-performance .rd-achievement{display:flex;gap:8px;font-size:12px;white-space:nowrap}
+.rd-structure-performance .rd-achievement b{font-weight:500;color:var(--rd-ink)}
+.rd-structure-performance dd .pc-launch-gap{margin-left:auto;align-self:center;white-space:nowrap}
+.pc-launch-gap.rd-surplus{background:var(--green-soft);color:color-mix(in srgb,var(--green) 77%,black)}
+.pc-launch-gap.rd-on-target{background:#eaf0f7;color:#586e89}
+@container qc-panel (max-width:1220px){
+ .rd-structure-performance dl>div{padding-inline:9px}
+ .rd-structure-performance dl dd{gap:4px}
+ .rd-workspace .rd-structure-performance .pc-launch-gap{padding-inline:5px}
+}
+@container qc-panel (max-width:1149px){
+ .rd-structure-performance{grid-template-columns:minmax(0,1fr);gap:16px}
+}
+@container qc-panel (max-width:660px){
+ .rd-structure-performance section:last-child dl{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+ .rd-structure-performance dl>div:nth-child(3){border-left:none}
+}
+@container qc-panel (max-width:420px){
+ .rd-structure-performance section:first-child dl,.rd-structure-performance section:last-child dl{grid-template-columns:minmax(0,1fr);row-gap:14px}
+ .rd-structure-performance dl>div+div{border-left:0}
+}
+.rd-workspace .qc-product-counts b{color:#314965;font-weight:500}
+.rd-workspace .qc-card-metrics dd .qc-metric-summary-unit{margin-left:3px;color:var(--rd-muted);font-size:14px}
+.rd-workspace .qc-card-risks .qc-metric-divider{margin-inline:6px;font-size:inherit;color:#a3b0c0}
+
+/* 交付台账与岗位指标左右对齐，个人卡和汇总卡共用。 */
+.rd-workspace :is(.qc-card-groups:has(.rd-delivery-table),.rd-electronics-performance){
+ grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--rd-section-pad)
+}
+.rd-workspace :is(.qc-card-groups:has(.rd-delivery-table),.rd-electronics-performance)>.qc-card-section{
+ display:flex;flex-direction:column;grid-area:auto
+}
+.rd-workspace :is(.qc-card-groups:has(.rd-delivery-table),.rd-electronics-performance)>.qc-card-section+section{padding-left:var(--rd-section-pad);border-left:1px solid #dce8fc}
+.rd-electronics-performance{display:grid;color:var(--rd-muted)}
+.rd-electronics-performance section:only-child{grid-column:1/-1}
+.rd-electronics-performance dl{height:auto;flex:1}
+.rd-electronics-cost .pc-launch-strip{
+ grid-template-columns:minmax(0,1fr);padding:9px clamp(10px,1.25cqi,22px);
+ border-radius:8px;background:linear-gradient(105deg,#f5f9ff,#fbfdff)
+}
+.rd-electronics-cost .pc-launch-strip>div{border:0;padding:0;align-content:center}
+.rd-delivery-target{font-weight:400;color:#526b8d}
+#qc-metric-electronics .rd-delivery-table:has(.rd-delivery-target) tr>:nth-child(3){width:24%}
+.rd-delivery-table{flex:1;table-layout:fixed;width:100%;border-spacing:0;border-collapse:separate;color:var(--rd-ink)}
+.rd-workspace .rd-delivery-table :is(th,td){border:0}
+.rd-workspace .rd-delivery-table :is(tbody,tfoot) :is(th,td){border-top:1px solid #eaf0f7}
+.rd-workspace .rd-delivery-table tbody th{background:transparent}
+.rd-delivery-table :is(th,td){height:34px;padding:4px;text-align:center;font-size:14px;font-weight:400;line-height:20px}
+.rd-delivery-table th:first-child{width:40%;padding-left:12px;text-align:left;color:#486485}
+.rd-delivery-table th small{font-size:12px;color:var(--rd-muted)}
+.rd-delivery-table tbody td:nth-child(3),.rd-delivery-table tfoot th{font-weight:650}
+.rd-delivery-table thead th,.rd-delivery-table tfoot :is(th,td){height:33px;background:#f3f7fd;color:#506989;font-size:13px}
+.rd-delivery-table tfoot :is(th,td){background:#f7faff;font-size:14px}
+/* 与 ID 交付管理的明细、已完成、合计数字保持一致。 */
+.rd-delivery-table tr td{font-size:14px;line-height:1.6;font-weight:500;color:var(--qc-ink)}
+.rd-workspace #qc-people-metrics .rd-delivery-table [data-rd-detail]{font-size:inherit!important;font-weight:inherit}
+.rd-delivery-table tfoot td{font-weight:600}
+.rd-delivery-table thead th:first-child{border-top-left-radius:6px}
+.rd-delivery-table thead th:last-child{border-top-right-radius:6px}
+.rd-delivery-table tfoot th:first-child{border-bottom-left-radius:6px}
+.rd-delivery-table tfoot td:last-child{border-bottom-right-radius:6px}
+.rd-workspace #qc-people-metrics [data-rd-detail]{
+ display:inline-flex;align-items:baseline;white-space:nowrap;cursor:pointer;background:transparent;color:inherit;
+ padding:0;min-height:0;font:inherit;font-size:inherit!important
+}
+.rd-workspace #qc-people-metrics [data-rd-detail]:is(:hover,:focus-visible){color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.rd-workspace .qc-card-groups:has(.rd-delivery-table) .qc-card-metrics{
+ flex:1;grid-template-columns:1fr;grid-auto-rows:1fr;gap:8px
+}
+/* 电子、模具：四行交付项与右侧三张指标卡共用上下边线。 */
+:is(#qc-metric-electronics,#qc-metric-mold) .rd-delivery-table :is(th,td){height:37px}
+:is(#qc-metric-electronics,#qc-metric-mold) .rd-delivery-table tbody :is(th,td){height:43px}
+:is(#qc-metric-electronics,#qc-metric-mold) .qc-card-metrics{gap:12px}
+:is(#qc-metric-electronics,#qc-metric-mold) .qc-card-metrics>[data-qc-kind]{
+ display:grid;grid-template-columns:1fr auto;grid-column:auto;align-content:center;align-items:center;gap:7px 8px;
+ border-radius:8px;background:linear-gradient(105deg,#f2f7ff,#f7faff);padding:12px 18px
+}
+:is(#qc-metric-electronics,#qc-metric-mold) .qc-card-metrics dd:not(.qc-product-counts){
+ grid-area:1/2/3/3;font-size:20px;color:#213e60
+}
+:is(#qc-metric-electronics,#qc-metric-mold) .qc-card-metrics .qc-product-counts{
+ grid-column:1;display:flex;flex-wrap:wrap;gap:2px 20px;font-size:13px;color:var(--rd-muted);font-weight:400
+}
+:is(#qc-metric-electronics,#qc-metric-mold) .qc-product-counts b{padding-left:3px}
+#qc-metric-electronics .qc-card-metrics>[data-qc-kind="count"] dt{grid-row:1/3}
+#qc-metric-electronics .qc-card-metrics>[data-qc-kind="count"]{background:#fffbf6;border:1px solid #f8e0c7}
+#qc-metric-electronics .qc-card-metrics>[data-qc-kind="count"] dd{color:#bd6c00}
+#qc-metric-patent .qc-card-groups .qc-card-metrics{gap:0}
+#qc-metric-patent .qc-card-metrics>div{--qc-leader:"";display:flex;align-items:center;gap:8px;padding:4px 2px}
+#qc-metric-dqe .qc-card-metrics>[data-qc-kind]{
+ display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:center;
+ background:linear-gradient(#f5f9ff 48px,transparent 48px);border-radius:7px;padding:0 12px
+}
+#qc-metric-dqe .qc-card-metrics dd:not(.qc-product-counts){font-size:21px;line-height:48px}
+#qc-metric-dqe .qc-card-metrics .qc-product-counts{
+ display:grid;align-self:stretch;grid-column:1/-1;margin-top:5px;font-size:13px;font-weight:400;color:var(--rd-muted)
+}
+#qc-metric-dqe .qc-product-counts span{display:flex;align-items:center;gap:8px;min-height:31px}
+#qc-metric-dqe .qc-product-counts span::after{content:"";flex:1;border-top:1px dashed #dce6f2}
+#qc-metric-dqe .qc-product-counts b{order:1;font-size:16px}
+@container qc-panel (max-width:800px){
+ .rd-workspace :is(.qc-card-groups:has(.rd-delivery-table),.rd-electronics-performance){grid-template-columns:minmax(0,1fr);gap:16px}
+ .rd-workspace :is(.qc-card-groups:has(.rd-delivery-table),.rd-electronics-performance)>.qc-card-section+section{border:0;padding:0}
+ .rd-delivery-table :is(th,td){padding-inline:2px}
+ .rd-delivery-table th,.rd-delivery-target{font-size:13px}
+}
+/* 多环节交付明细与上方指标共用左右边线。 */
+.rd-workspace .qc-card-groups>.qc-card-stages:last-child{
+ grid-column:1/-1;grid-row:auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 16px
+}
+.rd-workspace .qc-card-stages>.qc-stage-scroll{grid-column:1/-1}
+.rd-workspace .qc-stage-scroll :is(th,td){font-size:var(--rd-text)}
+.rd-workspace .rd-delivery-totals{margin-bottom:14px}
+.rd-file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 12px;color:#51657c}
+.rd-file-row span:first-child{overflow-wrap:anywhere}
+.rd-delivery-totals,.rd-delivery-totals>span{display:flex;align-items:baseline;gap:7px;color:var(--qc-muted);font-size:var(--rd-text)}
+.rd-delivery-totals{justify-self:end;gap:16px;flex-wrap:wrap}
+.rd-delivery-totals>span+span{border-left:1px solid var(--qc-line);padding-left:16px}
+.rd-qty{color:var(--rd-ink);font-weight:600;white-space:nowrap}
+@container qc-panel (max-width:550px){
+ .rd-delivery-totals{grid-column:1/-1;justify-self:stretch;justify-content:space-between;gap:4px}
+ .rd-delivery-totals>span+span{padding-left:8px}
+}
+
+/* ID 和结构设计：复用品质中心的进度表、质量指标和风险区。 */
+/* 岗位默认样式保持低优先级，悬浮时沿用人员卡片的统一底色、描边和阴影。 */
+:where(#qc-metric-id,#qc-metric-structure) .qc-role-person{
+ border-color:#cbddf7;
+ background-image:linear-gradient(110deg,transparent,#0055ff03);box-shadow:0 3px 10px #23497d0a
+}
+:is(#qc-metric-id,#qc-metric-structure) .qc-card-groups{--tile-height:100px;gap:12px var(--pc-inset)}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table{min-width:540px}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table tr>:first-child{width:34%}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table tr>:last-child{width:23%}
+.rd-id-performance{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--pc-inset);align-items:center;min-height:52px;
+ margin-inline:calc(-1 * var(--pc-inset));padding-inline:var(--pc-inset);border-bottom:1px solid var(--qc-line);
+ color:var(--qc-muted);font-size:13px;font-variant-numeric:tabular-nums
+}
+.rd-id-performance>div{display:flex;gap:15px;align-items:center;white-space:nowrap;position:relative}
+.rd-id-performance>div+div::before{content:"";position:absolute;inset-block:0;left:calc(var(--pc-inset) / -2);border-left:1px solid var(--qc-line)}
+.rd-id-performance>div:only-child{grid-column:1/-1}
+.rd-id-performance h4{display:flex;align-items:center;gap:6px;margin:0 auto 0 0;color:var(--qc-ink);font-size:14px;font-weight:600}
+.rd-id-performance h4 .pc-metric-icon{color:var(--qc-accent)}
+.rd-id-performance strong{font-size:18px;line-height:26px;font-weight:600;color:var(--qc-ink)}
+.rd-id-performance>div:has(>span:only-of-type) h4{margin-right:4px}
+.rd-id-performance .rd-surplus{background:#eaf2ff;color:#2362ed}
+@container qc-panel (max-width:920px){
+ .rd-id-performance>div{gap:8px;font-size:12px}
+ .rd-id-performance h4{font-size:13px}
+ .rd-id-performance strong{font-size:16px}
+ .rd-workspace .rd-id-performance .pc-launch-gap{font-size:11px;padding-inline:5px}
+}
+@container qc-panel (max-width:810px){
+ .rd-id-performance{grid-template-columns:1fr}
+ .rd-id-performance>div{min-height:43px;flex-wrap:wrap;padding-block:6px}
+ .rd-id-performance>div+div{border-top:1px solid var(--qc-line)}
+ .rd-id-performance>div+div::before{content:none}
+}
+@container qc-panel (max-width:420px){
+ .rd-id-performance>div:has(.pc-launch-gap) h4{flex-basis:100%}
+}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table :is(th,td){height:34px;padding-block:5px;font-size:14px}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table tbody th{background:#f8faff;color:#253f5d}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table tfoot tr{border-top:1px solid #eaf0f7}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-table tfoot :is(th,td){background:#f2f7ff;font-weight:600}
+:is(#qc-metric-id,#qc-metric-structure) .qc-stage-rate{font-weight:500;color:#216ce2}
+.rd-project-type{
+ --table-body-size:var(--table-tag-size);
+ display:inline-flex;vertical-align:1px;line-height:19px;border-radius:4px;background:#eaf2ff;color:#2660c4;
+ padding:0 5px;font-size:var(--table-tag-size);font-weight:400;margin-left:9px
+}
+.rd-project-type[data-type="创新研发"]{color:#09776e;background:#e0f5ef}
+:is(#qc-metric-id,#qc-metric-structure) .qc-card-metrics dt{font-size:14px}
+:is(#qc-metric-id,#qc-metric-structure) [data-qc-kind="quality-rate"],:is(#qc-metric-id,#qc-metric-structure) .qc-card-risks .qc-card-metrics{
+ box-sizing:border-box;min-height:var(--tile-height)
+}
+:is(#qc-metric-id,#qc-metric-structure) [data-qc-kind="quality-rate"],:is(#qc-metric-id,#qc-metric-structure) .qc-card-risks .qc-card-metrics>div{
+ grid-template-rows:minmax(26px,auto) minmax(26px,auto);align-items:center;align-content:center;row-gap:8px;padding:0 16px
+}
+:is(#qc-metric-id,#qc-metric-structure) [data-qc-kind="quality-rate"]{grid-column:auto}
+:is(#qc-metric-id,#qc-metric-structure) .qc-card-metrics .qc-product-counts{grid-column:1/-1;font-size:13px;column-gap:20px}
+:is(#qc-metric-id,#qc-metric-structure) .qc-product-counts b{padding-left:3px}
+:is(#qc-metric-id,#qc-metric-structure) [data-qc-card-section="交付质量"] [data-qc-kind="count"]{
+ --qc-leader:"";display:flex;align-items:center;gap:8px;grid-column:1/-1;padding:5px 0;min-height:34px
+}
+:is(#qc-metric-id,#qc-metric-structure) .qc-card-risks .qc-card-metrics{padding-block:14px}
+:is(#qc-metric-id,#qc-metric-structure) .qc-card-groups>.qc-card-stages:last-child{margin-top:calc(var(--rd-section-pad) - 12px);padding-top:var(--rd-section-pad);border-top:1px solid #e2ecf9}
+:is(#qc-metric-id,#qc-metric-structure) .rd-delivery-totals{gap:18px}
+:is(#qc-metric-id,#qc-metric-structure) .rd-delivery-totals span:last-child .rd-qty{color:#226add}
+.rd-file-columns{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rd-file-columns>div{display:flex;flex-direction:column;gap:7px;padding-inline:24px}
+.rd-file-columns>div:first-child{padding-left:0}
+.rd-file-columns>div:last-child{padding-right:0}
+.rd-file-columns>div+div{border-left:1px solid #e3edf9}
+.rd-file-stage{display:flex;flex-direction:column;flex:auto}
+.rd-file-stage h5{display:flex;align-items:center;min-height:32px;font-size:14px;font-weight:600;color:#23415f;padding:0 12px;border-radius:5px;background:#f3f7fd;margin:0 0 2px}
+.rd-file-stage h5>span:first-child{font-size:12px;font-weight:600}
+.rd-file-stage h5 .rd-qty{margin-left:auto}
+.rd-file-stage h5 .rd-qty small{margin-left:4px;color:#617993;font-size:12px;font-weight:400}
+.rd-file-stage .rd-file-row{flex:auto;min-height:28px;padding:3px 12px;font-size:14px;line-height:20px;color:#526d8d;gap:9px}
+.rd-file-stage .rd-file-row::before{content:"";flex:1;border-top:1px dashed #dce7f6}
+.rd-file-stage .rd-file-row>span:first-child{order:-1}
+.rd-file-stage .rd-qty{font-size:14px;font-weight:500;color:#1f3b5b}
+/* 结构任务表的可见区只计 5.5 行任务，表头、合计始终保留。 */
+#qc-metric-structure .qc-stage-scroll{
+ --task-row:43.16px;--task-head:34px;--task-foot:36px;
+ display:block;flex:none;box-sizing:border-box;
+ height:calc(var(--task-head) + 5.5 * var(--task-row) + var(--task-foot) + 2px);
+ scrollbar-width:thin;scrollbar-color:#b7ccea #f7faff
+}
+#qc-metric-structure .qc-stage-table{height:auto;border-collapse:separate;border-spacing:0}
+#qc-metric-structure .qc-stage-table tr>:first-child{width:35%}
+#qc-metric-structure .qc-stage-table :is(th,td){padding-block:0;box-sizing:border-box}
+#qc-metric-structure .qc-stage-table tbody :is(th,td){height:var(--task-row);border-top:1px solid #eaf0f7}
+#qc-metric-structure .qc-stage-table thead th{position:sticky;top:0;z-index:1;height:var(--task-head)}
+#qc-metric-structure .qc-stage-table tfoot :is(th,td){
+ position:sticky;bottom:0;z-index:1;height:var(--task-foot);border-top:1px solid #e0eafa
+}
+@container qc-panel (max-width:1350px){
+ #qc-metric-structure .qc-stage-table tr>:first-child{width:221px;padding-left:8px}
+ #qc-metric-structure .qc-stage-table tr>:last-child{width:21%;padding-right:8px}
+}
+/* 两列各容纳 540px 的任务表宽度，并预留中间列距和边框。 */
+@container qc-panel (min-width:1120px){
+ #qc-metric-structure .qc-card-groups{--tile-height:109px}
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-groups{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr auto}
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-groups>.qc-card-stages:first-child{grid-area:1/1/3/2}
+}
+@container qc-panel (width < 1120px){
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-groups{grid-template-columns:minmax(0,1fr);row-gap:16px}
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-groups>.qc-card-stages:first-child{grid-area:auto}
+ .rd-file-columns>div{padding-inline:12px}
+}
+@container qc-panel (max-width:840px){
+ .rd-file-columns{grid-template-columns:1fr;gap:7px}
+ .rd-file-columns>div,.rd-file-columns>div+div{padding:0;border:0}
+}
+@container qc-panel (max-width:550px){
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-groups{--tile-height:86px}
+ :is(#qc-metric-id,#qc-metric-structure) [data-qc-kind="quality-rate"]{grid-column:1/-1;padding:8px}
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-risks .qc-card-metrics{grid-template-columns:1fr;padding:6px 10px}
+ :is(#qc-metric-id,#qc-metric-structure) .qc-card-risks .qc-card-metrics>div{--qc-leader:"";display:flex;align-items:center;gap:8px;padding:4px;border:0}
+ :is(#qc-metric-id,#qc-metric-structure) .rd-delivery-totals{gap:4px;font-size:12px}
+}
+
+.rd-table tbody tr:hover{background:#edf5ff}
+.rd-scroll{overflow:auto;max-width:100%;border:1px solid #e0e8f2;border-radius:8px}
+.rd-scroll .rd-table{border-collapse:collapse;min-width:100%;width:max-content;table-layout:auto;font-variant-numeric:tabular-nums}
+.rd-scroll .rd-table :is(th,td){text-align:center;white-space:nowrap;padding:12px 14px;border:0;border-bottom:1px solid #e9eff6;font-size:13px;color:#254463}
+.rd-scroll .rd-table th{background:#f2f6fc;color:#4b6684;font-weight:500}
+.rd-scroll .rd-table :is(th,td):first-child{position:sticky;left:0;text-align:left;z-index:1}
+.rd-scroll .rd-table td:first-child{background:white}
+.rd-scroll .rd-table tr:last-child td{border-bottom:none}
+.rd-detail{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding:10px 0}
+.rd-detail p{line-height:1.7;color:#345170}
+.rd-detail small{color:#697c95;line-height:1.8}

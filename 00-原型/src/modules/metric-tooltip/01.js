@@ -107,6 +107,7 @@ function renderMetricTooltipContent(help){
   pcRenderMonthlyScoreRules(metricTooltip);
   return;
  }
+ if(help.hasAttribute('data-rd-legal-help')){rdRenderPatentStatusHelp(metricTooltip,text);return}
  if(help.dataset.metricRuleTitle){
   const body=metricRuleCard(metricTooltip,help.dataset.metricRuleTitle);
   const lines=text.split('\n'),orderMarker=/^\d+\. /;

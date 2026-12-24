@@ -20,7 +20,7 @@ async function verify(page,view,menu){
  const managementLink=departmentManagement[view];
  if(managementLink){
   assert.equal(await page.locator('a[href="'+managementLink+'"]:visible').innerText(),'部门管理',view+'导航使用统一名称');
-  const management=page.locator(view==='quality'?'#qc-management':'#dp-management');
+  const management=page.locator(['quality','research'].includes(view)?'#qc-management':'#dp-management');
   assert.equal(await management.locator('.sectionhead h2').textContent(),'部门管理',view+'区块标题使用统一名称');
  }
  const productManagement=productManagementLinks[view];
@@ -37,7 +37,12 @@ export async function pageEntries(page){
  for(const [file,view,menu] of entries){
   await page.goto(new URL(file,base).href);await ready(page);await verify(page,view,menu);
   assert.equal(await page.locator('link[rel="stylesheet"]').count(),1,'所有看板复用一份启动样式');
-  if(view==='project'||view==='research'){
+  if(view==='research'){
+   assert.equal(await page.locator('#salescards > *').count(),0);
+   assert.equal(await page.locator('.rd-workspace #riskrail [data-rp-board]').count(),3);
+   assert.ok(await page.locator('.rd-workspace #costcards > *').count());
+  }
+  if(view==='project'){
    assert.equal(await page.locator('#riskrail .riskcard, #salescards > *, #costcards > *').count(),0,'直接打开部门看板时只渲染该工作区');
   }
   assert.equal(new URL(page.url()).hash,'','独立入口无需总看板锚点');

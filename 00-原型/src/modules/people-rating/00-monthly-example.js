@@ -6,6 +6,12 @@ const pcMonthlyRatingTopics={
  system:['制度受控发布','内审核查','核对内审结论和受控文档版本'],
  sqe:['供应商过程审核','工厂整改复验','核对供应商整改证据和验收节点'],
  quality:['品质风险复核','质量整改验收','复核问题批次及整改闭环'],
+ id:['外观手板评审','CMF 终稿确认','冻结外观方案并提交七视图'],
+ structure:['结构可行性复核','投模评审','跟进试模问题并更新结构图'],
+ electronics:['硬件测试复核','安规整改验证','复测电磁兼容性并归档测试报告'],
+ patent:['外观专利检索','专利侵权风险排查','核对规避方案和专利申请回执'],
+ dqe:['样机测试','测试问题复验','复核逾期问题并归档测试数据'],
+ mold:['模具可制造性评估','试模验收','协同结构工程师修订模具图纸'],
  shared:['风险事项核查','重点任务验收','核对进度和交付，回填验收结论']
 };
 const pcMonthlyExampleScores=[
@@ -58,7 +64,8 @@ function pcMonthlyRatingExample(person,range,department,targetScores){
  if(!days.length)return {...person,...pcScoreProductEvidence()};
  const seed=Array.from(person.name+range.start).reduce((sum,char)=>sum+char.codePointAt(0),0);
  const scores=targetScores??pcMonthlyExampleScores[seed%pcMonthlyExampleScores.length];
- const [risk,task,plan]=pcMonthlyRatingTopics[person.group]||pcMonthlyRatingTopics[department]||pcMonthlyRatingTopics.shared;
+ const topic=department==='research'?person.position:person.group;
+ const [risk,task,plan]=pcMonthlyRatingTopics[topic]||pcMonthlyRatingTopics[department]||pcMonthlyRatingTopics.shared;
  const evidence={},deviations=[];
  let daily;
  pcProductRatingRubric.forEach((rule,index)=>{

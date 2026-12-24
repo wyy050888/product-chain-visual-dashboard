@@ -1,18 +1,21 @@
-// 卡片和趋势的分母都取同期同链群全部已上市商品，不随新品池筛选缩小。
+// 同期同链群的 GSV 取全部已上市商品，SPU 占比只比较有销量的商品。
 function nspChainSales(periods,{daily=false,members}={}){
  const categories=pfControlValue($('#newchain'));
  const totals=periods.map(()=>({total:0,totalGsv:0,sold:0}));
  if(!periods.length)return totals;
+ const seen=new Set();
  for(const product of productRows(false)){
-  if(!pfIncludes(categories,pfCategory(product)))continue;
+  if(seen.has(product.spuId)||!pfIncludes(categories,pfCategory(product)))continue;
+  seen.add(product.spuId);
   const identity=upIdentity(product);
   const days=daily?upDaily(identity,'all',periods[0].start,periods.at(-1).end):null;
   periods.forEach(({start,end},i)=>{
    if(!kpmListedBy(product,end,'all'))return;
    const facts=days?days[i]:upSummary(identity,start,end);
-   totals[i].total++;
    totals[i].totalGsv+=facts.gsvCents;
-   if(members?.has(product.spuId)&&facts.sales>0)totals[i].sold++;
+   if(!kpmHasSales(facts))return;
+   totals[i].total++;
+   if(members?.has(product.spuId))totals[i].sold++;
   });
  }
  return totals;
@@ -25,8 +28,8 @@ function nspSalesIndicators(rows,range){
  const {gsvCents,profitRate,averagePriceCents}=nspOperatingTotals(rows);
  const members=new Set(rows.flatMap(row=>row.members.map(member=>member.spuId)));
  const [{total,totalGsv,sold}]=nspChainSales([range],{members});
- return {sales:gsvCents,margin:profitRate,averagePrice:averagePriceCents,spu:members.size,
-  spuShare:total?members.size/total*100:null,
+ return {sales:gsvCents,margin:profitRate,averagePrice:averagePriceCents,spu:sold,
+  spuShare:total?sold/total*100:null,
   share:nspGsvShare(gsvCents,totalGsv),totalGsv,
   efficiency:sold&&gsvCents!==null?gsvCents/1000000/sold:null};
 }
@@ -55,15 +58,13 @@ function nspProjectGsvShares(rows,totalGsv){
 
 function nspOperatingKpis(rows,period){
  const {current,prior}=nspSalesComparison(rows,period);
- const short=periodShortText(period);
- const prefix=short==='近30天'?'':(period.mode==='day'?'所选期间':short)+' ';
  const metrics=[
   ['sales','新品GSV',upMoney],
   ['share','新品GSV占比',upPercent,'新品 GSV ÷ 同期同链群全部商品 GSV。自研、自选分别用该类型的新品 GSV 计算，分母相同。未归类新品只计入总占比。'],
   ['margin','新品利润率',upPercent],
-  ['spu','SPU个数',n=>fmt(n)],
-  ['efficiency','新品品效',n=>fmt(n,1)+'w','新品品效 = 新品 GSV ÷ 有销量的新品 SPU 数'],
-  ['averagePrice','平均客单价',n=>fmt(n/100,2),'平均客单价 = GSV ÷ 去退后销量']
+  ['spu','新品动销SPU数',n=>fmt(n),'筛选期内有销量的新品 SPU 数，同一 SPU 只计一次。占比 = 新品动销SPU数 ÷ 同期同链群动销 SPU 总数。'],
+  ['efficiency','新品品效',n=>fmt(n,1)+'w','新品品效 = 新品 GSV ÷ 新品动销SPU数'],
+  ['averagePrice','新品平均客单价',n=>fmt(n/100,2),'平均客单价 = GSV ÷ 去退后销量']
  ];
  return metrics.map(([key,label,format,help])=>{
   const value=current[key],count=key==='spu';
@@ -72,7 +73,7 @@ function nspOperatingKpis(rows,period){
   const tone=!Number.isFinite(change)||Math.abs(change)<0.05?'':change>0?'green':'red';
   const comparison=count?upPercent(current.spuShare):periodRateGrowthText(change);
   return `<div class="newmetric" data-nsp-operating="${key}" data-value="${value??''}">
-   <span>${esc((count?'':prefix)+label)}${help?nspKpiHelp(label,help):''}</span>
+   <span>${esc(label)}${help?nspKpiHelp(label,help):''}</span>
    <strong class="num">${value===null?'—':esc(format(value))+(unit?'<span class="unit">'+unit+'</span>':'')}</strong>
    ${key==='share'?nspProjectGsvShares(rows,current.totalGsv):''}
    <small data-metric-help-disabled>${count?'占比':'环比'} <b class="${tone}">${comparison}</b></small>
@@ -112,7 +113,7 @@ function nspStructureTable(rows,period){
   const gap=actual-target;
   const badge=level?`<span class="kpm-grade ${level}">${level}级</span>`:'合计';
   return `<tr class="kpm-target-row" data-kpm-target-level="${level||'total'}">
-   <th scope="row">${badge}</th><td>${kpmProductCountValue(actual)}</td><td>${kpmProductCountValue(target)}</td>
+   <th scope="row">${badge}</th><td>${kpmProductCountValue(actual,target)}</td><td>${kpmProductCountValue(target)}</td>
    <td><span class="${gap<0?'red':gap>0?'green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span></td>
   </tr>`;
  };

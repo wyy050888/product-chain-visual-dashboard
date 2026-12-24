@@ -35,6 +35,27 @@ const scpCapabilities=(()=>{
   const alias=scpProjectSupplierAliases.find(name=>project.name.includes(name)),supplier=alias&&machine.find(s=>s.name.includes(alias)),category=scpProjectCategory(project);
   if(supplier&&!rows.some(row=>row.kind==='machine'&&row.categoryId===category.id&&row.supplierId===supplier.id))rows.push(scpCapability(supplier,{kind:'machine',categoryId:category.id,category:category.category,group:category.group,name:category.name},1));
  }
+  // 在原台账末尾补充一级供应商类目，保留已有类目的编号、关联和项目储备数据。
+  const reserveCategories = [
+    ["环境类", "生活电器", "加湿器", ["SUP0029", "SUP0039"]],
+    ["环境类", "生活电器", "除湿机", ["SUP0017"]],
+    ["环境类", "两季电器", "冷风机", ["SUP0028"]],
+    ["清洁类", "清洁电器", "蒸汽拖把", ["SUP0015"]],
+    ["清洁类", "清洁电器", "擦地机", ["SUP0025", "SUP0028"]],
+    ["清洁类", "清洁电器", "超声波清洗机", ["SUP0010"]],
+    ["厨电类", "烹饪器具", "养生壶", ["SUP0023", "SUP0025", "SUP0026"]],
+    ["厨电类", "烹饪器具", "煮蛋器", ["SUP0020"]],
+    ["个护类", "个人清洁", "洁面仪", ["SUP0011", "SUP0024", "SUP0039"]]
+  ];
+  for (const [category, group, name, supplierIds] of reserveCategories) {
+    const leaves = scpCategoryReference[category][group];
+    const categoryId = "C" + scpCategoryNames.indexOf(category) + "-" + Object.keys(scpCategoryReference[category]).indexOf(group) + "-" + leaves.length;
+    leaves.push(name);
+    scpCategories.push({id:categoryId, category, group, name, path:[category,group,name].join(" / ")});
+    for (const id of supplierIds) {
+      rows.push(scpCapability(scpCompanyMap.get(id), {kind:"machine", categoryId, category, group, name}, 1));
+    }
+  }
  return rows;
 })();
 function scpProjectCategory(p){

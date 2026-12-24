@@ -8,7 +8,9 @@
 :is(#riskrail,#inventory-stagnant-top,#qc-pqe-supplier-tasks) :is(.rp-platform-tag[aria-checked="true"],.rp-platform-tag[aria-pressed="true"],.rp-season-tag[aria-pressed="true"],.rp-season-tag[aria-checked="true"]) {color:#135fc3;background:#e6f0ff;border-color:#75aaf0;box-shadow:inset 0 0 0 1px #75aaf01f}
 :is(#riskrail,#inventory-stagnant-top,#qc-pqe-supplier-tasks) :is(.rp-platform-tag,.rp-season-tag):focus-visible {outline:2px solid #1677ff;outline-offset:2px}
 #riskrail .rp-platform-tag .rp-platform-mark {display:block;width:16px;height:16px;object-fit:contain;flex:none}
+.rp-platform-tools .platform-button .rp-platform-count,
 :is(#riskrail,#inventory-stagnant-top,#qc-pqe-supplier-tasks) .rp-platform-count {display:inline-flex;align-items:center;justify-content:center;min-width:18px;padding:0 4px;border-radius:4px;background:#eef2f7;color:#536b89;font-size:12px;font-weight:500;line-height:18px;font-variant-numeric:tabular-nums}
+.rp-platform-tools .platform-button[aria-pressed="true"] .rp-platform-count,
 :is(#riskrail,#inventory-stagnant-top,#qc-pqe-supplier-tasks) :is(.rp-platform-tag[aria-checked="true"],.rp-platform-tag[aria-pressed="true"],.rp-season-tag[aria-pressed="true"],.rp-season-tag[aria-checked="true"]) .rp-platform-count {background:#196bd6;color:#fff}
 
 :is(#riskrail,#inventory-stagnant-top) .rp-season-tags {display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:3px 2px 5px;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin}

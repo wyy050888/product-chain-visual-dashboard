@@ -80,7 +80,7 @@ export async function verifyProjectBlockerDepartment(page,ctx){
   await button.click();
   assert.equal(await button.getAttribute('aria-pressed'),'true');
   const totals=audit.blockers.find(entry=>entry.department===department)?.types??{};
-  const types=['自研开发','自选开发','品质整改','产品迭代','研发创新'];
+  const types=['自研开发','自选开发','品质整改','产品迭代','创新研发'];
   assert.deepEqual(await chart.locator('tbody th').allTextContents(),types);
   const counts=types.map(type=>[totals[type]?.[red]??0,totals[type]?.[yellow]??0]);
   assert.equal(await button.locator('.pp-dept-count').textContent(),String(counts.flat().reduce((sum,value)=>sum+value,0)));

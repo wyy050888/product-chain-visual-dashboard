@@ -2,13 +2,23 @@
 function rpPlatformMenuLabel(platform){
  return platform==='all'?'<span>全平台</span>':rpPlatformMark(platform);
 }
+// 产品违规卡按 SPU 合并，抽屉按平台分行；全平台只计一次同一 SPU。
+function rpPlatformPoolCounts(kind,rows){
+ const counts=new Map(qrPlatforms.map(platform=>[platform,0]));
+ counts.set('all',kind===0?new Set(rows.map(row=>row.spuId??row.id)).size:rows.length);
+ for(const row of rows){
+  const platforms=kind===0?(row.violatedPlatforms??[row.platform]):[row.channel];
+  for(const platform of platforms)if(counts.has(platform))counts.set(platform,counts.get(platform)+1);
+ }
+ return counts;
+}
 function rpPlatformCounts(kind,currentRows){
  const selected=rpCardPlatform(kind);
  const matchSeason=rows=>rows.filter(row=>rpMatchesProduct(row,rpCardProductFilters(kind)));
  // 品质和退货按平台记录、店铺按所属平台分组；亏损须按各平台重新判定净利，不能拆分公司亏损结果。
- const pool=[0,1,6,8].includes(kind)?matchSeason(rpRowsForPlatform(kind,'all')):null;
+ if(rpHomeQualityKinds.includes(kind))return rpPlatformPoolCounts(kind,matchSeason(rpRowsForPlatform(kind,'all')));
  return new Map(['all',...qrPlatforms].map(platform=>{
-  const count=platform===selected?currentRows.length:pool?(platform==='all'?pool.length:pool.filter(row=>kind===0?row.violatedPlatforms.includes(platform):row.channel===platform).length):matchSeason(rpRowsForPlatform(kind,platform)).length;
+  const count=platform===selected?currentRows.length:matchSeason(rpRowsForPlatform(kind,platform)).length;
   return [platform,count];
  }));
 }

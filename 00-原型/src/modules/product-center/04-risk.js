@@ -54,7 +54,7 @@ renderRisks=function(changedKinds,...args){
    addMetricHelp(title,pcRiskCardNotice('initiation'));
    const help=title.querySelector('.metric-help');
    help.classList.add('card-metric-help');
-   help.setAttribute('aria-label','查看立项规划预警入榜条件与排序规则');
+   help.setAttribute('aria-label','查看立项规划预警入榜、出榜条件与排序规则');
    title.querySelector('.rp-group-caption').before(help);
   }
   $('#risk .sectionhead h2').firstChild.textContent='产品中心风险预警';

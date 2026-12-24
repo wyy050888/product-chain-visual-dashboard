@@ -1,5 +1,5 @@
 const kpmProjectTypeRule='选择「整改」或「迭代」时，只统计对应项目产出的新 SPU，原款不计入。';
-const kpmScopeCountRule='选项旁的数字表示该选项下有多少个 SPU 在筛选周期内有销量。同一 SPU 只计一次。';
+const kpmScopeCountRule='选项旁的数字表示筛选日期内的动销 SPU 数，同一 SPU 只计一次。';
 function kpmScopeGroups(rows,filters=kpmFilters,scope='main'){
  return kpmScopeGroup(rows,'season','季品',filterCatalog.seasons,filters,scope)
   +kpmScopeGroup(rows,'category','链群',pfCategories,filters,scope)

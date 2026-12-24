@@ -29,7 +29,7 @@ export async function qualityLab(page){
  await page.goto(new URL('品质中心.html#qc-board-lab',page.url()).href);
  const board=page.locator('#qc-board-lab'),p=board.locator('#qc-management'),s=board.locator('#qc-lab-samples'),c=board.locator('#qc-lab-competitors'),o=board.locator('#qc-lab-orders'),f=board.locator('#qc-lab-faults');
  await p.locator('[data-qc-people-view="ratings"]').waitFor();
- assert.deepEqual(await p.locator('[data-qc-people-view]').allTextContents(),['人员评分','关键指标大盘','人员周报']);
+ assert.deepEqual(await p.locator('[data-qc-people-view]').allTextContents(),['员工评级','关键指标大盘','人员周报']);
  assert.equal(await p.locator('.sectionhead h2').innerText(),'部门管理');
  assert.equal(await p.locator('.qc-cost-summary,[data-lb-search],[data-lb-demo]').count(),0);
  assert(await p.locator('#qc-people-ratings').isVisible());

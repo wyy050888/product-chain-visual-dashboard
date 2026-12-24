@@ -14,11 +14,10 @@ function nspAssessmentData(period,cutoff=null,filters={...nspFilters}){
 }
 let nspAssessmentCurrent=null;
 function nspOpenAssessment(initial=null,result='all',mode=null){
- const summary=withPeriod('new',()=>nspSuccessPeriod());
- // 文字和数字入口均沿用卡片考核周期与截止日，年度复核保持独立。
- const kind=mode||(summary.annual?'year':'quarter');
- let period=initial||{mode:kind,year:Number(summary.end.slice(0,4)),value:kind==='year'?1:Math.ceil(Number(summary.end.slice(5,7))/3)};
- let cutoff=initial?null:summary.end,page=1,data=null,matrix=null,chain='all',query='',quarter=period.mode==='quarter'?period.value:Math.ceil(Number(summary.end.slice(5,7))/3);
+ const source={...periodFor('new')},quarterQuery=nspAssessmentQuery(source,'quarter');
+ const kind=mode||(source.mode==='year'?'year':'quarter');
+ const period=initial?{...initial}:nspAssessmentQuery(source,kind).period;
+ let page=1,data=null,matrix=null,chain='all',query='',quarter=period.mode==='quarter'?period.value:quarterQuery.period.value;
  const matrices=new Map();
  const filters=nspDrawerFilters(),sort={key:'gsv',direction:'desc'};
  openModal('新品销售成功考核','<div class="nsp-assessment"><div class="nsp-assessment-head-controls" data-nsp-assessment-controls role="group" aria-label="考核筛选"></div><div data-nsp-assessment-summary></div><div class="nsp-assessment-detail-toolbar" data-nsp-assessment-detail-header></div><div class="up-table" data-nsp-assessment-table data-preserve-terms></div><div data-nsp-assessment-pages></div></div>',false);
@@ -32,6 +31,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null){
   data=nspAssessmentScopedData(selected.data,chain);
  };
  const render=()=>{
+  // 切换考核类型或返回原年份时，恢复对应卡片的统计范围。
+  const cutoff=!initial&&period.year===quarterQuery.period.year?nspAssessmentQuery(source,period.mode).cutoff:null;
   const key=period.year+'|'+period.mode+'|'+(cutoff||DATA_CUTOFF)+'|'+nspApprovalRevision;
   if(!matrices.has(key))matrices.set(key,nspAssessmentMatrix(period.year,period.mode==='year',cutoff,filters));
   matrix=matrices.get(key);selectData();
@@ -57,11 +58,11 @@ function nspOpenAssessment(initial=null,result='all',mode=null){
  });
  header.onchange=e=>{
   if(!e.target.matches('[data-nsp-assess-year]'))return;
-  period.year=Number(e.target.value);cutoff=null;matrices.clear();chain='all';page=1;render();
+  period.year=Number(e.target.value);matrices.clear();chain='all';page=1;render();
  };
  header.onclick=e=>{
   const button=e.target.closest('[data-nsp-assess-kind]');if(!button||button.dataset.nspAssessKind===period.mode)return;
-  period.mode=button.dataset.nspAssessKind;cutoff=null;page=1;render();
+  period.mode=button.dataset.nspAssessKind;page=1;render();
  };
  root.nspAssessmentSelect=key=>{if(!['all','success','failure'].includes(key)||key===result)return;
   result=key;page=1;fillTable();nspUpdateAssessmentMatrixSelection(root,quarter,chain,result);

@@ -92,7 +92,7 @@ export async function projectPanorama(page){
  await page.locator('[data-pp-project]').first().click();
  assert.equal(await page.locator('#toast').innerText(),'跳转项目详情');
  assert(await page.locator('#overlay').isHidden(),'项目名称不再打开详情抽屉');
- assert.deepEqual([...new Set(initial.scope.map(p=>p.type))].sort(),['产品迭代','品质整改','研发创新','自研开发','自选开发'].sort());
+ assert.deepEqual([...new Set(initial.scope.map(p=>p.type))].sort(),['产品迭代','品质整改','创新研发','自研开发','自选开发'].sort());
  // 明确标识固定编码关联的演示台账；未提供台账的项目保持缺失。
  const sampleRows=initial.scope.filter(p=>p.ledger.some(r=>r.sample));
  assert.equal(sampleRows.length,initial.scope.length);assert(sampleRows.flatMap(p=>p.ledger).length>12);
@@ -178,10 +178,10 @@ export async function projectPanorama(page){
  assert((await snapshot()).scope.every(p=>['自研开发','自选开发'].includes(p.type)));
  assert.equal(await page.locator('[data-pp-distribution="type"]').getAttribute('aria-pressed'),'true');
  assert.deepEqual(await page.locator('.pp-distribution [aria-pressed="true"][data-pp-link]').evaluateAll(els=>els.map(el=>el.dataset.value)),['自研开发','自选开发']);
- for(const value of ['all','自研开发','自选开发','品质整改','产品迭代','研发创新'])assert.equal(await typeTabs.locator('[data-pp-type-tab="'+value+'"]>span').innerText(),String(value==='all'?detailScope.length:detailScope.filter(p=>p.type===value).length),'类型计数忽略自身多选');
+ for(const value of ['all','自研开发','自选开发','品质整改','产品迭代','创新研发'])assert.equal(await typeTabs.locator('[data-pp-type-tab="'+value+'"]>span').innerText(),String(value==='all'?detailScope.length:detailScope.filter(p=>p.type===value).length),'类型计数忽略自身多选');
  await page.locator('[data-pp-light-tab="红灯"]').click();
  const redCandidates=initial.scope.filter(p=>p.status==='红灯');
- for(const value of ['all','自研开发','自选开发','品质整改','产品迭代','研发创新'])assert.equal(await typeTabs.locator('[data-pp-type-tab="'+value+'"]>span').innerText(),String(value==='all'?redCandidates.length:redCandidates.filter(p=>p.type===value).length),'类型计数保留灯色条件');
+ for(const value of ['all','自研开发','自选开发','品质整改','产品迭代','创新研发'])assert.equal(await typeTabs.locator('[data-pp-type-tab="'+value+'"]>span').innerText(),String(value==='all'?redCandidates.length:redCandidates.filter(p=>p.type===value).length),'类型计数保留灯色条件');
  const selectedBefore=(await snapshot()).state.type;await typeTabs.locator('[data-pp-type-tab="all"]').focus();await page.keyboard.press('ArrowRight');assert.deepEqual((await snapshot()).state.type,selectedBefore,'多选类型方向键只移动焦点');
  await page.keyboard.press('Enter');assert.deepEqual((await snapshot()).state.type,['自选开发'],'Enter可取消当前类型');
  await typeTabs.locator('[data-pp-type-tab="all"]').click();await page.locator('[data-pp-light-tab="all"]').click();await page.keyboard.press('Escape');

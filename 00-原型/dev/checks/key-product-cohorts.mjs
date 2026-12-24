@@ -3,27 +3,29 @@ import {businessRuleContext} from './business-rules-context.mjs';
 
 async function verifyProjectTypes(page,root,initial,snap){
  const tab=value=>root.locator('[data-kpm-scope-filter="projectType"][data-kpm-scope-value="'+value+'"]');
- const total=root.locator('[data-kpm-stat-total="spu"]'),tip=page.locator('#metric-tooltip');
- const card=root.locator('.kpm-statistics-totals>div').filter({has:page.locator('[data-kpm-stat-total="spu"]')});
- await card.click();
- await card.locator('dt').click();
- await card.locator('.kpm-stat-trend').click();
- assert(await page.locator('#toast').isHidden(),'点击卡片空白、标题和环比不触发跳转提示');
- const link=card.locator('.kpm-spu-link');
- const unit=link.locator('.unit');
- await unit.hover();
- assert(await link.evaluate(button=>{
-  const style=getComputedStyle(button);
-  return style.textDecorationLine==='underline'&&style.textUnderlineOffset==='3px'&&
-   getComputedStyle(button,'::after').content==='">"'&&getComputedStyle(button.querySelector('.unit')).color===style.color;
- }),'悬浮在单位上时，SPU 数值、单位和箭头共用一个链接样式');
- await unit.click();
+ const total=()=>root.locator('[data-kpm-stat-brand] [data-kpm-stat-count=spu]').evaluateAll(nodes=>nodes.reduce((n,cell)=>n+Number(cell.textContent),0));
+ const tip=page.locator('#metric-tooltip'),links=root.locator('.kpm-spu-link');
+ assert.equal(await links.count(),12);
+ assert.equal(await root.locator('.kpt-row>span .kpm-spu-link').count(),0);
+ await root.locator('.kpt-row [data-kpt-point="0"]').first().click();
+ assert(await page.locator('#toast').isHidden(),'点击月份不触发跳转');
+ assert.equal(await root.locator('[data-kpt-distribution]').getAttribute('data-start'),initial.range.start);
+ for(const [link,range] of [[links.first(),'25/12/01 至 25/12/31'],[links.last(),'26/11/01 至 26/11/12']]){
+  const normal=await link.evaluate(button=>getComputedStyle(button).color);
+  await link.hover();
+  assert(await link.evaluate((button,normal)=>{
+   const color=getComputedStyle(button).color,arrow=getComputedStyle(button,'::after');
+   return color!==normal&&arrow.color===color&&arrow.content==='">"';
+  },normal),'悬浮时数值和箭头同步变色');
+  await link.click();
+  assert((await page.locator('#toast').innerText()).includes('时间筛选：'+range),'采用所点列的实际起止日期');
+ }
  assert.match(await page.locator('#toast').innerText(),/数智罗盘.*首页.*产品结构[\s\S]*商品明细[\s\S]*自研、自选、迭代、整改[\s\S]*产出的新 SPU/);
  for(const help of ['查看产品筛选数量统计口径','查看项目类型说明']){
   await root.getByRole('button',{name:help,exact:true}).hover();
   await tip.waitFor({state:'visible'});
   if(help==='查看产品筛选数量统计口径'){
-   assert.match(await tip.innerText(),/选项旁的数字.*筛选周期内有销量.*同一 SPU 只计一次/);
+   assert.match(await tip.innerText(),/选项旁的数字.*筛选日期内的动销 SPU 数.*同一 SPU 只计一次/);
    assert.doesNotMatch(await tip.innerText(),/统计范围|筛选规则|忽略本组/);
   }else assert.match(await tip.textContent(),/整改.*迭代.*产出的新 SPU.*原款不计入/);
   await page.mouse.move(0,0);await tip.waitFor({state:'hidden'});
@@ -39,11 +41,11 @@ async function verifyProjectTypes(page,root,initial,snap){
   assert.equal(await tab(type).getAttribute('aria-pressed'),'true');
   const {visible,size}=await snap();
   assert.deepEqual(visible.map(p=>p.spuId),expected.map(p=>p.spuId));
-  assert.equal(Number(await total.innerText()),expected.length);
+  assert.equal(await total(),expected.length);
   assert.deepEqual(await root.locator('#matrixtable .kpm-grade + [data-project-type]').allTextContents(),expected.slice(0,size).map(()=>type));
  }
  await tab('all').click();
- assert.equal(Number(await total.innerText()),initial.rows.length);
+ assert.equal(await total(),initial.rows.length);
 }
 
 export async function keyProductCohorts(page){
@@ -71,7 +73,7 @@ export async function keyProductCohorts(page){
   const expected=initial.visible.filter(p=>type==='all'||p.productType===type);
   assert.deepEqual(visible.map(p=>p.spuId),expected.map(p=>p.spuId));
   assert.equal(base.length,structure.reduce((sum,row)=>sum+row.count,0));
-  assert.equal(Number(await root.locator('[data-kpm-stat-total=spu]').innerText()),base.length);
+  assert.equal(await root.locator('[data-kpm-stat-brand] [data-kpm-stat-count=spu]').evaluateAll(nodes=>nodes.reduce((n,cell)=>n+Number(cell.textContent),0)),base.length);
   assert.equal(await root.locator('#matrixtable .new-product-badge').count(),expected.slice(0,size).filter(p=>p.productType==='新品').length);
  }
  await root.locator('[data-kpm-expand]').click();

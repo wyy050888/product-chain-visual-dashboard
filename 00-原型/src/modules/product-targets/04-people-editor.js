@@ -6,7 +6,7 @@ const ptPeople=registerProductTarget({
     <button type="button" data-pt-mode="quarter">企划任务</button>
     <button type="button" data-pt-mode="month">立项与上品</button>
    </div>
-   <div id="pt-chains" class="sm-target-options" role="group" aria-label="链群" hidden>
+   <div id="pt-chains" class="sm-target-options" role="group" aria-label="链群">
     ${ltCategories.map(c=>`<button type="button" data-pt-chain="${esc(c)}">${esc(c)}</button>`).join('')}
    </div>
    <div class="pt-actions">
@@ -38,20 +38,19 @@ function ptPaintPeople(){
  for(const b of ptPeople.querySelectorAll('[data-pt-mode]')){
   b.setAttribute('aria-pressed',String((b.dataset.ptMode==='month')===allocation));
  }
- $('#pt-chains').hidden=!allocation;
  for(const b of ptPeople.querySelectorAll('[data-pt-chain]'))b.setAttribute('aria-pressed',String(b.dataset.ptChain===chain));
  const even=ptPeople.querySelector('[data-pt-even]');
  even.hidden=!allocation;
  even.disabled=!ptGrid.plans.some(p=>p.goals?.some(Number.isFinite));
  const {error,pending}=ptRenderGrid();
- const hint=allocation?'迭代上品按人填写，跨链群共用，不参与均分':'企划任务按季度填写份数';
+ const hint=allocation?'迭代上品按人填写，跨链群共用，不参与均分':'按当前链群填写各季度目标份数';
  ptFeedback(error||(pending.size?'人员合计与季度目标一致后自动生效':ptGrid.draft?'已恢复上次编辑，修改后自动保存':hint),!!error);
 }
-function ptEditPeople(prefix=''){
+function ptEditPeople(){
  const {error,pending}=ptGridCheck(ptGrid);
- if(!ptCommitGrid(ptGrid,pending))return;
+ if(!ptCommitGrids([{grid:ptGrid,pending}]))return;
  const message=pending.size?(error?error+'，':'')+'已暂存，人员合计与季度目标一致后自动生效':'已自动保存';
- ptFeedback(prefix+message,!!error);
+ ptFeedback(message,!!error);
 }
 ptPeople.addEventListener('change',e=>{
  const el=e.target;

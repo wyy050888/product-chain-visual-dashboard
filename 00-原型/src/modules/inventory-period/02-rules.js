@@ -9,6 +9,10 @@ function ipIndicator(kind,value){
  const unit=kind==='turn'?' 次':kind==='delivery'?'%':' 天',digits=kind==='turn'?2:kind==='delivery'?1:0;
  return `<span class="ip-signal ${tone}" data-ip-signal="${kind}" data-value="${value}"><b>${numberSignal(fmt(value,digits)+unit,tone,{allTones:true})}</b></span>`;
 }
+const ipStaleStockNote='呆滞库存统计不含库龄为60天的京东现货库存。';
+function ipStalePanelTitle(title){
+ return `<h3 data-up-basic>${esc(title)}<span class="metric-help" role="button" tabindex="0" aria-label="查看${esc(title)}统计口径" data-metric-rule="${esc(ipStaleStockNote)}"></span></h3>`;
+}
 const ipMetricRules={
  warehouse:{title:'我司可售库存',formula:'聚水潭实体仓＋京东现货库存',note:'按SPU去重汇总，数量单位为件'},
  warehouseValue:{title:'我司可售货值',formula:'Σ（我司可售SKU库存数量 × 财务单价）',note:'只计算我司可售库存对应货值'},

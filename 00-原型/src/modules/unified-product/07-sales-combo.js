@@ -1,5 +1,5 @@
 // 按所选截止日回看，自定义日期区间逐日展示，当前月、季、年累计到截止日。
-function salesComboPeriods(mode,start,end){
+function salesComboPeriods(mode,start,end,windowSize){
  if(mode==='day'){
   return Array.from({length:aiFlowDayDiff(start,end)+1},(_,i)=>{
    const date=shiftDate(start,i);
@@ -7,11 +7,14 @@ function salesComboPeriods(mode,start,end){
   });
  }
  const step={month:1,quarter:3,year:12}[mode];
- const limit={month:12,quarter:8,year:5}[mode],firstYear=dashboardYears()[0];
+ const limit=windowSize??{month:12,quarter:8,year:5}[mode],firstYear=dashboardYears()[0];
+ // 固定窗口以截止日所在的自然月、季、年为末期，跨年时保留全部刻度。
+ const monthIndex=Number(end.slice(5,7))-1;
+ const anchor=windowSize?dateRangeMonthShift(end.slice(0,7),-(monthIndex%step)):start.slice(0,7);
  const periods=[];
  for(let i=0;i<limit;i++){
-  const month=dateRangeMonthShift(start.slice(0,7),-i*step),year=month.slice(0,4);
-  if(+year<firstYear)break;
+  const month=dateRangeMonthShift(anchor,-i*step),year=month.slice(0,4);
+  if(!windowSize&&+year<firstYear)break;
   const label=mode==='year'?year+'年':mode==='quarter'?year.slice(2)+'Q'+Math.ceil(+month.slice(5)/3):month.slice(2).replace('-','/');
   periods.unshift({start:month+'-01',end:i?shiftDate(dateRangeMonthShift(month,step)+'-01',-1):end,label});
  }
@@ -56,9 +59,21 @@ function salesComboScale(points){
  return {money,right,zero,below,y};
 }
 
+// 上市数与动销数共用图表的周期列。
+function salesComboSpuAxis(mode,points,crossYear){
+ const columns=points.map((p,i)=>{
+  const month=Number(p.start.slice(5,7));
+  const year=crossYear&&(i===0||month===1)?`<time>${p.start.slice(2,4)}年</time>`:'';
+  const label=mode==='month'?year+month+'<small>月</small>':p.label;
+  const cell=(key,value)=>`<b data-nsp-${key}${value===0?' class="is-zero"':''}>${value}</b>`;
+  return `<div class="nsp-trend-period"><span>${label}</span>${cell('fresh',p.fresh)}${cell('sold',p.count)}</div>`;
+ });
+ return `<div class="nsp-trend-axis nsp-spu-axis">${columns.join('')}</div>`;
+}
+
 function salesComboChart({mode,points,scale,title,series,newProducts}){
  const heading='<h4>'+title+'</h4>';
- if(!points.some(p=>p.count))return `<section class="nsp-sales-trend" aria-label="${title}">${heading}<div class="empty">暂无${newProducts?'新品':''}销售数据</div></section>`;
+ if(!points.some(p=>p.count||p.fresh))return `<section class="nsp-sales-trend" aria-label="${title}">${heading}<div class="empty">暂无${newProducts?'新品':''}销售数据</div></section>`;
  const {money,right,zero,below,y}=scale;
  const x=i=>((i+.5)*100/points.length).toFixed(4);
  const legend=series.map(({key,name})=>`<div class="nsp-trend-metric" data-trend-key="${key}"><span>${name}</span><strong></strong></div>`).join('');
@@ -85,18 +100,27 @@ function salesComboChart({mode,points,scale,title,series,newProducts}){
   });
   return `<div data-trend-key="${key}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" vector-effect="non-scaling-stroke"/></svg>${dots}<em hidden></em></div>`;
  }).join('');
- const steps=points.length<=8?points.length-1:6;
- const labels=Array.from({length:steps+1},(_,i)=>{
+ const steps=points.length<=12?points.length-1:6;
+ const firstYear=points[0].start.slice(0,4);
+ const crossYear=mode==='month'&&!points.at(-1).end.startsWith(firstYear);
+ const caption=mode==='month'&&!crossYear?firstYear+' 年':'周期';
+ const axis=newProducts?salesComboSpuAxis(mode,points,crossYear):'<div class="nsp-trend-axis">'+Array.from({length:steps+1},(_,i)=>{
   const index=Math.round(i*(points.length-1)/(steps||1));
   return '<span style="left:'+x(index)+'%">'+points[index].label+'</span>';
- });
+ }).join('')+'</div>';
  return `<section class="nsp-sales-trend" aria-label="${title}" data-trend-mode="${mode}" data-preserve-terms data-metric-help-disabled>
   <div class="nsp-trend-title">${heading}<span></span></div>
   <div class="nsp-trend-body" tabindex="0" role="slider" aria-label="${title}，左右键切换日期" aria-valuemin="1" aria-valuemax="${points.length}" style="--periods:${points.length}">
    <div class="nsp-trend-legend">${legend}</div>
-   <div class="nsp-trend-plot" aria-hidden="true">
-    ${ticks}<div data-trend-key="gsv">${bars}</div>${lines}
-    <div class="nsp-trend-axis">${labels.join('')}</div>
+   <div class="nsp-trend-frame${crossYear?' is-cross-year':''}" aria-hidden="true">
+    ${ticks}
+    ${newProducts?`<div class="nsp-axis-caption">${caption}<b>新品上市数</b><b>新品动销数</b></div>`:''}
+    <div class="nsp-trend-window">
+     <div class="nsp-trend-plot">
+      <div data-trend-key="gsv">${bars}</div>${lines}
+      ${axis}
+     </div>
+    </div>
    </div>
   </div></section>`;
 }
@@ -106,14 +130,20 @@ function bindSalesCombo(root,{points,scale,series}){
  if(!body)return;
  const plot=body.querySelector('.nsp-trend-plot'),labels=body.querySelectorAll('strong');
  const markers=plot.querySelectorAll('em'),last=points.length-1;
+ const columns=plot.querySelectorAll('.nsp-trend-period');
  let active=-1;
  function select(index){
   const i=Math.max(0,Math.min(last,index));
   if(active===i)return;
+  columns[active]?.classList.remove('is-current');
   active=i;
   const p=points[i],date=salesComboDate(p),text=[date];
   root.querySelector('.nsp-trend-title span').textContent=date;
   body.style.setProperty('--cursor',(i+.5)*100/points.length+'%');
+  if(columns[i]){
+   columns[i].classList.add('is-current');
+   text.push('新品上市数 '+p.fresh+'个','新品动销数 '+p.count+'个');
+  }
   series.forEach((s,k)=>{
    const value=p[s.key],formatted=salesComboText(value,s);
    labels[k].textContent=formatted;
@@ -133,7 +163,14 @@ function bindSalesCombo(root,{points,scale,series}){
  plot.onpointerleave=e=>{if(e.pointerType==='mouse')select(last)};
  body.onkeydown=e=>{
   const index={ArrowLeft:active-1,ArrowRight:active+1,Home:0,End:last}[e.key];
-  if(Number.isInteger(index)){e.preventDefault();select(index)}
+  if(Number.isInteger(index)){
+   e.preventDefault();select(index);
+   const viewport=plot.parentElement;
+   if(columns[active]&&viewport.scrollWidth>viewport.clientWidth){
+    const cell=columns[active].getBoundingClientRect(),area=viewport.getBoundingClientRect();
+    viewport.scrollLeft+=Math.min(0,cell.left-area.left)+Math.max(0,cell.right-area.right);
+   }
+  }
  };
  select(last);
 }

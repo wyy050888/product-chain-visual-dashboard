@@ -12,11 +12,12 @@ export async function verifyNewProductChannelLayout(page){
    });
    const frames=[...overview.querySelectorAll('.nsp-charts>section,.nsp-sales-layout>section')].every(panel=>{
     const style=getComputedStyle(panel);
-    return panel.scrollWidth<=panel.clientWidth+1&&style.borderTopWidth==='1px'&&style.borderTopLeftRadius==='10px'&&style.backgroundImage.includes('linear-gradient');
+    const background=panel.closest('.nsp-sales-layout')?style.backgroundColor==='rgb(255, 255, 255)':style.backgroundImage.includes('linear-gradient');
+    return panel.scrollWidth<=panel.clientWidth+1&&style.borderTopWidth==='1px'&&style.borderTopLeftRadius==='10px'&&background;
    });
    const divider=node=>getComputedStyle(node).borderTopWidth==='1px'&&parseFloat(getComputedStyle(node).paddingTop)>=16;
    return {operating:measure('.nsp-sales-kpis .newmetric'),assessment:measure('.nsp-project-kpis .newmetric'),
-    charts:[...measure('.nsp-charts>.nsp-price-distribution'),...measure('.nsp-charts>.kpm-structure-targets')],sales:measure('.nsp-sales-layout>*'),balanced,frames,
+    charts:[...measure('.nsp-charts>.nsp-price-distribution'),...measure('.nsp-charts>.kpm-structure-targets')],sales:measure('.nsp-sales-kpis,.nsp-sales-layout>section'),balanced,frames,
     divided:divider(overview.querySelector('.nsp-overview-section+section'))&&divider(overview.nextElementSibling)};
   });
   for(const group of [groups.operating,groups.assessment]){
@@ -29,9 +30,10 @@ export async function verifyNewProductChannelLayout(page){
   assert(groups.assessment[0].top>groups.sales[1].bottom);
   assert(groups.charts[0].top>groups.assessment.at(-1).bottom);
   const [cards,trend,platforms]=groups.sales,[price,structure]=groups.charts;
-  assert(trend.top>cards.bottom&&Math.abs(trend.width-platforms.width)<1,width+'px 销售趋势与平台图等宽');
-  if(width>=1024)assert(trend.right<=platforms.left&&trend.top===platforms.top&&trend.height===platforms.height,width+'px 趋势在左，平台在右');
-  else assert(platforms.top>=trend.bottom&&Math.abs(trend.width-cards.width)<1,width+'px 趋势与平台上下排列');
+  assert.equal(groups.sales.length,3);
+  assert(trend.top>cards.bottom&&Math.abs(trend.width-platforms.width)<1,width+'px 卡片下方两图等宽');
+  if(width>=1024)assert(trend.right<=platforms.left&&trend.top===platforms.top&&trend.height===platforms.height,width+'px 新品趋势在左，平台在右');
+  else assert(platforms.top>=trend.bottom,width+'px 趋势与平台上下排列');
   assert(groups.operating.every((card,i)=>{
    const other=groups.assessment[i];
    return Math.abs(card.left-other.left)<1&&Math.abs(card.width-other.width)<1&&(width<1280||Math.abs(card.height-other.height)<1);

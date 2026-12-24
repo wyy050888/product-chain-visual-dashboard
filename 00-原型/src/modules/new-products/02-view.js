@@ -65,11 +65,10 @@ function nspToolbar(){
 function nspRenderOverview(rows){
  const poolRows=nspPoolRows(rows);
  const period=periodFor('new'),quarterly=nspSuccessPeriod(period,false),annual=nspSuccessPeriod(period,true);
- const successRows=nspSuccessScope(rows);
  const unsold=nspUnsoldSummary({origin:nspSelectedOrigin()});
  newProductSelection.metric='all';
  const cost=nspCostSummary(period.mode==='year'?annual:quarterly);
- const success=[quarterly,annual].map(p=>nspSuccessKpi(nspSuccessSummary(successRows,p))).join('');
+ const success=['quarter','year'].map(mode=>nspSuccessKpi(nspCardAssessment(period,mode).summary)).join('');
  const delivery=[quarterly,annual].map(p=>nspDeliveryKpi(nspDeliverySummary(p))).join('');
  const host=$('#newtop');
  const trend=nspSalesTrend(rows,period);
@@ -87,7 +86,7 @@ function nspRenderOverview(rows){
    <div class="nsp-charts">${nspPriceDistribution(rows)}${nspStructureTable(poolRows,period)}</div>
   </section>`;
  dashboardRenderMarkup(host,markup);
- bindSalesCombo(host.querySelector('.nsp-sales-trend'),trend);
+ bindSalesCombo(host,trend);
  host.querySelector('[data-nsp-cost-open]').onclick=()=>nspOpenCost(cost);
  host.querySelector('[data-nsp-unsold]').onclick=()=>nspOpenUnsold(unsold);
 }
@@ -99,18 +98,18 @@ function nspKpiHelp(title,rule,annual=false){
  return `<span class="metric-help nsp-kpi-help" role="button" tabindex="0" aria-label="查看${esc(title.replace('上线及时率','上市及时率'))}指标口径" data-metric-rule="${esc(rule)}"${title==='SPU系列'?' data-preserve-terms':''}${annual?' data-nsp-annual="true"':''}${card}></span>`;
 }
 function nspDeliveryKpi({label,annual,rate,ontime,planned}){
- const title='新品上线及时率';
+ const title='新品上线及时率',target=brcNumber('new.deliveryRate');
  return `<div class="newmetric nsp-static-kpi" data-nsp-static-metric="ontime" data-nsp-delivery-mode="${annual?'year':'quarter'}"${annual?' data-metric-help-disabled':''}>
   <span>${label}新品上市及时率${annual?'':nspKpiHelp(title,metricDefinitions[title])}</span>
-  <strong class="num">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${Number.isFinite(rate)&&rate<target?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details"><small>按期完成 <b>${ontime}</b> / 应上市项目 <b>${planned}</b></small>
-   <span class="nsp-success-target">目标 ≥${brcNumber('new.deliveryRate')}%</span></div>
+   <span class="nsp-success-target">目标 ≥${target}%</span></div>
  </div>`;
 }
 function nspSuccessKpi(summary){
  return `<div class="newmetric nsp-success-kpi" data-nsp-metric="sold" data-nsp-assessment-mode="${summary.annual?'year':'quarter'}" data-metric-help-disabled>
   <span class="nsp-kpi-title">${summary.label}新品销售成功率</span>
-  <strong class="num">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${Number.isFinite(summary.rate)&&summary.rate<summary.target?' target-missed':''}">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details">
    <small><button type="button" data-nsp-assessment="success">成功 <b>${summary.success}个</b></button> / <button type="button" data-nsp-assessment="all">纳入统计 <b>${summary.total}个</b></button></small>
    <button type="button" class="nsp-kpi-link" data-nsp-assessment-entry>查看${summary.annual?'年度':'季度'}考核</button>

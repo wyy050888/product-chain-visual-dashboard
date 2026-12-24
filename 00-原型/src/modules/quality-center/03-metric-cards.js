@@ -7,18 +7,23 @@ function qcRoleMetricHelp(group,label,range){
 // 图标与业务分区对应，汇总和个人明细共用。
 function qcSectionIcon(label){
  const paths={
+  研发创新:'M9 18h6m-5 3h4M9 15c0-2-4-3-4-7a7 7 0 1 1 14 0c0 4-4 5-4 7M10 9l2 2 3-3',
+  研发人效:'M3 20v-8m6 8v-5m6 5V10m6 10V7M3 6l6 4 6-6 5-2',
   新品开发:'M4 7 12 3l8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4',
   新品测试:'M9 3h6M10 3v6L4 19q-.5 2 2 2h12q2.5 0 2-2L14 9V3M8 13h8M11 17h.1',
   竞品测试:'M4 19h16M6 15V8h4v7M14 15V4h4v11',
   店铺拍单测试:'M4 8h16l1 13H3L4 8zM8 10V7a4 4 0 0 1 8 0v3M9 15l2 2 4-4',
   市场问题机分析:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6M10 7v3m0 3h.01',
   项目管理:'M3 7h18v13H3zM8 7V4h8v3M3 11l9 2 9-2m-9 1v3',
+  专利管理:'M12 3a6 6 0 1 0 0 12 6 6 0 1 0 0-12M9 9l2 2 4-4M8 14l-1 7 5-3 5 3-1-7',
+  交付文件:'M3 20V4h7l2 3h9v13zM3 10h18',
   管理文件:'M5 3h10l4 4v14H5zM14 3v6h5M9 13h6m-6 4h4',
   企标文件:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14',
   内审稽查:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 13l3 3 5-6',
   品质培训:'M2 8l10-5 10 5-10 5zM6 10v6q6 5 12 0v-6M21 9v7'
  };
- const path=paths[label]||'M12 3l8 3v6q0 6-8 9-8-3-8-9V6zM8 12l3 3 5-6';
+ const icon={交付管理:'新品开发',测试管理:'新品测试',专利管理与风险防控:'管理文件',交付成果:'交付文件',专利排查报告:'交付文件',测试交付:'交付文件'}[label]??label;
+ const path=paths[icon]||'M12 3l8 3v6q0 6-8 9-8-3-8-9V6zM8 12l3 3 5-6';
  return `<svg class="pc-metric-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
 }
 
@@ -62,10 +67,11 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
   const help=summary&&block.section?qcRoleMetricHelp(group,label,range):'';
   const attribute=summary?'data-qc-overview-value':'data-qc-person-value';
   if(value?.byGrade)return `<div class="qc-grade-metric"><dt><span>${esc(label)}</span>${help}</dt><dd>${qcGradeRateTable(label,value,attribute)}</dd></div>`;
-  const [totalLabel,doneLabel]=group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数'];
-  const counts=group.targetPercent!=null&&value?.denominator!=null?
+  const [totalLabel,doneLabel]=group.countLabels??(group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数']);
+  const counts=(group.targetPercent!=null||group.countLabels)&&value?.denominator!=null?
    `<dd class="qc-product-counts"><span>${totalLabel} <b>${fmt(value.denominator)}</b></span><span>${doneLabel} <b>${fmt(value.numerator)}</b></span></dd>`:'';
-  const result=group.targetPercent==null?`<dd ${attribute}>${value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true})}</dd>`:
+  const display=()=>value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true});
+  const result=group.targetPercent==null?`<dd ${attribute}>${group.renderValue?group.renderValue(display(),person):display()}</dd>`:
    `<dd class="qc-metric-result">${qcQualityRateButton(group,value,person,attribute)}<small>目标 ${group.targetPercent}%</small></dd>`;
   const kind=counts?'quality-rate':value?.denominator!=null?'rate':value?.amount!=null?'money':'count';
   return `<div data-qc-kind="${kind}"><dt><span>${esc(label)}</span>${help}</dt>${result}${counts}</div>`;
@@ -93,22 +99,22 @@ function qcRoleStageTable(block,values,{summary=false}){
 }
 
 function qcRoleCardSection(block,values,person,range,{summary=false}={}){
- const first=block.groups[0],matrix=first.summaryLayout==='taskChart';
+ const first=block.groups[0],matrix=first.summaryLayout==='taskChart'||!!first.stageTable;
  const rule=first.sectionHelp??(!block.section?first.help:null);
  const help=summary&&rule?qcRuleHelpButton('查看'+block.label+'指标口径',rule,block.label):'';
- const note=first.sectionNote?`<small>${esc(first.sectionNote)}</small>`:'';
- const body=matrix?qcRoleStageTable(block,values,{summary}):qcRoleMetricItems(block,values,person,range,{summary});
- return `<section class="qc-card-section${matrix?' qc-card-stages':''}${first.projectRiskKey?' qc-card-risks':''}" data-qc-card-section="${esc(block.label)}">
+ const note=block.headerMetric?.(person,summary)??(first.sectionNote?`<small>${esc(first.sectionNote)}</small>`:'');
+ const body=matrix?(first.stageTable??qcRoleStageTable)(block,values,{summary}):qcRoleMetricItems(block,values,person,range,{summary});
+ return `<section class="qc-card-section${matrix?' qc-card-stages':''}${first.projectRiskKey||first.riskGroup?' qc-card-risks':''}" data-qc-card-section="${esc(block.label)}">
   <header><h4>${qcSectionIcon(block.label)}${esc(qcMetricSlashText(block.label))}${help}</h4>${note}</header>${body}</section>`;
 }
 
-// PQM 只汇总授权链群，产品经理的个人归属不用于品质人员。
-function qcPqmLaunchSummary([start,end],chain=''){
- const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
- const scope=row=>qcPqmVisibleChain({group:'pqm',chain},pfCategory(row));
+// 岗位只汇总授权链群，不沿用产品经理的个人归属。
+function qcRoleLaunchSummary(role,[start,end],chain,state,compactLaunch=false){
+ const period=pcPeoplePeriod(state.mode,state.date);
+ const scope=row=>qcPqmVisibleChain({group:role,chain},pfCategory(row));
  const launch=pcLaunchOutcomes(period,{start,end},scope)();
  const items=pcMetricGroupRules.launch.items.filter(([name])=>name!=='人员归属');
- return pcMetricSections({launch},{launch:{summary:'按当前岗位可见链群统计，月视图显示截至当月的季度表现。',items}});
+ return pcMetricSections({launch},{launch:{summary:'按当前岗位可见链群统计，月视图显示截至当月的季度表现。',items}},{compactLaunch});
 }
 
 function qcRefreshPqmLaunch(){
@@ -118,19 +124,19 @@ function qcRefreshPqmLaunch(){
   delete summary.closest('[data-qc-metric-panel]').dataset.period;
   return;
  }
- summary.outerHTML=qcPqmLaunchSummary(qcMetricRange(),summary.parentElement.dataset.chain);
+ summary.outerHTML=qcRoleLaunchSummary('pqm',qcMetricRange(),summary.parentElement.dataset.chain,qcPeopleState);
 }
 window.addEventListener('business-rules-updated',qcRefreshPqmLaunch);
 window.addEventListener('new-approval-updated',qcRefreshPqmLaunch);
 
-function qcRoleOverview(role,blocks,range,roleName,chain=''){
- const layout=['pqm','lab'].includes(role)?'qc-card-groups':'qc-overview-grid';
+function qcRoleOverview(role,blocks,range,roleName,chain='',intro=''){
+ const layout=['pqm','lab'].includes(role)||blocks.some(block=>block.groups[0].stageTable)?'qc-card-groups':'qc-overview-grid';
  const sections=blocks.filter(block=>block.summary).map(block=>
   qcRoleCardSection(block,block.summary,{name:'汇总',chain},range,{summary:true}));
  if(chain&&!sections.length)return '';
  return `<article id="qc-role-${role}-summary" class="qc-role-overview pc-department-summary" data-chain="${esc(chain)}" tabindex="-1" data-preserve-terms>
   <h3>${pcMetricIcon('department')}<span class="qc-summary-role">${esc(roleName)}</span>岗位汇总</h3>
-  ${role==='pqm'?qcPqmLaunchSummary(range,chain):''}
+  ${role==='pqm'?qcRoleLaunchSummary(role,range,chain,qcPeopleState):intro}
   <div class="${layout}">${sections.join('')||'<div class="empty">当前范围内暂无指标数据</div>'}</div>
   ${role==='sqe'&&!chain&&sections.length?qcSqeEliminationSummary(range):''}</article>`;
 }
@@ -147,17 +153,17 @@ function qcPersonAllChains(name,blocks){
  });
 }
 
-function qcRolePeopleCards(role,blocks,range){
+function qcRolePeopleCards(role,blocks,range,personIntro){
  const people=new Map();
  for(const block of blocks)for(const [chain,members] of block.rows)for(const row of members){
   const {name}=row.person;
   if(name==='—')continue;
-  if(!people.has(name))people.set(name,new Map());
-  const byChain=people.get(name);
+  if(!people.has(name))people.set(name,{title:row.person.cardTitle,byChain:new Map()});
+  const {byChain}=people.get(name);
   if(!byChain.has(chain))byChain.set(chain,[]);
   byChain.get(chain).push({block,...row});
  }
- const cards=[...people].map(([name,byChain],index)=>{
+ const cards=[...people].map(([name,{title,byChain}],index)=>{
   const id=`qc-role-${role}-person-${index}`;
   const panels=[...byChain];
   if(panels.length>1)panels.unshift(['全部',qcPersonAllChains(name,blocks)]);
@@ -166,7 +172,7 @@ function qcRolePeopleCards(role,blocks,range){
   const groups=panels.map(([,sections],i)=>`<div class="qc-card-groups qc-person-groups" id="${id}-chain-${i}" data-qc-card-chain-panel="${i}"${i?' hidden':''}>
    ${sections.map(({block,person,values})=>qcRoleCardSection(block,values,person,range)).join('')}</div>`).join('');
   return `<article class="qc-role-person pc-metric-card" id="${id}" tabindex="-1" data-qc-role-person="${esc(name)}" data-preserve-terms>
-   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3><div class="qc-person-chains pc-metric-chains">${tabs}</div></div></header>${groups}</article>`;
+   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3><div class="qc-person-chains pc-metric-chains">${title?`<span>${esc(title)}</span>`:''}${tabs}</div></div></header>${personIntro?.(name)??''}${groups}</article>`;
  });
  return `<div class="qc-role-people">${cards.length?cards.join(''):'<div class="empty">当前范围内暂无人员指标</div>'}</div>`;
 }

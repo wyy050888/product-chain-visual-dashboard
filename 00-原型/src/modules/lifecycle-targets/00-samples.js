@@ -1,17 +1,20 @@
 // 生命周期目标样例；计划、类目沿用目标表，数字为可编辑的演示目标。
 const ltCategories=filterCatalog.chains;
 const ltQualityStage=5;
+const ltInnovationStage=6;
+// 目标表、前台卡片和明细共享阶段名。保留原有阶段和计划索引，旧名称仅用于识别导入文件。
+const lifeNames=['自研上品','自选上品','自研立项','自选立项','产品迭代立项','品质整改立项','创新研发立项','SKU下市'];
 const ltPlans=[
- {id:'self-launch',name:'自研上品计划',stage:0},
- {id:'selected-launch',name:'自选上品计划',stage:1},
- {id:'self-project',name:'自研立项规划',stage:2},
- {id:'selected-project',name:'自选立项规划',stage:3},
- {id:'iteration',name:'产品迭代规划',stage:4},
- {id:'quality-ordinary',name:'品质普通整改目标',stage:ltQualityStage,kind:'普通'},
- {id:'quality-special',name:'品质专项整改目标',stage:ltQualityStage,kind:'专项'},
- {id:'innovation',name:'研发创新规划',stage:6},
- {id:'delisting',name:'产品下市规划',stage:7}
-];
+ {id:'self-launch',legacyName:'自研上品计划',stage:0},
+ {id:'selected-launch',legacyName:'自选上品计划',stage:1},
+ {id:'self-project',legacyName:'自研立项规划',stage:2},
+ {id:'selected-project',legacyName:'自选立项规划',stage:3},
+ {id:'iteration',legacyName:'产品迭代规划',stage:4},
+ {id:'quality-ordinary',legacyName:'品质普通整改目标',stage:ltQualityStage,kind:'普通'},
+ {id:'quality-special',legacyName:'品质专项整改目标',stage:ltQualityStage,kind:'专项'},
+ {id:'innovation',legacyName:'研发创新规划',stage:ltInnovationStage},
+ {id:'delisting',legacyName:'产品下市规划',stage:7}
+].map(plan=>({...plan,name:lifeNames[plan.stage]+(plan.kind?'（'+plan.kind+'）':'')}));
 const ltCorrectionPlans=ltPlans.filter(plan=>plan.kind);
 // 按现有完成台账的量级补充季度目标样例；0为零目标，null为未配置。
 const ltSampleMonthly=[
@@ -22,7 +25,6 @@ const ltSampleMonthly=[
  [9,13,10,14,8,5,3,7,6]
 ];
 const ltReference2026=ltSampleMonthly.map(plans=>plans.map(monthly=>[monthly*3-1,monthly*3+1,monthly*3,monthly*3]));
-const ltInnovationStage=6;
 const ltDefaultBrands=filterCatalog.dashboardBrands;
 // 保留样例项目与 SPU 使用的品牌，以及原有演示目标的分配顺序。
 const ltSampleCategoryBrands=[

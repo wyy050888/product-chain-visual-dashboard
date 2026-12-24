@@ -47,7 +47,7 @@ salesDetail=bindDetail('sales',function(index,view){
  }else if(dimension==='chain')records=brands.map((name,b)=>index<0?sumSalesCells(cells.map(row=>row[b]),name):{...cells[index][b],name});
  else records=chains.map((name,c)=>index<0?sumSalesCells(cells[c],name):{...cells[c][index],name});
  const label=view==='brand'?'品牌':view==='chain'?'品链':'销售渠道',headers=[label,'SKU 总数',word()+'销售额',word()+'销售目标（万元）',word()+'规模达成率',word()+'利润率','年度销售额差额（万元）'];
- const rows=records.map(r=>[r.name,r.sku,fmt(r.sale,2),fmt(r.target,2),salesRateLabel(r),fmt(r.profit,1)+'%',fmt(r.annual-r.ytd,2)]);
+ const rows=records.map(r=>[r.name,r.sku,Number.isFinite(r.sale)&&r.sale<r.target?`<span class="target-missed">${fmt(r.sale,2)}</span>`:fmt(r.sale,2),fmt(r.target,2),salesRateLabel(r),fmt(r.profit,1)+'%',fmt(r.annual-r.ytd,2)]);
  openModal(parent.name+' · 销售明细',`<div class="contextstrip"><div class="tabs"><button data-salesview="${opposite}" class="${view===opposite?'active':''}">分${opposite==='chain'?'品链':'品牌'}</button><button data-salesview="channel" class="${view==='channel'?'active':''}">分渠道</button></div><span class="note">${periodLabel()} · 金额单位：万元</span></div><div class="notice">${dimension==='brand'?'品牌':'品链'}维度 · 本期目标 ${pfMoneyYuan((parent.target)*10000)}。${view==='channel'?'渠道为演示分配。':'品链 × 品牌交叉明细为演示分配。'}各项合计与当前卡片一致，利润率按毛利加权计算。</div><div class="tablewrap">${table(headers,rows)}</div>`);
 });
 $('#salescards').insertAdjacentHTML('beforebegin','<div class="sales-dimension-bar"><div class="period-segment" id="sales-dimension-tabs" role="group" aria-label="销售统计维度"><button data-sales-dimension="chain" aria-pressed="true">品链维度</button><button data-sales-dimension="brand" aria-pressed="false">品牌维度</button></div></div>');

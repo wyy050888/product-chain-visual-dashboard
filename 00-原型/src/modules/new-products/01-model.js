@@ -84,14 +84,16 @@ function nspFilterRows(rows,filters=nspFilters){
   &&pfIncludes(filters.developmentType,p.developmentType)
   &&(origin==='all'||p.origin===origin));
 }
-// 上市日期筛选不改变考核名单。
-function nspSuccessScope(rows){
- // 日、月明细按所选期间取主销渠道，考核卡与抽屉均按截止日所在季度取。
- if(nspFilters.channel!=='all'&&!['quarter','year'].includes(periodFor('new').mode)){
-  const {start,end}=nspSuccessPeriod();
-  rows=nspCategoryRows(nspFilters.season,{start,cutoff:end});
- }
- return nspFilterRows(rows,{...nspFilters,launchStart:'',launchEnd:''});
+// 月筛选只定位考核季度。年度复核和当月销售仍以所选截止日为准。
+function nspAssessmentQuery(source,mode){
+ const end=bounds(source).cutoff,year=Number(end.slice(0,4)),quarter=Math.ceil(Number(end.slice(5,7))/3);
+ const period={mode,year,value:mode==='year'?1:quarter};
+ const cutoff=source.mode==='month'&&mode==='quarter'?bounds(period).cutoff:end;
+ return {period,cutoff};
+}
+function nspCardAssessment(source,mode){
+ const {period,cutoff}=nspAssessmentQuery(source,mode);
+ return nspAssessmentData(period,cutoff,nspDrawerFilters());
 }
 function nspPoolRows(rows,filters=nspFilters){return nspFilterRows(rows,filters).filter(p=>p.inNewPool)}
 // 顶部筛选计数和跟进明细共用未成功名单，销售概览仍按在池范围统计。
@@ -130,4 +132,8 @@ function nspMetrics(p){
  ].map(f=>rpListCell({tone:'',...f}));
 }
 // 供后台检查核对明细与统一台账，不改变页面数据。
-window.dashboardNewProductsSnapshot=()=>withPeriod('new',()=>{const rows=nspCategoryRows();return {period:{...periodFor('new')},rows,visible:nspVisibleRows(rows),filtered:nspFilterRows(rows),priceDistribution:nspPriceDistributionRows(rows),successScope:nspSuccessScope(rows),success:nspSuccessSummary(nspSuccessScope(rows)),filters:{...nspFilters},metric:newProductSelection.metric,timeliness:nspDeliverySummary()}});
+window.dashboardNewProductsSnapshot=()=>withPeriod('new',()=>{
+ const period={...periodFor('new')},rows=nspCategoryRows(),assessment=nspCardAssessment(period,period.mode==='year'?'year':'quarter');
+ return {period,rows,visible:nspVisibleRows(rows),filtered:nspFilterRows(rows),priceDistribution:nspPriceDistributionRows(rows),
+  successScope:assessment.rows,success:assessment.summary,filters:{...nspFilters},metric:newProductSelection.metric,timeliness:nspDeliverySummary()};
+});

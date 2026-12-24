@@ -23,8 +23,8 @@ const pcProductRatingRubric=[
 const pcProductRatingBands=[
  {label:'优秀',min:90,range:'90 分及以上',tone:'green'},
  {label:'良好',min:80,range:'80 分至不足 90 分',tone:'blue'},
- {label:'合格',min:70,range:'70 分至不足 80 分',tone:'orange'},
- {label:'待改进',min:0,range:'低于 70 分',tone:'red'}
+ {label:'待提升',min:70,range:'70 分至不足 80 分',tone:'orange'},
+ {label:'较差',min:0,range:'低于 70 分',tone:'red'}
 ];
 
 function pcScoreProductPart(rule,records){
@@ -82,7 +82,7 @@ function pcProductRatedPeople(context,selected,range,mode){
  const reports=new Map(reportPeople.map(person=>[person.personId||person.name,person]));
  const people=mode==='month'&&context.monthlyRoster?context.monthlyRoster().map(person=>({...reports.get(person.personId||person.name),...person})):reportPeople;
  const examples=mode==='month'&&context.monthlyRoster&&pcMonthlyExampleAvailable(range)?pcMonthlySharedScores():null;
- const department=context.department==='product'?'产品中心':'品质中心';
+ const department=examples&&pcKpiDepartments[context.department];
  return people.map(person=>{
   // 业务证据由上游按人员及期间提供，基于日报与系统清单逐项归类并标注唯一 ID。
   const evidence=context.evidenceForPerson?.(person,range);

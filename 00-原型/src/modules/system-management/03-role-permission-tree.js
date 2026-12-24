@@ -19,7 +19,9 @@ function rmOriginalMenuMarkup(id,label,children,checked){
 function rmRoleTreeMarkup(role){
  const checked=new Set(role.menus||[]);
  const roots=rmOriginalMenus.map(([id,label,children])=>rmOriginalMenuMarkup(id,label,children,checked)).join('');
- const activeBoard=rmBoards.find(board=>role.dashboards[board.id].modules.length)||rmBoards[0];
+ // 项目部保留原库存授权，角色弹窗不再提供配置入口。
+ const boards=rmBoards.filter(board=>board.id!=='project');
+ const activeBoard=boards.find(board=>role.dashboards[board.id].modules.length)||boards[0];
  return `<section class="rm-permission-field" aria-labelledby="rm-permission-title" data-rm-permission-tree>
   <h4 id="rm-permission-title" class="rm-permission-title">权限配置</h4>
   <header class="rm-permission-header">
@@ -41,11 +43,11 @@ function rmRoleTreeMarkup(role){
   </div>
   <div class="rm-permission-panel" id="rm-dashboard-panel" role="tabpanel" aria-labelledby="rm-dashboard-tab" hidden>
    <div class="rm-board-tabs" role="tablist" aria-label="产品链看板" data-rm-tabs>
-    ${rmBoards.map(({id,name})=>`<button type="button" role="tab" id="rm-board-tab-${id}" aria-controls="rm-board-${id}" aria-label="${name}" aria-describedby="rm-board-state-${id}" aria-selected="${id===activeBoard.id}" tabindex="${id===activeBoard.id?0:-1}">
+    ${boards.map(({id,name})=>`<button type="button" role="tab" id="rm-board-tab-${id}" aria-controls="rm-board-${id}" aria-label="${name}" aria-describedby="rm-board-state-${id}" aria-selected="${id===activeBoard.id}" tabindex="${id===activeBoard.id?0:-1}">
      ${name}<span id="rm-board-state-${id}" class="rm-board-state"></span>
     </button>`).join('')}
    </div>
-   ${rmBoards.map(board=>rmBoardTreeMarkup(board,role.dashboards[board.id],board===activeBoard)).join('')}
+   ${boards.map(board=>rmBoardTreeMarkup(board,role.dashboards[board.id],board===activeBoard)).join('')}
   </div>
  </section>`;
 }
@@ -83,7 +85,7 @@ function rmPermissionSetting(board,item,access){
  const role=item.roleBoard&&qcBoardRoles.find(([id])=>'board-'+id===item.roleBoard)?.[1];
  const label=[board.name,role,item.name].filter(Boolean).join(' · ');
  if(item.positionScope){
-  const options=item.permission==='people-weekly'||item.id==='people-weekly'?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions;
+  const options=item.positionOptions??((item.permission==='people-weekly'||item.id==='people-weekly')?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions);
   const position=`<label class="rm-scope-select"><span class="rm-scope-label">岗位</span>
    <select data-rm-position="${item.id}" aria-label="${esc(label)}岗位">${rmOptions(options,access.positions?.[item.id]??item.defaultPosition??'all')}</select></label>`;
   const chain=rmChainSelect(label,`data-rm-scope="${item.id}"`,access.scopes[item.id]||item.defaultScope||'chain');

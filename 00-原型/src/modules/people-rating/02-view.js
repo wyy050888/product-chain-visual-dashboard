@@ -82,7 +82,7 @@ function totalPeopleRatingDetails(people,start,sort){
     data-total-rating-sort="${key}" data-direction="${direction}" aria-label="${esc(label)}，切换为${direction==='desc'?'升序':'降序'}">${esc(label)}<span class="rp-sort-arrows" aria-hidden="true"></span></button></th>`;
   });
  const rows=people.map((person,index)=>{
-  const score=Number.isFinite(person.score)?`<span class="total-rating-detail-score">${pcScoreValue(person.score)}</span>`:'<span class="total-rating-pending">待评分</span>';
+  const score=Number.isFinite(person.score)?`<span class="total-rating-detail-score">${pcScoreValue(person.score,pcProductRatingBands)}</span>`:'<span class="total-rating-pending">待评分</span>';
   const fields=[esc(person.department||'—'),score,
    ...pcProductRatingRubric.map((_,index)=>Number.isFinite(person.parts[index]?.points)?fmt(person.parts[index].points):'—')];
   const rank=totalPeopleRatingRankValue(start+index+1,Number.isFinite(totalPeopleRatingSortValue(person,sort.key)));
@@ -94,8 +94,9 @@ function totalPeopleRatingDetails(people,start,sort){
   <tbody>${rows||`<tr><td colspan="${identityHeadings.length+scoreHeadings.length}" class="total-rating-empty">暂无符合条件的人员</td></tr>`}</tbody></table>`;
 }
 
-function totalPeopleRatingMatches(person,{department,chain}){
- return (!department||person.department===department)&&(!chain||person.chains.includes(chain));
+function totalPeopleRatingMatches(person,{department,chain,grade}){
+ if((department&&person.department!==department)||(chain&&!person.chains.includes(chain)))return false;
+ return !grade||(Number.isFinite(person.score)&&pcProductRatingBands.find(band=>person.score>=band.min)?.label===grade);
 }
 
 function totalPeopleRatingFilterGroup(people,selection,key,label,values){
@@ -112,9 +113,11 @@ function mountTotalPeopleRatings(){
  if(!root)return;
  const monthFields=root.querySelector('[data-total-rating-month]'),rangeLabel=root.querySelector('[data-total-rating-range]');
  const ranks=root.querySelector('.total-rating-bands'),tableHost=root.querySelector('[data-total-rating-table]');
- const filters=root.querySelector('.total-rating-filters'),selection={department:'',chain:''};
+ const filters=root.querySelector('.total-rating-filters'),grades=root.querySelector('[data-total-rating-grades]');
+ const averages=root.querySelector('[data-total-rating-averages]');
+ const selection={department:'',chain:'',grade:''};
  const pager=root.querySelector('[data-total-rating-pager]');
- const state={month:totalPeopleRatingDefaultMonth(),people:[],page:1};
+ const state={month:totalPeopleRatingDefaultMonth(),people:[],departments:[],page:1};
  const sort={key:'score',direction:'desc'};
  const rankRowObserver=new ResizeObserver(()=>{
   // 两榜前三均使用台座，余下条目按相同名次对齐。
@@ -129,10 +132,22 @@ function mountTotalPeopleRatings(){
    row.style.setProperty('--rating-matched-row-height',heights[index]+'px');
   });
  });
+ const paintAverages=()=>{
+  const scores=totalPeopleRatingDepartmentAverages(state.people);
+  dashboardRenderMarkup(averages,state.departments.map(name=>{
+   const score=scores.get(name);
+   const value=score===undefined?'—':`<strong>${fmt(score,1)}</strong> 分`;
+   return `<div data-department="${esc(name)}"><span>${esc(name)}</span><span>${value}</span></div>`;
+  }).join(''));
+ };
  const paintFilters=()=>{
-  const departments=[...new Set(state.people.map(person=>person.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
-  if(!departments.includes(selection.department))selection.department='';
-  dashboardRenderMarkup(filters,totalPeopleRatingFilterGroup(state.people,selection,'department','部门',departments)+
+  // 卡片人数只受月份、部门和链群限制，切换等级时仍能看到其他档位的人数。
+  const scope={...selection,grade:''};
+  const {lights}=pcPeopleRatingSummary(state.people.filter(person=>totalPeopleRatingMatches(person,scope)),[],pcProductRatingBands);
+  const cards=pcProductRatingBands.map(({label,tone})=>
+   `<button type="button" data-grade="${label}" data-tone="${tone}" aria-pressed="${selection.grade===label}"><span>${label}</span><span><strong>${lights[label]}</strong> 人</span></button>`);
+  dashboardRenderMarkup(grades,cards.join(''));
+  dashboardRenderMarkup(filters,totalPeopleRatingFilterGroup(state.people,selection,'department','部门',state.departments)+
    totalPeopleRatingFilterGroup(state.people,selection,'chain','链群',filterCatalog.chains));
  };
  const paintDetails=()=>{
@@ -144,6 +159,9 @@ function mountTotalPeopleRatings(){
  const paintMonth=()=>{
   const today=dashboardSyncDate(),{start,cutoff}=bounds(state.month);
   state.people=totalPeopleRatingData(state.month,today);state.page=1;
+  state.departments=[...new Set(state.people.map(person=>person.department).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  if(!state.departments.includes(selection.department))selection.department='';
+  paintAverages();
   const {high,low}=totalPeopleRatingRanks(state.people);
   dashboardRenderMarkup(monthFields,periodSelectFields(state.month,'人员评分','data-period-month',today));
   rangeLabel.textContent=`${pcRiskDate(start)} — ${pcRiskDate(cutoff)}`;
@@ -167,6 +185,13 @@ function mountTotalPeopleRatings(){
   sort.key=key;state.page=1;
   paintDetails();
   tableHost.querySelector(`[data-total-rating-sort="${CSS.escape(key)}"]`)?.focus({preventScroll:true});
+ };
+ grades.onclick=event=>{
+  const grade=event.target.closest('button[data-grade]')?.dataset.grade;
+  if(!grade)return;
+  selection.grade=selection.grade===grade?'':grade;
+  state.page=1;paintFilters();paintDetails();
+  grades.querySelector(`[data-grade="${CSS.escape(grade)}"]`)?.focus({preventScroll:true});
  };
  filters.onclick=event=>{
   const button=event.target.closest('[data-total-rating-filter]');if(!button)return;

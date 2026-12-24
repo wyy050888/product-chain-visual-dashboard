@@ -5,7 +5,7 @@ function nspCostKpi({label,annual,rate,passed,total}){
  const mode=annual?'year':'quarter',detail=annual?'查看年度明细':'查看季度明细';
  return `<div class="newmetric nsp-cost-kpi">
   <span>${label}${nspCostTitle}${nspKpiHelp(nspCostTitle,nspCostRule)}</span>
-  <strong class="num">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${Number.isFinite(rate)&&rate<nspCostRateTarget?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details">
    <small>达成 <b>${passed}个</b> / 纳入统计 <b>${total}个</b></small>
    <button type="button" data-nsp-cost-open="${mode}" class="nsp-kpi-link" aria-haspopup="dialog">${detail}</button>
@@ -26,7 +26,7 @@ function nspCostProjectRow(p){
  const state=`data-cost-state="${p.passed?'passed':'failed'}"${p.followUp?' data-cost-follow-up':''}`;
  return versions.map(({version,target,final,diff},index)=>`<tr ${index?'class="nsp-cost-continuation"':state}${diff>0?' data-over':''}>
   ${index?'':product}<td>${esc(version)}</td><td class="nsp-cost-money">${money(target)}</td>
-  <td class="nsp-cost-money">${money(final)}</td>
+  <td class="nsp-cost-money${diff>0?' target-missed':''}">${money(final)}</td>
   <td class="nsp-cost-money">${diff===null?'—':(diff>0?'+':'')+money(diff)}</td>
   ${index?'':`<td rowspan="${versions.length}" class="nsp-cost-action"><button type="button" class="link" data-cost-project="${esc(p.name)}">查看</button></td>`}
  </tr>`).join('');

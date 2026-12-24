@@ -75,8 +75,14 @@ drawerProfile=function(body,title) {
   return {root,tabs:upTabs,entries:[...root.children].map(node=>({node,key:node.dataset.upPanel||'shared'})),
     activeKey:root.dataset.upTab,onSelect:(key,focus)=>{
       if(!upTabs.some(tab=>tab.key===key))return;
-      root.dataset.upTab=key;drawerView.key=key;drawerApply();body.scrollTop=0;
+      // 较短的面板也要能保留当前滚动位置，最多补到页签栏吸顶处。
+      const scrollTop=body.scrollTop;
+      const heroBottom=root.querySelector('.up-hero').getBoundingClientRect().bottom;
+      const offset=Math.ceil(scrollTop+Math.min(0,heroBottom-body.getBoundingClientRect().top));
+      root.style.minHeight=offset>0?`calc(100% + ${offset}px)`:'';
+      root.dataset.upTab=key;drawerView.key=key;drawerApply();
       const stockPeriod=root.querySelector('[data-up-stock-period]');if(stockPeriod)stockPeriod.hidden=key!=='stock';
+      body.scrollTop=scrollTop;
       if(key==='quality')upPositionReturnTrend(root);
       if(focus)drawerNav.querySelector(`[data-drawer-tab="${key}"]`)?.focus({preventScroll:true});
     }};

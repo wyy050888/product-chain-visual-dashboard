@@ -41,6 +41,17 @@ function totalPeopleRatingData(month,monthCutoff){
  return totalPeopleRatingWithExampleScores(roster,uiNaturalPeriodRange(month,monthCutoff));
 }
 
+function totalPeopleRatingDepartmentAverages(people){
+ const totals=new Map();
+ for(const person of people){
+  if(!Number.isFinite(person.score))continue;
+  const entry=totals.get(person.department)||{sum:0,count:0};
+  entry.sum+=person.score;entry.count++;
+  totals.set(person.department,entry);
+ }
+ return new Map(Array.from(totals,([name,{sum,count}])=>[name,sum/count]));
+}
+
 function totalPeopleRatingRanks(people){
  const rated=people.filter(({score})=>Number.isFinite(score));
  const byName=(a,b)=>a.name.localeCompare(b.name,'zh-CN')||a.department.localeCompare(b.department,'zh-CN');

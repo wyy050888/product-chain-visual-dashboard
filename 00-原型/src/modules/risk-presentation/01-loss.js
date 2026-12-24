@@ -51,11 +51,13 @@ function rpLossFields(record,current,previous){
  // 主值保留负号；环比比较亏损绝对值，减亏为下降，增亏为上涨。
  const lossChange=rpLossAmountComparison(current.gsvCents>0?loss:null,previous.gsvCents>0?previousLoss:null);
  add('loss','亏损金额',rpQualityMoney(loss/100),loss,'rp-quality-red',lossChange.target,lossChange.targetTone,'亏损金额主值保留负号；环比＝（本期亏损金额绝对值－上期亏损金额绝对值）÷上期亏损金额绝对值。减亏显示↓，增亏显示↑；上期取紧邻等长区间。涨红降绿，不设10%灰色区间；持平和无可比数据灰色。');
- // 单平台与汇总均使用各自目标；汇总目标按同期原始销量加权。
- const {returnTarget:totalTarget,receivedTarget}=upReturnTargets({product},{...w,platform});
- for(const [key,name,actual,target] of [['return','总退',current.returnRate,totalTarget],['received','已收退',current.receivedRate,receivedTarget]]){
-  const rule=rpQualityReturnRule(actual,target,key);
-  const hint=Number.isFinite(target)?'偏差＝实际退货率－目标。目标 '+upPercent(target)+'；'+rpReturnDeviationHint(key):'未配置对应退货率目标，不显示偏差。';
+ // 全平台比较两期汇总退货率，指定平台保留目标偏差。
+ const targets=platform==='all'?null:upReturnTargets({product},{...w,platform});
+ for(const [key,name,rate] of [['return','总退','returnRate'],['received','已收退','receivedRate']]){
+  const actual=current[rate],target=targets?.[key+'Target'];
+  const rule=targets?rpQualityReturnRule(actual,target,key):rpReturnPeriodComparison(actual,previous[rate]);
+  const hint=!targets?'环比＝（本期退货率－上期退货率）÷上期退货率×100%。上期为零或任一期缺失时显示—。':
+   Number.isFinite(target)?'偏差＝实际退货率－目标。目标 '+upPercent(target)+'；'+rpReturnDeviationHint(key):'未配置对应退货率目标，不显示偏差。';
   add(key,name,upPercent(actual),actual,rule.tone,rule.target,rule.targetTone,hint);
  }
  add('total','总库存',stockQuantity(stock?.totalUnits),stock?.totalUnits??null,'rp-quality-normal','','','公司最新快照 '+DATA_CUTOFF+'。'+upTotalStockFormula);

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {setProductCenterRole} from './product-center-role-fixture.mjs';
 
-const labels=['新品表现','产品生命周期','项目风险','竞品分析与产品企划','档案与样机','会议管理'];
+const labels=['Q4 新品表现','产品生命周期','项目风险','竞品分析与产品企划','资料与样机交付','会议管理'];
 const groupRows=[
  [['selfStarted','selectedStarted','totalStarted'],['selfLaunched','selectedLaunched','totalLaunched'],['iterationStarted','delisted']],
- [['market','competitor','linePlanning','training','definition','materials','launchFiles','timeliness']],
- [['archive','samples']],
+ [['market','competitor','linePlanning'],['training','definition','materials','launchFiles']],
+ [['archive','samples','timeliness']],
  [['successMeeting','afterSalesMeeting','keyProductMeeting','brandMeeting']]
 ];
 const expectedManagers=['潘东跃','张晓阳','姚栋','孟森祥','刘萱','豆振宇'];
@@ -16,7 +16,7 @@ const names=root=>entries(root).locator('h3').allTextContents();
 const actual=(root,key)=>values(root,key).evaluate(dd=>dd.querySelector('.pc-planning-comparison b')?.textContent??dd.textContent);
 async function checkTargetColors(metrics){
  const mismatches=await metrics.evaluate(root=>{
-  const red=getComputedStyle(root.querySelector('.pc-metric-light.is-red')).color;
+  const red=getComputedStyle(root.querySelector('.pc-risk-legend .is-red')).color;
   const numeric=node=>parseFloat(node.textContent.replace(/[目标≥,\s%]/g,''));
   const errors=[];
   for(const pair of root.querySelectorAll('.pc-launch-strip>div,.pc-planning-comparison')){
@@ -71,7 +71,8 @@ export async function verifyPeopleMetricCards(page){
  assert.equal(await people.locator('.sectionhead .pc-metric-person-tabs').count(),0);
  assert.equal(await people.locator('.sectionhead + .pc-metric-person-toolbar .pc-metric-person-tabs').count(),1);
  assert.equal(await link('全部').getAttribute('aria-current'),'location');
- assert.equal(await metrics.getByRole('group',{name:'链群筛选'}).count(),0);
+ const chainFilter=people.getByRole('group',{name:'链群筛选'});
+ assert.deepEqual(await chainFilter.getByRole('button').allTextContents(),['全部',...chains]);
  if(await mode('month').getAttribute('aria-pressed')!=='true')await mode('month').click();
  await year.selectOption('2026');await period.selectOption('12');
  assert.equal(await people.getByText('12 月数据为模拟值',{exact:true}).count(),0);
@@ -82,11 +83,12 @@ export async function verifyPeopleMetricCards(page){
  assert.equal(await summary.locator('dt').count(),28);
  await checkTargetColors(metrics);
  const launch=summary.locator('.pc-launch-strip');
- const launchNames=prefix=>['新品销售成功率','新品上市及时率','新品目标成本达标率'].map(name=>prefix+' '+name);
+ const launchNames=['新品销售成功率','新品上市及时率','新品目标成本达标率'];
  const checkLaunchNames=async prefix=>{
   assert.equal(await group(metrics,'launch').locator('.pc-group-title>span').count(),0);
+  assert.deepEqual((await group(metrics,'launch').locator('h4').allTextContents()).map(s=>s.trim()),Array(expectedManagers.length+1).fill(prefix+' 新品表现'));
   assert.deepEqual(await metrics.locator('.pc-launch-strip dt').allTextContents(),
-   Array(expectedManagers.length+1).fill(launchNames(prefix)).flat());
+   Array(expectedManagers.length+1).fill(launchNames).flat());
  };
  await checkLaunchNames('Q4');
  const percentages=await launch.locator('dd strong').allTextContents();
@@ -137,7 +139,8 @@ export async function verifyPeopleMetricCards(page){
  assert.equal(await actual(december,'market'),'3');
  assert.equal(await values(december,'timeliness').textContent(),'75.0%');
  assert.equal(await values(december,'archive').textContent(),'85.7%');
- assert.equal(await december.locator('[data-pc-metric="archive"] .pc-metric-track i').evaluate(bar=>parseFloat(bar.style.width).toFixed(1)),'85.7');
+ assert.equal(await group(metrics,'system').locator('.pc-metric-track,.pc-launch-track').count(),0);
+ assert.equal(await values(december,'archive').evaluate(dd=>getComputedStyle(dd).fontSize),'18px');
  assert.equal(await values(december,'successMeeting').textContent(),'1 次');
  const openArchive=async(scope,owners)=>{
   const archive=values(scope,'archive').getByRole('button');
@@ -168,11 +171,11 @@ export async function verifyPeopleMetricCards(page){
  const groupHelp=group=>group.locator('h4 [data-qc-rule]');
  assert.equal(await groupHelp(group(metrics,'projects')).count(),expectedManagers.length+1);
  const tips=[
-  ['planning','竞品分析与产品企划',/^上市资料提供及时率 = .*产品资料相关/s,
-   [/文件创建人.*文件名/s,/运营罗盘.*项目管理/s,/实际结束日期/,/基准日期前 60 至 30 天/,/实际完成日期.*延期完成日期.*计划完成日期/s],
+  ['planning','竞品分析与产品企划',/产品中心知识库.*产品资料相关/s,
+   [/文件创建人.*文件名/s],
    ['产品资料相关','https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4pt7LXgkw5Jgk9rpMq']],
-  ['system','档案与样机',/^产品档案更新完成率 = .*直播间样机提供及时率 = /s,
-   [/产品档案库/,/封样评审.*实际结束日期/s,/实际到样日期 − 计划到样日期 ≤ 2 天/]],
+  ['system','资料与样机交付',/^产品档案更新完成率 = .*直播间样机提供及时率 = .*上市资料提供及时率 = /s,
+   [/产品档案库/,/封样评审.*实际结束日期/s,/实际到样日期 − 计划到样日期 ≤ 2 天/,/运营罗盘.*项目管理/s,/实际结束日期/,/基准日期前 60 至 30 天/,/实际完成日期.*延期完成日期.*计划完成日期/s]],
   ['operations','会议管理',/产品中心知识库.*产品相关会议纪要/s,
    [/文件创建人.*文件名/s,/新品销售分析会、产品品质分析会、产品项目协同会、品牌方协同会/],
    ['产品相关会议纪要','https://alidocs.dingtalk.com/i/nodes/Amq4vjg890Z9O2g5IY2a4bRXJ3kdP0wQ']]
@@ -201,8 +204,8 @@ export async function verifyPeopleMetricCards(page){
  await page.keyboard.press('Escape');
  await tooltip.waitFor({state:'hidden'});
  const stepTitles={
-  planning:['资料及推广统计','已完成筹备项目数','及时项目数'],
-  system:['封样评审与档案关联','考核单数','及时到样单数']
+  planning:['资料及推广统计'],
+  system:['封样评审与档案关联','考核单数','及时到样单数','已完成筹备项目数','及时项目数']
  };
  for(const [key,title,summary,rules,source] of tips){
   assert.equal(await groupHelp(group(metrics,key)).count(),expectedManagers.length+1);
@@ -218,7 +221,7 @@ export async function verifyPeopleMetricCards(page){
    assert.equal(await groups.locator('dl').count(),0);
    assert(await groups.locator('p').evaluateAll(lines=>lines.every(line=>line.textContent.includes('\n')&&getComputedStyle(line).whiteSpace==='pre-line')));
   }
-  if(key==='planning')assert.doesNotMatch(steps,/任务名全匹配|含两端/);
+  if(key==='system')assert.doesNotMatch(steps,/任务名全匹配|含两端/);
   if(source){
    const [name,href]=source;
    assert.equal(await tooltip.getByRole('link',{name,exact:true}).getAttribute('href'),href);
@@ -234,13 +237,13 @@ export async function verifyPeopleMetricCards(page){
  const firstPerson=group(card('刘萱'),'projects');
  assert.deepEqual(await metricRows(firstPerson),groupRows[0]);
  assert.deepEqual(await card('刘萱').locator('dt').allTextContents(),[
-  ...launchNames('Q4'),
+  ...launchNames,
   '自研立项数','自选立项数','立项数合计','自研上品数','自选上品数','上品数合计','迭代立项数',
   '下市 SKU 数',
   '项目数','新增风险','闭环风险',
   '市场分析报告','竞品分析报告','产品线规划','销售推广次数',
-  '产品定义报告','产品培训资料','产品上市资料','上市资料提供及时率',
-  '产品档案更新完成率','直播间样机提供及时率',
+  '产品定义报告','产品培训资料','产品上市资料',
+  '产品档案更新完成率','直播间样机提供及时率','上市资料提供及时率',
   '新品销售分析会','产品品质分析会','产品项目协同会','品牌方协同会'
  ]);
  const launchValues=scope=>Promise.all(groupRows[0][1].map(key=>actual(scope,key)));
@@ -256,8 +259,8 @@ export async function verifyPeopleMetricCards(page){
   await page.setViewportSize({width,height:918});
   assert(await summary.evaluate(node=>[node,...node.querySelectorAll('.pc-metric-group,dl>div')].every(el=>el.scrollWidth<=el.clientWidth+1)),'部门汇总不横向溢出 '+width);
   for(const key of ['planning','operations']){
-   assert.equal(await metricColumns(key),1);
-   const line=await group(firstCard,key).locator('dt').first().evaluate(dt=>getComputedStyle(dt,'::after').borderBottomStyle);
+   assert.equal(await metricColumns(key),key==='planning'?3:1);
+   const line=await group(firstCard,key).locator('.pc-metric-grid dt').first().evaluate(dt=>getComputedStyle(dt,'::after').borderBottomStyle);
    assert.equal(line,width>=1280?'dashed':'none');
   }
   assert.deepEqual(await grid.evaluate(node=>({
@@ -319,7 +322,7 @@ export async function verifyPeopleMetricCards(page){
   })));
   assert.equal(groups.length,expectedManagers.length+1);
   for(const row of groups){
-   assert.deepEqual(row.order,groupRows[1][0]);
+   assert.deepEqual(row.order,groupRows[1].flat());
    assert.deepEqual(row.pairs.map(pair=>pair[0]),['market','competitor','linePlanning']);
   }
   assert.deepEqual(groups[0].pairs.map(pair=>pair[2]),expected);
@@ -373,10 +376,58 @@ export async function verifyPeopleMetricCards(page){
  assert.equal(await summary.locator('.pc-planning-comparison .pc-data-pending').count(),14);
  assert.deepEqual(await metricRows(group(card('刘萱'),'projects')),groupRows[0]);
  await mode('month').click();await year.selectOption('2026');await period.selectOption('11');
- await people.getByRole('tab',{name:'人员评分',exact:true}).click();
+ await people.getByRole('tab',{name:'员工评级',exact:true}).click();
  assert(await navigation.isHidden());
  await people.getByRole('tab',{name:'关键指标大盘',exact:true}).click();
  assert(await navigation.isVisible());
+}
+
+async function verifyChainMetrics(page){
+ const people=page.locator('#dp-management');
+ const filters=people.getByRole('group',{name:'链群筛选'});
+ const select=label=>filters.getByRole('button',{name:label,exact:true}).click();
+ const nav=people.getByRole('navigation',{name:'人员指标导航'});
+ const summary=people.locator('.pc-department-summary');
+ const person=name=>people.getByRole('article',{name,exact:true});
+ const roster={'环境':leadManagers,'清洁':['潘东跃','孟森祥','刘萱'],'厨电':['姚栋','孟森祥','刘萱'],'个护&健康':['姚栋','刘萱']};
+ const totals=()=>summary.evaluate(el=>['totalStarted','totalLaunched','market','competitor','linePlanning','successMeeting','lights','newLights','closedLights'].flatMap(key=>{
+  const dd=el.querySelector('[data-pc-metric="'+key+'"] dd');
+  const values=[...dd.querySelectorAll('b,.pc-metric-light')];
+  return (values.length?values:[dd]).map(node=>parseInt(node.textContent,10)||0);
+ }));
+ const period=people.locator('[data-pc-people-value]');
+ for(const month of ['11','12']){
+  await period.selectOption(month);
+  const all=await totals(),sum=all.map(()=>0);
+  for(const [chain,managers] of Object.entries(roster)){
+   await select(chain);
+   assert.equal(await summary.locator('h3').textContent(),chain+'链群汇总');
+   assert.equal(await summary.locator('.pc-summary-chain').evaluate(el=>getComputedStyle(el).borderRightWidth),'1px');
+   assert.deepEqual(await nav.getByRole('link').allTextContents(),['全部',...managers]);
+   assert.deepEqual(await names(people),managers);
+   assert.deepEqual(await people.locator('.pc-metric-chains>span').allTextContents(),managers.map(()=>chain));
+   assert.match(await values(person('刘萱'),'market').locator('b').last().innerText(),/^\d+$/);
+   (await totals()).forEach((n,i)=>sum[i]+=n);
+  }
+  assert.deepEqual(sum,all,'分链群项目、资料、会议和风险合计与部门汇总一致');
+  await select('全部');
+  assert.deepEqual(await totals(),all);
+ }
+ await select('清洁');
+ await period.selectOption('11');
+ assert.equal(await values(summary,'archive').innerText(),'86.7%');
+ await values(summary,'archive').getByRole('button').click();
+ assert.deepEqual(await page.locator('.pc-archive-drawer tbody td:nth-child(2)').allTextContents(),['清洁','清洁']);
+ await page.locator('#close').click();
+ await nav.getByRole('link',{name:'刘萱'}).click();
+ assert(await person('刘萱').evaluate(el=>el===document.activeElement));
+ await select('环境');
+ assert.equal(await nav.locator('[aria-current="location"]').innerText(),'全部');
+ await people.getByRole('tab',{name:'员工评级'}).click();
+ assert.equal(await people.locator('[data-pc-metric-chain]:visible').count(),0);
+ await people.getByRole('tab',{name:'关键指标大盘'}).click();
+ assert.equal(await filters.locator('[aria-pressed="true"]').innerText(),'环境');
+ await select('厨电');
 }
 
 export async function productCenterPeopleMetrics(page){
@@ -387,7 +438,9 @@ export async function productCenterPeopleMetrics(page){
  assert.equal(await page.locator('#dp-management [data-pc-people-mode="quarter"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('#dp-management [data-pc-people-value]').inputValue(),'4');
  await verifyPeopleMetricCards(page);
+ await verifyChainMetrics(page);
  await setProductCenterRole(page,'owner');
+ assert.equal(await page.locator('#dp-management [data-pc-metric-chain]').count(),0);
  const project=page.locator('#pc-people-metrics');
  assert.deepEqual(await page.locator('#dp-management').getByRole('navigation',{name:'人员指标导航'}).getByRole('link').allTextContents(),['全部',...leadManagers]);
  assert.deepEqual(await names(project),leadManagers);

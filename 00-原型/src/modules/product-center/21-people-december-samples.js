@@ -44,10 +44,13 @@ const pcDecemberPeopleSamples={
  }
 };
 
-// 各季度沿用同一组企划目标，依次为市场分析报告、竞品分析报告、产品线规划。
+// 2026 年各季示例按链群配置，保留原个人合计。依次为市场分析、竞品分析、产品线规划。
 const pcQuarterlyPlanningSamples={
  2026:{
-  潘东跃:[4,3,1],张晓阳:[4,3,1],姚栋:[4,3,2],孟森祥:[4,3,1],刘萱:[4,3,2],张泽昆:[4,3,1]
+  环境:{张晓阳:[4,3,1],姚栋:[2,1,1],刘萱:[1,1,1],张泽昆:[4,3,1]},
+  清洁:{潘东跃:[4,3,1],孟森祥:[3,2,1],刘萱:[1,1,0]},
+  厨电:{姚栋:[1,1,0],孟森祥:[1,1,0],刘萱:[1,1,1]},
+  '个护&健康':{姚栋:[1,1,1],刘萱:[1,0,0]}
  }
 };
 const pcDecemberSampleDate='2026-12-10';
@@ -57,7 +60,15 @@ function pcDecemberPeopleMetrics(people,range){
  if(pcPeopleState.mode!=='month'||!pcWithin(sampleDate,range.start,range.end))return result;
  for(const {name,displayName,chains} of people){
   const sample=pcDecemberPeopleSamples[name];
-  if(!sample||!chains.includes(sample.chain))continue;
+  if(!sample)continue;
+  // 当月整份个人台账已由样例替代，其他链群不能再回退到原项目台账。
+  if(!chains.includes(sample.chain)){
+   result.set(name,{
+    projects:pcProjectPersonalValues(pcProjectMetricCounts({projects:[],launches:[],events:[]},range)),
+    system:{name:displayName,chain:chains.join('、'),...pcArchiveReviewTotals([])},operations:{}
+   });
+   continue;
+  }
   const {projects,archive,operations}=sample;
   result.set(name,{
    projects:pcProjectPersonalValues(projects),

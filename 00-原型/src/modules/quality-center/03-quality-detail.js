@@ -29,6 +29,7 @@ function qcDetailCell(row,key,i){
  if(value==null)return '—';
  if(['launch','review'].includes(key))return value.slice(2).replaceAll('-','/');
  if(key==='age')return value+'天';
+ if(key==='rate'&&row.status==='未达标')return `<span class="red">${value.toFixed(1)}%</span>`;
  if(key==='rate'||key==='target')return value.toFixed(1)+'%';
  if(key==='diff'){
   const rounded=Number(value.toFixed(1));

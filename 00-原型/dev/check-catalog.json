@@ -157,6 +157,10 @@
     "file": "./checks/system-menu-structure.mjs",
     "export": "systemMenuStructure"
   },
+  "researchCenter": {
+    "file": "./checks/research-center.mjs",
+    "export": "researchCenter"
+  },
   "roleDashboardPermissions": {
     "file": "./checks/role-dashboard-permissions.mjs",
     "export": "roleDashboardPermissions"
@@ -636,6 +640,7 @@
     "export": "sectionSticky"
   },
   "qualitySectionSticky": {"file":"./checks/section-sticky.mjs","export":"qualitySectionSticky"},
+  "researchSectionSticky": {"file":"./checks/section-sticky.mjs","export":"researchSectionSticky"},
   "productSectionSticky": {
     "file": "./checks/section-sticky.mjs",
     "export": "productSectionSticky"

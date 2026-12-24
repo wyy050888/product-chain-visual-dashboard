@@ -98,7 +98,7 @@ function verifyMetricModels(){
  const split=ctx.qcSqeAuditValues([{redLine:'符合',juliang:'审核通过',brand:'审核通过',finalResult:'待审'},{redLine:'  '}]);
  assert.deepEqual([split[3].numerator,split[3].denominator,split[6].numerator,split[6].denominator],[1,2,0,1],'最终结果独立于聚量和品牌方终审');
 
- const types=['自研开发','自选开发','产品迭代','品质整改','研发创新','自选开发','产品迭代'];
+ const types=['自研开发','自选开发','产品迭代','品质整改','创新研发','自选开发','产品迭代'];
  const rows=types.map((type,id)=>{
   const light=type==='品质整改'?'黄灯':'红灯';
   return {id,type,light,quality:id===5?null:'甲',manager:'乙',category:id===6?'环境':'清洁',
@@ -390,6 +390,10 @@ export async function qualityPeopleMetrics(page){
  const launchAll=await pqmSummary.locator('.pc-department-groups').innerText();
  const exits=section.locator('#qc-role-sqe-summary .qc-sqe-exits');
  assert.deepEqual(await exits.locator('.qc-exit-count').allTextContents(),['0 / 6 家','0 / 3 家','0 / 3 家']);
+ assert(await exits.locator('.qc-exit-count b').evaluateAll(values=>values.every(value=>{
+  const [r,,b]=getComputedStyle(value).color.match(/\d+/g).map(Number);
+  return r>b&&getComputedStyle(value).color!==getComputedStyle(value.parentElement).color;
+ })),'供应商淘汰数低于年度目标，仅累计数标红');
  assert.deepEqual(await exits.locator('.qc-exit-item small').allTextContents(),Array(3).fill('本月 0 家'));
  await selectChain('厨电');
  assert.equal(await exits.count(),0,'清单未标注链群，不重复显示岗位总额');

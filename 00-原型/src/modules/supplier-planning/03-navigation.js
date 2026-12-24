@@ -2,7 +2,7 @@
 function scpCountDestination(scope,metric,range){
  if(scope.kind==='resource')return null;
  const coreNew=scope.kind==='material'&&metric==='newAdmitted';
- if(!coreNew&&!['reserved','admitted','cooperated','newAdmitted','newCooperation'].includes(metric))return null;
+ if(!coreNew&&!['sourced','reserved','admitted','cooperated','newAdmitted','newCooperation'].includes(metric))return null;
  if(scope.kind==='project'){
   const project=scpProjectFacts().find(row=>String(row.project.id)===String(scope.id))?.project;
   return project?{path:'供应商管理-引入全流程管理-项目详情页',filters:[['项目',project.name]]}:null;
@@ -10,7 +10,7 @@ function scpCountDestination(scope,metric,range){
  const status=scpMetricLabels[coreNew?'admitted':metric];
  if(scope.kind==='material')return {
   path:'供应商管理-供应商资源池-全部',
-  filters:[['聚量合作品牌',scope.brand||'全部'],['三级类目',scpCategories.find(row=>row.id===scope.categoryId)?.path||'全部'],['供应商状态',coreNew?'全部':status],['供应商类型','二级供应商'],['物料分类',scope.material||'全部'],...(coreNew?[['准入日期',range.start+' — '+range.cutoff]]:[])],
+  filters:[['聚量合作品牌',scope.brand||'全部'],scope.category?['一级类目',scope.category]:['三级类目',scpCategories.find(row=>row.id===scope.categoryId)?.path||'全部'],['供应商状态',coreNew?'全部':status],['供应商类型','二级供应商'],['物料分类',scope.material||'全部'],...(coreNew?[['准入日期',range.start+' — '+range.cutoff]]:[])],
   note:(coreNew?'按准入日期统计，包含后来已合作的供应商。':'')+'需新增“聚量合作品牌”筛选字段。'
  };
  const category=scpCategories.find(row=>row.id===scope.categoryId);

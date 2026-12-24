@@ -4,7 +4,7 @@ const rmRoleDataScopes=[['all','全部数据权限'],['custom','自定数据权�
 function rmSystemAccounts(){
  const latestWeek=Object.keys(pcPeopleWeeklyReports).sort().at(-1);
  const product=(pcPeopleWeeklyReports[latestWeek]||[]).map(({name,chains})=>({id:`product-center:${name}`,name,chains}));
- return [...product,...qcRoster.map(({name})=>({id:`quality-center:${name}`,name,chains:qcMetricChainAssignments.flatMap(([labels,names])=>names.includes(name)?labels:[])}))];
+ return [...product,...rdRoster,...qcRoster.map(({name})=>({id:`quality-center:${name}`,name,chains:qcMetricChainAssignments.flatMap(([labels,names])=>names.includes(name)?labels:[])}))];
 }
 function rmRoleHasAccount(role,account){
  return (role.users||[]).some(value=>value===account.id||value===account.name);
@@ -46,6 +46,27 @@ function rmReadRoles(){
    const access=role.dashboards[board.id]??=(useExample?rmExampleDashboardAccess(board,role.code):rmNewDashboardAccess(board));
    rmMigrateProjectAccess(board,access);
    if(!Array.isArray(access.modules))rmMigrateModuleAccess(board,access);
+   if(board.id==='research'&&!access.researchVersion){
+    // 旧版内置总监只有库存项。保留原库存选择，不扩展自定义角色和已分配账号的权限。
+    if(role.id===1&&role.code==='director'&&!role.users?.length&&access.modules.length===1&&access.modules[0]==='inventory'){
+     const defaults=rmExampleDashboardAccess(board,'director');
+     access.modules.push(...defaults.modules);
+     Object.assign(access.scopes,defaults.scopes);
+     Object.assign(access.departments,defaults.departments);
+    }
+    access.researchVersion=1;
+   }
+   if(board.id==='research'&&access.modules.includes('unused')){
+    // 仅补齐未分配账号且原创新组全开的内置总监。自定义角色不继承新增的明细权限。
+    const preview=role.id===1&&role.code==='director'&&!role.users?.length;
+    if(preview&&['patents','applications','unused','proposals'].every(id=>access.modules.includes(id)&&access.scopes[id]==='full')){
+     for(const id of ['self-starts','innovation-starts','patent-details']){
+      if(!access.modules.includes(id)){access.modules.push(id);access.scopes[id]='full'}
+     }
+    }
+    access.modules=access.modules.filter(id=>id!=='unused');
+    delete access.scopes.unused;
+   }
    if(board.id==='product')rmMigrateProductInventory(role,access);
    if(!Array.isArray(access.reportScope)){
     access.reportScope=access.reports?.length?access.reports:rmDefaultReportScope(board);

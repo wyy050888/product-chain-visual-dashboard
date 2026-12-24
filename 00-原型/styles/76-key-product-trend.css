@@ -1,0 +1,116 @@
+/* 趋势图与明细共用字号和列宽。 */
+.metric-tooltip-chart:has([data-kpm-stat-series]){--kpm-stat-spu:#536ff1;--kpm-stat-sku:#b7ceff}
+:is(#matrix,#newtop) .kpt-graph svg text{font-size:14px}
+:is(#matrix,#newtop) .kpt-graph svg text[text-anchor=start]{fill:var(--kpt-bar)}
+:is(#matrix,#newtop) .kpt-graph svg text[text-anchor=end]{fill:#058879}
+:is(#matrix.kpm-main .kpm-statistics,#newtop .nsp-sales-layout){
+ --kpt-bar:#435fee;--kpt-line:#00ab96;--kpt-text:#536889;--kpt-border:#e3eaf7;
+ --kpm-stat-spu:#536ff1;--kpm-stat-sku:#b7ceff;
+ font-variant-numeric:tabular-nums
+}
+#matrix .kpm-kpi-strip{margin-bottom:32px}
+#matrix.kpm-main .kpm-statistics>section+section{padding:0;margin-top:24px;border:0}
+#matrix .kpm-statistics .kpm-statistics-heading{justify-content:start;flex-wrap:wrap}
+:is(#matrix .kpm-statistics,#newtop .nsp-sales-layout) :is(.kpt-card button,.kpt-tabs button,.kpm-statistics-heading button){
+ color:var(--kpt-text);background:none;border:0;line-height:1.5;font-size:13px;padding:0;cursor:pointer
+}
+:is(#matrix,#newtop) .kpt-card header,:is(#matrix,#newtop) .kpt-pickers,:is(#matrix,#newtop) .kpt-picker,:is(#matrix,#newtop) .kpt-card header button,:is(#matrix,#newtop) .kpt-tabs{display:flex;align-items:center;gap:12px}
+#newtop .kpt-card h4{margin:0 auto 0 0;font-size:var(--type-section);color:#1c3654;line-height:26px}
+:is(#matrix,#newtop) .kpt-card [role=switch] i{border-radius:12px;background:#c2cee1;padding:3px;width:32px;box-sizing:border-box}
+:is(#matrix,#newtop) .kpt-card [role=switch] i:before{display:block;content:"";background:white;width:12px;height:12px;border-radius:50%}
+:is(#matrix,#newtop) .kpt-card [aria-checked=true] i{background:#6078ff}
+:is(#matrix,#newtop) .kpt-card [aria-checked=true] i:before{margin-left:auto}
+:is(#matrix,#newtop) .kpt-card button[data-kpt-toggle=detail]{padding-left:14px;border-left:1px solid var(--kpt-border);gap:6px}
+:is(#matrix,#newtop) .kpt-card [data-kpt-toggle=detail]:before{content:"";width:13px;height:11px;border:1px solid;border-radius:2px;background:linear-gradient(currentColor,currentColor) 0 40%/100% 1px no-repeat,linear-gradient(currentColor,currentColor) 40% 0/1px 100% no-repeat}
+:is(#matrix,#newtop) .kpt-pickers{gap:24px;margin:8px 0 12px}
+:is(#matrix,#newtop) .kpt-picker{gap:6px;position:relative}
+:is(#matrix,#newtop) .kpt-picker select{appearance:none;field-sizing:content;max-width:146px;font:inherit;font-size:14px;background:transparent;color:var(--kpt-text);border:0;padding:2px 18px 2px 0;height:26px;cursor:pointer}
+:is(#matrix,#newtop) .kpt-picker:after{display:inline-block;content:"";width:6px;height:6px;border:solid var(--kpt-text);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 3px 3px 8px}
+:is(#matrix,#newtop) .kpt-picker:after{position:absolute;right:0;pointer-events:none}
+:is(#matrix,#newtop) .kpt-picker i{width:11px;height:11px;border-radius:3px;background:var(--kpt-bar)}
+:is(#matrix,#newtop) .kpt-picker.kpt-line i{position:relative;width:22px;height:2px;background:var(--kpt-line)}
+:is(#matrix,#newtop) .kpt-picker.kpt-line i:after{content:"";position:absolute;top:-4px;left:6px;border-radius:50%;border:2px solid var(--kpt-line);width:6px;height:6px;background:#fff}
+:is(#matrix,#newtop) .kpt-scroll{overflow-x:auto}
+:is(#matrix,#newtop) .kpt-plot{min-width:calc(210px + var(--kpt-count,12)*78px);font-size:14px}
+:is(#matrix,#newtop) .kpt-graph{position:relative}
+:is(#matrix,#newtop) .kpt-graph svg{display:block}
+:is(#matrix,#newtop) .kpt-zones,:is(#matrix,#newtop) .kpt-row{display:grid;grid-template-columns:var(--kpt-cols);align-items:stretch}
+:is(#matrix,#newtop) .kpt-zones{position:absolute;inset:0}
+:is(#matrix,#newtop) .kpt-zones:before{content:""}
+:is(#matrix,#newtop) .kpt-zones [data-kpt-point]{cursor:default;border-radius:6px}
+:is(#matrix,#newtop) .kpt-tip{position:absolute;top:14px;pointer-events:none;border:1px solid var(--kpt-border);border-radius:9px;padding:12px 14px;color:#1d3552;background:white;box-shadow:0 6px 24px #25417a20;font-size:14px;min-width:168px}
+:is(#matrix,#newtop) .kpt-tip div{display:flex;justify-content:space-between;gap:16px;margin-top:8px}
+:is(#matrix,#newtop) .kpt-tip div span{color:var(--kpt-bar)}
+:is(#matrix,#newtop) .kpt-tip div+div span{color:#008976}
+:is(#matrix,#newtop) .kpt-row{color:#203754;--dot:#d5e2fa;min-height:38px}
+:is(#matrix,#newtop) .kpt-row+.kpt-row{border-top:1px solid #e8eef8}
+:is(#matrix,#newtop) .kpt-row>span:first-child{display:flex;align-items:center;gap:7px;color:var(--kpt-ink,var(--kpt-text));white-space:nowrap;min-width:0}
+:is(#matrix,#newtop) .kpt-row i{width:9px;height:9px;border-radius:2px;background:var(--dot)}
+:is(#matrix,#newtop) .kpt-row.kpt-bar{--dot:var(--kpt-bar);--kpt-ink:var(--kpt-bar)}
+:is(#matrix,#newtop) .kpt-row.kpt-line{--dot:var(--kpt-line);--kpt-ink:#008979}
+:is(#matrix,#newtop) .kpt-card .kpt-row :is(button,span){font-family:inherit;font-size:14px;font-weight:400;line-height:22px;font-variant-numeric:tabular-nums}
+:is(#matrix,#newtop) .kpt-card .kpt-row [data-kpt-point]{color:var(--kpt-ink,inherit);text-align:center;align-content:center}
+:is(#matrix,#newtop) .kpt-card .kpt-row [data-latest]{font-weight:600}
+:is(#matrix,#newtop) .kpt-graph+.kpt-row{--kpt-ink:var(--kpt-text)}
+:is(#matrix,#newtop) .kpt-card .kpt-row:last-child [data-latest]{border-radius:0 0 8px 8px}
+:is(#matrix .kpm-statistics,#newtop .nsp-sales-layout) .kpt-tabs button{padding:4px 0;border-bottom:2px solid transparent}
+:is(#matrix .kpm-statistics,#newtop .nsp-sales-layout) .kpt-tabs button[aria-pressed=true]{color:var(--kpt-bar);font-weight:600;border-color:currentColor}
+:is(#matrix .kpm-statistics,#newtop .nsp-sales-layout) .kpm-stat-fill{background:linear-gradient(#ffffff22,transparent),var(--kpm-stat-series-color)}
+/* 产品经营趋势：选择列贯穿图和明细，两条折线共用百分比轴。 */
+#matrix .kpm-statistics .kpt-card{
+ --kpt-bar:#5093f7;--kpt-share:#7352d9;--kpt-line:#008f7b;--kpt-text:#62748b;--kpt-axis:#7186a2;--kpt-active:#ecf3ff;
+ min-width:0
+}
+#matrix .kpt-card header.kpm-statistics-heading{align-items:center;gap:12px;margin:0 0 2px}
+#matrix .kpt-card #kpm-sales-heading{color:#193f68}
+#matrix .kpt-card .kpt-date{margin-left:auto;font-size:13px;line-height:22px;color:#607592;white-space:nowrap}
+#matrix .kpt-card header .kpt-pickers{flex-basis:100%;margin:0;flex-wrap:wrap;gap:8px 30px}
+#matrix .kpt-card .kpt-pickers button{gap:7px;color:#526987;font-size:14px;min-height:28px}
+#matrix .kpt-pickers b{font-size:15px;font-weight:400;color:#304966}
+#matrix .kpt-card [data-kpt-series][aria-pressed=false]{opacity:.5;text-decoration:line-through}
+#matrix [data-kpt-series] i{display:grid;place-items:center;width:11px;height:11px;border-radius:3px;background:var(--kpt-bar)}
+#matrix [data-kpt-series=margin] i,#matrix [data-kpt-series=share] i{width:22px;height:2px;border-radius:0;color:var(--kpt-line);background:currentColor}
+#matrix [data-kpt-series=share] i{color:var(--kpt-share)}
+#matrix [data-kpt-series=margin] i:after,#matrix [data-kpt-series=share] i:after{content:"";width:7px;height:7px;margin-top:-4px;border-radius:50%;border:2px solid currentColor;background:white}
+#matrix .kpt-card .kpt-plot{min-width:calc(206px + var(--kpt-count,12)*68px)}
+#matrix .kpt-graph svg text:is([text-anchor=start],[text-anchor=end]){fill:var(--kpt-axis);font-size:13px}
+#matrix .kpt-graph svg>path[stroke-dasharray]{stroke:#e3eaf5}
+#matrix .kpt-graph svg>path[stroke-dasharray=none]{stroke:#dce5f2}
+#matrix .kpt-graph rect[data-kpt-mark]{fill:url(#kpt-fill)}
+#matrix .kpt-graph rect.is-current{fill:url(#kpt-fill-latest)}
+#matrix .kpt-graph circle.is-current{r:4.5px;stroke-width:2.6px}
+/* 高亮放在绘图层下方，避免悬浮时遮挡柱线。 */
+#matrix .kpt-graph{isolation:isolate}
+#matrix .kpt-graph:before{content:"";position:absolute;inset:12px var(--kpt-right) 0 auto;width:var(--kpt-step);z-index:-1;background:linear-gradient(#f5f9ff,var(--kpt-active));border-radius:7px 7px 0 0}
+#matrix .kpt-card .kpt-tip{width:218px;max-width:90cqw;top:4px;z-index:3;font-size:13px;padding:10px 14px;box-shadow:0 4px 19px #1939621a}
+#matrix .kpt-card .kpt-tip header{justify-content:space-between;font-size:12px;color:#687e99;padding-bottom:7px;border-bottom:1px solid var(--kpt-border)}
+#matrix .kpt-card .kpt-tip b{font-size:14px;color:#172f50}
+#matrix .kpt-card .kpt-tip div span{display:flex;align-items:center;gap:8px;color:var(--kpt-text)}
+#matrix .kpt-tip div span:before{content:"";width:8px;height:8px;border-radius:2px;background:var(--kpt-bar)}
+#matrix .kpt-tip [data-series=margin] span:before{background:var(--kpt-line);border-radius:50%}
+#matrix .kpt-tip [data-series=share] span:before{background:var(--kpt-share);border-radius:50%}
+#matrix .kpt-card .kpt-row{min-height:37px;color:#354d69}
+#matrix .kpt-card .kpt-row+.kpt-row{border:0}
+#matrix .kpt-card .kpt-graph+.kpt-row+.kpt-row,#matrix .kpt-card .kpt-row:nth-child(6),#matrix #kpt-extra{border-top:1px solid #e3ebf6}
+#matrix .kpt-card .kpt-row>span:first-child{position:sticky;left:0;background:white;z-index:1;color:#62748b}
+#matrix .kpt-card .kpt-row [data-kpt-point]{font-weight:400;line-height:24px}
+#matrix .kpt-card .kpt-row [data-latest]{background:var(--kpt-active);color:#1457c8}
+#matrix .kpt-card .kpt-row [data-zero]{color:#aab8ca}
+#matrix .kpt-card .kpt-row [data-latest][data-zero]{color:#8c9fb8}
+#matrix .kpt-card .kpt-row .kpm-spu-link{position:relative;white-space:nowrap}
+#matrix .kpt-card .kpt-row .kpm-spu-link::after{content:">";position:absolute;margin-left:5px;font-size:12px;color:#7d95b6}
+#matrix .kpt-card .kpt-row .kpm-spu-link:is(:hover,:focus-visible),#matrix .kpt-card .kpt-row .kpm-spu-link:is(:hover,:focus-visible)::after{color:var(--blue)}
+#matrix .kpt-card .kpt-graph+.kpt-row{min-height:34px;--kpt-ink:#647995}
+#matrix .kpt-card .kpt-graph+.kpt-row>*{padding-bottom:5px}
+#matrix .kpt-card .kpt-graph+.kpt-row>span:first-child{color:#7b8ba1}
+#matrix .kpt-card .kpt-graph+.kpt-row [data-latest]{border-radius:0;color:#1e60d4}
+#matrix .kpt-card .kpt-row:has(+#kpt-extra[hidden]) [data-latest]{border-radius:0 0 8px 8px}
+/* 图上的交互层覆盖 SVG，只能使用半透明底色。 */
+#matrix .kpt-card .kpt-zones .kpt-hover:not([data-latest]){background:#4264ef0b}
+#matrix .kpt-card .kpt-row .kpt-hover:not([data-latest]){background:#f6f9fe}
+#matrix .kpm-statistics .kpt-card .kpt-more{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;height:36px;margin-top:5px;border-top:1px solid #e3ebf6;color:#316dd6}
+#matrix .kpt-more:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+#matrix .kpt-more[aria-expanded=true]:after{transform:rotate(225deg) translateY(-2px)}
+@container (width < 720px){
+ #matrix .kpt-card header .kpt-pickers{column-gap:14px}
+}

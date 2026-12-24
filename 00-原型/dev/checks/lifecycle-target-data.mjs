@@ -33,24 +33,24 @@ export async function lifecycleTargetData(page){
   const guide=book.rows.slice(1,header.row-1).map(row=>row.values[0]);
   assert.deepEqual(guide.map(line=>line.slice(0,2)),['1.','2.','3.','4.']);
   assert.match(guide[2],/若有新增品牌，可自行新增行填写/);
-  assert.match(guide[3],/研发创新规划只支持设置链群目标，品牌列请留空/);
+  assert.match(guide[3],/创新研发立项只支持设置链群目标，品牌列请留空/);
   const data=book.rows.filter(row=>row.row>header.row+1);
   assert.equal(data.filter(row=>!row.values[3]).length,36,'四个链群的九项链群目标都预填');
   assert(data.every(row=>row.values.slice(4).every(value=>value==='')),'正式行只预填身份字段');
   assert(data.every(row=>row.level===(row.values[3]?1:0)&&!row.hidden&&!row.collapsed),'品牌保留分组且默认全部可见');
-  assert(data.filter(row=>row.values[2]==='研发创新规划').every(row=>!row.values[3]));
+  assert(data.filter(row=>row.values[2]==='创新研发立项').every(row=>!row.values[3]));
   const groups=new Map();
   for(const {values:[,category,plan,brand]} of data){
    const key=category+'/'+plan,names=groups.get(key)||[];
    names.push(brand);groups.set(key,names);
   }
   assert.equal(groups.size,36);
-  assert.deepEqual([...groups.keys()].filter(key=>key.startsWith('环境/品质')),['环境/品质普通整改目标','环境/品质专项整改目标']);
-  for(const [key,names] of groups)assert.deepEqual(names,key.endsWith('研发创新规划')?['']:['',...defaults]);
-  const group=data.filter(row=>row.values[1]==='环境'&&row.values[2]==='自研上品计划');
+  assert.deepEqual([...groups.keys()].filter(key=>key.startsWith('环境/品质')),['环境/品质整改立项（普通）','环境/品质整改立项（专项）']);
+  for(const [key,names] of groups)assert.deepEqual(names,key.endsWith('创新研发立项')?['']:['',...defaults]);
+  const group=data.filter(row=>row.values[1]==='环境'&&row.values[2]==='自研上品');
   const parent=group.find(row=>!row.values[3]),brand=group.find(row=>row.values[3]==='创维');
-  const ordinary=data.find(row=>row.values[1]==='环境'&&row.values[2]==='品质普通整改目标'&&!row.values[3]);
-  const special=data.find(row=>row.values[1]==='环境'&&row.values[2]==='品质专项整改目标'&&!row.values[3]);
+  const ordinary=data.find(row=>row.values[1]==='环境'&&row.values[2]==='品质整改立项（普通）'&&!row.values[3]);
+  const special=data.find(row=>row.values[1]==='环境'&&row.values[2]==='品质整改立项（专项）'&&!row.values[3]);
   assert.equal(brand.row,parent.row+1+defaults.indexOf('创维'));
 
   await open();
@@ -77,7 +77,7 @@ export async function lifecycleTargetData(page){
   assert.equal((await audit()).saved.years[2026].values[1][0][0],44,'七列旧版 Excel 模板仍可导入');
   assert.equal((await audit()).saved.years[2026].brandValues[0]['创维'][0][3],39);
   await open();
-  const extra=[2026,'环境','自研上品计划','新增品牌','12','','',''];
+  const extra=[2026,'环境','自研上品','新增品牌','12','','',''];
   await upload(fillImportWorkbookRows(workbook,header.row,[...data.map(row=>row.values),extra]),'新增品牌.xlsx');
   await submit();await dialog.waitFor({state:'hidden'});
   await page.reload();await page.locator('[data-lt-plan-toggle="0"]').click();

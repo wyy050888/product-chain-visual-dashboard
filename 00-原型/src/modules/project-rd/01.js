@@ -24,15 +24,25 @@ function dwSelect(key){
 }
 const dwRender=renderDepartment;
 renderDepartment=function(){
+ if(dwActive==='research')return rdMountWorkspace();
  dwRender();dpView.dataset.department=dwActive;dpView.setAttribute('aria-label',dpDepartment+'看板');
  if(dwActive!=='product')dpView.querySelectorAll('.dp-nav-links a').forEach(a=>{a.dataset.dwModule=a.hash.slice(4);a.href='#'+dwProfiles[dwActive].route+'-'+a.dataset.dwModule});
 };
 const dwSwitch=dpSwitchView;
 function dwOpen(key,hash=true,module=null){
+ if(qcMounted&&qualityEntryView.dataset.research&&key!=='research')qcRestoreWorkspace();
  closeModal();dwSelect(key);dwSwitch('department',false);dpNavButtons.forEach((n,i)=>{const on=i===dwProfiles[key].tab;n.classList.toggle('active',on);if(on)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
  if($('.headright .optional'))$('.headright .optional').textContent=dpDepartment+'经营与执行中心';
- if(hash)history.replaceState(null,'','#'+dwProfiles[key].route+(module?'-'+module:''));
- if(module)$('#dp-'+module)?.scrollIntoView({block:'start',behavior:'instant'});
+ const researchPage=key==='research'&&dashboardEntryView==='research';
+ if(hash&&!researchPage)history.replaceState(null,'','#'+dwProfiles[key].route+(module?'-'+module:''));
+ if(key==='research'){
+  // 旧链接只用于首次定位，独立入口刷新时不再重复跳转。
+  const legacy=location.hash.match(/^#rd-department(?:-(.+))?$/);
+  const target=legacy?.[1]||module;
+  if(researchPage&&legacy)history.replaceState(history.state,'',location.href.split('#')[0]);
+  if(target)requestAnimationFrame(()=>{if(qcIsActive()&&qualityEntryView.dataset.research)qcGoToModule(qualityEntryView,target)});
+ }
+ else if(module)$('#dp-'+module)?.scrollIntoView({block:'start',behavior:'instant'});
 }
 dpSwitchView=function(view,hash=true){
  if(view==='department')return dwOpen('product',hash);

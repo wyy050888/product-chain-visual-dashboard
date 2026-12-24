@@ -11,7 +11,7 @@ export async function verifyKeyProductScopeTabs(page){
  assert.equal(await help.count(),1);
  await help.hover();
  await tip.waitFor({state:'visible'});
- assert.match(await tip.textContent(),/选项旁的数字.*筛选周期内有销量.*同一 SPU 只计一次/);
+ assert.match(await tip.textContent(),/选项旁的数字.*筛选日期内的动销 SPU 数.*同一 SPU 只计一次/);
  assert.doesNotMatch(await tip.textContent(),/原款不计入/);
  await page.mouse.move(0,0);
  await tip.waitFor({state:'hidden'});

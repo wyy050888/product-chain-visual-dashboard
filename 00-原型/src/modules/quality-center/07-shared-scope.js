@@ -150,13 +150,10 @@ function qcScopedRiskRows(kind,rows){
 rpRowsForPlatform=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskRows(kind,...args))};
 rpListRows=function(kind,...args){return qcScopedRiskRows(kind,qcPreviousRiskList(kind,...args))};
 openRisk=function(kind,...args){
- if(qcIsActive()){
-  if(!qcRiskKinds().includes(kind))return;
-  if(qcOnSystemBoard())return rpOpenList(kind,true);
- }
- return qcPreviousOpenRisk(kind,...args);
+ if(!qcIsActive())return qcPreviousOpenRisk(kind,...args);
+ if(qcRiskKinds().includes(kind))return rpOpenList(kind,true);
 };
-riskRankingTitle=function(){return qcOnSystemBoard()?'风险预警 · 完整榜单':qcIsActive()?'品质部高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
+riskRankingTitle=function(){return qcOnSystemBoard()?'风险预警 · 完整榜单':qcIsActive()?(qcAccess.research?'研发中心':'品质部')+'高危预警榜单 · 完整榜单':qcPreviousRankingTitle()};
 renderRisks=function(changedKinds,...args){
  if(!qcIsActive())return qcPreviousRiskRender(changedKinds,...args);
  return rpWithCardRows(()=>withPeriod('risk',()=>{

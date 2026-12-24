@@ -7,41 +7,47 @@ export async function supplierQuarterNavigation(page){
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await page.locator('a[href="#suppliers"]').click();
- const root=page.locator('.scp-resource-card'),year=root.locator('[data-scp-year]');
- for(const selected of ['2025','2026','2027']){
-  await year.selectOption(selected);
-  const facts=await page.evaluate(()=>supplierPlanningAudit()),quarters=facts.quarters;
-  if(selected==='2025'){
-   assert.equal(facts.annual.newCooperation,9);assert.equal(facts.annual.target,8);assert.equal(facts.annual.rate,112.5);
-   assert.equal(await root.locator('[data-scp-annual-metric="rate"] .scp-rate').innerText(),'112.5%','年度超额达成不显示—或截断100%');
-   assert(quarters.every(row=>row.rate===row.newCooperation/row.target*100),'历史季度样例与独立录入值一致');
+ const root=page.locator('#suppliergrid'),machine=root.locator('[data-summary-tier=machine]');
+ const metrics=kind=>root.locator('[data-tier-summary='+kind+'] .scp-total-data').allTextContents();
+ const material=await metrics('material'),annual=await metrics('machine');
+ assert.equal(annual.length,5);
+ assert.equal(await root.locator('.scp-partner-group').count(),2);
+ assert.equal(await root.locator('[data-partner-grade]').count(),8);
+ assert.deepEqual(await root.locator('.scp-project-table th').allTextContents(),['产品名称','采购链主','寻源目标','意向储备','准入储备','确认合作']);
+ for(const mode of ['quarter','month','year']){
+  await machine.locator('[data-supplier-total-mode='+mode+']').click();
+  assert.deepEqual(await metrics('material'),material,'一级周期不得改变二级汇总');
+  if(mode==='year')assert.deepEqual(await metrics('machine'),annual);
+  else{
+   await machine.locator('select[data-supplier-total-value]').selectOption('1');
+   assert.notDeepEqual(await metrics('machine'),annual);
   }
-  if(selected==='2027')assert.equal(facts.annual.rate,null,'未来且无来源的数据仍留空');
-  for(const quarter of quarters){
-   const row=root.locator(`[data-scp-resource-quarter="${quarter.quarter}"]`);
-   assert.equal(await row.locator('button,a,[data-scp-jump],[data-jump-toast]').count(),0,'实际与目标均只读');
-   const actual=row.locator('.scp-count');
-   assert.equal(await actual.innerText(),quarter.range.future?'—':String(quarter.newCooperation));
-   assert.equal(await row.locator('.scp-readiness-standard').innerText(),'/ '+(quarter.target??'—'));
-   if(!quarter.range.future&&Number.isFinite(quarter.target)){
-    const state=quarter.newCooperation<quarter.target?'is-short':'is-ready';
-    assert(await row.locator('.scp-readiness').evaluate((node,state)=>node.classList.contains(state),state));
-   }
-   if(selected==='2026'&&quarter.quarter===4){
-    await actual.click();
-    assert(await page.locator('#toast').isHidden());
-    assert(await page.locator('#overlay').isHidden());
-   }
-  }
-  assert.equal(await root.locator('.scp-resource-summary [data-scp-jump]').count(),0,'年度卡片仍保持静态');
  }
- await year.selectOption('2026');
- assert.equal(await root.locator('.scp-quarter-card').count(),4);
- assert.equal(await root.locator('table,[data-rp-sort]').count(),0,'卡片不保留表格或排序控件');
+ await root.locator('[data-partner-scope=total]').first().click();
+ assert.equal(await page.locator('#dialogbody tbody tr').count(),parseInt(await root.locator('[data-partner-scope=total] strong').first().textContent()));
+ await page.keyboard.press('Escape');
+ const grade=root.locator('[data-partner-grade]:enabled').first();
+ const count=await grade.locator('strong').textContent();
+ await grade.click();
+ const detail=page.locator('#dialogbody .scp-partner-detail');
+ assert.equal(await detail.locator('[data-partner-spu]').count(),parseInt(count));
+ assert.equal(await detail.locator('thead th').count(),7);
+ await detail.locator('[data-partner-level]').selectOption('all');
+ await detail.locator('[data-rp-sort="sales"]').click();
+ const sales=await detail.locator('tbody tr td:nth-child(3)').allTextContents();
+ assert(sales.length>0);
+ const units=sales.map(text=>Number(text.replaceAll(',','')));
+ assert.deepEqual(units,[...units].sort((a,b)=>b-a));
+ await detail.locator('[data-supplier-total-mode=month]').click();
+ await detail.locator('[data-supplier-total-value]').selectOption('1');
+ assert.deepEqual(await metrics('machine'),annual);
+ await page.keyboard.press('Escape');
+ for(const key of ['material','machine']){
+  await page.locator('[data-tier-link='+key+']').click();
+  await page.locator('[data-tier-link='+key+'][aria-current=location]').waitFor();
+ }
  for(const width of [1920,1280,1024,760,390]){
   await page.setViewportSize({width,height:1080});
-  assert(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'卡片容器不横向溢出 '+width);
-  if(width===1920){const tops=await root.locator('.scp-cooperation-cards>section').evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().top)));assert.equal(new Set(tops).size,1,'宽屏五卡同排')}
+  assert(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'供应商管理不横向溢出 '+width);
  }
- console.log('通过：季度新增合作只读、实际与目标值、达标样式、年份切换及响应式布局');
 }

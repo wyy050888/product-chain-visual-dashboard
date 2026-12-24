@@ -62,7 +62,7 @@ export async function qualitySystem(page){
  await assertPeriod('month','2026-11-01');
  assert.equal(await staff.locator('[data-pc-rating-week],[data-pc-rating-mode]').count(),0);
  assert.deepEqual(await Promise.all([riskMonth(0).inputValue(),riskMonth(1).inputValue()]),['10','11']);
- assert.deepEqual(await tabs.allTextContents(),['人员评分','关键指标大盘','人员周报']);
+ assert.deepEqual(await tabs.allTextContents(),['员工评级','关键指标大盘','人员周报']);
  assert.equal(await staff.locator('.lb-card,.lb-chart,[data-lb-search]').count(),0);
  assert(await staff.locator('#qc-people-ratings').isVisible());
  const sourceHelp=board.locator('[data-system-section] .titlegroup .metric-help[data-rule-href]');

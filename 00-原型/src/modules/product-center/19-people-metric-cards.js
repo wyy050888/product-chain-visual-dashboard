@@ -3,7 +3,7 @@ function pcMetricValue(key,value,format){
  if(Array.isArray(value)){
   const slash=' '+pcMetricDivider+' ';
   if(pcProjectRiskMetrics.some(([riskKey])=>key===riskKey)){
-   return value.map((number,index)=>`<span class="pc-metric-light ${index===0?'is-red':'is-yellow'}">${esc(fmt(number))}</span>`).join(slash);
+   return value.map((number,index)=>`<span class="pc-metric-light ${number===0?'neutral':index===0?'is-red':'is-yellow'}">${esc(fmt(number))}</span>`).join(slash);
   }
   return value.map(number=>esc(fmt(number))).join(slash);
  }
@@ -22,16 +22,14 @@ function pcMetricItem([key,name,,format],data,group){
  }
  if(data.targets&&Object.hasOwn(data.targets,key)){
   const target=data.targets[key];
-  const unit=format?'<small>'+esc(format)+'</small>':'';
+  const unit=format&&group!=='planning'?'<small>'+esc(format)+'</small>':'';
   content=`<span class="pc-planning-comparison" data-result="${pcTargetResult(value,target)}" aria-label="实际 ${value??'—'}，目标 ${target??'未配置'}"><span><b>${pcMetricValue(key,value)}</b></span><span><b>${pcMetricValue(key,target)}</b></span>${unit}</span>`;
  }
- const meter=group==='system'&&Number.isFinite(value)
-  ?`<span class="pc-metric-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,value))}%"></i></span>`:'';
  const label=group==='risk'?pcRiskShortLabels[key]:esc(name);
- return `<div data-pc-metric="${esc(key)}"><dt>${label}</dt><dd>${content}</dd>${meter}</div>`;
+ return `<div data-pc-metric="${esc(key)}"><dt>${label}</dt><dd>${content}</dd></div>`;
 }
 
-function pcLaunchStrip(metrics,data){
+function pcLaunchStrip(metrics,data,compact){
  return '<dl class="pc-launch-strip" data-metric-help-disabled>'+metrics.map(([key,name,verb])=>{
   const {rate,passed,total}=data[key],target=data.targets[key];
   const targetText='目标 ≥ '+target+'%';
@@ -41,7 +39,7 @@ function pcLaunchStrip(metrics,data){
   const badge=gap<0?`<em class="pc-launch-gap">差额 ${gap}%</em>`:'';
   const detail=total?verb+' '+passed+' / '+total:'暂无考核对象';
   return `<div data-pc-metric="${key}" data-result="${status}" title="${detail}">
-   <dt>${esc(data.label)} ${name}</dt><dd><strong>${rate===null?'—':msPercent(rate)}</strong><span>${targetText}</span>${badge}</dd>
+   <dt>${compact?'':esc(data.label)+' '}${name}</dt><dd><strong>${rate===null?'—':msPercent(rate)}</strong><span>${targetText}</span>${badge}</dd>
    <div class="pc-launch-track" aria-hidden="true"><i style="width:${rate??0}%"></i><b style="left:${target}%"></b></div>
    <small>${detail}</small>
   </div>`;
@@ -49,7 +47,9 @@ function pcLaunchStrip(metrics,data){
 }
 function pcMetricGroupBody(group,rows,data){
  const items=row=>row.map(metric=>pcMetricItem(metric,data,group)).join('');
- if(group==='launch')return pcLaunchStrip(rows[0],data);
+ if(group==='planning')return `<div class="pc-plan-matrix" data-metric-help-disabled>
+  <div aria-hidden="true"><span>实际</span>${data.targets?'<span>目标</span>':''}</div>
+  <dl>${items(rows[0])}</dl></div><dl class="pc-metric-grid">${items(rows[1])}</dl>`;
  if(group==='risk')return `<dl class="pc-project-lights">${items(rows[0])}</dl>`;
  if(group!=='projects')return rows.map(row=>`<dl class="pc-metric-grid">${items(row)}</dl>`).join('');
  // 共用行列标题，保留每个 dt 的完整指标名，方便读屏。
@@ -71,26 +71,33 @@ function pcMetricIcon(group){
  };
  return `<svg class="pc-metric-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[group]}"/></svg>`;
 }
-function pcMetricSections(values,rules=pcMetricGroupRules){
+function pcMetricSections(values,rules=pcMetricGroupRules,{compactLaunch=!!values.projects}={}){
  const sections=Object.entries(pcMetricGroups).map(([group,{label,rows}])=>{
   const raw=values[group];
   if(!raw)return '';
-  const data=group==='projects'?{...pcProjectTotals(raw),targets:pcProjectTotals(raw.targets)}:raw;
+  const data=group==='projects'?{...pcProjectTotals(raw),targets:pcProjectTotals(raw.targets)}:
+   group==='system'?{...raw,timeliness:values.planning.timeliness}:raw;
+  // 产品、研发把周期放在标题中，品质沿用逐项周期。
+  const compact=group==='launch'&&compactLaunch;
+  const title=compact?data.label+' '+label:label;
+  const body=group==='launch'?pcLaunchStrip(rows[0],data,compact):pcMetricGroupBody(group,rows,data);
   const definition=rules[group];
   const rule=typeof definition==='function'?definition(data):definition;
   const help=rule?qcRuleHelpButton('查看'+label+'指标口径',rule):'';
-  const context=group==='projects'?(pcPeopleState.mode==='week'?'本周实际 / 本月目标':'实际 / 目标'):group==='planning'&&data.targets?'实际 / 目标':'';
+  const context=group==='projects'?(pcPeopleState.mode==='week'?'本周实际 / 本月目标':'实际 / 目标'):group==='planning'?'单位（份）':'';
   const legend=group==='risk'?'<span class="pc-risk-legend"><i class="is-red">红灯</i><i class="is-yellow">黄灯</i></span>':'';
   return `<section class="pc-metric-group" data-pc-metric-group="${group}" aria-label="${esc(label)}">
-   <div class="pc-group-title"><h4>${pcMetricIcon(group)}${esc(label)}${help}</h4>${context?'<span>'+context+'</span>':legend}</div>${pcMetricGroupBody(group,rows,data)}
+   <div class="pc-group-title"><h4>${pcMetricIcon(group)}${esc(title)}${help}</h4>${context?'<span>'+context+'</span>':legend}</div>${body}
   </section>`;
  }).join('');
  return `<div class="pc-department-groups">${sections}</div>`;
 }
 
-function pcDepartmentCard(values){
- return `<article class="pc-department-summary" aria-label="部门汇总">
-  <h3>${pcMetricIcon('department')}部门汇总</h3>
+function pcDepartmentCard(values,chain){
+ const name=chain===null?'':esc(chains[chain]);
+ const title=name?'链群汇总':'部门汇总';
+ return `<article class="pc-department-summary" aria-label="${name}${title}">
+  <h3>${pcMetricIcon('department')}${name?`<span class="pc-summary-chain">${name}</span>`:''}${title}</h3>
   ${pcMetricSections(values)}
  </article>`;
 }

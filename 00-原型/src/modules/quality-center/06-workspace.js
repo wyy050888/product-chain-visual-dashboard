@@ -5,7 +5,7 @@ const qcModules=[
 const qcSharedIds=qcModules.map(([key])=>key).filter(key=>pcSharedNodes.has(key));
 let qcMounted=false,qcDiagnosisState;
 
-function qcIsActive(){return dpState.view==='quality'&&qcMounted}
+function qcIsActive(){return qcMounted&&(dpState.view==='quality'||dwActive==='research'&&dpState.view==='department')}
 
 function qcTabKeys(event,activate=true){
  const tab=event.target.closest('[role="tab"]');
@@ -240,6 +240,7 @@ function qcGoToFirstModule(){
 }
 
 function qcMarkModule(root,hash){
+ if(root.dataset.research)hash=hash.replace('#qc-','#rd-department-');
  for(const link of root.querySelectorAll('.qc-navigation-toolbar a')){
   const active=link.hash===hash;
   link.classList.toggle('is-current',active);
@@ -256,7 +257,9 @@ function qcQueueNavigation(){
   const updateMetricColumns=people&&qcMeasureMetricColumns(people);
   const updateMetricAnchor=people&&qcMeasureRoleAnchors(people);
   const updateRatingViewport=people&&pcMeasureRatingViewport(people,people.parentElement,offset);
-  const bottom=toolbar.getBoundingClientRect().bottom+36;
+  // 研发末屏可能不足一屏，滚到底时最后一节无法再靠近导航。
+  const atEnd=root.dataset.research&&scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-1;
+  const bottom=atEnd?innerHeight:toolbar.getBoundingClientRect().bottom+36;
   let current=root.qcSections.keys().next().value;for(const [key,section] of root.qcSections){
    if(!section.hasAttribute('data-qc-pending')&&section.getBoundingClientRect().top<=bottom)current=key;
   }
@@ -279,5 +282,8 @@ window.addEventListener('storage',event=>{
  if(qcIsActive()&&!smActiveRoute&&event.key?.startsWith('qc-person-weekly-v1/')){
   qualityEntryView.qcPaintPeople?.();qualityEntryView.qcPaintSpecials?.();
  }
- if(qcIsActive()&&!smActiveRoute&&[rmStorageKey,smChainMembershipKey].includes(event.key))qcMountWorkspace();
+ if(qcIsActive()&&!smActiveRoute&&[rmStorageKey,smChainMembershipKey].includes(event.key)){
+  if(qualityEntryView.dataset.research)rdMountWorkspace();
+  else qcMountWorkspace();
+ }
 });

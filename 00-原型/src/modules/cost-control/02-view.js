@@ -33,7 +33,7 @@ function ccTable(period,rows,{first='部门',action,summary=null,extraSummary=nu
   const {actual,target,gap,challenge}=values[mode];
   if(actualOnly)return `<td data-cc-value="${mode}-actual">${ccAmount(actual)}</td>`;
   const challengeCell=showChallenge(mode)?`<td class="cc-challenge-cell" data-cc-value="year-challenge"><strong>${ccChallengeAmount(actual,challenge)}</strong></td>`:'';
-  return `<td data-cc-value="${mode}-amount">${ccAmount(actual)}<span class="cc-divider"> / </span>${ccAmount(target)}</td><td data-cc-value="${mode}-gap">${ccGap(gap)}</td>${challengeCell}`;
+  return `<td data-cc-value="${mode}-amount">${gap<0?`<span class="target-missed">${ccAmount(actual)}</span>`:ccAmount(actual)}<span class="cc-divider"> / </span>${ccAmount(target)}</td><td data-cc-value="${mode}-gap">${ccGap(gap)}</td>${challengeCell}`;
  }).join('');
  const summaryRow=(label,values)=>`<tr><td${contextLabel?' colspan="2"':''}>${esc(label)}</td>${cells(values)}${action?'<td>—</td>':''}</tr>`;
  return `<table class="cc-table${actualOnly?' cc-actual-only':''}${contextLabel?' cc-with-context':''}${minWidth?' cc-dashboard-table':''}"${minWidth?` style="min-width:${minWidth}px"`:''}>${columns}<thead><tr>${headers.map(({html,keys,className})=>`<th scope="col" data-up-basic${className?` class="${className}"`:''}${keys?` aria-sort="${keys.includes(sort.key)?sort.direction==='asc'?'ascending':'descending':'none'}"`:''}>${html}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(row=>`<tr data-cc-row="${esc(row.id)}"><td><span class="cc-row-name">${esc(row.name)}</span>${!contextLabel&&row.subtitle?`<small>${esc(row.subtitle)}</small>`:""}</td>${contextLabel?`<td class="cc-context" data-cc-context>${esc(row.subtitle||'—')}</td>`:''}${cells(row.values)}${action?'<td>'+action(row)+'</td>':''}</tr>`).join(''):`<tr><td colspan="${headers.length}" class="empty">暂无符合条件的数据</td></tr>`}</tbody>${summary?`<tfoot>${extraSummary?summaryRow(extraSummary.label,extraSummary.values):''}${summaryRow('合计',summary)}</tfoot>`:''}</table>`;
@@ -50,7 +50,7 @@ function ccRender(){
  cards.innerHTML=groups.map(({mode,label})=>{
   const {actual,target,gap,challenge,challengeComplete}=summary[mode];
   const challengeMetric=mode==='year'?`<div class="cc-challenge"><span>挑战目标</span><strong>${ccChallengeAmount(challengeComplete?actual:null,challenge,true)}</strong></div>`:'';
-  return `<article class="cc-card" data-cc-card="${mode}"><header><h3>${label}降本</h3></header><div class="cc-card-metrics"><div class="cc-actual"><span>实际</span><strong>${ccAmount(actual,true)}</strong></div><div><span>目标</span><strong>${ccAmount(target,true)}</strong></div><div><span>目标差额</span><strong>${ccGap(gap,true)}</strong></div>${challengeMetric}</div></article>`;
+  return `<article class="cc-card" data-cc-card="${mode}"><header><h3>${label}降本</h3></header><div class="cc-card-metrics"><div class="cc-actual"><span>实际</span><strong${gap<0?' class="target-missed"':''}>${ccAmount(actual,true)}</strong></div><div><span>目标</span><strong>${ccAmount(target,true)}</strong></div><div><span>目标差额</span><strong>${ccGap(gap,true)}</strong></div>${challengeMetric}</div></article>`;
  }).join('');
  ccRenderDepartments(period);
 }

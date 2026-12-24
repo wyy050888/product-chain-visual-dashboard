@@ -5,7 +5,7 @@ function installChainSections(pages, closeMenu) {
   const labels = {
     risk:'风险预警', ai:'AI 总诊断', management:'部门管理', sales:'销售达成', new:'新品专项',
     projects:'项目进度', lifecycle:'产品规划', matrix:'产品管理', inventory:'库存管控',
-    suppliers:'供应链采购', cost:'降本增效', 'people-rating':'人员评分',
+    suppliers:'供应商管理', cost:'降本增效', 'people-rating':'人员评分',
     'cost-benefit':'品质经营', 'cost-efficiency':'成本管控'
   };
   const tabs = (prefix, keys, overrides = {}) => keys.split(' ').map(key => [prefix + key, overrides[key] || labels[key]]);
@@ -13,9 +13,7 @@ function installChainSections(pages, closeMenu) {
     director: tabs('', 'risk ai sales new projects lifecycle matrix inventory suppliers cost people-rating'),
     product: tabs('dp-', 'risk ai management sales new projects lifecycle matrix inventory'),
     quality: tabs('qc-', 'risk ai management new projects cost-benefit lifecycle matrix cost'),
-    research: tabs('rd-department-', 'risk ai management new projects lifecycle matrix inventory', {
-      risk:'研发部高危预警榜单 TOP6', ai:'研发部AI 全局智能诊断'
-    }),
+    research: tabs('rd-department-', 'risk ai management projects new lifecycle matrix innovation cost', {innovation:'创新与知识产权'}),
     procurement: tabs('pb-', 'risk ai management cost-efficiency new projects lifecycle matrix', {matrix:'关键产品'}),
     supply: [['management','计划管理部'], ['fulfillment','订单管理部'], ['shipping','发货部']]
   };

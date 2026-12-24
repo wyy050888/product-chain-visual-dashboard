@@ -6,7 +6,7 @@ const ppLifecyclePlans=[
  {type:'自选开发',date:'started'},
  {type:'产品迭代',date:'started'},
  {type:'品质整改',date:'started'},
- {type:'研发创新',date:'started'}
+ {type:'创新研发',date:'started'}
 ];
 const ppLifecycleCategories=filterCatalog.chainByIndex.map(name=>[name]);
 // 完成数共用同一计划映射、真实日期与截止日；不按目标补造完成项目。
@@ -43,7 +43,7 @@ function ppLifecycleCompletionToast(scope,stage=lifeIndex,chain='all',brand=''){
   toast('点击跳转产品中心-预下市，筛选条件为：\n下市时间 = '+period+chainCondition+brandCondition);
  }else{
   const plan=ppLifecyclePlans[stage];if(!plan)return false;
-  const type=['自研','自选','自研','自选','产品迭代','品质整改','研发创新'][stage];
+  const type=['自研','自选','自研','自选','产品迭代','品质整改','创新研发'][stage];
   const date=stage<2?'计划量产/完成日期':'立项日期';
   toast('点击跳转项目列表，筛选条件为：\n项目类型 = '+type+'\n'+date+' = '+period+'\n项目状态 ≠ 已取消、已暂停'+chainCondition+brandCondition);
  }

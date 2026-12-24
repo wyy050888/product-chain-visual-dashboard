@@ -20,7 +20,7 @@
     "封样报价": "开模试产期",
     "最终报价": "整改测试期"
   });
-  const quoteProjectTypes = ["自研开发", "自选开发", "品质整改", "产品迭代", "研发创新"];
+  const quoteProjectTypes = ["自研开发", "自选开发", "品质整改", "产品迭代", "创新研发"];
   const quoteChainGroups = window.FilterCatalog.chains;
   const quoteProducts = [
     { name: "美的电炒锅 MY-CS5025", model: "SPU-MD-CS5025", projectType: "自研开发", chainGroup: "厨电", supplier: "深圳华创科技有限公司", baseDate: "2026-01-08", image: "assets/spu-images/spu-01.png" },
@@ -29,7 +29,7 @@
     { name: "创维俯仰取暖器 A882-1", model: "SPU-CW-A882", projectType: "产品迭代", chainGroup: "环境", supplier: "佛山嘉印包装有限公司", baseDate: "2026-07-08", image: "assets/spu-images/spu-04.png" },
     { name: "康豆豆辅食机 FSJ02", model: "SPU-KDD-FSJ02", projectType: "自选开发", chainGroup: "厨电", supplier: "中山精塑科技有限公司", baseDate: "2026-09-18", image: "assets/spu-images/spu-05.png" },
     { name: "康佳手持挂烫机 KDYD108", model: "SPU-KJ-KDYD108", projectType: "品质整改", chainGroup: "个护&健康", supplier: "惠州讯联科技有限公司", baseDate: "2026-10-06", image: "assets/spu-images/spu-06.png" },
-    { name: "海尔润眼雾化仪 HYY", model: "SPU-HR-HYY", projectType: "研发创新", chainGroup: "个护&健康", supplier: "广州启越供应链有限公司", baseDate: "2026-11-02", image: "assets/spu-images/spu-07.png" },
+    { name: "海尔润眼雾化仪 HYY", model: "SPU-HR-HYY", projectType: "创新研发", chainGroup: "个护&健康", supplier: "广州启越供应链有限公司", baseDate: "2026-11-02", image: "assets/spu-images/spu-07.png" },
     { name: "康佳破壁豆浆机 0801S", model: "SPU-KJ-0801S", projectType: "产品迭代", chainGroup: "厨电", supplier: "苏州恒源制造有限公司", baseDate: "2026-11-09", image: "assets/spu-images/spu-09.png" }
   ];
   const quoteRuntime = window.__PB_MANAGEMENT_RUNTIME__;

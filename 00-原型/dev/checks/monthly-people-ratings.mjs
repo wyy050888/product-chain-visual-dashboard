@@ -12,7 +12,7 @@ async function verifyDrawer(page,{name,month,score}={}){
  if(name)assert.equal(await drawer.locator('.pc-score-rules h3').textContent(),name);
  if(month)assert.match(await drawer.locator('.pc-score-status').innerText(),new RegExp('26/'+month+'/01 — 26/'+month+'/'+(month===12?'11':'30')));
  if(Number.isFinite(score))assert.equal(Number(await drawer.locator('.pc-score-ring strong').textContent()),score);
- assert.deepEqual(await drawer.locator('.pc-score-bands b').allTextContents(),['优秀','良好','合格','待改进']);
+ assert.deepEqual(await drawer.locator('.pc-score-bands b').allTextContents(),['优秀','良好','待提升','较差']);
  const breakdown=drawer.locator('.pc-score-rubric');
  assert.deepEqual(await breakdown.getByRole('columnheader').allTextContents(),['评分维度','月度得分','扣分依据']);
  assert.deepEqual(await breakdown.locator('tbody td:first-child').allTextContents(),scoreFields);

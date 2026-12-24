@@ -34,7 +34,7 @@ function cecDepartmentTargetTotal(metrics,range){
 function cecMigrateChallengeTargets(store){
  if(Object.hasOwn(store,'departmentChallengeTargets'))return store;
  // 原型已有的2026年演示金额迁入配置，之后以用户保存值为准。
- const samples={research:900,purchase:3800,warehouse:200,risk:350,shipping:260,planning:48,quality:360,user:560,product:410};
+ const samples={research:3000,purchase:3800,warehouse:200,risk:350,shipping:260,planning:48,quality:360,user:560,product:410};
  const departmentChallengeTargets=Object.fromEntries(Object.entries(samples).map(([id,amount])=>[
   cecRecordKey(id,2026),{challengeCents:amount*1000000}
  ]));

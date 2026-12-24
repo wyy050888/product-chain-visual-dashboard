@@ -13,7 +13,14 @@ function ltDashboardTotals(stage,p=periodFor('lifecycle')){
 }
 function ltTargetText(meta){return meta?.state==='complete'?fmt(meta.value):'—'}
 const ltCountUnit='<small class="lt-count-unit">个</small>';
-function ltCount(value){return Number.isFinite(value)?fmt(value)+ltCountUnit:'—'}
+function ltActualTone(value,target){
+ return Number.isFinite(value)&&Number.isFinite(target)&&value<target?' class="target-missed"':'';
+}
+function ltCount(value,target){
+ if(!Number.isFinite(value))return '—';
+ const tone=ltActualTone(value,target);
+ return (tone?`<span${tone}>${fmt(value)}</span>`:fmt(value))+ltCountUnit;
+}
 function ltDeviation(actual,target){
  if(!Number.isFinite(target))return '—';
  const value=actual-target,tone=value<0?'red':value>0?'green':'muted';
@@ -37,7 +44,7 @@ function ltCorrectionCard(data,period){
   const actual=records.filter(project=>ppCorrectionTypes.includes(project.correctionType)&&project.correctionType.endsWith(kind+'整改')).length;
   return {kind,actual,target:ltTargetFor(ltQualityStage,categories,period,false,undefined,kind)};
  });
- const complete=metrics.map(({kind,actual})=>`<span class="lt-card-fact"><span class="lt-card-label">${kind}</span><strong data-lt-card-actual>${fmt(actual)}</strong></span>`).join(ltCardSlash);
+ const complete=metrics.map(({kind,actual,target})=>`<span class="lt-card-fact"><span class="lt-card-label">${kind}</span><strong data-lt-card-actual${ltActualTone(actual,target.value)}>${fmt(actual)}</strong></span>`).join(ltCardSlash);
  const target=metrics.map(({target})=>ltTargetText(target)).join(ltCardSlash);
  const deviation=metrics.map(({actual,target})=>ltDeviation(actual,target.value)).join(ltCardSlash);
  return ltCardMetrics(`<span class="lt-card-split">${complete}</span>`,`<b data-lt-card-target>${target}</b>`,deviation);
@@ -45,14 +52,14 @@ function ltCorrectionCard(data,period){
 function ltMainCards(period){
  // 按立项、上品、下市展示，保留各阶段的目标和明细索引。
  $('#lifecards').innerHTML=[2,3,4,5,6,0,1,7].map(stage=>{
-  const title=stage===7?'SKU下市':lifeNames[stage].replace(/(?:计划|规划)$/,stage>=4&&stage<=6?'立项':'');
+  const title=lifeNames[stage];
   const data=lifeData(stage),target=data.targetMeta?data.targetMeta.value:data.target;
-  const complete=`<span class="lt-card-fact"><strong data-lt-card-actual>${fmt(data.actual)}</strong><small class="lt-card-unit">个</small></span>`;
+  const complete=`<span class="lt-card-fact"><strong data-lt-card-actual${ltActualTone(data.actual,target)}>${fmt(data.actual)}</strong><small class="lt-card-unit">个</small></span>`;
   const goal=`<b data-lt-card-target>${Number.isFinite(target)?fmt(target):'—'}</b>`;
   return `<button type="button" class="lifecard${stage===lifeIndex?' active':''}" data-life="${stage}"><h3>${esc(title)}</h3>${stage===ltQualityStage?ltCorrectionCard(data,period):ltCardMetrics(complete,goal,ltDeviation(data.actual,target))}</button>`;
  }).join('');
 }
 function ltMainCells(row,annual){
- const cells=(actual,target)=>[ltCount(target),ltCount(actual),ltAchievement(actual,target)];
+ const cells=(actual,target)=>[ltCount(target),ltCount(actual,target),ltAchievement(actual,target)];
  return [esc(row.name),...cells(row.actual,row.target),...(annual?[]:cells(row.yearActual,row.yearTarget))];
 }
