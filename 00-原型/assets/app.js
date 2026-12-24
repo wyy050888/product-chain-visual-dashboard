@@ -5570,10 +5570,6 @@ function ipIndicator(kind,value){
  const unit=kind==='turn'?' 次':kind==='delivery'?'%':' 天',digits=kind==='turn'?2:kind==='delivery'?1:0;
  return `<span class="ip-signal ${tone}" data-ip-signal="${kind}" data-value="${value}"><b>${numberSignal(fmt(value,digits)+unit,tone,{allTones:true})}</b></span>`;
 }
-const ipStaleStockNote='呆滞库存统计不含库龄为60天的京东现货库存。';
-function ipStalePanelTitle(title){
- return `<h3 data-up-basic>${esc(title)}<span class="metric-help" role="button" tabindex="0" aria-label="查看${esc(title)}统计口径" data-metric-rule="${esc(ipStaleStockNote)}"></span></h3>`;
-}
 const ipMetricRules={
  warehouse:{title:'我司可售库存',formula:'聚水潭实体仓＋京东现货库存',note:'按SPU去重汇总，数量单位为件'},
  warehouseValue:{title:'我司可售货值',formula:'Σ（我司可售SKU库存数量 × 财务单价）',note:'只计算我司可售库存对应货值'},
@@ -6158,7 +6154,6 @@ function ipRenderBrandShareTooltip(host,help){
  ]);
 }
 // 库存管控展示已发生呆滞：按真实库存库龄判断，与可售天数预警分离。
-const ipStagnantMinAgeDays=60;
 let ipStagnantChain='all';
 function ipStagnantEligible(row){
  return Number.isFinite(row.staleUnits)&&row.staleUnits>0&&Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays>=ipStagnantMinAgeDays;
@@ -6182,13 +6177,13 @@ function ipStagnantTopModel(rows,chains=null){
 }
 const ipStagnantSort={key:'staleValue',direction:'desc'};
 const ipStagnantMetricRules={
- staleUnits:`该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 ${ipStagnantMinAgeDays} 天的件数。`,
- staleValue:`该 SKU 库龄满 ${ipStagnantMinAgeDays} 天的库存对应的总货值。`,
+ get staleUnits(){return `该 SKU 在聚水潭实体仓和京东现货库存中，库龄大于 ${ipStagnantMinAgeDays-1} 天的件数。`},
+ get staleValue(){return `该 SKU 库龄大于 ${ipStagnantMinAgeDays-1} 天的库存对应的总货值。`},
  get age(){return rpStagnantMetricLabels.age[1]},
  responsibleChannel:'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓'
 };
 function ipStagnantRule(){
- return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','• '+ipStaleStockNote,'','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
+ return ['入榜条件','• 存在库龄＞'+(ipStagnantMinAgeDays-1)+'天的库存','','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
 }
 // 已发生呆滞按库龄入榜；数量、金额和可售天数使用普通数值色。
 function ipStagnantFields(row){
@@ -6259,8 +6254,9 @@ function ipStaleSampleBatches(row,date,oldest=null){
  const known=oldest&&ipSnapshotDate(oldest.date)&&oldest.date<=date&&Number.isSafeInteger(oldest.units)&&oldest.units>0;
  const oldestAge=known?aiFlowDayDiff(oldest.date,date):null,oldestUnits=known?Math.min(row.staleUnits,oldest.units):0;
  const quantities=splitTarget(row.staleUnits-oldestUnits,weights.map((value,index)=>value+(seed+index*7)%9));
+ const maxAge=oldestAge>ipStagnantMinAgeDays?oldestAge-1:oldestAge;
  const ages=[66+seed%20,94+seed%20,124+seed%20,168+seed%80];
- const batches=quantities.map((units,index)=>({units,receivedDate:shiftDate(date,-(known?Math.min(ages[index],Math.max(0,oldestAge-1)):ages[index]))})).filter(batch=>batch.units>0);
+ const batches=quantities.map((units,index)=>({units,receivedDate:shiftDate(date,-(known?Math.min(ages[index],maxAge):ages[index]))})).filter(batch=>batch.units>0);
  if(oldestUnits)batches.push({units:oldestUnits,receivedDate:oldest.date});
  // 不同批次价格略有差异，按件数与样例价权重分配金额，合计精确回到当前呆滞金额。
  const values=splitTarget(row.staleValueCents,batches.map(batch=>{
@@ -6325,7 +6321,9 @@ function ipSnapshotsForStorage(snapshots,current){
   if(snapshot===current||snapshot.source!=='local-sample'||snapshot.rows.every(row=>row.spuId===ipSampleGroupId(row.season,row.chain)&&!row.batches.length))return snapshot;
   // 历史样例按季品和链群汇总，当前分布和真实快照保留原批次。
   const groups=new Map();
-  for(const {spuId,season,chain=ipSnapshotChains.get(spuId),totalUnits,totalValueCents,staleUnits,staleValueCents} of snapshot.rows){
+  for(const row of snapshot.rows){
+   const {spuId,season,chain=ipSnapshotChains.get(spuId),totalUnits,totalValueCents}=row;
+   const {staleUnits,staleValueCents}={...row,...ipStaleBalance(row,row.batches,snapshot.date)};
    const id=ipSampleGroupId(season,chain);
    if(!groups.has(id))groups.set(id,{spuId:id,season,...(chain?{chain}:{}),totalUnits:0,totalValueCents:0,staleUnits:0,staleValueCents:0,batches:[]});
    const totals=groups.get(id);
@@ -6347,7 +6345,7 @@ function ipCaptureSnapshot(records,date=DATA_CUTOFF){
  const rows=records.map(row=>{
   const sample={spuId:row.spuId,season:pfIdentity(row).attribute,chain:ipSnapshotChains.get(String(row.spuId)),totalUnits:row.totalUnits,totalValueCents:row.goodsValueCents,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents};
   // 实际提供的批次不补造；仅为缺少批次的现有原型数据生成守恒样例。
-  const batches=Array.isArray(row.staleBatches)?row.staleBatches.map(batch=>({receivedDate:batch.receivedDate,units:batch.units,valueCents:batch.valueCents??null})):
+  const batches=Array.isArray(row.staleBatches)?row.staleBatches.map(batch=>({skuId:batch.skuId,receivedDate:batch.receivedDate,units:batch.units,valueCents:batch.valueCents??null})):
    ipStaleSampleBatches(sample,date,{date:row.staleOldestReceivedDate,units:row.staleOldestSellableUnits});
   return {...sample,batches};
  });
@@ -6370,12 +6368,30 @@ function ipCaptureSnapshot(records,date=DATA_CUTOFF){
 }
 // 分布按批次统计，趋势先汇总分子分母再算金额占比；缺失快照不补零。
 // 库龄按整天统计，分布表和榜单共用含首尾的区间。
-const ipStaleAgeBands=[60,91,121,151,451].map((min,index,starts)=>{
+const ipStagnantMinAgeDays=61;
+const ipStaleAgeBands=[ipStagnantMinAgeDays,91,121,151,451].map((min,index,starts)=>{
  const max=(starts[index+1]??Infinity)-1;
  return {min,max,label:Number.isFinite(max)?min+'–'+max+'天':min+'天及以上'};
 });
 function ipStaleAgeBand(age,bands=ipStaleAgeBands){
  if(Number.isSafeInteger(age))return bands.find(item=>age>=item.min&&age<=item.max);
+}
+// 仅扣除能确定未满 61 天的批次，未分档余额沿用台账，原始快照和总库存不变。
+function ipStaleBalance(row,batches,date){
+ if(!batches?.length){
+  if(Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays<ipStagnantMinAgeDays)return {staleUnits:0,staleValueCents:0};
+  return {};
+ }
+ let units=0,value=0;
+ for(const batch of batches){
+  if(aiFlowDayDiff(batch.receivedDate,date)<ipStagnantMinAgeDays){
+   units+=batch.units;
+   value+=batch.valueCents??0;
+  }
+ }
+ if(!units&&!value)return {};
+ const staleUnits=Math.max(0,row.staleUnits-units);
+ return {staleUnits,staleValueCents:staleUnits?Math.max(0,row.staleValueCents-value):0};
 }
 function ipStaleSeasonRows(){return filterCatalog.seasons.map((label,index)=>({label,index,units:0,valueCents:0}))}
 function ipSnapshotChain(row){return row.chain??ipSnapshotChains.get(row.spuId)}
@@ -6385,13 +6401,15 @@ function ipSnapshotRows(snapshot,selection,chains=null){
 function ipStaleDistribution(snapshot,selection=ipSeasonSelection,chains=null){
  const seasons=ipStaleSeasonRows(),bands=ipStaleAgeBands.map(band=>({...band,seasons:ipStaleSeasonRows(),units:0,valueCents:0})),other={units:0,valueCents:0,seasons:ipStaleSeasonRows()},unknown={units:0,valueCents:0,seasons:ipStaleSeasonRows()};
  let units=0,valueCents=0,totalUnits=0,totalValueCents=0;
- for(const row of ipSnapshotRows(snapshot,selection,chains)){
+ for(const raw of ipSnapshotRows(snapshot,selection,chains)){
+  const row={...raw,...ipStaleBalance(raw,raw.batches,snapshot.date)};
   totalUnits+=row.totalUnits;totalValueCents+=row.totalValueCents;
   units+=row.staleUnits;valueCents+=row.staleValueCents;
   const season=seasons.find(item=>item.label===row.season);season.units+=row.staleUnits;season.valueCents+=row.staleValueCents;
   let knownUnits=0,knownValue=0;
   for(const batch of row.batches){
-   const age=aiFlowDayDiff(batch.receivedDate,snapshot.date),target=ipStaleAgeBand(age,bands)||other;
+   const target=ipStaleAgeBand(aiFlowDayDiff(batch.receivedDate,snapshot.date),bands);
+   if(!target)continue;
    target.units+=batch.units;target.valueCents+=batch.valueCents??0;knownUnits+=batch.units;knownValue+=batch.valueCents??0;
    const part=target.seasons.find(item=>item.label===row.season);part.units+=batch.units;part.valueCents+=batch.valueCents??0;
   }
@@ -6416,7 +6434,7 @@ function ipStaleTrend(snapshots,mode,end,selection=ipSeasonSelection,chains=null
   const snapshot=snapshots.filter(item=>item.date>=period.start&&item.date<=period.end).sort((a,b)=>b.date.localeCompare(a.date)||Number(b.scope===ipTotalStockScope)-Number(a.scope===ipTotalStockScope))[0];
   const missingChain=chains!==null&&snapshot?.rows.some(row=>pfIncludes(selection,row.season)&&!ipSnapshotChain(row));
   if(!snapshot||chains?.length===0||missingChain)return {...period,date:null,totalValueCents:null,staleValueCents:null,ratio:null};
-  const rows=ipSnapshotRows(snapshot,selection,chains),totalValueCents=targetSum(rows.map(row=>row.totalValueCents)),staleValueCents=targetSum(rows.map(row=>row.staleValueCents));
+  const rows=ipSnapshotRows(snapshot,selection,chains),totalValueCents=targetSum(rows.map(row=>row.totalValueCents)),staleValueCents=targetSum(rows.map(row=>ipStaleBalance(row,row.batches,snapshot.date).staleValueCents??row.staleValueCents));
   return {...period,date:snapshot.date,scope:snapshot.scope,totalValueCents,staleValueCents,ratio:totalValueCents>0?staleValueCents/totalValueCents*100:null};
  });
 }
@@ -6435,12 +6453,14 @@ function ipHighestStaleBand(batches,date,expected,knownMax){
   if(batch.units===0)continue;
   const age=aiFlowDayDiff(batch.receivedDate,date);
   if(!Number.isSafeInteger(batch.units)||batch.units<0||!Number.isSafeInteger(age)||age<0){valid=false;continue}
-  units+=batch.units;max=max===null?age:Math.max(max,age);
+  units+=batch.units;
   const band=ipStaleAgeBand(age);
-  if(band)totals.set(band.label,(totals.get(band.label)||0)+batch.units);
+  if(!band)continue;
+  max=max===null?age:Math.max(max,age);
+  totals.set(band.label,(totals.get(band.label)||0)+batch.units);
  }
  const complete=Array.isArray(batches)&&valid&&units===expected;
- const days=complete?max:(Number.isFinite(knownMax)?knownMax:null),label=ipStaleAgeBand(days)?.label??null;
+ const days=complete?max:(ipStaleAgeBand(knownMax)?knownMax:null),label=ipStaleAgeBand(days)?.label??null;
  return {staleMaxAgeDays:days,staleAgeBand:label,staleAgeBandUnits:complete&&label?totals.get(label):null};
 }
 
@@ -6459,7 +6479,11 @@ function ipSampleSkuBatches(record,rows,date,season){
 function ipSkuRankingBands(record,rows,date,season,snapshotRow){
  const actual=snapshotRow?.batches??record.staleBatches;
  const groups=Array.isArray(actual)?rows.map(r=>actual.filter(b=>b.skuId===r.skuId)):ipSampleSkuBatches(record,rows,date,season);
- return rows.map((r,i)=>ipHighestStaleBand(r.staleBatches??groups[i],date,r.staleUnits,r.staleMaxAgeDays));
+ return rows.map((row,i)=>{
+  const batches=row.staleBatches??groups[i];
+  const band=ipHighestStaleBand(batches,date,row.staleUnits,row.staleMaxAgeDays);
+  return {...band,...ipStaleBalance(row,batches,date)};
+ });
 }
 // 两组货值共用左轴，占比独立右轴；无快照的期次断开折线，不画成零库存。
 function ipStaleAxisMaximum(value){
@@ -6516,7 +6540,7 @@ function ipRenderStaleTrendTooltip(host,help){
 function ipStaleTrendPanel(model){
  const latest=model.trend.filter(row=>row.date).at(-1);
  const values=[['呆滞货值',formatStockValue(latest?.staleValueCents,true)],['总库存货值',formatStockValue(latest?.totalValueCents,true)],['呆滞占比',latest?.ratio!=null?fmt(latest.ratio,1)+'%':'—']];
- return `<article class="ip-stale-panel ip-stale-trend"><header>${ipStalePanelTitle('呆滞货值占比趋势')}</header><div class="ip-stale-trend-stats">${values.map(([label,value])=>`<div><span${label==='呆滞货值'?' data-metric-help-disabled':''}>${label}</span><strong>${value.replace(/(万元|元|%)$/,'<small>$1</small>')}</strong></div>`).join('')}</div><div class="ip-stale-chart-legend"><span data-metric-help-disabled><i style="background:#4b88f5"></i>呆滞货值</span><span><i style="background:#c8d8f3"></i>总库存货值</span><span><i class="is-line"></i>呆滞占比</span></div><div data-ip-stale-trend-plot></div></article>`;
+ return `<article class="ip-stale-panel ip-stale-trend"><header><h3>呆滞货值占比趋势</h3></header><div class="ip-stale-trend-stats">${values.map(([label,value])=>`<div><span${label==='呆滞货值'?' data-metric-help-disabled':''}>${label}</span><strong>${value.replace(/(万元|元|%)$/,'<small>$1</small>')}</strong></div>`).join('')}</div><div class="ip-stale-chart-legend"><span data-metric-help-disabled><i style="background:#4b88f5"></i>呆滞货值</span><span><i style="background:#c8d8f3"></i>总库存货值</span><span><i class="is-line"></i>呆滞占比</span></div><div data-ip-stale-trend-plot></div></article>`;
 }
 // 展示口径只影响左侧分布，沿用同一快照；右侧始终展示货值占比趋势。
 let ipStaleDistributionMetric='valueCents';
@@ -6537,7 +6561,6 @@ function ipStaleDistributionPanel(model){
  const controls=`<div class="ip-stale-metric-switch" role="group" aria-label="分布统计口径">${[['valueCents','货值'],['units','件数']].map(([key,name])=>`<button type="button" data-ip-stale-metric="${key}" aria-pressed="${metric===key}">${name}</button>`).join('')}</div>`;
  const seasons=data.seasons.map(row=>`<div><span><i class="season-${row.index}"></i>${esc(row.label)}</span>${ipStaleValueLine(row[metric],data[metric],metric,true,`${metric==='units'?'data-stock-stale-season':'data-stock-stale-season-value'}="${esc(row.label)}"`)}</div>`).join('');
  const rows=data.bands.map((row,index)=>({...row,key:index}));
- if(data.other.units>0||data.other.valueCents>0)rows.push({...data.other,label:'不足60天',key:'other'});
  if(data.unknown.units>0||data.unknown.valueCents>0)rows.push({...data.unknown,label:'未分档',key:'unknown'});
  const cells=rows.map(row=>{
   const pending=row.key==='unknown';
@@ -6552,7 +6575,7 @@ function ipStaleDistributionPanel(model){
  const total=metric==='units'?data.totalUnits:data.totalValueCents,ratio=total>0?fmt(data[metric]/total*100,1):'—';
  const totals=`<div><span data-metric-help-disabled>${metric==='units'?'呆滞库存':'呆滞货值'}</span><strong data-ip-stale-total="${metric}">${ipStaleChartValue(data[metric],metric).replace(/(万元|元|件)$/,'<small>$1</small>')}</strong></div><div><span>呆滞占比</span><strong data-ip-stale-total-share>${ratio}${total>0?'<small>%</small>':''}</strong></div>`;
  const stack=ipStaleStack(data.seasons,metric,data[metric],data[metric],'季品'+label+'分布');
- return `<article class="ip-stale-panel ip-stale-distribution"><header>${ipStalePanelTitle('呆滞库存分布')}${controls}</header><div class="ip-stale-distribution-total">${totals}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${stack}</div><div class="ip-stale-season-summary">${seasons}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${label}分布">${headings}${cells}</div></article>`;
+ return `<article class="ip-stale-panel ip-stale-distribution"><header><h3>呆滞库存分布</h3>${controls}</header><div class="ip-stale-distribution-total">${totals}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${stack}</div><div class="ip-stale-season-summary">${seasons}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${label}分布">${headings}${cells}</div></article>`;
 }
 
 let ipStaleAnalysisObserver=null,ipStaleAnalysisWidth=0,ipStaleAnalysisHeight=0;
@@ -6606,8 +6629,13 @@ function ipMountGroupSort(dimension,records){
 }
 function ipInventoryView(access){
  const ledger=ipInventoryLedger(),all=ipStockRecords(ledger);
- ipCaptureSnapshot(all);
- const chains=ipEffectiveChains(access),base=ipSeasonLedger(ipChainRows(all,chains));
+ const snapshot=ipCaptureSnapshot(all);
+ const current=new Map(snapshot?.date===DATA_CUTOFF?snapshot.rows.map(row=>[row.spuId,row]):[]);
+ const chains=ipEffectiveChains(access),base=ipSeasonLedger(ipChainRows(all,chains)).map(row=>{
+  const source=current.get(String(row.spuId))??row;
+  const {staleUnits,staleValueCents}=source;
+  return {...row,staleUnits,staleValueCents,...ipStaleBalance(source,source.batches??row.staleBatches,DATA_CUTOFF)};
+ });
  const stockRecords=ipMetricRecords(base,ipMetricPeriod),balance=upStockBalanceSummary(base);
  return {ledger,chains,stockRecords,balance,overview:ipOverviewSummary(stockRecords,balance)};
 }

@@ -12,7 +12,7 @@ export function assertRankingOrder(rows,tuple){
 }
 export const shortageTuple=r=>[r.shortageType,r.shortageType===1?r.sellableCoverage15:r.totalCoverage15,-r.dailyNet15,-r.goodsValueCents].map(v=>Number.isFinite(v)?v:Infinity);
 export const warningTuple=r=>[-r.coverage15,-r.staleValueCents,r.dailyNet15].map(v=>Number.isFinite(v)?v:Infinity);
-export const agedTuple=r=>[-r.staleValueCents,-[451,151,121,91,60].find(min=>r.staleMaxAgeDays>=min),-r.staleUnits/r.totalUnits].map(v=>Number.isFinite(v)?v:Infinity);
+export const agedTuple=r=>[-r.staleValueCents,-[451,151,121,91,61].find(min=>r.staleMaxAgeDays>=min),-r.staleUnits/r.totalUnits].map(v=>Number.isFinite(v)?v:Infinity);
 
 export function verifyStockRankingModel(){
  const ctx=businessRuleContext({window:{},pfCategories:['环境','清洁','厨电','个护&健康'],pfIdentity:r=>r,ipSeasonLedger:rows=>rows.filter(r=>r.attribute==='夏季品')});
@@ -36,12 +36,12 @@ export function verifyStockRankingModel(){
  assert.equal(ctx.rpStagnantResponsibility([douyin,kuaishou,wechat]),'视频号仓','有库存且零销量按999天参与比较');
  assert.equal(ctx.rpStagnantResponsibility([douyin,warehouse('快手仓',300,15)]),'抖音仓','同天数按仓顺序');
  assert.equal(ctx.rpStagnantResponsibility([missing,empty]),null,'没有有效分仓数据留空');
- const aged=(patch={})=>({skuCode:'SKU',staleUnits:10,staleMaxAgeDays:60,staleValueCents:100,totalUnits:100,attribute:'夏季品',warehouse:0,dailyNet15:0,coverage15:null,...patch});
+ const aged=(patch={})=>({skuCode:'SKU',staleUnits:10,staleMaxAgeDays:61,staleValueCents:100,totalUnits:100,attribute:'夏季品',warehouse:0,dailyNet15:0,coverage15:null,...patch});
  assert(ctx.ipStagnantEligible(aged()),'零销量、无我司库存仍可存在已发生呆滞');
  assert(ctx.ipStagnantEligible(aged({coverage15:1,dailyNet15:10,warehouse:10})),'短可售天数不排除老库存');
  const common={warehouse:600,dailyNet15:10,coverage15:60};
- assert(ctx.ipStagnantEligible(aged(common)),'含60天库龄边界');
- for(const patch of [{staleMaxAgeDays:59.9999},{staleMaxAgeDays:null},{staleMaxAgeDays:undefined},{staleUnits:0},{staleUnits:null},{staleUnits:-1}])assert(!ctx.ipStagnantEligible(aged({...common,...patch})),'无有效老库存不能入榜');
+ assert(ctx.ipStagnantEligible(aged(common)),'含61天库龄边界');
+ for(const patch of [{staleMaxAgeDays:60},{staleMaxAgeDays:59.9999},{staleMaxAgeDays:null},{staleMaxAgeDays:undefined},{staleUnits:0},{staleUnits:null},{staleUnits:-1}])assert(!ctx.ipStagnantEligible(aged({...common,...patch})),'无有效老库存不能入榜');
  assert(!ctx.ipStagnantEligible(aged({...common,coverage15:1000,staleMaxAgeDays:59})),'高可售天数不能替代库龄');
  assert(ctx.ipStagnantEligible(aged({...common,coverage15:0,clearance:true,state:'下架'})),'已发生呆滞不额外排除清仓下架');
  const warningBefore=ctx.rpStagnantEligible(warning(60));

@@ -6,8 +6,9 @@ function ipStaleSampleBatches(row,date,oldest=null){
  const known=oldest&&ipSnapshotDate(oldest.date)&&oldest.date<=date&&Number.isSafeInteger(oldest.units)&&oldest.units>0;
  const oldestAge=known?aiFlowDayDiff(oldest.date,date):null,oldestUnits=known?Math.min(row.staleUnits,oldest.units):0;
  const quantities=splitTarget(row.staleUnits-oldestUnits,weights.map((value,index)=>value+(seed+index*7)%9));
+ const maxAge=oldestAge>ipStagnantMinAgeDays?oldestAge-1:oldestAge;
  const ages=[66+seed%20,94+seed%20,124+seed%20,168+seed%80];
- const batches=quantities.map((units,index)=>({units,receivedDate:shiftDate(date,-(known?Math.min(ages[index],Math.max(0,oldestAge-1)):ages[index]))})).filter(batch=>batch.units>0);
+ const batches=quantities.map((units,index)=>({units,receivedDate:shiftDate(date,-(known?Math.min(ages[index],maxAge):ages[index]))})).filter(batch=>batch.units>0);
  if(oldestUnits)batches.push({units:oldestUnits,receivedDate:oldest.date});
  // 不同批次价格略有差异，按件数与样例价权重分配金额，合计精确回到当前呆滞金额。
  const values=splitTarget(row.staleValueCents,batches.map(batch=>{

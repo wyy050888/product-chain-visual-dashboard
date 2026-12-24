@@ -11,7 +11,7 @@ export async function inventoryStagnantTop(page){
  async function verify(seasons=[]){
   const model=await snapshot();assert.equal(model.rows.length,Math.min(10,model.count));
   assert.equal(await host.locator('[data-ip-stagnant-all]').getAttribute('data-count'),String(model.count),'查看全部数量取当前季品完整入池集合');
-  assert(model.rows.every(row=>row.staleUnits>0&&Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays>=60));
+  assert(model.rows.every(row=>row.staleUnits>0&&Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays>60));
   if(seasons.length)assert(model.rows.every(row=>seasons.includes(row.attribute)));
   assertRankingOrder(model.rows,agedTuple);
   const codes=await host.locator('[data-sku-code]').evaluateAll(nodes=>nodes.map(node=>node.dataset.skuCode));
@@ -60,7 +60,7 @@ export async function inventoryStagnantTop(page){
   assert.equal(await host.locator('[data-ip-stagnant-detail]').count(),records.size);
   assert((await host.locator('[data-ip-stagnant-detail]').allTextContents()).every(text=>text==='查看'));
   const helpRules=await host.locator('th .metric-help').evaluateAll(nodes=>nodes.map(node=>node.dataset.metricRule));
-  assert.deepEqual(helpRules.slice(0,3),['该 SKU 在聚水潭实体仓和京东现货库存中，库龄满 60 天的件数。','该 SKU 库龄满 60 天的库存对应的总货值。','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。']);
+  assert.deepEqual(helpRules.slice(0,3),['该 SKU 在聚水潭实体仓和京东现货库存中，库龄大于 60 天的件数。','该 SKU 库龄大于 60 天的库存对应的总货值。','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。']);
   assert.equal(helpRules.length,5);
   assert.equal(helpRules[3],'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓');
   assert.equal(await host.locator('.rp-product-tag').count(),0,'Top10移除属性列及新老品标签');
@@ -69,9 +69,9 @@ export async function inventoryStagnantTop(page){
  await verifyPresentation();await titleHelp.evaluate(node=>node.scrollIntoView({behavior:'instant',block:'center'}));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.mouse.move(0,0);await titleHelp.hover();await titleHelp.evaluate(node=>node.focus({preventScroll:true}));
  const tooltip=page.locator('#metric-tooltip');await tooltip.waitFor({state:'visible'});
  assert.deepEqual(await tooltip.locator('.metric-rule-section h4').allTextContents(),['入榜条件','排序规则'],'提示只保留入榜及排序');
- assert.match(await tooltip.locator('.metric-rule-section').first().textContent(),/呆滞库存统计不含库龄为60天的京东现货库存。/);
+ assert.doesNotMatch(await tooltip.textContent(),/京东现货/);
  assert.doesNotMatch(await tooltip.textContent(),/按SKU统计|沿用库存模块|我司可售库存÷|仅我司可售天数判色|各自占比正常展示|按未取整天数判定|按当前季品范围排序后取前10条/,'仅保留入榜、红黄及排序条目');
- assert.match(await tooltip.textContent(),/存在库龄≥60天的库存/);assert.match(await tooltip.textContent(),/呆滞库存占比降序/);assert.doesNotMatch(await tooltip.textContent(),/45≤|红黄规则|我司可售库存＞0|净销量＞0|可售天数≥/);
+ assert.match(await tooltip.textContent(),/存在库龄＞60天的库存/);assert.match(await tooltip.textContent(),/呆滞库存占比降序/);assert.doesNotMatch(await tooltip.textContent(),/45≤|红黄规则|我司可售库存＞0|净销量＞0|可售天数≥/);
  await tooltip.screenshot({path:fileURLToPath(new URL('../../outputs/inventory-stagnant-rule.png',import.meta.url))});
  await page.keyboard.press('Escape');
  const ownHeaders=await host.locator('th').allTextContents();
@@ -139,7 +139,7 @@ export async function inventoryStagnantTop(page){
  }
  await page.setViewportSize({width:1920,height:1080});await host.scrollIntoViewIfNeeded();
  await host.screenshot({path:fileURLToPath(new URL('../../outputs/inventory-stagnant-top.png',import.meta.url))});
- console.log('通过：Top10库龄≥60天独立入榜、金额/库龄/占比排序、季品筛选、查看跳转提示、精简提示及响应式布局');
+ console.log('通过：Top10库龄＞60天独立入榜、金额/库龄/占比排序、季品筛选、查看跳转提示、精简提示及响应式布局');
  await page.goto(new URL('产品中心.html',page.url()).href);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready',null,{timeout:60000});
  await setProductCenterRole(page,'owner');

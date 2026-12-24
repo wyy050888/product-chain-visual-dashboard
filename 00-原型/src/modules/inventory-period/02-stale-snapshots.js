@@ -29,7 +29,9 @@ function ipSnapshotsForStorage(snapshots,current){
   if(snapshot===current||snapshot.source!=='local-sample'||snapshot.rows.every(row=>row.spuId===ipSampleGroupId(row.season,row.chain)&&!row.batches.length))return snapshot;
   // 历史样例按季品和链群汇总，当前分布和真实快照保留原批次。
   const groups=new Map();
-  for(const {spuId,season,chain=ipSnapshotChains.get(spuId),totalUnits,totalValueCents,staleUnits,staleValueCents} of snapshot.rows){
+  for(const row of snapshot.rows){
+   const {spuId,season,chain=ipSnapshotChains.get(spuId),totalUnits,totalValueCents}=row;
+   const {staleUnits,staleValueCents}={...row,...ipStaleBalance(row,row.batches,snapshot.date)};
    const id=ipSampleGroupId(season,chain);
    if(!groups.has(id))groups.set(id,{spuId:id,season,...(chain?{chain}:{}),totalUnits:0,totalValueCents:0,staleUnits:0,staleValueCents:0,batches:[]});
    const totals=groups.get(id);
@@ -51,7 +53,7 @@ function ipCaptureSnapshot(records,date=DATA_CUTOFF){
  const rows=records.map(row=>{
   const sample={spuId:row.spuId,season:pfIdentity(row).attribute,chain:ipSnapshotChains.get(String(row.spuId)),totalUnits:row.totalUnits,totalValueCents:row.goodsValueCents,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents};
   // 实际提供的批次不补造；仅为缺少批次的现有原型数据生成守恒样例。
-  const batches=Array.isArray(row.staleBatches)?row.staleBatches.map(batch=>({receivedDate:batch.receivedDate,units:batch.units,valueCents:batch.valueCents??null})):
+  const batches=Array.isArray(row.staleBatches)?row.staleBatches.map(batch=>({skuId:batch.skuId,receivedDate:batch.receivedDate,units:batch.units,valueCents:batch.valueCents??null})):
    ipStaleSampleBatches(sample,date,{date:row.staleOldestReceivedDate,units:row.staleOldestSellableUnits});
   return {...sample,batches};
  });

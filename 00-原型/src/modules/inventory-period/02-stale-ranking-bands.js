@@ -5,12 +5,14 @@ function ipHighestStaleBand(batches,date,expected,knownMax){
   if(batch.units===0)continue;
   const age=aiFlowDayDiff(batch.receivedDate,date);
   if(!Number.isSafeInteger(batch.units)||batch.units<0||!Number.isSafeInteger(age)||age<0){valid=false;continue}
-  units+=batch.units;max=max===null?age:Math.max(max,age);
+  units+=batch.units;
   const band=ipStaleAgeBand(age);
-  if(band)totals.set(band.label,(totals.get(band.label)||0)+batch.units);
+  if(!band)continue;
+  max=max===null?age:Math.max(max,age);
+  totals.set(band.label,(totals.get(band.label)||0)+batch.units);
  }
  const complete=Array.isArray(batches)&&valid&&units===expected;
- const days=complete?max:(Number.isFinite(knownMax)?knownMax:null),label=ipStaleAgeBand(days)?.label??null;
+ const days=complete?max:(ipStaleAgeBand(knownMax)?knownMax:null),label=ipStaleAgeBand(days)?.label??null;
  return {staleMaxAgeDays:days,staleAgeBand:label,staleAgeBandUnits:complete&&label?totals.get(label):null};
 }
 
@@ -29,5 +31,9 @@ function ipSampleSkuBatches(record,rows,date,season){
 function ipSkuRankingBands(record,rows,date,season,snapshotRow){
  const actual=snapshotRow?.batches??record.staleBatches;
  const groups=Array.isArray(actual)?rows.map(r=>actual.filter(b=>b.skuId===r.skuId)):ipSampleSkuBatches(record,rows,date,season);
- return rows.map((r,i)=>ipHighestStaleBand(r.staleBatches??groups[i],date,r.staleUnits,r.staleMaxAgeDays));
+ return rows.map((row,i)=>{
+  const batches=row.staleBatches??groups[i];
+  const band=ipHighestStaleBand(batches,date,row.staleUnits,row.staleMaxAgeDays);
+  return {...band,...ipStaleBalance(row,batches,date)};
+ });
 }

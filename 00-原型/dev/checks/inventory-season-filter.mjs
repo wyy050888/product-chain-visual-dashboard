@@ -3,6 +3,8 @@ export async function verifyInventorySeasonFilter(page){
  const root=page.locator('#inventory'),filters=root.locator('>.ip-inventory-filters'),tabs=filters.locator('.ip-season-filter');
  const get=()=>page.evaluate(()=>inventoryControlAudit()),initial=await get();
  await root.locator('[data-ip-stale-metric="units"]').click();
+ const cardKeys=()=>root.locator('[data-stock-card]').evaluateAll(nodes=>nodes.map(node=>node.dataset.stockCard));
+ const initialCards=await cardKeys();
  const rows=await page.evaluate(()=>inventoryStaleAnalysisAudit().snapshots.at(-1).rows);
  const seasons=new Map(rows.map(row=>[row.spuId,row.season]));
  assert.equal(await tabs.locator('select[multiple][hidden]').count(),1,'保留公共季品多选取值协议');
@@ -32,7 +34,7 @@ export async function verifyInventorySeasonFilter(page){
   assert.equal(data.overview.turn,data.stockTotal.turn);assert.equal(data.overview.refurb.total,data.stockTotal.refurb.total);
   assert.deepEqual(data.metricPeriod,initial.metricPeriod,'季品不重置日期');
   assert.equal(await category.locator('[data-rp-sort="staleUnits"]').getAttribute('data-direction'),'desc','季品不重置排序');
-  assert.equal(await root.locator('[data-stock-card]').count(),8);
+  assert.deepEqual(await cardKeys(),initialCards,'季品切换不增减或替换库存卡片');
   const stockoutRows=initial.overview.stockout.rows.filter(row=>!selected.length||selected.includes(seasons.get(row.spuId)));
   assert.deepEqual(data.overview.stockout.rows,stockoutRows,'断货明细沿用外侧季品筛选');
   for(const row of data.overview.seasons)assert.equal(await root.locator('[data-stock-stale-season="'+row.label+'"]').innerText(),row.units.toLocaleString('en-US')+'件','呆滞分布随公共季品筛选汇总');

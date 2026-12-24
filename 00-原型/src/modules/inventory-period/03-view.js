@@ -29,8 +29,13 @@ function ipMountGroupSort(dimension,records){
 }
 function ipInventoryView(access){
  const ledger=ipInventoryLedger(),all=ipStockRecords(ledger);
- ipCaptureSnapshot(all);
- const chains=ipEffectiveChains(access),base=ipSeasonLedger(ipChainRows(all,chains));
+ const snapshot=ipCaptureSnapshot(all);
+ const current=new Map(snapshot?.date===DATA_CUTOFF?snapshot.rows.map(row=>[row.spuId,row]):[]);
+ const chains=ipEffectiveChains(access),base=ipSeasonLedger(ipChainRows(all,chains)).map(row=>{
+  const source=current.get(String(row.spuId))??row;
+  const {staleUnits,staleValueCents}=source;
+  return {...row,staleUnits,staleValueCents,...ipStaleBalance(source,source.batches??row.staleBatches,DATA_CUTOFF)};
+ });
  const stockRecords=ipMetricRecords(base,ipMetricPeriod),balance=upStockBalanceSummary(base);
  return {ledger,chains,stockRecords,balance,overview:ipOverviewSummary(stockRecords,balance)};
 }

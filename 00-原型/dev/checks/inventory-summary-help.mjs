@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {setProductCenterRole} from './product-center-role-fixture.mjs';
 
 async function verifyCardBands(tooltip,key){
  const table=tooltip.getByRole('table');
@@ -56,6 +57,8 @@ export async function verifyInventoryOverviewHelp(page){
  assert.equal(await headerHelp.count(),0,'总看板库存管控标题无综合问号');
  for(const metric of metrics)director.push(await read(metric));
  await page.goto(new URL('产品中心.html',base).href);
+ await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+ await setProductCenterRole(page,'owner');
  await page.locator('#department-view[data-department="product"] #inventory').waitFor({state:'visible'});
  assert.equal(await headerHelp.count(),0,'产品中心库存管控标题无综合问号');
  for(const [index,metric] of metrics.entries())assert.equal(await read(metric,true),director[index],'产品中心与总看板显示同一说明');

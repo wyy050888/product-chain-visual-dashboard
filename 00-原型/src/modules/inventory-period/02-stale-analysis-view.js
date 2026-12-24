@@ -17,7 +17,6 @@ function ipStaleDistributionPanel(model){
  const controls=`<div class="ip-stale-metric-switch" role="group" aria-label="分布统计口径">${[['valueCents','货值'],['units','件数']].map(([key,name])=>`<button type="button" data-ip-stale-metric="${key}" aria-pressed="${metric===key}">${name}</button>`).join('')}</div>`;
  const seasons=data.seasons.map(row=>`<div><span><i class="season-${row.index}"></i>${esc(row.label)}</span>${ipStaleValueLine(row[metric],data[metric],metric,true,`${metric==='units'?'data-stock-stale-season':'data-stock-stale-season-value'}="${esc(row.label)}"`)}</div>`).join('');
  const rows=data.bands.map((row,index)=>({...row,key:index}));
- if(data.other.units>0||data.other.valueCents>0)rows.push({...data.other,label:'不足60天',key:'other'});
  if(data.unknown.units>0||data.unknown.valueCents>0)rows.push({...data.unknown,label:'未分档',key:'unknown'});
  const cells=rows.map(row=>{
   const pending=row.key==='unknown';
@@ -32,7 +31,7 @@ function ipStaleDistributionPanel(model){
  const total=metric==='units'?data.totalUnits:data.totalValueCents,ratio=total>0?fmt(data[metric]/total*100,1):'—';
  const totals=`<div><span data-metric-help-disabled>${metric==='units'?'呆滞库存':'呆滞货值'}</span><strong data-ip-stale-total="${metric}">${ipStaleChartValue(data[metric],metric).replace(/(万元|元|件)$/,'<small>$1</small>')}</strong></div><div><span>呆滞占比</span><strong data-ip-stale-total-share>${ratio}${total>0?'<small>%</small>':''}</strong></div>`;
  const stack=ipStaleStack(data.seasons,metric,data[metric],data[metric],'季品'+label+'分布');
- return `<article class="ip-stale-panel ip-stale-distribution"><header>${ipStalePanelTitle('呆滞库存分布')}${controls}</header><div class="ip-stale-distribution-total">${totals}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${stack}</div><div class="ip-stale-season-summary">${seasons}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${label}分布">${headings}${cells}</div></article>`;
+ return `<article class="ip-stale-panel ip-stale-distribution"><header><h3>呆滞库存分布</h3>${controls}</header><div class="ip-stale-distribution-total">${totals}</div><div class="ip-stale-season-distribution"><div class="ip-stale-stacks">${stack}</div><div class="ip-stale-season-summary">${seasons}</div></div><div class="ip-stale-age-heading"><h4>库龄分布</h4></div><div class="ip-stale-age-table" role="table" aria-label="库龄季品${label}分布">${headings}${cells}</div></article>`;
 }
 
 let ipStaleAnalysisObserver=null,ipStaleAnalysisWidth=0,ipStaleAnalysisHeight=0;
