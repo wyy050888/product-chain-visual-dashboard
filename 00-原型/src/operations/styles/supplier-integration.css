@@ -1,0 +1,7 @@
+#pb-management #pb-suppliers.pm-integrated-section > .sectionhead:has(.scp-tier-links){
+ display:flex!important;position:sticky!important;top:var(--supplier-nav-top,115px)!important;z-index:9;background:#fff;min-height:42px;padding:0;margin:0 0 10px;box-shadow:none;border-bottom:1px solid #e3ebf9
+}
+#pb-management #pb-suppliers > .sectionhead > :not(.scp-tier-links){display:none}
+#pb-management #pb-suppliers .scp-tier-links{margin:0}
+#pb-management #pb-suppliers .scp-tier-links button{min-height:42px}
+#pb-suppliers #suppliergrid.scp-workspace{padding:0}

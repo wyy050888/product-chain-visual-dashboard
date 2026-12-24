@@ -1,17 +1,12 @@
-const scpPartnerIcons={
- ecosystem:'<circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4M5 16v-4h14v4"/>',
- strategic:'<circle cx="12" cy="9" r="7"/><path d="m8 15-2 7 6-3 6 3-2-7M9 9l2 2 4-4"/>'
+const scpPartnerIcons = {
+  core: '<path d="M6 4h12l4 6-10 11L2 10l4-6ZM2 10h20m-15 0 5 11 5-11-5-6-5 6Z"/>',
+  strategic: '<circle cx="12" cy="9" r="6.7"/><path d="m7.6 14.2-1.5 7.5 5.9-3 5.9 3-1.5-7.5M9 9l2 2 3.8-4"/>',
+  ecosystem: '<circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M5 15v-3h14v3m-7-7v4"/>'
 };
-const scpEcoKey='scp-ecosystem-partners-v1';
-function scpEcoImports(){
- try{return JSON.parse(localStorage.getItem(scpEcoKey)||'{}')}catch{return {}}
-}
 function supplierPartnerRoster(group, period) {
   const { start, cutoff, future } = scpRange(period);
   if (future) return { total:[], added:[] };
-  const suppliers = new Map();
-  const eco = group.tier==='ecosystem' ? scpEcoImports() : null;
-  const imports = eco ? Object.values(eco).flat() : ssiStore.rows.filter(row=>row.tier==='primary');
+  const suppliers = new Map(), additions = new Map();
   const bySource = new Map(sampleSpus.map(product=>[product.sourceRow,product]));
   const byCode = new Map(sampleSpus.map(product=>[product.spuCode,product]));
   function add(row, date, code, productName) {
@@ -21,28 +16,28 @@ function supplierPartnerRoster(group, period) {
       supplier = { id:row.supplierId, name:row.name, first:date, links:new Map() };
       suppliers.set(row.supplierId,supplier);
     }
+    if (date >= start && (!additions.has(row.supplierId) || additions.get(row.supplierId) > date)) additions.set(row.supplierId,date);
     if (date < supplier.first) supplier.first = date;
     if (code) {
       const name = String(productName || "").trim();
       supplier.links.set(code, name && name !== code ? name : byCode.get(code)?.name || "—");
     }
   }
-  const firstDates = new Map(ssiBaseCompanies.map(row=>[row.id,row.cooperation]));
-  for (const row of ssiSeedRows.primary) {
-    const date = firstDates.get(row.supplierId) || row.cooperation;
-    const year=ssiDateYear(date);
-    if (eco ? Object.hasOwn(eco,year) : ssiYearCovered('primary',year) || ssiRemoved(row)) continue;
-    for (const source of group.sampleLinks[row.supplierId] || []) {
+  // 名单决定合作日期，原产品档案只补充 SPU 关联。
+  const original = new Set(ssiSeedRows[group.tier]);
+  for (const row of ssiAllRows(group.tier)) {
+    const sources = group.sampleLinks && original.has(row) ? group.sampleLinks[row.supplierId] : null;
+    add(row, row.cooperation, sources ? null : row.productCode, row.productName);
+    for (const source of sources || []) {
       const product = bySource.get(source);
-      if (product) add(row,date,product.spuCode,product.name);
+      if (product) add(row,row.cooperation,product.spuCode,product.name);
     }
+    for (const code of row.relatedSpuCodes || []) add(row,row.cooperation,code);
   }
-  for (const row of imports) {
-    if (eco || !ssiRemoved(row)) add(row,row.cooperation,row.productCode,row.productName);
-  }
-  // 先按完整历史找出首次合作，再筛本期新增，以免老供应商新增产品时重复入榜。
-  const total = [...suppliers.values()].sort((a,b)=>b.first.localeCompare(a.first) || a.name.localeCompare(b.name,"zh-CN"));
-  const added = total.filter(supplier=>supplier.first >= start);
+  const byDate = (a,b) => b.first.localeCompare(a.first) || a.name.localeCompare(b.name,"zh-CN");
+  const total = [...suppliers.values()].sort(byDate);
+  const added = Array.from(additions, ([id, first]) =>
+    ({...suppliers.get(id), first})).sort(byDate);
   return {total, added};
 }
 function supplierPartnerStats(group, period) {
@@ -68,44 +63,78 @@ function supplierPartnerStats(group, period) {
   return { total, added, products };
 }
 
+function partnerGlyph(path) {
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+function supplierPartnerRows(period) {
+  const targets = scpTierGoals("machine",period);
+  return supplierProductGroups.map(group => {
+    const {total, added, products} = supplierPartnerStats(group, period);
+    return {
+      key:group.key, name:group.name, total:total.length, products:products.length,
+      actual:added.length,
+      goal:targets[group.key],
+      levels:supplierProductGrades.map(grade=>products.filter(row=>row.level===grade).length)
+    };
+  });
+}
+function supplierPartnerContent() {
+  const rows = supplierPartnerRows(scpTierPeriods.machine);
+  const prefix = scpTierPrefix(scpTierPeriods.machine);
+  const name = row => `<span class="sp-name">${partnerGlyph(scpPartnerIcons[row.key])}${row.name}</span>`;
+  const dash = '<span class="sp-null">—</span>';
+  function drill(row, field, n, content, description = "") {
+    if (n == null) return dash;
+    const grade = field === "all" || supplierProductGrades.includes(field);
+    const label = field === "all" ? "合作产品" : grade ? field + "级产品" : field === "total" ? "总合作" : prefix+"新合作";
+    return `<button type="button" class="sp-drill" data-partner-${grade?"grade":"scope"}="${field}" aria-haspopup="dialog"
+      aria-label="${row.name}，${label} ${fmt(n)} ${grade?"个":"家"}${description}" ${n ? "" : "disabled"}>${content}</button>`;
+  }
+  function actual(row) {
+    const {actual, goal} = row;
+    const amount = `<strong class="scp-total-actual"${actual == null || goal == null ? "" : ` data-met="${actual >= goal}"`}>${fmt(actual ?? 0)}</strong>`;
+    return row.key === "core" ? `<span data-core-actual>${drill(row,"added",actual,amount)}</span>` : drill(row,"added",actual,amount);
+  }
+  const goal = row => row.goal == null && row.key !== "core" ? dash :
+    `<span class="sp-goal" title="${row.goal == null ? "未配置目标" : "目标 "+fmt(row.goal)+" 家"}">${fmt(row.goal ?? 0)}</span>`;
+  const pair = row => `<span class="sp-pair">${actual(row)}<i>/</i>${goal(row)}<small>家</small></span>`;
+  const total = row => `<span class="sp-coop-totals">
+    ${drill(row,"total",row.total,`总合作 <b>${fmt(row.total)}</b> 家`)}
+    ${drill(row,"all",row.products,`合作产品 <b>${fmt(row.products)}</b> 个`)}
+  </span>`;
+  const grades = row => `<div class="sp-grades">${supplierProductGrades.map((grade,i)=>{
+    const count = row.levels[i];
+    const pct = row.products ? count * 100 / row.products : 0;
+    const share = row.products ? pct.toFixed(1).replace(/\.0$/,"") + "%" : "—";
+    return drill(row,grade,count,`<span class="sp-grade-line">
+      <span class="sp-grade">${grade}级</span><span><b>${fmt(count)}</b><small>个</small></span></span>
+      <span class="sp-grade-share"><span class="sp-grade-track" aria-hidden="true"><i style="width:${pct}%"></i></span>${share}</span>`,
+      row.products ? `，占该类合作产品的 ${share}` : "，暂无合作产品");
+  }).join("")}</div>`;
+  const group = row => `class="scp-partner-group" data-partner-group="${row.key}"`;
+  const scale = Math.max(1,...rows.flatMap(r=>[r.actual ?? 0,r.goal ?? 0]));
+  const width = n => 100 * (n ?? 0) / scale + "%";
+  return `<div class="sp-charts">
+    <section class="sp-product-grades"><div class="sp-chart-title"><b>${partnerGlyph('<path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>')}合作产品分级</b><span>SPU 数量及占比</span></div>
+      ${rows.map(row=>`<div ${group(row)}>
+        <div class="sp-cooperation">${name(row)}${total(row)}</div><div class="sp-breakdown">
+        ${grades(row)}
+      </div></div>`).join("")}
+    </section>
+    <section class="sp-new-suppliers"><div class="sp-chart-title"><b>${partnerGlyph('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 16v-4m4.5 4V7m4.5 9v-6"/>')}${prefix}新增供应商</b><span><i class="sp-actual-key"></i>实际<i class="sp-target-key"></i>目标</span></div>
+      ${rows.map(row=>`<div ${group(row)}>${name(row)}
+        <div class="sp-track" aria-hidden="true"><span style="width:${width(row.actual)}"></span>${row.goal == null ? "" : `<i style="left:${width(row.goal)}"></i>`}</div>
+        ${pair(row)}</div>`).join("")}
+    </section>
+  </div>`;
+}
 function supplierPartnerProducts() {
-  const addedLabel = scpTierPrefix(scpTierPeriods.machine) + "新合作";
-  const goals = scpTierGoals("machine",scpTierPeriods.machine);
-  const groups = supplierProductGroups.map(group=>{
-    const { total, added, products } = supplierPartnerStats(group,scpTierPeriods.machine);
-    const goal = goals[group.key];
-    const actual = added.length;
-    const addition = `<button type="button" data-partner-scope="added" aria-haspopup="dialog"
-        aria-label="${group.name}，${addedLabel}实际 ${actual} 家，${goal == null ? "未配置目标" : "目标 " + fmt(goal) + " 家"}" ${actual ? "" : "disabled"}>
-        <span>${addedLabel}<span class="scp-partner-legend">实际 / 目标</span></span>
-        <span class="scp-partner-pair"><strong class="scp-total-actual"${goal == null ? "" : ` data-met="${actual >= goal}"`}>${fmt(actual)}</strong>
-          <span class="scp-partner-goal"><i aria-hidden="true">/</i>${goal == null ? "—" : fmt(goal)}<small>家</small></span>
-        </span>
-      </button>`;
-    const metric = (grade,quantity,label) => `<button type="button" data-partner-grade="${grade}" aria-haspopup="dialog"
-        aria-label="${group.name}，总合作范围内的${grade}级产品 ${quantity} 个" ${quantity ? "" : "disabled"}>
-        ${label}<strong>${quantity}<small>个</small></strong></button>`;
-    const icon = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${scpPartnerIcons[group.key]}</svg>`;
-    return `<div class="scp-partner-group" role="group" aria-label="${group.name}" data-partner-group="${group.key}">
-      <div class="scp-partner-summary">
-        <span class="scp-partner-name">${icon}${group.name}</span>
-        <button type="button" data-partner-scope="total" aria-haspopup="dialog"
-            aria-label="${group.name}，总合作 ${total.length} 家" ${total.length ? "" : "disabled"}>
-          <span>总合作</span><strong>${total.length}<small>家</small></strong>
-        </button>
-        ${addition}
-      </div>
-      <div class="scp-partner-levels">
-        ${supplierProductGrades.map(grade=>metric(grade,products.filter(row=>row.level===grade).length,
-          `<span class="scp-partner-badge">${grade}级</span>`)).join("")}
-      </div>
-    </div>`;
-  }).join("");
-  return `<article class="scp-partner-products" aria-label="合作产品供应商，${scpTierPrefix(scpTierPeriods.machine)}">
+  return `<article class="scp-partner-products" aria-label="供应商分级数据，${scpTierPrefix(scpTierPeriods.machine)}">
     <div class="scp-resource-heading">
-      <h4 class="scp-panel-title">合作产品供应商<button type="button" class="metric-help" aria-label="查看合作产品统计口径" data-metric-rule="总合作按截止日累计，新合作按首次合作日期统计。合作产品在同类型内按 SPU 去重，等级按所选周期计算。"></button></h4>
-      <button type="button" class="btn" data-scp-partner-import>导入数据</button>
+      <h4 class="scp-panel-title">供应商分级数据<button type="button" class="metric-help" aria-label="查看供应商分级数据口径" data-metric-rule="三类名单分别按供应商编号去重。总合作累计至统计日，新增按期内合作日期统计。合作产品按已上市且有等级的 SPU 去重，占比按同类合作产品数计算。目标取一级供应商同期部门目标。" data-scp-partner-help></button></h4>
+      <button type="button" class="btn" data-scp-import-strategic="primary" title="前往供应商导入，维护合作供应商名单">导入数据</button>
     </div>
-    <div class="scp-partner-groups">${groups}</div>
+    <div id="scp-partner-content">${supplierPartnerContent()}</div>
   </article>`;
 }
+

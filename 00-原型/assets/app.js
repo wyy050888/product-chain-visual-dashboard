@@ -7910,7 +7910,7 @@ function wfReportForm(){
  $('#wf-report-form').onsubmit=e=>{e.preventDefault();const form=e.target;if(!form.reportValidity())return;const v=Object.fromEntries(new FormData(form)),staff=wfStaff[+v.person],product=wfProducts.find(p=>p.id===v.product);if(!staff||!product||v.date<aiCoverageStart||v.date>aiCutoff||!v.result.trim())return;const id='LOCAL-'+Date.now().toString(36),work={id,date:v.date,productId:product.id,...staff,hours:+v.hours,blocked:v.blocked==='yes',task:product.block,result:v.result.trim(),local:true,solution:v.action.trim()?{action:v.action.trim(),owner:v.owner.trim(),due:v.due,acceptance:v.acceptance.trim()}:null},report={id,type:v.type,author:staff.name,submitted:aiCutoff,title:staff.name+' · 补充'+(v.type==='daily'?'日报':'周报'),workIds:[id]};wfLocal.reports.push({work,report});if(!wfSave()){wfLocal.reports.pop();$('#wf-report-error').textContent='保存失败，请检查本地存储。';return}renderInlineAI();$('#close').click();toast('已保存本地报告，并重新分析当前范围')};
 }
 document.addEventListener('change',e=>{const key=e.target.dataset.wfFilter;if(!key)return;wfState[key]=e.target.value;if(key==='department')wfState.role=wfState.person='全部';if(key==='role')wfState.person='全部';renderInlineAI()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-wf-tab],[data-wf-page],[data-wf-reset],[data-wf-evidence],[data-wf-report],[data-wf-action]');if(!b)return;if(b.dataset.wfTab){wfState.tab=b.dataset.wfTab;wfState.page=1;renderInlineAI()}else if(b.dataset.wfPage&&!b.disabled){wfState.page=+b.dataset.wfPage;renderInlineAI()}else if(b.hasAttribute('data-wf-reset')){wfState.department=wfState.role=wfState.person='全部';renderInlineAI()}else if(b.hasAttribute('data-wf-evidence'))wfEvidence();else if(b.hasAttribute('data-wf-report'))wfReportForm();else if(b.dataset.wfAction)wfActionForm(b.dataset.wfAction)});// 产品违规榜只计四类品质处罚；按SPU全平台次数和近30天GSV排序。
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wf-tab],[data-wf-page],[data-wf-reset],[data-wf-evidence],[data-wf-report],[data-wf-action]');if(!b)return;if(b.dataset.wfTab){wfState.tab=b.dataset.wfTab;wfState.page=1;renderInlineAI()}else if(b.dataset.wfPage&&!b.disabled){wfState.page=+b.dataset.wfPage;renderInlineAI()}else if(b.hasAttribute('data-wf-reset')){wfState.department=wfState.role=wfState.person='全部';renderInlineAI()}else if(b.hasAttribute('data-wf-evidence'))wfEvidence();else if(b.hasAttribute('data-wf-report'))wfReportForm();else if(b.dataset.wfAction)wfActionForm(b.dataset.wfAction)});// 产品违规榜只计四类品质处罚；按SPU全平台次数和所选期间全平台GSV排序。
 const qfViolationTypes=['资金冻结','罚款','下架','掉权'];
 function qfViolationCounts(monthly){
  const keys=['frozenCount','fineCount','offShelf','dropCount'];
@@ -7924,11 +7924,11 @@ function qfViolationSortFacts(record){
  if(record.violationRanking)return record.violationRanking;
  const [frozenCount,fineCount,offShelfCount,dropCount]=qfViolationCounts(record.monthly),risks=qfViolationRisks(record.monthly);
  return {priority:risks.length?['资金冻结','平台罚款','链接下架','链接掉权'].indexOf(risks[0]):4,frozenCount,fineCount,offShelfCount,dropCount,
-  totalCount:frozenCount+fineCount+offShelfCount+dropCount,gsv30:Number.isFinite(record.spuGsv30Cents)?record.spuGsv30Cents:null};
+  totalCount:frozenCount+fineCount+offShelfCount+dropCount,periodGsvCents:Number.isFinite(record.spuPeriodGsvCents)?record.spuPeriodGsvCents:null};
 }
 function qfViolationCompare(a,b){
  const x=qfViolationSortFacts(a),y=qfViolationSortFacts(b);
- for(const key of ['totalCount','gsv30']){
+ for(const key of ['totalCount','periodGsvCents']){
   const xv=x[key],yv=y[key],knownX=Number.isFinite(xv),knownY=Number.isFinite(yv);
   if(knownX!==knownY)return knownX?-1:1;
   if(knownX&&xv!==yv)return yv-xv;
@@ -7959,7 +7959,7 @@ qrPenaltyLevel=o=>({label:o.monthly.risks[0]||'正常',color:o.monthly.risks.len
 function qfCell(metric){return `<span class="qf-value ${metric.hit?'red':'green'}" aria-label="${metric.name} ${metric.value} ${metric.hit?'异常':'正常'}"><i></i>${metric.value}</span>`}
 qrCard=function(){const rows=qrRows(),w=qrWindow();return `<div class="rhead"><h3><i class="riskbadge"></i>品质风险榜</h3><button class="link" data-risk="0">全部 ${rows.length} ›</button></div><div class="qr-card-filter"><select id="qr-card-platform" aria-label="品质风险平台">${qrPlatformOptions(qrState.platform)}</select><span>按风险优先级排序</span></div>${rows.slice(0,6).map((o,i)=>`<button class="qf-rank-row" data-qr-detail="${o.key}" title="首要风险：${o.risks[0]}"><span class="qf-rank-head"><span class="rank ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</span>${riskThumbnail(o.name)}<span class="qf-product"><b>${esc(o.name)}</b><small>${esc(o.model)}</small></span></span><span class="qf-indicators">${qfMetrics(o).map(m=>`<span><small>${m.name}</small>${qfCell(m)}</span>`).join('')}</span></button>`).join('')||'<div class="empty">当前平台五项指标均未触发预警</div>'}<div class="qr-card-date">${w.start} — ${w.end}</div>`};
 qrbRules=function(){return rpCardRuleSummary(0)};
-const qfOldRuleRows=rdRuleRows;rdRuleRows=function(k){return k!==0?qfOldRuleRows(k):[['入榜','品质/质量相关处罚','资金冻结、平台罚款、链接下架、链接掉权任一发生'],['违规总次数','同一SPU全平台四类处罚次数合计','从高到低排序'],['近30天GSV','截至所选结束日的SPU全平台GSV','违规总次数相同时从高到低排序']]};
+const qfOldRuleRows=rdRuleRows;rdRuleRows=function(k){return k!==0?qfOldRuleRows(k):[['入榜','品质/质量相关处罚','资金冻结、平台罚款、链接下架、链接掉权任一发生'],['违规总次数','同一SPU全平台四类处罚次数合计','从高到低排序'],['所选期间GSV','所选期间内该SPU的全平台GSV','违规总次数相同时从高到低排序']]};
 const qfOldRules=rdRules;rdRules=function(k){return k!==0?qfOldRules(k):`<div class="rd-rule-content">${table(['固定指标','口径','判定及优先级'],rdRuleRows(0))}<p>${qrbRules()}</p></div>`};
 qrOpenList=function(){if($('#overlay').hidden){qrState.listPlatform='all';qrState.listPage=1}openModal('品质风险榜 · 完整榜单',`<div class="qr-list-tools"><label>平台<select id="qr-list-platform">${qrPlatformOptions(qrState.listPlatform,true)}</select></label><span class="note">资金冻结 ＞ 平台罚款 ＞ 链接下架 ＞ 链接掉权 ＞ 进线率</span><button class="btn small" id="qrb-list-config">配置总退货率目标</button></div><div id="qr-list-table" class="qf-list-table"></div><details class="qr-rules"><summary>指标口径与数据说明</summary><p>${qrbRules()}</p></details>`,false,'五项独立判灯 · 本期 '+qrWindow().start+' — '+qrWindow().end);
  const fill=()=>withPeriod('risk',()=>{const rows=qrRows(qrState.listPlatform),pages=Math.max(1,Math.ceil(rows.length/listPageSize('qr-list-table',20)));qrState.listPage=Math.max(1,Math.min(qrState.listPage,pages));$('#qr-list-table').innerHTML=table(['序号','产品名称 / 型号','平台',...qfNames,'首要风险','操作'],rows.slice((qrState.listPage-1)*listPageSize('qr-list-table',20),qrState.listPage*listPageSize('qr-list-table',20)).map((o,i)=>[(qrState.listPage-1)*listPageSize('qr-list-table',20)+i+1,`<div class="qrb-list-product">${riskThumbnail(o.name)}<div><b>${esc(o.name)}</b><small>${esc(o.model)}</small></div></div>`,o.platform,...qfMetrics(o).map(qfCell),`<span class="tag red">${o.risks[0]}</span>`,`<button class="link" data-qr-detail="${o.key}">查看详情</button>`]))+listPager(rows.length,qrState.listPage,listPageSize('qr-list-table',20));bindListPager($('#qr-list-table'),next=>{qrState.listPage=next;fill()});});$('#qr-list-platform').onchange=e=>{qrState.listPlatform=e.target.value;qrState.listPage=1;fill()};// 原型仅提示正式系统的目标配置跳转，不打开本地配置抽屉。
@@ -14622,20 +14622,13 @@ function rpStockCardEntry(kind,record,index){
 const rpReturnRateKeys=['return','received','unreceived'];
 const rpReturnCardKeys=[...rpReturnRateKeys,'gsv'];
 const rpReturnListKeys=[...rpReturnRateKeys.map(key=>key+'Growth'),'gsv','netSales','margin','productType'];
-// 两项环比增长率取最大值，同涨幅按SPU全平台近30天GSV排序。
+// 两项环比增长率取最大值，同涨幅按SPU所选期间全平台GSV排序。
 function rpReturnRankGrowth(record){
  const growths=[periodRateGrowth(record.returnRate,record.previousRate),periodRateGrowth(record.receivedRate,record.previousReceivedRate)].filter(Number.isFinite);
  return growths.length?Math.max(...growths):null;
 }
-function rpReturnRankRange(period){
- const range=period.start&&period.end?period:bounds(period);
- let end=period.reference||range.cutoff||range.end;
- // 周对比截至所选基准日；历史月截至该月末，当月截至当前基准日。
- if(period.comparisonMode==='month'&&range.end.slice(0,7)!==end.slice(0,7))end=range.end;
- return {start:shiftDate(end,-29),end};
-}
-function rpRankReturnRows(rows,period=periodFor('risk')){
- const range=rpReturnRankRange(period),periodSales=new Map();
+function rpRankReturnRows(rows,range){
+ const periodSales=new Map();
  return rows.map((row,index)=>{
   const identity=upIdentity(row),key=identity.spuId;
   if(!periodSales.has(key))periodSales.set(key,upSummary(identity,range.start,range.end,'all').gsvCents);
@@ -14725,14 +14718,14 @@ function rpDeviationRows(platforms){
     risks:hits.map(metric=>metric.label),maxDeviation,gsvCents:current.gsvCents});
   }
  }
- const salesRange=rpReturnRankRange(period),salesBySpu=new Map();
- const sales30=row=>{
-  if(!salesBySpu.has(row.spuId))salesBySpu.set(row.spuId,upSummary(upIdentity(row),salesRange.start,salesRange.end,'all').gsvCents);
+ const salesBySpu=new Map();
+ const periodGsv=row=>{
+  if(!salesBySpu.has(row.spuId))salesBySpu.set(row.spuId,upSummary(upIdentity(row),start,end,'all').gsvCents);
   return salesBySpu.get(row.spuId);
  };
  return rows.sort((a,b)=>{
   const difference=b.maxDeviation-a.maxDeviation;
-  return Math.abs(difference)>1e-9?difference:sales30(b)-sales30(a);
+  return Math.abs(difference)>1e-9?difference:periodGsv(b)-periodGsv(a);
  });
 }
 
@@ -15011,7 +15004,7 @@ function rpPlatformCounts(kind,currentRows){
 function rpPlatformMenu(kind,rows){
  if([3,4].includes(kind))return `<div class="rp-filter-groups rp-card-facets">${rpCardSeasonTags(kind)}${rpCardChainControl(kind)}</div>`;
  const value=rpCardPlatform(kind),multiple=rpQualityPlatformKinds.includes(kind),counts=rpPlatformCounts(kind,rows),label=rpRankingName(kind)+'平台';
- const includeAll=kind!==1,hint='入榜记录数随期间和筛选条件更新'+(kind===0?'；同一SPU全平台去重，各平台筛选该平台有品质处罚的SPU，排序仍按全平台违规总次数及近30天GSV':[6,8].includes(kind)?'；按SPU×平台逐条统计，同一SPU跨平台分别入榜':kind===1?'；按店铺所属平台统计':'；全平台沿用整体统计口径，不将各平台数量相加');
+ const includeAll=kind!==1,hint='入榜记录数随期间和筛选条件更新'+(kind===0?'；同一SPU全平台去重，选择平台仅筛选该平台有品质处罚的SPU，不改变全平台排序依据。':[6,8].includes(kind)?'；按SPU×平台逐条统计，同一SPU跨平台分别入榜':kind===1?'；按店铺所属平台统计':'；全平台沿用整体统计口径，不将各平台数量相加');
  const buttons=[...(includeAll?['all']:[]),...qrPlatforms].map(platform=>{
   const selected=pfOptionSelected(value,platform),name=platform==='all'?'全平台':platform,count=counts.get(platform);
   return '<button type="button" class="rp-platform-tag" role="'+(multiple?'checkbox':'radio')+'" tabindex="'+(multiple||selected?'0':'-1')+'" aria-checked="'+selected+'" aria-label="'+esc(name+'，'+count+'条入榜记录')+'" title="'+esc(name+' · '+count+'条入榜记录')+'" data-rp-platform-option="'+platform+'">'+rpPlatformMenuLabel(platform)+'<b class="rp-platform-count">'+count+'</b></button>';
@@ -15459,7 +15452,7 @@ function rpCardRuleSummary(kind){
   0:{
    note:'按单一SPU全平台汇总统计，同一SPU仅排名一次。卡片仅展示所选平台中本期命中违规的平台。',
    pool:['发生品质/质量相关处罚，含资金冻结、平台罚款、链接下架、链接掉权'],
-   sort:['按该SPU全平台上述四类违规总次数从高到低排序','违规总次数相同，按该SPU近30天GSV从高到低排序']
+   sort:['按所选期间内该SPU全平台上述四类违规总次数从高到低排序','违规总次数相同，按该SPU所选期间全平台GSV从高到低排序']
   },
   1:{
    note:'按店铺统计，以下条件满足任意一项即可入榜',
@@ -15473,16 +15466,18 @@ function rpCardRuleSummary(kind){
    sort:['亏损金额从低到高，亏损越大越靠前，例如－10万排在－5万前','亏损金额相同，净利润率从低到高排序']
   },
   6:{
-   note:'按SPU、平台统计，按以下条件组入榜。卡片仅展开所选平台中命中退货恶化的平台。',
+   note:'按SPU、平台分别判定，满足以下条件即可入榜。',
    pool:[brcResultText('quality-worsening')],
-   detail:'① 周对比：以基准日为T，T−22～T−16对比T−29～T−23。\n② 月对比：当月21日起，1日至T−16对比上月完整自然月；历史月份按完整自然月对比。',
-   sort:['按SPU的总退、已收退环比增长率最大值从高到低排序','涨幅相同，按该SPU近30天销售额从高到低排序']
+   detail:'① 周对比：以基准日为T，本期为T−22～T−16，上期为T−29～T−23。\n② 月对比：当月21日起，本期为1日至T−16，上期为上月完整自然月；历史月份按完整自然月对比。',
+   sort:['按总退、已收退环比增长率的最大值从高到低排序','涨幅相同，按该SPU本期全平台GSV从高到低排序']
   },
   8:{
-   note:'按SPU和平台判定，偏差＝所选成熟期间的实际退货率－目标退货率。',
-   pool:[`销量＞${rpDeviationMinSales}件，且总退或已收退存在偏差
-  • 总退偏差：＞${rpReturnDeviationLimits.return}；已收偏差：＞${rpReturnDeviationLimits.received}`],
-   sort:['按SPU的总退、已收退偏差最大值从高到低排序','偏差相同，按该SPU近30天销售额从高到低排序']
+   note:'按SPU、平台分别判定，偏差＝实际退货率－目标退货率。',
+   pool:[`销量＞${rpDeviationMinSales}件，且满足以下任一条件
+  • 总退偏差${brcDescribe('lights.return.red','个百分点')}
+  • 已收退偏差${brcDescribe('lights.received.red','个百分点')}`],
+   detail:'① 按周：以基准日为T，本期为T−22～T−16。\n② 按月：当月21日起，本期为1日至T−16；历史月份取完整自然月。',
+   sort:['按总退、已收退偏差的最大值从高到低排序','偏差相同，按该SPU本期全平台GSV从高到低排序']
   }
  };
  const {note,pool,detail,sort,sortDetail}=rules[kind];
@@ -15964,7 +15959,7 @@ rpImageDecorate(document.body);
 window.riskBoardPeriodAudit=()=>rpWithCardRows(()=>rpWarningKinds.map(kind=>rpWithBoardPeriod(kind,()=>{
  const period={...rpBoardPeriod(kind)},range=upWindow(),comparison=riskRange(range.start,range.end),rows=rpCardRows(kind);
  const selected=[0,6].includes(kind)?rpPlatformCardProducts(rows):rows.slice(0,6);
- const rankingRange=kind===6?rpReturnRankRange(period):null;
+ const rankingRange=kind===6?range:null;
  return {kind,period,range,comparison,count:rows.length,...(kind===6?{rankingRange,ranking:rows.map(row=>({id:row.id,spuId:row.spuId,platform:row.channel,
   returnRate:row.returnRate,previousRate:row.previousRate,receivedRate:row.receivedRate,previousReceivedRate:row.previousReceivedRate,
   currentGsvCents:upSummary(upIdentity(row),rankingRange.start,rankingRange.end,'all').gsvCents}))}:{}),records:selected.map(row=>({id:row.id,spuId:row.spuId,platform:row.platform||row.channel||'all',
@@ -16114,7 +16109,7 @@ rrRows=function(){
   const risks=pfReturnCauses(copyFactRecord(r,{netSales}));
   return copyFactRecord(r,{returnTarget:m.target,receivedTarget:null,returnGap,receivedGap,qualityViolation:violation,qualityFine:m.fine,gsvCents:s.gsvCents,netSales:s.sales-s.returned,risks,risk:risks.length>0,level:violation?'P1':'P2'});
  }).filter(r=>r.risk);
- return rpRankReturnRows(rows);
+ return rpRankReturnRows(rows,w);
 };
 
 
@@ -16148,8 +16143,8 @@ function qfViolationSpuRows(platform,start,end,excludeReviewed=true){
   const violatedPlatforms=observations.filter(row=>qfViolationRisks({events:eventsFor(row)}).length).map(row=>row.platform);
   if(platform!=='all'&&!(Array.isArray(platform)?platform.some(channel=>violatedPlatforms.includes(channel)):violatedPlatforms.includes(platform)))return [];
   const record=qfViolationObservation(product,platform,start,end,observations);
-  const gsv30=upSummary(upIdentity(product),shiftDate(end,-29),end,'all').gsvCents;
-  const ranking=qfViolationSortFacts({monthly:{events},spuGsv30Cents:gsv30});
+  const spuPeriodGsvCents=upSummary(upIdentity(product),start,end,'all').gsvCents;
+  const ranking=qfViolationSortFacts({monthly:{events},spuPeriodGsvCents});
   return [copyFactRecord(record,record.monthly.current,{violationRanking:ranking,violatedPlatforms})];
  }).sort(qfViolationCompare);
 }
@@ -20770,7 +20765,7 @@ const rmCommonModules=[
  rmModule('key-products',moduleNames.matrix),rmInventoryModule
 ];
 const rmSuppliersModule=rmGroup('suppliers','供应商管理',[
- rmModule('strategic-suppliers','合作产品供应商','shared'),
+ rmModule('strategic-suppliers','供应商分级数据','shared'),
  rmModule('sourcing','供应商引入预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','二级供应商')
 ]);
 const rmCostModule=rmModule('cost','降本增效','department-picker',{departmentOptions:()=>ccDepartments.map(({id,name})=>[id,name])});
@@ -20860,8 +20855,8 @@ const rmBoards=[
    rmModule('proc-staff-rating','人员评分','shared'),
    rmGroup('proc-department-metrics','关键指标大盘',[
     rmGroup('proc-supply-chain','供应链采购',[
-     rmModule('proc-strategic-suppliers','核心战略合作供应商','shared'),rmModule('proc-sourcing','产品寻源预警'),
-     rmModule('proc-category-reserve','类目准入储备'),rmModule('proc-core-materials','核心物料供应商')
+     rmModule('proc-strategic-suppliers','供应商分级数据','shared'),rmModule('proc-sourcing','供应商引入预警'),
+     rmModule('proc-category-reserve','类目准入储备'),rmModule('proc-core-materials','二级供应商')
     ]),
     rmGroup('proc-selection','自选品管理',[
      rmModule('proc-selection-overview','全景总览'),rmModule('proc-selection-analysis','分指标多维分析'),
@@ -24155,12 +24150,14 @@ function scpProjectFacts(){
 }
 // v8仅配置年度准入目标；旧季度物料计划归档，不再参与计算。
 const stStorageKey='supplier-targets-v1',stYears=dashboardYears(1),stClone=value=>JSON.parse(JSON.stringify(value));
-const stStandardDefaults={projectSourced:1,projectReserved:5,projectAdmitted:3,projectCooperation:1,categoryAdmitted:2,categoryCooperation:1,materialAdmitted:5,materialRoot:5};
+const stStandardDefaults={projectSourced:1,projectReserved:5,projectAdmitted:3,projectCooperation:1,selectedSourced:1,selectedReserved:5,selectedAdmitted:3,selectedCooperation:1,categoryAdmitted:2,categoryCooperation:1,materialAdmitted:5,materialRoot:5};
 const stInteger=value=>Number.isSafeInteger(value)&&value>=0&&value<=99999;
 const stTargetInteger=stInteger;
 const stTotal=values=>values.every(stInteger)?values.reduce((sum,value)=>sum+value,0):null;
 const stDefaultYear=()=>({resourceAnnual:null,standards:{...stStandardDefaults}});
-let stStore={version:8,years:{}},stLoadedValue=localStorage.getItem(stStorageKey);
+let stStore,stLoadedValue;
+function stReload(){
+stStore={version:8,years:{}};stLoadedValue=localStorage.getItem(stStorageKey);
 try{
  const saved=JSON.parse(stLoadedValue||'null');
  if(saved&&Number.isInteger(saved.version)&&saved.version>=1&&saved.version<=8){
@@ -24169,10 +24166,15 @@ try{
    if(raw.tierGoals&&typeof raw.tierGoals==='object')value.tierGoals=raw.tierGoals;
    if(stInteger(raw.resourceAnnual))value.resourceAnnual=raw.resourceAnnual;
    for(const key of Object.keys(stStandardDefaults))if(stInteger(raw.standards?.[key])&&raw.standards[key]>0&&(saved.version>=7||['projectReserved','projectAdmitted'].includes(key)))value.standards[key]=raw.standards[key];
+   for(const key of Object.keys(stStandardDefaults).filter(k=>k.startsWith('selected'))){
+    if(raw.standards?.[key]==null)value.standards[key]=value.standards[key.replace('selected','project')];
+   }
    stStore.years[year]=value;
   }
  }
 }catch(_){/* 缓存不可用时使用已定义的默认标准，不修改供应商事实。 */}
+}
+stReload();
 const stYear=year=>stStore.years[year]||stDefaultYear();
 const stStandards=year=>stYear(year).standards;
 const stHasResourceAnnual=year=>stInteger(stYear(year).resourceAnnual);
@@ -24181,8 +24183,17 @@ function stSave(change){
  if(localStorage.getItem(stStorageKey)!==stLoadedValue)return {ok:false,error:'目标已更新，请刷新后重试'};
  const next=stClone(stStore);change(next);const value=JSON.stringify(next);try{localStorage.setItem(stStorageKey,value)}catch(_){return {ok:false,error:'保存失败，请重试'}}stStore=next;stLoadedValue=value;return {ok:true,changed:true};
 }
-function stSetValue({year,type,key},value){
+function stSetValue({year,type,key,tier,mode,period},value){
  if(!stYears.includes(year))return {ok:false,error:'请选择有效年度'};
+ if(type==='summary'){
+  if(value!==null&&!stInteger(value))return {ok:false,error:'目标须为0至99,999的整数'};
+  return stSave(next=>{
+   const row=next.years[year]??=stDefaultYear();
+   const goals=(row.tierGoals??={})[[tier,mode,period].join('.')]??={};
+   if(value===null)delete goals[key];else goals[key]=value;
+   if(tier==='machine'&&mode==='year'&&key==='strategic')row.resourceAnnual=value;
+  });
+ }
  if(type==='standards'){
   if(!Object.hasOwn(stStandardDefaults,key))return {ok:false,error:'目标字段无效'};
   if(!stInteger(value)||value===0)return {ok:false,error:'目标须为1至99,999的整数'};
@@ -24192,7 +24203,7 @@ function stSetValue({year,type,key},value){
  const old=type==='standards'?stStandards(year)[key]:stYear(year).resourceAnnual;if(old===value)return {ok:true,changed:false};
  return stSave(next=>{next.years[year]||=stDefaultYear();if(type==='standards')next.years[year].standards[key]=value;else next.years[year].resourceAnnual=value});
 }
-const stEditor={year:+dashboardToday().slice(0,4),error:''};
+const stEditor={tier:'machine',mode:'year',value:1,year:+dashboardToday().slice(0,4),error:''};
 window.supplierTargetsAudit=()=>({year:stEditor.year,store:stClone(stStore),values:stClone(stYear(stEditor.year)),brands:scpBrands.map(([brand])=>brand)});
 // 年度统一目标适用于所有品牌、三级类目及六种核心零部件，不再读取季度计划。
 const stMaterialCategories=()=>scpCategories;
@@ -24212,7 +24223,7 @@ function scpDefaultSort(scope){
  const rules={projects:['admitted','asc'],categories:['newAdmitted','asc'],materials:['',''],materialSummary:['',''],categoryList:['admitted','asc']};
  const [key,direction]=rules[scope];return {key,direction};
 }
-const scpState={categoryIds:new Set(),projectChain:'all',categoryChain:'all',projectQuery:'',categoryQuery:'',categoryPeriod:scpPeriodDefault(),resourceYear:+DATA_CUTOFF.slice(0,4),materialPeriod:scpPeriodDefault(),sorts:Object.fromEntries(['projects','categories','materialSummary'].map(scope=>[scope,scpDefaultSort(scope)]))};
+const scpState={categoryIds:new Set(),projectType:'all',projectChain:'all',categoryChain:'all',projectQuery:'',categoryQuery:'',categoryPeriod:scpPeriodDefault(),resourceYear:+DATA_CUTOFF.slice(0,4),materialPeriod:scpPeriodDefault(),sorts:Object.fromEntries(['projects','categories','materialSummary'].map(scope=>[scope,scpDefaultSort(scope)]))};
 function scpScopedCategories(){
  const chain=pcChain();
  return chain===null?scpCategories:scpCategories.filter(category=>filterCatalog.normalizeChain(category.category)===chains[chain]);
@@ -24353,7 +24364,8 @@ const supplierProductGroups = [
     SUP0007:[35], SUP0008:[33], SUP0009:[35], SUP0013:[15,16], SUP0014:[18], SUP0015:[5],
     SUP0016:[4], SUP0017:[2,38], SUP0018:[41], SUP0019:[43,45], SUP0020:[23],
     SUP0021:[29], SUP0022:[12]
-  }}
+  }},
+  {key:"core",tier:"core",name:"核心供应商"}
 ];
 const supplierProductGrades = ["S","A","B","C"];
 // 二级供应商只导入汇总实际值，独立于供应商名单、类目覆盖和目标配置。
@@ -24392,8 +24404,8 @@ function scpTierPrefix({year,mode,value}){
 }
 function scpTierGoals(kind,period){
  const {first,last}=bounds(period),months=last-first+1;
- const count=key=>primaryPartnerMonthlyGoals[period.year]?.[key].slice(first-1,last).reduce((sum,n)=>sum+n,0)??months;
- const goals=kind==='machine'?{newAdmitted:2*months,newCooperation:months,ecosystem:count('ecosystem'),strategic:period.mode==='year'&&stHasResourceAnnual(period.year)?stResourceAnnual(period.year):count('strategic')}:{newAdmitted:3*months,newCooperation:2*months};
+ const count=key=>primaryPartnerMonthlyGoals[period.year]?.[key]?.slice(first-1,last).reduce((sum,n)=>sum+n,0)??months;
+ const goals=kind==='machine'?{newAdmitted:2*months,newCooperation:months,ecosystem:count('ecosystem'),core:null,strategic:period.mode==='year'&&stHasResourceAnnual(period.year)?stResourceAnnual(period.year):count('strategic')}:{newAdmitted:3*months,newCooperation:2*months};
  const saved=stYear(period.year).tierGoals?.[kind+'.'+period.mode+'.'+period.value];
  for(const key in goals)if(stInteger(saved?.[key])&&!(key==='strategic'&&period.mode==='year'&&stHasResourceAnnual(period.year)))goals[key]=saved[key];
  return goals;
@@ -24425,8 +24437,8 @@ function scpTierHeading(kind){
  const label=scpTierLabels[kind],p=scpTierPeriods[kind],machine=kind==='machine';
  const description=machine?'总准入、总合作按截止日累计，含已淘汰供应商。新准入、新合作按首次发生日期统计，已淘汰按淘汰日期统计。':'总准入、总合作取截至期末最近填报值，新准入、新合作、已淘汰汇总期内已填报月份。';
  return `<div id="scp-heading-${kind}" class="scp-section-heading scp-${machine?'machine-heading':'material-section-heading'}">
-  <h3>${label}<button type="button" class="metric-help" aria-label="查看${label}汇总口径" data-metric-rule="${description}"></button></h3>
-  <button type="button" class="btn" ${machine?'id="st-open-targets"':''} data-scp-goals="${kind}">配置目标</button>
+  <h3>供应商状态数据<button type="button" class="metric-help" aria-label="查看${label}汇总口径" data-metric-rule="${description}"></button></h3>
+  <button type="button" class="btn" data-scp-goals="${kind}">配置目标</button>
   ${machine?'':'<button type="button" class="btn" data-material-summary-import>导入数据</button>'}
   <div class="scp-tier-actions"><div class="scp-total-controls period-picker" data-summary-tier="${kind}">
   ${scpTierPeriodFields(p,label)}</div></div></div>${scpTierSummary(kind)}`;
@@ -24440,20 +24452,15 @@ function scpTierSummary(kind){
   <div class="scp-total-data">${tracked?`<strong class="scp-total-actual" data-met="${n==null?'':n>=goal}">${actual}</strong><span class="scp-total-plan"><i>/</i>${fmt(goal)}<small>家</small></span>`:`<strong>${actual}<small>家</small></strong>`}</div></div>`;
  }).join('')}</div>`;
 }
-const scpPartnerIcons={
- ecosystem:'<circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4M5 16v-4h14v4"/>',
- strategic:'<circle cx="12" cy="9" r="7"/><path d="m8 15-2 7 6-3 6 3-2-7M9 9l2 2 4-4"/>'
+const scpPartnerIcons = {
+  core: '<path d="M6 4h12l4 6-10 11L2 10l4-6ZM2 10h20m-15 0 5 11 5-11-5-6-5 6Z"/>',
+  strategic: '<circle cx="12" cy="9" r="6.7"/><path d="m7.6 14.2-1.5 7.5 5.9-3 5.9 3-1.5-7.5M9 9l2 2 3.8-4"/>',
+  ecosystem: '<circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M5 15v-3h14v3m-7-7v4"/>'
 };
-const scpEcoKey='scp-ecosystem-partners-v1';
-function scpEcoImports(){
- try{return JSON.parse(localStorage.getItem(scpEcoKey)||'{}')}catch{return {}}
-}
 function supplierPartnerRoster(group, period) {
   const { start, cutoff, future } = scpRange(period);
   if (future) return { total:[], added:[] };
-  const suppliers = new Map();
-  const eco = group.tier==='ecosystem' ? scpEcoImports() : null;
-  const imports = eco ? Object.values(eco).flat() : ssiStore.rows.filter(row=>row.tier==='primary');
+  const suppliers = new Map(), additions = new Map();
   const bySource = new Map(sampleSpus.map(product=>[product.sourceRow,product]));
   const byCode = new Map(sampleSpus.map(product=>[product.spuCode,product]));
   function add(row, date, code, productName) {
@@ -24463,28 +24470,28 @@ function supplierPartnerRoster(group, period) {
       supplier = { id:row.supplierId, name:row.name, first:date, links:new Map() };
       suppliers.set(row.supplierId,supplier);
     }
+    if (date >= start && (!additions.has(row.supplierId) || additions.get(row.supplierId) > date)) additions.set(row.supplierId,date);
     if (date < supplier.first) supplier.first = date;
     if (code) {
       const name = String(productName || "").trim();
       supplier.links.set(code, name && name !== code ? name : byCode.get(code)?.name || "—");
     }
   }
-  const firstDates = new Map(ssiBaseCompanies.map(row=>[row.id,row.cooperation]));
-  for (const row of ssiSeedRows.primary) {
-    const date = firstDates.get(row.supplierId) || row.cooperation;
-    const year=ssiDateYear(date);
-    if (eco ? Object.hasOwn(eco,year) : ssiYearCovered('primary',year) || ssiRemoved(row)) continue;
-    for (const source of group.sampleLinks[row.supplierId] || []) {
+  // 名单决定合作日期，原产品档案只补充 SPU 关联。
+  const original = new Set(ssiSeedRows[group.tier]);
+  for (const row of ssiAllRows(group.tier)) {
+    const sources = group.sampleLinks && original.has(row) ? group.sampleLinks[row.supplierId] : null;
+    add(row, row.cooperation, sources ? null : row.productCode, row.productName);
+    for (const source of sources || []) {
       const product = bySource.get(source);
-      if (product) add(row,date,product.spuCode,product.name);
+      if (product) add(row,row.cooperation,product.spuCode,product.name);
     }
+    for (const code of row.relatedSpuCodes || []) add(row,row.cooperation,code);
   }
-  for (const row of imports) {
-    if (eco || !ssiRemoved(row)) add(row,row.cooperation,row.productCode,row.productName);
-  }
-  // 先按完整历史找出首次合作，再筛本期新增，以免老供应商新增产品时重复入榜。
-  const total = [...suppliers.values()].sort((a,b)=>b.first.localeCompare(a.first) || a.name.localeCompare(b.name,"zh-CN"));
-  const added = total.filter(supplier=>supplier.first >= start);
+  const byDate = (a,b) => b.first.localeCompare(a.first) || a.name.localeCompare(b.name,"zh-CN");
+  const total = [...suppliers.values()].sort(byDate);
+  const added = Array.from(additions, ([id, first]) =>
+    ({...suppliers.get(id), first})).sort(byDate);
   return {total, added};
 }
 function supplierPartnerStats(group, period) {
@@ -24510,51 +24517,87 @@ function supplierPartnerStats(group, period) {
   return { total, added, products };
 }
 
+function partnerGlyph(path) {
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+function supplierPartnerRows(period) {
+  const targets = scpTierGoals("machine",period);
+  return supplierProductGroups.map(group => {
+    const {total, added, products} = supplierPartnerStats(group, period);
+    return {
+      key:group.key, name:group.name, total:total.length, products:products.length,
+      actual:added.length,
+      goal:targets[group.key],
+      levels:supplierProductGrades.map(grade=>products.filter(row=>row.level===grade).length)
+    };
+  });
+}
+function supplierPartnerContent() {
+  const rows = supplierPartnerRows(scpTierPeriods.machine);
+  const prefix = scpTierPrefix(scpTierPeriods.machine);
+  const name = row => `<span class="sp-name">${partnerGlyph(scpPartnerIcons[row.key])}${row.name}</span>`;
+  const dash = '<span class="sp-null">—</span>';
+  function drill(row, field, n, content, description = "") {
+    if (n == null) return dash;
+    const grade = field === "all" || supplierProductGrades.includes(field);
+    const label = field === "all" ? "合作产品" : grade ? field + "级产品" : field === "total" ? "总合作" : prefix+"新合作";
+    return `<button type="button" class="sp-drill" data-partner-${grade?"grade":"scope"}="${field}" aria-haspopup="dialog"
+      aria-label="${row.name}，${label} ${fmt(n)} ${grade?"个":"家"}${description}" ${n ? "" : "disabled"}>${content}</button>`;
+  }
+  function actual(row) {
+    const {actual, goal} = row;
+    const amount = `<strong class="scp-total-actual"${actual == null || goal == null ? "" : ` data-met="${actual >= goal}"`}>${fmt(actual ?? 0)}</strong>`;
+    return row.key === "core" ? `<span data-core-actual>${drill(row,"added",actual,amount)}</span>` : drill(row,"added",actual,amount);
+  }
+  const goal = row => row.goal == null && row.key !== "core" ? dash :
+    `<span class="sp-goal" title="${row.goal == null ? "未配置目标" : "目标 "+fmt(row.goal)+" 家"}">${fmt(row.goal ?? 0)}</span>`;
+  const pair = row => `<span class="sp-pair">${actual(row)}<i>/</i>${goal(row)}<small>家</small></span>`;
+  const total = row => `<span class="sp-coop-totals">
+    ${drill(row,"total",row.total,`总合作 <b>${fmt(row.total)}</b> 家`)}
+    ${drill(row,"all",row.products,`合作产品 <b>${fmt(row.products)}</b> 个`)}
+  </span>`;
+  const grades = row => `<div class="sp-grades">${supplierProductGrades.map((grade,i)=>{
+    const count = row.levels[i];
+    const pct = row.products ? count * 100 / row.products : 0;
+    const share = row.products ? pct.toFixed(1).replace(/\.0$/,"") + "%" : "—";
+    return drill(row,grade,count,`<span class="sp-grade-line">
+      <span class="sp-grade">${grade}级</span><span><b>${fmt(count)}</b><small>个</small></span></span>
+      <span class="sp-grade-share"><span class="sp-grade-track" aria-hidden="true"><i style="width:${pct}%"></i></span>${share}</span>`,
+      row.products ? `，占该类合作产品的 ${share}` : "，暂无合作产品");
+  }).join("")}</div>`;
+  const group = row => `class="scp-partner-group" data-partner-group="${row.key}"`;
+  const scale = Math.max(1,...rows.flatMap(r=>[r.actual ?? 0,r.goal ?? 0]));
+  const width = n => 100 * (n ?? 0) / scale + "%";
+  return `<div class="sp-charts">
+    <section class="sp-product-grades"><div class="sp-chart-title"><b>${partnerGlyph('<path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>')}合作产品分级</b><span>SPU 数量及占比</span></div>
+      ${rows.map(row=>`<div ${group(row)}>
+        <div class="sp-cooperation">${name(row)}${total(row)}</div><div class="sp-breakdown">
+        ${grades(row)}
+      </div></div>`).join("")}
+    </section>
+    <section class="sp-new-suppliers"><div class="sp-chart-title"><b>${partnerGlyph('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 16v-4m4.5 4V7m4.5 9v-6"/>')}${prefix}新增供应商</b><span><i class="sp-actual-key"></i>实际<i class="sp-target-key"></i>目标</span></div>
+      ${rows.map(row=>`<div ${group(row)}>${name(row)}
+        <div class="sp-track" aria-hidden="true"><span style="width:${width(row.actual)}"></span>${row.goal == null ? "" : `<i style="left:${width(row.goal)}"></i>`}</div>
+        ${pair(row)}</div>`).join("")}
+    </section>
+  </div>`;
+}
 function supplierPartnerProducts() {
-  const addedLabel = scpTierPrefix(scpTierPeriods.machine) + "新合作";
-  const goals = scpTierGoals("machine",scpTierPeriods.machine);
-  const groups = supplierProductGroups.map(group=>{
-    const { total, added, products } = supplierPartnerStats(group,scpTierPeriods.machine);
-    const goal = goals[group.key];
-    const actual = added.length;
-    const addition = `<button type="button" data-partner-scope="added" aria-haspopup="dialog"
-        aria-label="${group.name}，${addedLabel}实际 ${actual} 家，${goal == null ? "未配置目标" : "目标 " + fmt(goal) + " 家"}" ${actual ? "" : "disabled"}>
-        <span>${addedLabel}<span class="scp-partner-legend">实际 / 目标</span></span>
-        <span class="scp-partner-pair"><strong class="scp-total-actual"${goal == null ? "" : ` data-met="${actual >= goal}"`}>${fmt(actual)}</strong>
-          <span class="scp-partner-goal"><i aria-hidden="true">/</i>${goal == null ? "—" : fmt(goal)}<small>家</small></span>
-        </span>
-      </button>`;
-    const metric = (grade,quantity,label) => `<button type="button" data-partner-grade="${grade}" aria-haspopup="dialog"
-        aria-label="${group.name}，总合作范围内的${grade}级产品 ${quantity} 个" ${quantity ? "" : "disabled"}>
-        ${label}<strong>${quantity}<small>个</small></strong></button>`;
-    const icon = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${scpPartnerIcons[group.key]}</svg>`;
-    return `<div class="scp-partner-group" role="group" aria-label="${group.name}" data-partner-group="${group.key}">
-      <div class="scp-partner-summary">
-        <span class="scp-partner-name">${icon}${group.name}</span>
-        <button type="button" data-partner-scope="total" aria-haspopup="dialog"
-            aria-label="${group.name}，总合作 ${total.length} 家" ${total.length ? "" : "disabled"}>
-          <span>总合作</span><strong>${total.length}<small>家</small></strong>
-        </button>
-        ${addition}
-      </div>
-      <div class="scp-partner-levels">
-        ${supplierProductGrades.map(grade=>metric(grade,products.filter(row=>row.level===grade).length,
-          `<span class="scp-partner-badge">${grade}级</span>`)).join("")}
-      </div>
-    </div>`;
-  }).join("");
-  return `<article class="scp-partner-products" aria-label="合作产品供应商，${scpTierPrefix(scpTierPeriods.machine)}">
+  return `<article class="scp-partner-products" aria-label="供应商分级数据，${scpTierPrefix(scpTierPeriods.machine)}">
     <div class="scp-resource-heading">
-      <h4 class="scp-panel-title">合作产品供应商<button type="button" class="metric-help" aria-label="查看合作产品统计口径" data-metric-rule="总合作按截止日累计，新合作按首次合作日期统计。合作产品在同类型内按 SPU 去重，等级按所选周期计算。"></button></h4>
-      <button type="button" class="btn" data-scp-partner-import>导入数据</button>
+      <h4 class="scp-panel-title">供应商分级数据<button type="button" class="metric-help" aria-label="查看供应商分级数据口径" data-metric-rule="三类名单分别按供应商编号去重。总合作累计至统计日，新增按期内合作日期统计。合作产品按已上市且有等级的 SPU 去重，占比按同类合作产品数计算。目标取一级供应商同期部门目标。" data-scp-partner-help></button></h4>
+      <button type="button" class="btn" data-scp-import-strategic="primary" title="前往供应商导入，维护合作供应商名单">导入数据</button>
     </div>
-    <div class="scp-partner-groups">${groups}</div>
+    <div id="scp-partner-content">${supplierPartnerContent()}</div>
   </article>`;
 }
+
 const scpProjectStages=[
  ['sourced','寻源目标','projectSourced'],['reserved','意向储备','projectReserved'],
  ['admitted','准入储备','projectAdmitted'],['cooperated','确认合作','projectCooperation']
 ];
+const scpProjectTypes=['自研','自选'];
+const scpStageKey=(type,key)=>type.startsWith('自选')?key.replace('project','selected'):key;
 function scpAlertTabs(key,active,count){
  const names=pcChain()===null?filterCatalog.chains:[chains[pcChain()]];
  return `<div class="scp-chain-tabs" role="group" aria-label="${key==='project'?'供应商引入预警':'类目准入储备'}链群筛选">
@@ -24569,24 +24612,27 @@ function scpProjectCard(){
  const range=scpRange(scpPeriodDefault()),goals=stStandards(+DATA_CUTOFF.slice(0,4));
  const query=scpState.projectQuery.trim().toLowerCase(),scope=pcChain();
  const alerts=scpProjectFacts().filter(({project})=>(scope===null||project.chain===scope)&&
-  [project.name,project.model].some(text=>String(text||'').toLowerCase().includes(query))).map(row=>{
+  [project.name,project.model,project.type].some(text=>String(text||'').toLowerCase().includes(query))).map(row=>{
    const stats=scpStats({kind:'project',id:row.project.id},range);
    const sourced=row.links.filter(link=>{
     const s=scpCompanyMap.get(link.supplierId);
-    return s&&(!s.disabled||s.disabled>range.cutoff)&&(link.sourced||s.registered)<=range.cutoff;
+    return s&&(link.sourced||s.registered)&&(!s.disabled||s.disabled>range.cutoff)&&(link.sourced||s.registered)<=range.cutoff;
    });
    stats.sourced=new Set(sourced.map(link=>link.supplierId)).size;
    return {...row,stats};
-  }).filter(row=>scpProjectStages.some(([key,,target])=>row.stats[key]<goals[target]));
- const forChain=chain=>alerts.filter(row=>chain==='all'||chains[row.project.chain]===chain);
+  }).filter(row=>scpProjectStages.some(([key,,target])=>row.stats[key]<goals[scpStageKey(row.project.type,target)]));
+ const forChain=(chain,type=scpState.projectType)=>alerts.filter(({project})=>
+  (chain==='all'||chains[project.chain]===chain)&&(type==='all'||project.type.startsWith(type)));
  const rows=forChain(scpState.projectChain);
+ const types=['all',...scpProjectTypes].map(type=>`<button type="button" data-scp-project-type="${type}" aria-pressed="${type===scpState.projectType}">${type==='all'?'全部':type}<b>${forChain(scpState.projectChain,type).length}</b></button>`).join('');
  const body=({project,procurementLead,stats})=>`<tr><td><button type="button" class="scp-project-link" data-project="${project.id}">${titleProduct(project,{subtitle:project.type})}</button></td>
   <td class="scp-procurement-lead">${esc(procurementLead||'—')}</td>
-  ${scpProjectStages.map(([key,,target])=>`<td>${scpReadiness({kind:'project',id:project.id},key,stats[key],range,goals[target])}</td>`).join('')}</tr>`;
+  ${scpProjectStages.map(([key,,target])=>`<td>${scpReadiness({kind:'project',id:project.id},key,stats[key],range,goals[scpStageKey(project.type,target)])}</td>`).join('')}</tr>`;
  return `<article class="scp-card scp-project-card">
   <header><h4 class="scp-panel-title">供应商引入预警<button type="button" class="metric-help scp-sourcing-help" data-scp-sourcing-help="true" data-metric-rule="供应商引入预警" aria-label="查看供应商引入预警规则"></button></h4>
   <span class="scp-unit">实际 / 目标（家）</span><span class="scp-pane-total">${rows.length}项</span></header>
   <div class="scp-card-search scp-project-tools ui-business-filters">${scpAlertTabs('project',scpState.projectChain,key=>forChain(key).length)}
+  <div class="scp-chain-tabs scp-project-type-tabs" role="group" aria-label="供应商引入预警项目类型">${types}</div>
   <label class="ui-search-field unified-input-group"><input type="search" data-scp-query="project" placeholder="搜索项目 / 型号" aria-label="搜索项目 / 型号" value="${esc(scpState.projectQuery)}"></label></div>
   ${scpAlertTable(rows,[[null,'产品名称'],[null,'采购链主'],...scpProjectStages],body,'projects')}</article>`;
 }
@@ -24622,17 +24668,19 @@ function scpCategoryCard(){
 }
 function scpRenderSourcingHelp(host,category=false,year=+DATA_CUTOFF.slice(0,4)){
  const goals=stStandards(year);
- const rules=category?[['总准入',goals.categoryAdmitted],['总合作',goals.categoryCooperation]]:scpProjectStages.map(([,label,key])=>[label,goals[key]]);
+ const rules=category?[['总准入',goals.categoryAdmitted],['总合作',goals.categoryCooperation]]:scpProjectTypes.flatMap(type=>scpProjectStages.map(([,label,key])=>[type+' · '+label,goals[scpStageKey(type,key)]]));
  scpRenderCompactRules(host,category?'任一项不足即预警':'自研、自选项目满足任一条件即预警',rules.map(([label,n])=>({label,condition:'＜'+n+' 家'})));
 }
 // 两级标题为页内定位，滚动时同步当前层级。
 function scpMountTierLinks(){
- const section=$('#suppliers'),head=section.querySelector('.sectionhead');
+ const section=$('#suppliergrid').closest('#pb-suppliers,#suppliers'),head=section?.querySelector('.sectionhead');
+ if(!head)return;
  if(head.querySelector('.scp-tier-links'))return;
  const nav=document.createElement('nav');
  nav.className='scp-tier-links';nav.setAttribute('aria-label','供应商层级快速定位');
  nav.innerHTML=Object.entries(scpTierLabels).map(([key,name])=>`<button type="button" data-tier-link="${key}" aria-controls="scp-heading-${key}">${name}</button>`).join('');
  head.querySelector('.titlegroup').after(nav);
+ nav.firstElementChild.setAttribute('aria-current','location');
  const offset=()=>Math.max(0,parseFloat(getComputedStyle(head).top)||0)+head.offsetHeight+12;
  function sync(){
   const second=$('#scp-heading-material');if(!second||!section.offsetHeight)return;
@@ -24688,7 +24736,7 @@ function scpOpenPartners(button){
  const period={...scpTierPeriods.machine},scope=button.dataset.partnerScope;
  const stats=supplierPartnerStats(group,period);
  if(!scope)return scpOpenPartnerProducts(group,button.dataset.partnerGrade,period,stats.products);
- const title=scope==='total'?'总合作':'新合作';
+ const title=scope==='total'?'总合作':'新增供应商';
  openModal(group.name+' · '+title,`<div class="scp-dialog-form" data-drawer-no-tabs>
   <div class="scp-partner-filters"><input type="search" data-partner-query placeholder="搜索供应商 / 产品名称 / SPU 编码" aria-label="搜索供应商或产品"></div>
   <div class="scp-partner-results"></div></div>`,false,scpTierPrefix(period));
@@ -24697,7 +24745,7 @@ function scpOpenPartners(button){
  function render(){
   const q=search.value.trim().toLowerCase();
   const body=rows.filter(row=>row.join(' ').toLowerCase().includes(q)).map(row=>`<tr>${row.map(value=>`<td>${esc(String(value))}</td>`).join('')}</tr>`).join('');
-  root.querySelector('.scp-partner-results').innerHTML=scpTable('<tr><th>供应商名称</th><th>合作日期</th><th>合作产品数</th><th>合作产品</th></tr>',body,'scp-partner-list');
+  root.querySelector('.scp-partner-results').innerHTML=scpTable('<tr><th>供应商名称</th><th>合作日期</th><th>合作产品数</th><th>合作产品</th></tr>',body,'scp-partner-suppliers');
  }
  search.oninput=render;render();
 }
@@ -24750,28 +24798,9 @@ function scpOpenPartnerProducts(group,grade,period,products){
 }
 function stMaterialRootGoal(year){return stStandards(year).materialRoot??5}
 function scpOpenTierGoals(kind){
- const period=scpTierPeriods[kind],year=period.year,goals=scpTierGoals(kind,period),machine=kind==='machine';
- const labels={newAdmitted:'新准入',newCooperation:'新合作',ecosystem:'生态链供应商新合作',strategic:'战略供应商新合作'};
- const rules=machine?[...scpProjectStages.map(([,title,key])=>[key,'项目 · '+title]),['categoryAdmitted','三级类目 · 总准入'],['categoryCooperation','三级类目 · 总合作']]:
-  [['materialRoot','一级类目 · 新增准入'],['materialAdmitted','三级类目 · 新增准入']];
- const field=(key,title,n,min)=>`<label>${title}<input required type="number" step="1" min="${min}" max="99999" name="${key}" value="${n}"></label>`;
- openModal(scpTierLabels[kind]+' · 配置目标',`<form class="scp-dialog-form">
- <h4>${scpTierPrefix(period)}目标（家）</h4><div class="scp-goal-grid">${Object.entries(goals).map(([key,n])=>field(key,labels[key],n,0)).join('')}</div>
- <h4>${year} 年${machine?'引入及类目':'准入'}标准（家）</h4><div class="scp-goal-grid">${rules.map(([key,title])=>field(key,title,stStandards(year)[key],1)).join('')}</div>
- <footer><span role="alert"></span><button class="btn primary">保存</button></footer></form>`);
- const form=$('#dialogbody form.scp-dialog-form');
- form.onsubmit=e=>{
-  e.preventDefault();const data=new FormData(form);
-  const result=stSave(store=>{
-   const row=store.years[year]??=stDefaultYear();
-   for(const key of Object.keys(goals))goals[key]=Number(data.get(key));
-   if(machine&&period.mode==='year')row.resourceAnnual=goals.strategic;
-   (row.tierGoals??={})[[kind,period.mode,period.value].join('.')]=goals;
-   for(const [key] of rules)row.standards[key]=Number(data.get(key));
-  });
-  if(!result.ok){form.querySelector('[role=alert]').textContent=result.error;return}
-  closeModal();scpRepaint();toast('目标已保存');
- };
+ const p=scpTierPeriods[kind];
+ Object.assign(stEditor,{tier:kind,year:p.year,mode:p.mode,value:p.value});
+ smNavigate(stRoute);
 }
 function scpMonthlyReports(){
  try{
@@ -24809,41 +24838,27 @@ function scpSaveReports(data){
  for(const [month,stats] of Object.entries(data))reports[month]={...reports[month],...stats};
  localStorage.setItem(materialSummaryKey,JSON.stringify(reports));
 }
-function scpSaveEcosystem(batch){
- const years=scpEcoImports();
- for(const year of batch.years)years[year]=[];
- for(const {record} of batch.entries){
-  const supplierId=scpCompanies.find(s=>s.name===record.name)?.id||'ECO-'+record.name;
-  years[ssiYear(record)].push({...record,supplierId,tier:'ecosystem'});
- }
- localStorage.setItem(scpEcoKey,JSON.stringify(years));
-}
-function scpImportDialog(material){
- const types=material?'':`<select aria-label="合作供应商类型"><option value="ecosystem">生态链供应商</option><option value="primary">战略供应商</option></select>`;
- const note=material?'同月同指标更新原值，留空保留，填 0 表示零家。':'按类型和合作年度覆盖名单，未列出的同年记录将移除。';
- openModal(material?'导入二级供应商数据':'导入合作产品供应商',`<div class="scp-dialog-form">
- <div>${types} <button type="button" class="btn" data-template>下载模板</button></div><p>${note}</p>
+function scpImportDialog(){
+ const note='同月同指标更新原值，留空保留，填 0 表示零家。';
+ openModal('导入二级供应商数据',`<div class="scp-dialog-form">
+ <div><button type="button" class="btn" data-template>下载模板</button></div><p>${note}</p>
  <input type="file" accept=".csv,.xlsx" aria-label="选择数据文件"><footer><div aria-live="polite" data-scp-feedback></div><button type="button" class="btn primary" data-save disabled>确认导入</button></footer></div>`);
- const root=$('#dialogbody .scp-dialog-form'),input=root.querySelector('input'),save=root.querySelector('[data-save]'),status=root.querySelector('[data-scp-feedback]'),type=root.querySelector('select');
- root.querySelector('[data-template]').onclick=()=>material?downloadImportTemplate(materialSummaryHeaders,Array.from({length:12},(_,i)=>[scpTierPeriods.material.year+'/'+String(i+1).padStart(2,'0'),'','','','','']),'二级供应商数据导入模板',{}):ssiTemplate('primary');
+ const root=$('#dialogbody .scp-dialog-form'),input=root.querySelector('input'),save=root.querySelector('[data-save]'),status=root.querySelector('[data-scp-feedback]');
+ root.querySelector('[data-template]').onclick=()=>downloadImportTemplate(materialSummaryHeaders,Array.from({length:12},(_,i)=>[scpTierPeriods.material.year+'/'+String(i+1).padStart(2,'0'),'','','','','']),'二级供应商数据导入模板',{});
  let batch;
- if(type)type.onchange=()=>{save.disabled=true;input.value='';status.textContent=''};
  input.onchange=async()=>{
   const file=input.files[0];save.disabled=true;status.textContent='';if(!file)return;
   try{
-   const table=material?await cwReadFile(file):await ssiReadFile(file,'primary');
+   const table=await cwReadFile(file);
    if(file!==input.files[0])return;
-   batch=material?scpReadReports(table):ssiParseImport(table,'primary');
-   if(batch.errors?.length)throw Error('第 '+batch.errors[0].row+' 行 '+batch.errors[0].message);
-   status.textContent=material?Object.keys(batch).length+' 个月':batch.years.join('、')+' 年，共 '+batch.entries.length+' 条';
+   batch=scpReadReports(table);
+   status.textContent=Object.keys(batch).length+' 个月';
    save.disabled=false;
   }catch(err){status.textContent=err.message}
  };
  save.onclick=()=>{
   try{
-   if(material)scpSaveReports(batch);
-   else if(type.value==='ecosystem')scpSaveEcosystem(batch);
-   else ssiCommit(batch);
+   scpSaveReports(batch);
    closeModal();scpRepaint();toast('导入成功');
   }catch(err){status.textContent=err.message}
  };
@@ -25038,15 +25053,20 @@ $('#suppliergrid').addEventListener('change',event=>{
 $('#suppliergrid').addEventListener('click',event=>{
  if(event.target.closest('.scp-project-link')){event.stopPropagation();toast('打开运营罗盘-供应商管理-引入全流程管理-项目详情页');return}
  const button=event.target.closest('button');if(!button)return;
+ if(button.dataset.scpProjectType){
+  scpState.projectType=button.dataset.scpProjectType;scpRepaint('projects');
+  $('#suppliergrid .scp-project-card .scp-card-scroll').scrollTop=0;
+  $('#suppliergrid [data-scp-project-type][aria-pressed=true]').focus({preventScroll:true});return;
+ }
  if(button.dataset.scpChain){
   const key=button.dataset.scpChain;scpState[key+'Chain']=button.value;
   scpRepaint(key==='project'?'projects':'categories');$('#suppliergrid .scp-'+key+'-card .scp-card-scroll').scrollTop=0;return;
  }
  if(button.dataset.supplierTotalMode){scpSetTierPeriod(button.closest('[data-summary-tier]').dataset.summaryTier,'mode',button.dataset.supplierTotalMode);return}
  if(button.hasAttribute('data-scp-pick')){scpPickCategories();return}
- if(button.closest('[data-partner-group]')){scpOpenPartners(button);return}
+ if(button.matches('[data-partner-grade],[data-partner-scope]')){scpOpenPartners(button);return}
  if(button.dataset.scpGoals){scpOpenTierGoals(button.dataset.scpGoals);return}
- if(button.matches('[data-material-summary-import],[data-scp-partner-import]')){scpImportDialog(button.hasAttribute('data-material-summary-import'));return}
+ if(button.matches('[data-material-summary-import]')){scpImportDialog();return}
  if(button.hasAttribute('data-scp-mode')){const key=button.closest('[data-scp-period]').dataset.scpPeriod;scpUpdatePeriod(scpState[key==='category'?'categoryPeriod':'materialPeriod'],'mode',button.dataset.scpMode);scpRepaint(key==='category'?'categories':null);return}
  if(button.hasAttribute('data-scp-material-view')){scpOpenMaterialCategory(button.dataset.scpMaterialView);return}
  if(button.hasAttribute('data-scp-all-categories')){scpOpenCategories();return}
@@ -25066,20 +25086,37 @@ const stRoute=procurementTargetPages[0].route;
 function stInput(value,scope,label){return `<input type="number" min="${scope.type==='standards'?1:0}" max="99999" step="1" class="lt-target-input" value="${value??''}" placeholder="未配置" data-st-value="${esc(JSON.stringify({year:stEditor.year,...scope}))}" aria-label="${esc(label)}">`}
 function stSummary(values){const total=stTotal(values);return total===null?'<span class="lt-unconfigured">未配置</span>':`<span class="lt-amount">${fmt(total)}</span>`}
 function stRenderFeedback(){$('#st-error').textContent=stEditor.error}
+function stOverviewEditor(){
+ const {year,tier,mode}=stEditor;
+ const buttons=(name,items,active)=>Object.entries(items).map(([id,label])=>
+  `<button type="button" data-st-${name}="${id}" class="${active===id?'active':''}" aria-pressed="${active===id}">${label}</button>`).join('');
+ const fields={newAdmitted:'新准入',newCooperation:'新合作'};
+ if(tier==='machine')Object.assign(fields,{ecosystem:'新增生态链供应商数量',strategic:'新增战略供应商数量',core:'新增核心供应商数量'});
+ const columns=Array.from({length:mode==='month'?12:mode==='quarter'?4:1},(_,i)=>{
+  const value=i+1,label=mode==='month'?value+'月':mode==='quarter'?'Q'+value:year+'年';
+  return {value,label,goals:scpTierGoals(tier,{mode,year,value})};
+ });
+ const body=Object.entries(fields).map(([key,label])=>'<tr><th scope="row">'+label+'</th>'+columns.map(c=>
+  '<td>'+stInput(c.goals[key],{type:'summary',tier,mode,period:c.value,key},scpTierLabels[tier]+c.label+label+'目标数量')+'</td>').join('')+'</tr>').join('');
+ return `<div class="st-tier-toolbar"><div class="period-segment">${buttons('tier',scpTierLabels,tier)}</div>
+ <div class="period-segment">${buttons('mode',{month:'月',quarter:'季',year:'年'},mode)}</div></div>
+ <div class="st-overview-scroll"><table class="cec-table st-overview" aria-label="${scpTierLabels[tier]}汇总目标">
+ <thead><tr><th>指标（家）</th>${columns.map(c=>'<th>'+c.label+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
 function stPrimaryTargets(values){
- const rows=[['战略供应商','年度新增合作',stInput(scpTierGoals('machine',{year:stEditor.year,mode:'year',value:1}).strategic,{type:'resource'},'一级供应商年度新增合作目标数量')],
- ...[['每个项目（自研、自选）','寻源目标','projectSourced'],['每个项目（自研、自选）','意向储备','projectReserved'],['每个项目（自研、自选）','准入储备','projectAdmitted'],['每个项目（自研、自选）','确认合作','projectCooperation'],['每个三级类目（年度）','总准入','categoryAdmitted'],['每个三级类目（年度）','总合作','categoryCooperation']].map(([scope,label,key])=>[scope,label,stInput(values.standards[key],{type:'standards',key},scope+label+'目标数量')])];
+ const rows=[...scpProjectTypes.flatMap(type=>scpProjectStages.map(([,label,key])=>['每个项目供应商引入（'+type+'）',label,scpStageKey(type,key)])),
+ ['每个三级类目（累计）','总准入','categoryAdmitted'],['每个三级类目（累计）','总合作','categoryCooperation']].map(([scope,label,key])=>[scope,label,stInput(values.standards[key],{type:'standards',key},scope+label+'目标数量')]);
  const body=rows.map(([scope,label,input],index)=>{
   const first=index===0||rows[index-1][0]!==scope;let span=1;
   while(rows[index+span]?.[0]===scope)span++;
   return `<tr>${first?`<th scope="${span>1?'rowgroup':'row'}" rowspan="${span}">${scope}</th>`:''}<td>${label}</td><td>${input}</td></tr>`;
  }).join('');
- return `<h3>一级供应商</h3><table class="cec-table st-primary-table" aria-label="一级供应商目标"><thead><tr><th>适用范围</th><th>指标</th><th>目标数量</th></tr></thead><tbody>${body}</tbody></table>`;
+ return `<h3>项目及类目维度目标</h3><table class="cec-table st-primary-table" aria-label="一级供应商目标"><thead><tr><th>适用范围</th><th>指标</th><th>目标数量</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 function stRenderPage(){
  $('#st-year').value=String(stEditor.year);
  const values=stYear(stEditor.year);
- $('#st-table').innerHTML=stPrimaryTargets(values)+stMaterialTargetsView();
+ $('#st-table').innerHTML=stOverviewEditor()+(stEditor.tier==='machine'?stPrimaryTargets(values):stMaterialTargetsView());
  stRenderFeedback();
 }
 registerProcurementTarget({
@@ -25089,8 +25126,20 @@ registerProcurementTarget({
  onShow(){stEditor.error='';stRenderPage()}
 });
 function stMaterialTargetsView(){
- return '<section class="st-material-config"><div class="st-material-heading"><h3>二级供应商</h3></div><p class="st-common-note">各品牌、核心零部件按一级和三级类目分别设置年度新增准入目标。</p><table class="cec-table st-primary-table" aria-label="二级供应商目标"><thead><tr><th>适用范围</th><th>指标</th><th>目标数量</th></tr></thead><tbody><tr><th scope="row">每个品牌、一级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stStandards(stEditor.year).materialRoot,{type:'standards',key:'materialRoot'},'二级供应商一级类目年度新增准入目标数量')+'</td></tr><tr><th scope="row">每个品牌、三级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stMaterialAnnualTarget(stEditor.year),{type:'standards',key:'materialAdmitted'},'二级供应商年度新增准入目标数量')+'</td></tr></tbody></table></section>';
+ return '<section class="st-material-config"><div class="st-material-heading"><h3>核心零部件准入目标</h3></div><p class="st-common-note">各品牌、核心零部件按一级和三级类目分别设置年度新增准入目标。</p><table class="cec-table st-primary-table" aria-label="二级供应商目标"><thead><tr><th>适用范围</th><th>指标</th><th>目标数量</th></tr></thead><tbody><tr><th scope="row">每个品牌、一级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stStandards(stEditor.year).materialRoot,{type:'standards',key:'materialRoot'},'二级供应商一级类目年度新增准入目标数量')+'</td></tr><tr><th scope="row">每个品牌、三级类目、核心零部件（年度）</th><td>新增准入</td><td>'+stInput(stMaterialAnnualTarget(stEditor.year),{type:'standards',key:'materialAdmitted'},'二级供应商年度新增准入目标数量')+'</td></tr></tbody></table></section>';
 }
+$('#st-target-page').addEventListener('click',event=>{
+ const button=event.target.closest('[data-st-tier],[data-st-mode]');if(!button)return;
+ if(button.dataset.stTier)stEditor.tier=button.dataset.stTier;
+ if(button.dataset.stMode)stEditor.mode=button.dataset.stMode;
+ stEditor.error='';stRenderPage();
+});
+$('#st-table').addEventListener('focusout',event=>{
+ const input=event.target;
+ if(!input.dataset.stValue||input.value!==''||!input.validity.valid)return;
+ const {type,key,tier,mode,year,period}=JSON.parse(input.dataset.stValue);
+ if(type==='summary')input.value=scpTierGoals(tier,{year,mode,value:period})[key]??'';
+});
 // 数字目标合法后逐项自动保存，年度切换保留其他年度的生效配置。
 function stApplyInput(input){
  if(!input.isConnected)return;const scope=JSON.parse(input.dataset.stValue),value=input.value===''?null:Number(input.value);
@@ -26286,7 +26335,7 @@ function ssiSyncYear(){
  const select=$('#ssi-year'),year=ssiViewState().year;
  const markup='<option value="all">全部年份</option>'+ssiYearOptions().map(value=>'<option value="'+value+'">'+value+'年</option>').join('');
  if(select.innerHTML!==markup)select.innerHTML=markup;select.value=year;
- select.setAttribute('aria-label',ssiState.tier==='primary'?'合作年份':'准入年份');select.uiYearControl?.sync();
+ select.setAttribute('aria-label',ssiState.tier==='secondary'?'准入年份':'合作年份');select.uiYearControl?.sync();
 }
 
 // 旧版无年份移除键转成其他年份的精确键，重导某年不能恢复另一年已移除关系。
@@ -26307,18 +26356,28 @@ function ssiSortHeading(key,label,sort){
 }
 // 按字段声明列宽，两个Tab不共用列序号；最低宽度也约束历史窄列偏好。
 function ssiSetColumnWidths(table,columns){
- const widths={name:260,admitted:140,admissionCategory:300,admissionMaterial:180,availableBrand:150,cooperation:140,categoryPath:300,cooperationMaterial:180,productCode:280,productName:320,brand:140,introductionRating:110,cooperationRating:110,actor:100,updatedAt:180,actions:80};
+ const widths={buyer:130,name:260,admitted:140,admissionCategory:300,admissionMaterial:180,availableBrand:150,cooperation:140,categoryPath:300,cooperationMaterial:180,productCode:280,productName:320,brand:140,introductionRating:110,cooperationRating:110,actor:100,updatedAt:180,actions:80};
  table.dataset.columnDefaults=JSON.stringify(Object.fromEntries(columns.map(([key],index)=>[index,widths[key]])));
  table.dataset.columnMinimums=JSON.stringify(Object.fromEntries(columns.flatMap(([key],index)=>['admitted','cooperation','categoryPath','cooperationMaterial','productCode','productName','actor','updatedAt','actions'].includes(key)?[[index,widths[key]]]:[])));
 }
 const SSI_STORAGE='strategic-supplier-roster-v1',ssiRoute='#system-strategic-suppliers';
-const ssiTierLabels={primary:'一级核心战略合作供应商',secondary:'二级核心物料供应商'};
-const ssiSchemas={
- primary:{fields:[['name','供应商名称'],['cooperation','合作日期'],['categoryPath','合作产品类目（到三级）'],['productCode','合作产品SPU码'],['productName','合作产品名称'],['brand','合作品牌'],['introductionRating','引入评级'],['cooperationRating','合作评级']],required:['name','cooperation','categoryPath','productCode','productName','brand','introductionRating']},
- secondary:{fields:[['name','供应商名称'],['admitted','准入日期'],['admissionCategory','准入产品类目（到三级）'],['admissionMaterial','准入核心零部件'],['availableBrand','可合作品牌'],['cooperation','合作日期'],['categoryPath','合作产品类目（到三级）'],['cooperationMaterial','合作核心零部件'],['productCode','合作产品SPU码'],['productName','合作产品名称'],['brand','合作品牌'],['cooperationRating','合作评级']],required:['name','admitted','admissionCategory','admissionMaterial','availableBrand'],cooperationRequired:['categoryPath','cooperationMaterial','productCode','productName','brand']}
+const ssiTierLabels={primary:'一级战略合作供应商',core:'一级核心供应商',ecosystem:'一级生态链供应商',secondary:'二级战略供应商'};
+const ssiFirstTier = {
+  fields: [["name","供应商名称"],["cooperation","合作日期"],["categoryPath","合作产品类目（到三级）"],["buyer","责任采购"]],
+  required: ["name","cooperation","categoryPath"]
+},
+ssiSchemas = {
+  primary:ssiFirstTier, core:ssiFirstTier, ecosystem:ssiFirstTier,
+  secondary: {
+    fields: [["name","供应商名称"],["admitted","准入日期"],["admissionCategory","准入产品类目（到三级）"],
+      ["admissionMaterial","准入核心零部件"],["availableBrand","可合作品牌"],["cooperation","合作日期"],
+      ["categoryPath","合作产品类目（到三级）"],["cooperationMaterial","合作核心零部件"],["buyer","责任采购"]],
+    required: ["name","admitted","admissionCategory","admissionMaterial","availableBrand"],
+    cooperationRequired: ["categoryPath","cooperationMaterial"]
+  }
 };
 const ssiFields=ssiSchemas.primary.fields,ssiRatings=['一星','二星','三星'];
-const ssiState={tier:'primary',views:{primary:{year:ssiCurrentYear(),query:'',category:'all',brand:'all',page:1,sort:ssiDefaultSort()},secondary:{year:ssiCurrentYear(),query:'',category:'all',material:'all',brand:'all',page:1,sort:ssiDefaultSort()}}};
+const ssiState={tier:'primary',views:Object.fromEntries(Object.keys(ssiTierLabels).map(tier=>[tier,{year:ssiCurrentYear(),query:'',category:'all',material:'all',brand:'all',page:1,sort:ssiDefaultSort()}]))};
 const ssiViewState=()=>ssiState.views[ssiState.tier];
 function ssiListFields(tier=ssiState.tier){return [...ssiSchemas[tier].fields,['actor','更新人'],['updatedAt','更新时间']]}
 const ssiRelationshipKey=row=>JSON.stringify([row.tier||'primary',row.name,row.admissionCategory||'',row.admissionMaterial||'',row.availableBrand||'',row.categoryPath||'',row.productCode||row.productName||'',row.brand||'']);
@@ -26344,20 +26403,32 @@ function ssiValidateRow(row){
   if(key.endsWith('Rating')&&!ssiRatings.includes(value))throw Error(label+'仅支持一星、二星、三星');
  }
  if(row.admitted&&row.cooperation&&row.cooperation<row.admitted)throw Error('合作日期不得早于准入日期');
- if(row.productName.length>200)throw Error('合作产品名称最多200字');
+ if(row.productName?.length>200)throw Error('合作产品名称最多200字');
 }
 function ssiLoad(){
  const empty=()=>({version:4,revision:0,rows:[],legacyRows:[],removed:[],replacedTiers:[],replacedYears:{primary:[],secondary:[]}});
  try{
-  const saved=JSON.parse(localStorage.getItem(SSI_STORAGE));if(![1,2,3,4].includes(saved?.version)||!Number.isSafeInteger(saved.revision)||!Array.isArray(saved.rows))return empty();
+  const saved=JSON.parse(localStorage.getItem(SSI_STORAGE));if(![1,2,3,4].includes(saved?.version)||!Number.isSafeInteger(saved.revision)||!Array.isArray(saved.rows))return ssiRestoreEco(empty());
   const legacyRows=saved.version===1?saved.rows:saved.legacyRows||[];
   const rows=saved.version===1?[]:saved.rows.map(row=>({...Object.fromEntries(ssiSchemas[row.tier||'primary'].fields.map(([key])=>[key,''])),...row,tier:row.tier||'primary'}));
   const seen=new Set();for(const row of rows){const fields=ssiSchemas[row.tier].fields;if(fields.some(([key])=>typeof row[key]!=='string')||!row.name||!row.supplierId||seen.has(ssiKey(row)))throw Error('合作关系无效或重复');seen.add(ssiKey(row))}
   const removed=saved.removed||[];if(!Array.isArray(removed)||removed.some(key=>typeof key!=='string'))throw Error('移除记录无效');
   const replacedTiers=saved.replacedTiers||[];if(!Array.isArray(replacedTiers)||replacedTiers.some(tier=>!ssiSchemas[tier]))throw Error('覆盖类型无效');
-  const replacedYears=Object.fromEntries(['primary','secondary'].map(tier=>{const years=saved.replacedYears?.[tier]||[];if(!Array.isArray(years)||years.some(year=>!/^\d{4}$/.test(year)))throw Error('覆盖年份无效');return [tier,[...new Set(years)]]}));
-  return {...saved,version:4,rows,legacyRows,removed,replacedTiers:[...new Set(replacedTiers)],replacedYears};
+  const replacedYears=Object.fromEntries(Object.keys(ssiSchemas).map(tier=>{const years=saved.replacedYears?.[tier]||[];if(!Array.isArray(years)||years.some(year=>!/^\d{4}$/.test(year)))throw Error('覆盖年份无效');return [tier,[...new Set(years)]]}));
+  return ssiRestoreEco({...saved,version:4,rows,legacyRows,removed,replacedTiers:[...new Set(replacedTiers)],replacedYears});
  }catch(_){return empty()}
+}
+// 旧看板把生态链按年单独保存。新名单已覆盖的年份优先。
+function ssiRestoreEco(store){
+ try{
+  const saved=JSON.parse(localStorage.getItem('scp-ecosystem-partners-v1')||'{}');
+  for(const [year,rows] of Object.entries(saved)){
+   if(!Array.isArray(rows)||ssiYearCovered('ecosystem',year,store))continue;
+   (store.replacedYears.ecosystem??=[]).push(year);
+   store.rows.push(...rows.map(row=>({buyer:'',...row,tier:'ecosystem'})));
+  }
+ }catch{}
+ return store;
 }
 let ssiStore=ssiLoad();
 function ssiSampleRows(tier){
@@ -26365,19 +26436,74 @@ function ssiSampleRows(tier){
  for(const capability of scpCapabilities.filter(row=>row.kind===(tier==='primary'?'machine':'material'))){
   const supplier=scpCompanyMap.get(capability.supplierId);if(!supplier||seen.has(supplier.id)||tier==='primary'&&!capability.cooperation)continue;seen.add(supplier.id);
   const product=sampleSpus.find(p=>p.brand===(capability.brand||'康佳'))||sampleSpus[0],category=scpCategories.find(c=>c.id===capability.categoryId);
-  rows.push({sourceKey:ssiCapabilityKey(capability),...Object.fromEntries(ssiSchemas[tier].fields.map(([key])=>[key,''])),tier,supplierId:supplier.id,name:supplier.name,admitted:capability.admitted||'',admissionCategory:category.path,admissionMaterial:capability.material||'',availableBrand:capability.brand||'',cooperation:capability.cooperation||'',categoryPath:capability.cooperation?category.path:'',cooperationMaterial:capability.cooperation?capability.material||'':'',productCode:capability.cooperation?product.spuCode:'',productName:capability.cooperation?product.name:'',brand:capability.cooperation?product.brand:'',introductionRating:'一星',cooperationRating:capability.cooperation?'二星':''});
+  rows.push({sourceKey:ssiCapabilityKey(capability),...Object.fromEntries(ssiSchemas[tier].fields.map(([key])=>[key,''])),tier,supplierId:supplier.id,name:supplier.name,buyer:supplier.owner||'',admitted:capability.admitted||'',admissionCategory:category.path,admissionMaterial:capability.material||'',availableBrand:capability.brand||'',cooperation:capability.cooperation||'',categoryPath:capability.cooperation?category.path:'',cooperationMaterial:capability.cooperation?capability.material||'':'',productCode:capability.cooperation?product.spuCode:'',productName:capability.cooperation?product.name:'',brand:capability.cooperation?product.brand:'',introductionRating:'一星',cooperationRating:capability.cooperation?'二星':''});
  }
  return rows;
 }
 // 初始列表固定取原始关系，不因移除后统计重算而自动补回同一供应商的另一行。
-const ssiSeedRows={primary:ssiSampleRows('primary'),secondary:ssiSampleRows('secondary')};
+const ssiCoreDefaults = [
+  ["SUP0005","2026-08-12","王欣","环境类 / 两季电器 / 取暖器",["CW-LJ-QNQ-A817","CW-LJ-QNQ-A830"]],
+  ["SUP0014","2026-10-16","袁野","厨电类 / 食品加工 / 破壁/豆浆机",["KJ-CF-PBJ-0801S"]],
+  ["SUP0015","2026-11-06","张耀江","清洁类 / 清洁电器 / 吸尘器",["KJ-QJ-JYSCX-KXCQ57"]],
+  ["SUP0019","2026-11-20","尚颖颖","个护类 / 男士理容 / 鼻毛修剪器",["KJ-GH-BMQ-1916"]],
+  ["SUP0002","2026-12-03","吴文慧","环境类 / 两季电器 / 电风扇",["CW-LJ-BG-YY-Q532","CW-LJ-XHS-Q513","KJ-LJ-XHS-KTS-0403"]],
+  ["SUP0022","2026-12-09","陈佳楠","个护类 / 男士理容 / 剃须刀",["KJ-GH-TXD-KZ-TX6"]]
+].flatMap(([supplierId, cooperation, buyer, categoryPath, codes]) => {
+  const supplier = scpCompanyMap.get(supplierId);
+  if (!supplier) return [];
+  return codes.flatMap(productCode => {
+    const product = sampleSpus.find(item => item.spuCode === productCode);
+    if (!product) return [];
+    return [{ tier:"core", supplierId, name:supplier.name, cooperation, buyer, categoryPath, productCode,
+      productName:product.name, brand:product.brand, introductionRating:"二星", cooperationRating:"三星" }];
+  });
+});
+const ssiPrimaryDefaults=ssiSampleRows('primary');
+const ssiSeedRows={primary:ssiPrimaryDefaults,core:ssiCoreDefaults,
+ ecosystem:ssiPrimaryDefaults.map(({sourceKey,...row})=>({...row,tier:'ecosystem'})),secondary:ssiSampleRows('secondary')};
+const ssiPartnershipKey=row=>JSON.stringify([row.tier,ssiYear(row),row.name,row.categoryPath]);
+function ssiLinkedProducts(tier) {
+  const result = new Map();
+  if (tier === "secondary") return result;
+  const preset = supplierProductGroups.find(group=>group.tier===tier)?.sampleLinks;
+  const original = new Set(ssiSeedRows[tier]);
+  const products = new Map(sampleSpus.map(product=>[product.sourceRow,product.spuCode]));
+  for (const row of ssiAllRows(tier)) {
+    const key = ssiPartnershipKey(row);
+    const codes = result.get(key) || new Set();
+    if (preset && original.has(row)) {
+      for (const ref of preset[row.supplierId] || []) if (products.has(ref)) codes.add(products.get(ref));
+    } else {
+      if (row.productCode) codes.add(row.productCode);
+      for (const code of row.relatedSpuCodes || []) codes.add(code);
+    }
+    if (codes.size) result.set(key,codes);
+  }
+  return result;
+}
+function ssiListRows(tier) {
+  const groups = new Map();
+  for (const row of ssiAllRows(tier)) {
+    const key = JSON.stringify(ssiSchemas[tier].fields.map(([field]) => row[field] || ""));
+    const prior = groups.get(key);
+    if (!prior) groups.set(key, { ...row, relationKeys: [ssiKey(row)] });
+    else {
+      prior.relationKeys.push(ssiKey(row));
+      if ((row.updatedAt || "") > (prior.updatedAt || "")) {
+        prior.updatedAt = row.updatedAt;
+        prior.actor = row.actor;
+      }
+    }
+  }
+  return [...groups.values()];
+}
 function ssiRows(){
  const tier=ssiState.tier,state=ssiViewState(),query=state.query.trim().toLowerCase();
- const rows=ssiAllRows(tier).filter(row=>(state.year==='all'||ssiYear(row)===state.year)&&(!query||['name','productName','productCode'].some(key=>String(row[key]||'').toLowerCase().includes(query)))&&ssiMatchesCatalog(row,state)).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')||ssiKey(a).localeCompare(ssiKey(b),'zh-CN'));
+ const rows=ssiListRows(tier).filter(row=>(state.year==='all'||ssiYear(row)===state.year)&&(!query||['name','buyer','productName','productCode'].some(key=>String(row[key]||'').toLowerCase().includes(query)))&&ssiMatchesCatalog(row,state)).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN')||ssiKey(a).localeCompare(ssiKey(b),'zh-CN'));
  return ssiSortRows(rows,state.sort);
 }
 function ssiImportCoverageText(tier=ssiState.tier,years=[]){
- const date=tier==='secondary'?'准入':'合作',other=tier==='secondary'?'一级':'二级';
+ const date=tier==='secondary'?'准入':'合作',other='其他类型';
  const scope=years.length?'本次覆盖'+years.map(year=>year+'年').join('、')+'（按'+date+'年份）。':'按'+date+'年份覆盖，请上传对应年份的完整名单。';
  return [scope,'未列记录会删除，选填项留空会清空旧值。','其他年份和'+other+'名单保留；导入失败不改原数据。'].join('\n');
 }
@@ -26385,12 +26511,14 @@ function ssiCommit(batch){
  if(!batch||batch.errors.length||!batch.entries.length||!ssiSchemas[batch.tier])throw Error('请先选择有效文件');
  if(batch.revision!==ssiStore.revision||ssiLoad().revision!==ssiStore.revision)throw Error('名单已更新，请重新选择文件');
  const tier=batch.tier,suppliers=new Map(scpCompanies.map(row=>[row.name,row.id])),included=new Set(),at=new Date().toISOString(),years=new Set();
+ const linked=ssiLinkedProducts(tier);
+ for(const row of ssiStore.rows) suppliers.set(row.name,row.supplierId);
  const rows=batch.entries.map(({record})=>{
   if(record.tier!==tier)throw Error('文件类型与当前导入类型不一致');ssiValidateRow(record);
   const year=ssiYear(record);if(!year)throw Error((tier==='secondary'?'准入日期':'合作日期')+'必填且须为有效日期');years.add(year);
   const key=ssiKey(record);if(included.has(key))throw Error('文件内同一年度供应商关系重复，请合并后导入');included.add(key);
   if(!suppliers.has(record.name))suppliers.set(record.name,'STR-'+crypto.randomUUID());
-  return {...record,supplierId:suppliers.get(record.name),actor:'管理员',updatedAt:at};
+  return {...record,relatedSpuCodes:[...(linked.get(ssiPartnershipKey(record))||[])],supplierId:suppliers.get(record.name),actor:'管理员',updatedAt:at};
  });
  // 只替换文件涉及的日期年份。保留其他年、无日期旧记录，以及旧整类覆盖标记。
  const kept=ssiStore.rows.filter(row=>row.tier!==tier||!years.has(ssiYear(row)));
@@ -26410,12 +26538,13 @@ function ssiApply(){
  const capabilities=ssiBaseCapabilities.filter(row=>!(row.kind==='material'&&secondaryCovered(row.admitted))&&!(ssiStore.removed||[]).includes(ssiCapabilityKey(row))).map(row=>({...row,...(row.kind==='machine'&&primaryCovered(row.cooperation)?{cooperation:null,cooperationRating:''}:{})}));
  for(const entry of ssiStore.legacyRows.filter(row=>!primaryCovered(row.cooperation))){const old=companies.find(row=>row.code===entry.code);if(old)Object.assign(old,entry);else companies.push({...entry,id:'STR-'+entry.code,kinds:['machine'],stars:null})}
  for(const row of ssiStore.rows){
+  if(row.tier==='core'||row.tier==='ecosystem')continue;
   const kind=row.tier==='secondary'?'material':'machine';let supplier=companies.find(s=>s.name===row.name);
   if(!supplier){supplier={id:row.supplierId,code:row.supplierId,name:row.name,kinds:[kind],owner:'',registered:null,reserved:null,admitted:null,cooperation:null,disabled:null,stars:null};companies.push(supplier)}
   else supplier.kinds=[...new Set([...supplier.kinds,kind])];
   for(const key of row.tier==='secondary'?[]:['admitted','cooperation'])if(row[key]&&(!supplier[key]||row[key]<supplier[key]))supplier[key]=row[key];
   const add=(categoryPath,brand,material,admitted,cooperation)=>{
-   const category=ssiCategoryFor(categoryPath);if(!category||!brand)return;
+   const category=ssiCategoryFor(categoryPath);if(!category)return;
    const capability={supplierId:supplier.id,kind,categoryId:category.id,category:category.category,group:category.group,name:category.name,brand,material:material||undefined,productName:row.productName,productCode:row.productCode||'',reserved:null,admitted:admitted||null,cooperation:cooperation||null,introductionRating:row.introductionRating||'',cooperationRating:row.cooperationRating||''};
    const existing=capabilities.find(item=>item.supplierId===supplier.id&&item.kind===kind&&item.categoryId===category.id&&item.brand===brand&&item.material===capability.material&&item.productCode===capability.productCode);
    if(existing){
@@ -26425,8 +26554,8 @@ function ssiApply(){
   };
   if(row.tier==='secondary'){
    add(row.admissionCategory,row.availableBrand,row.admissionMaterial,row.admitted,null);
-   if(row.cooperation&&row.categoryPath&&row.cooperationMaterial&&row.brand)add(row.categoryPath,row.brand,row.cooperationMaterial,row.admitted,row.cooperation);
-  }else add(row.categoryPath,row.brand,null,row.admitted||null,row.cooperation);
+   if(row.cooperation&&row.categoryPath&&row.cooperationMaterial)add(row.categoryPath,row.brand||row.availableBrand,row.cooperationMaterial,row.admitted,row.cooperation);
+  }else add(row.categoryPath,row.brand||'',null,row.admitted||null,row.cooperation);
  }
  scpCompanies.splice(0,scpCompanies.length,...companies);scpCompanyMap.clear();for(const row of companies)scpCompanyMap.set(row.id,row);
  scpCapabilities.splice(0,scpCapabilities.length,...capabilities);scpProjectCache=null;
@@ -26469,20 +26598,19 @@ function ssiParseImport(table,tier=ssiState.tier){
 }
 function ssiTemplateConfig(tier=ssiState.tier){
  const schema=ssiSchemas[tier],product=sampleSpus.find(row=>row.name.includes('吸尘'))||sampleSpus[0],category=scpCategories.find(row=>row.name==='吸尘器'),date=dashboardToday().replaceAll('-','/');
- const record={name:'示例供应商',cooperation:date,categoryPath:category.path,productCode:product.spuCode,productName:product.name,brand:product.brand,introductionRating:'一星',cooperationRating:'二星',admitted:date,admissionCategory:category.path,admissionMaterial:'电机',availableBrand:product.brand,cooperationMaterial:'电机'};
+ const record={name:'示例供应商',buyer:'林悦',cooperation:date,categoryPath:category.path,productCode:product.spuCode,productName:product.name,brand:product.brand,introductionRating:'一星',cooperationRating:'二星',admitted:date,admissionCategory:category.path,admissionMaterial:'电机',availableBrand:product.brand,cooperationMaterial:'电机'};
  const guide=[
   '1. '+ssiImportCoverageText(tier),
-  '2. 红色*表示必填；有条件标注的按条件填写。每行一条关系，同一供应商涉及多个类目、物料、品牌或产品时拆成多行；【示例】行不导入。',
-  tier==='primary'?'3. 一级只登记合作信息，合作日期必填，格式YYYY/MM/DD；不填写意向或准入储备。':'3. 供应商名称、准入日期、准入产品类目、准入核心零部件、可合作品牌必填；合作信息选填。日期为YYYY/MM/DD。',
-  '4. 类目填写完整三级路径；合作产品SPU码须已建档，名称及品牌与该SPU一致。每个单元格只填一个值。',
-  tier==='primary'?'5. 引入评级必填、合作评级选填；评级为一星、二星、三星。':'5. 有合作日期时，合作类目、合作核心零部件、合作SPU码、产品名称、合作品牌必填，合作评级选填；合作日期不得早于准入日期。'
+  '2. 红色*表示必填；有条件标注的按条件填写。每行一条关系，同一供应商涉及多个类目、物料或品牌时拆成多行；【示例】行不导入。',
+  tier!=='secondary'?'3. 合作日期必填，格式 YYYY/MM/DD。':'3. 准入信息必填。有合作日期时须填写合作类目、合作核心零部件，合作日期不得早于准入日期。',
+  '4. 类目填写完整三级路径，责任采购选填，每格只填一人。'
  ];
  return {headers:schema.fields.map(([,label])=>label),rows:[],name:ssiTierLabels[tier]+'导入模板',required:schema.fields.filter(([key])=>schema.required.includes(key)).map(([,label])=>label),conditional:Object.fromEntries(schema.fields.filter(([key])=>schema.cooperationRequired?.includes(key)).map(([,label])=>[label,'有合作日期时必填'])),example:schema.fields.map(([key])=>record[key]||''),guide,layout:{widths:schema.fields.map(([key])=>key==='name'?30:key.toLowerCase().includes('category')?46:key==='productName'?48:key==='productCode'?35:24),rowHeight:48,headerHeight:tier==='secondary'?64:42}};
 }
 function ssiTemplate(tier=ssiState.tier){const config=ssiTemplateConfig(tier);downloadImportTemplate(config.headers,[],config.name,{...config,sheets:[{...config,name:config.name}]})}
 function ssiFieldMarkup(key,row){return key.endsWith('Rating')&&row[key]?`<span class="ssi-rating" data-ssi-rating="${esc(row[key])}">${esc(row[key])}</span>`:esc(row[key]||'—')}
 smRegisterPage({route:ssiRoute,id:'ssi-page',title:'供应商导入',menuTitle:'供应商导入',group:'业务配置',menuOrder:20,
- markup:`<header class="lt-page-head"><h2 class="sm-page-title">供应商导入</h2><div class="ssi-tabs" role="tablist" aria-label="供应商类型">${Object.entries(ssiTierLabels).map(([key,label])=>`<button type="button" role="tab" data-ssi-tier="${key}" aria-selected="${ssiState.tier===key}">${label}</button>`).join('')}</div></header><section class="lt-panel"><div class="ssi-toolbar ui-business-filters"><label class="ui-search-field"><input id="ssi-query" type="search" aria-label="搜索供应商关系" placeholder="搜索供应商 / 产品名称 / SPU码"></label><label class="unified-input-group ssi-year-field"><span class="unified-field-name">年份</span><select id="ssi-year" aria-label="合作年份"></select></label>${ssiCatalogFiltersMarkup()}<button type="button" class="link" id="ssi-reset">重置</button></div><div class="ssi-actions">${smDataAction('import','导入','id="ssi-import"')}${smDataAction('download','下载模板','id="ssi-template"')}${smDataAction('export','导出','id="ssi-export"')}<button type="button" class="link" id="ssi-history">导入记录</button></div><div class="cec-table-scroll"><table class="cec-table ssi-table"><thead id="ssi-head"></thead><tbody id="ssi-body"></tbody></table></div><div id="ssi-pagination"></div></section>`,onShow(){ssiRenderPage()}});
+ markup:`<header class="lt-page-head"><h2 class="sm-page-title">供应商导入</h2><div class="ssi-tabs" role="tablist" aria-label="供应商类型">${Object.entries(ssiTierLabels).map(([key,label])=>`<button type="button" role="tab" data-ssi-tier="${key}" aria-selected="${ssiState.tier===key}">${label}</button>`).join('')}</div></header><section class="lt-panel"><div class="ssi-toolbar ui-business-filters"><label class="ui-search-field"><input id="ssi-query" type="search" aria-label="搜索供应商关系" placeholder="搜索供应商 / 责任采购"></label><label class="unified-input-group ssi-year-field"><span class="unified-field-name">年份</span><select id="ssi-year" aria-label="合作年份"></select></label>${ssiCatalogFiltersMarkup()}<button type="button" class="link" id="ssi-reset">重置</button></div><div class="ssi-actions">${smDataAction('import','导入','id="ssi-import"')}${smDataAction('download','下载模板','id="ssi-template"')}${smDataAction('export','导出','id="ssi-export"')}<button type="button" class="link" id="ssi-history">导入记录</button></div><div class="cec-table-scroll"><table class="cec-table ssi-table"><thead id="ssi-head"></thead><tbody id="ssi-body"></tbody></table></div><div id="ssi-pagination"></div></section>`,onShow(){ssiRenderPage()}});
 const ssiDialog=document.createElement('dialog');ssiDialog.id='ssi-import-dialog';ssiDialog.className='cec-dialog cec-import-dialog';ssiDialog.setAttribute('aria-labelledby','ssi-import-title');document.body.append(ssiDialog);
 function ssiRenderPage(){
  const state=ssiViewState();$('#ssi-query').value=state.query;
@@ -26503,6 +26631,16 @@ function ssiOpenImport(){
  ssiDialog.showModal();ssiBindAnnualImport(ssiDialog,tier);
 }
 function ssiCloseImport(){if(ssiDialog.getAttribute('aria-busy')!=='true')ssiDialog.close()}
+// 从采购部跨页进入时，仅恢复本次入口指定的类型和周期。
+try{
+ const entry=JSON.parse(sessionStorage.getItem('supplier-settings-entry'));
+ sessionStorage.removeItem('supplier-settings-entry');
+ if(entry?.route===location.hash){
+  if(entry.route===ssiRoute&&Object.hasOwn(ssiTierLabels,entry.tier))ssiState.tier=entry.tier;
+  if(entry.route===stRoute&&Object.hasOwn(scpTierLabels,entry.tier)&&stYears.includes(entry.year)&&['year','quarter','month'].includes(entry.mode))
+   Object.assign(stEditor,{year:entry.year,tier:entry.tier,mode:entry.mode});
+ }
+}catch{}
 ssiDialog.addEventListener('cancel',event=>{event.preventDefault();ssiCloseImport()});
 ssiDialog.addEventListener('click',event=>{if(event.target.closest('[data-ssi-close]'))ssiCloseImport();const template=event.target.closest('[data-ssi-template]');if(template)ssiTemplate(template.dataset.ssiTemplate)});
 $('#ssi-page').addEventListener('input',event=>{if(event.target.id==='ssi-query'){ssiViewState().query=event.target.value;ssiViewState().page=1;ssiRenderTable()}});
@@ -26528,10 +26666,11 @@ function ssiListFieldMarkup(key,row){
 }
 function ssiRemoveRelation(key,revision){
  if(revision!==ssiStore.revision||ssiLoad().revision!==ssiStore.revision)throw Error('名单已更新，请刷新后重试');
- const row=[...ssiStore.rows,...ssiSeedRows.primary,...ssiSeedRows.secondary].find(row=>ssiKey(row)===key);
+ const row=ssiListRows(ssiState.tier).find(row=>ssiKey(row)===key);
  if(!row||ssiRemoved(row))throw Error('该关系已移除，请刷新后重试');
- const seed=ssiSeedRows[row.tier].find(item=>ssiKey(item)===key),removed=new Set(ssiStore.removed||[]);removed.add(key);if(seed?.sourceKey)removed.add(seed.sourceKey);
- const next={...ssiStore,revision:ssiStore.revision+1,rows:ssiStore.rows.filter(item=>ssiKey(item)!==key),removed:[...removed]};
+ const keys=new Set(row.relationKeys),removed=new Set([...ssiStore.removed,...keys]);
+ for(const seed of ssiSeedRows[row.tier])if(keys.has(ssiKey(seed))&&seed.sourceKey)removed.add(seed.sourceKey);
+ const next={...ssiStore,revision:ssiStore.revision+1,rows:ssiStore.rows.filter(item=>!keys.has(ssiKey(item))),removed:[...removed]};
  try{localStorage.setItem(SSI_STORAGE,JSON.stringify(next))}catch(_){throw Error('移除失败，请重试')}
  ssiStore=next;ssiApply();scpRepaint();ssiRenderTable();
 }
@@ -26552,18 +26691,18 @@ function ssiCategoryIds(value=ssiViewState().category){return [...new Set((Array
 function ssiMatchesCatalog(row,state){
  const ids=ssiCategoryIds(state.category),paths=scpCategories.filter(item=>ids.includes(item.id)).map(item=>item.path),secondary=row.tier==='secondary';
  const path=secondary?row.admissionCategory:row.categoryPath,brand=secondary?row.availableBrand:row.brand;
- return (!ids.length||paths.includes(path))&&pfIncludes(state.brand,brand)&&(!secondary||pfIncludes(state.material||'all',row.admissionMaterial));
+ return (!ids.length||paths.includes(path))&&(!secondary||pfIncludes(state.brand,brand))&&(!secondary||pfIncludes(state.material||'all',row.admissionMaterial));
 }
 function ssiCatalogFilterNames(){return ssiState.tier==='secondary'?{category:'准入类目',brand:'可合作品牌'}:{category:'合作类目',brand:'合作品牌'}}
 function ssiCatalogFiltersMarkup(){
  const names=ssiCatalogFilterNames();
- return `<div class="ssi-category-filter"><button type="button" class="unified-input-group ssi-category-trigger" data-ssi-category-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="ssi-category-panel"><span class="unified-field-name">${names.category}</span><span data-ssi-category-label>请选择</span><i class="ui-dropdown-icon" aria-hidden="true"></i></button><button type="button" class="ssi-category-clear" data-ssi-category-clear aria-label="清空类目" hidden>×</button><div id="ssi-category-panel" class="ssi-category-panel" popover="auto" role="dialog" aria-label="选择供应商类目"><div class="ssi-category-menu"></div></div></div><div id="ssi-material-field" hidden><label class="unified-input-group"><span class="unified-field-name">准入核心零部件</span><select id="ssi-material" aria-label="准入核心零部件" data-pf-multiple data-pf-label="准入核心零部件"><option value="all">全部</option>${scpCooperationMaterials.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label></div><label class="unified-input-group"><span class="unified-field-name">${names.brand}</span><select id="ssi-brand" aria-label="${names.brand}" data-pf-multiple data-pf-label="${names.brand}"><option value="all">全部</option>${ssiArchiveBrands().map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label>`;
+ return `<div class="ssi-category-filter"><button type="button" class="unified-input-group ssi-category-trigger" data-ssi-category-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="ssi-category-panel"><span class="unified-field-name">${names.category}</span><span data-ssi-category-label>请选择</span><i class="ui-dropdown-icon" aria-hidden="true"></i></button><button type="button" class="ssi-category-clear" data-ssi-category-clear aria-label="清空类目" hidden>×</button><div id="ssi-category-panel" class="ssi-category-panel" popover="auto" role="dialog" aria-label="选择供应商类目"><div class="ssi-category-menu"></div></div></div><div id="ssi-material-field" hidden><label class="unified-input-group"><span class="unified-field-name">准入核心零部件</span><select id="ssi-material" aria-label="准入核心零部件" data-pf-multiple data-pf-label="准入核心零部件"><option value="all">全部</option>${scpCooperationMaterials.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label></div><div id="ssi-brand-field" hidden><label class="unified-input-group"><span class="unified-field-name">${names.brand}</span><select id="ssi-brand" aria-label="${names.brand}" data-pf-multiple data-pf-label="${names.brand}"><option value="all">全部</option>${ssiArchiveBrands().map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('')}</select></label></div>`;
 }
 function ssiSyncCatalogFilters(){
  const state=ssiViewState(),ids=ssiCategoryIds(),categories=scpCategories.filter(item=>ids.includes(item.id)),label=categories.length>1?'已选'+categories.length+'项':categories[0]?.path||'请选择',trigger=$('[data-ssi-category-trigger]'),names=ssiCatalogFilterNames(),select=$('#ssi-brand');
  const material=$('#ssi-material');$('#ssi-material-field').hidden=ssiState.tier!=='secondary';pfControlSet(material,state.material||'all');
  if(ssiState.tier!=='secondary'&&material.closest('.pf-multi'))pfMultiClose(material.closest('.pf-multi'));
- pfControlSet(select,state.brand);trigger.querySelector('.unified-field-name').textContent=names.category;trigger.querySelector('[data-ssi-category-label]').textContent=label;trigger.querySelector('[data-ssi-category-label]').classList.toggle('is-placeholder',!ids.length);trigger.title=categories.map(item=>item.path).join('；');trigger.setAttribute('aria-label',names.category+'：'+label);$('[data-ssi-category-clear]').hidden=!ids.length;
+ $('#ssi-brand-field').hidden=ssiState.tier!=='secondary';pfControlSet(select,state.brand);trigger.querySelector('.unified-field-name').textContent=names.category;trigger.querySelector('[data-ssi-category-label]').textContent=label;trigger.querySelector('[data-ssi-category-label]').classList.toggle('is-placeholder',!ids.length);trigger.title=categories.map(item=>item.path).join('；');trigger.setAttribute('aria-label',names.category+'：'+label);$('[data-ssi-category-clear]').hidden=!ids.length;
  $('#ssi-category-panel').setAttribute('aria-label','选择'+names.category);
  select.dataset.pfLabel=names.brand;select.setAttribute('aria-label',names.brand);
  const field=select.closest('.pf-multi')||select.parentElement;field.querySelector('.unified-field-name').textContent=names.brand;

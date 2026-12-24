@@ -81,7 +81,7 @@ function rpCardRuleSummary(kind){
   0:{
    note:'按单一SPU全平台汇总统计，同一SPU仅排名一次。卡片仅展示所选平台中本期命中违规的平台。',
    pool:['发生品质/质量相关处罚，含资金冻结、平台罚款、链接下架、链接掉权'],
-   sort:['按该SPU全平台上述四类违规总次数从高到低排序','违规总次数相同，按该SPU近30天GSV从高到低排序']
+   sort:['按所选期间内该SPU全平台上述四类违规总次数从高到低排序','违规总次数相同，按该SPU所选期间全平台GSV从高到低排序']
   },
   1:{
    note:'按店铺统计，以下条件满足任意一项即可入榜',
@@ -95,16 +95,18 @@ function rpCardRuleSummary(kind){
    sort:['亏损金额从低到高，亏损越大越靠前，例如－10万排在－5万前','亏损金额相同，净利润率从低到高排序']
   },
   6:{
-   note:'按SPU、平台统计，按以下条件组入榜。卡片仅展开所选平台中命中退货恶化的平台。',
+   note:'按SPU、平台分别判定，满足以下条件即可入榜。',
    pool:[brcResultText('quality-worsening')],
-   detail:'① 周对比：以基准日为T，T−22～T−16对比T−29～T−23。\n② 月对比：当月21日起，1日至T−16对比上月完整自然月；历史月份按完整自然月对比。',
-   sort:['按SPU的总退、已收退环比增长率最大值从高到低排序','涨幅相同，按该SPU近30天销售额从高到低排序']
+   detail:'① 周对比：以基准日为T，本期为T−22～T−16，上期为T−29～T−23。\n② 月对比：当月21日起，本期为1日至T−16，上期为上月完整自然月；历史月份按完整自然月对比。',
+   sort:['按总退、已收退环比增长率的最大值从高到低排序','涨幅相同，按该SPU本期全平台GSV从高到低排序']
   },
   8:{
-   note:'按SPU和平台判定，偏差＝所选成熟期间的实际退货率－目标退货率。',
-   pool:[`销量＞${rpDeviationMinSales}件，且总退或已收退存在偏差
-  • 总退偏差：＞${rpReturnDeviationLimits.return}；已收偏差：＞${rpReturnDeviationLimits.received}`],
-   sort:['按SPU的总退、已收退偏差最大值从高到低排序','偏差相同，按该SPU近30天销售额从高到低排序']
+   note:'按SPU、平台分别判定，偏差＝实际退货率－目标退货率。',
+   pool:[`销量＞${rpDeviationMinSales}件，且满足以下任一条件
+  • 总退偏差${brcDescribe('lights.return.red','个百分点')}
+  • 已收退偏差${brcDescribe('lights.received.red','个百分点')}`],
+   detail:'① 按周：以基准日为T，本期为T−22～T−16。\n② 按月：当月21日起，本期为1日至T−16；历史月份取完整自然月。',
+   sort:['按总退、已收退偏差的最大值从高到低排序','偏差相同，按该SPU本期全平台GSV从高到低排序']
   }
  };
  const {note,pool,detail,sort,sortDetail}=rules[kind];

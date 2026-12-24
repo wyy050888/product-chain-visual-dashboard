@@ -7,10 +7,10 @@ export function violationModel(){
  const source=file=>fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8');
  vm.runInContext(source('quality-metrics/00-violation-ranking.js'),ctx);
  const event=(type,patch={})=>({type,reasonType:'quality',amount:0,...patch});
- const row=(id,events,gsv=100,patch={})=>({id,spuId:String(id),monthly:{events,...patch},spuGsv30Cents:gsv});
+ const row=(id,events,gsv=100,patch={})=>({id,spuId:String(id),monthly:{events,...patch},spuPeriodGsvCents:gsv});
  const mixed=[event('罚款'),event('下架'),event('掉权')],frozen=[event('资金冻结',{amount:999999})];
  assert(ctx.qfViolationCompare(row(2,mixed,1),row(1,frozen,9999))<0,'四类次数相加，不能按类型或金额优先');
- assert(ctx.qfViolationCompare(row(2,frozen,101),row(1,[event('罚款')],100))<0,'同次数按SPU近30天GSV');
+ assert(ctx.qfViolationCompare(row(2,frozen,101),row(1,[event('罚款')],100))<0,'同次数按SPU所选期间全平台GSV');
  assert(ctx.qfViolationCompare(row(1,frozen,100,{fine:999999,contactHit:true,relatedLinkGsv30Cents:9999}),row(2,[event('下架')],100))<0,'次数及GSV相同只用稳定身份');
  assert(ctx.qfViolationCompare(row(2,frozen,0),row(1,frozen,null))<0,'真实零值优先于缺失GSV');
  assert.equal(ctx.qfViolationRisks({contactHit:true,returnHit:true}).length,0,'仅进线/退货异常不入榜');
@@ -20,13 +20,13 @@ export function violationModel(){
  const catalog=[{id:1,spuId:'1'},{id:2,spuId:'2'},{id:3,spuId:'3'}],channels=['抖音','快手'];
  Object.assign(ctx,{window:{},qrPlatforms:channels,qrCatalog:()=>catalog,upIdentity:p=>p,rpLossReturnTarget:()=>10,copyFactRecord:(...objects)=>Object.defineProperties({},Object.assign({},...objects.map(Object.getOwnPropertyDescriptors))),
   qrObservation:(p,platform,start,end)=>({id:p.id,spuId:p.spuId,key:p.id+':'+channels.indexOf(platform),platform,monthly:{start,end,current:{sales:10},previous:{sales:5},events:p.id===1?(platform==='抖音'?[event('罚款')]:platform==='快手'?[event('下架'),event('下架')]:[]):p.id===2&&platform==='抖音'?frozen:[],contactHit:true}}),
-  upSummary:(p,start,end,platform)=>{assert.equal(start,'2026-09-27');assert.equal(end,'2026-10-26');assert.equal(platform,'all');return {gsvCents:p.id===1?10:10000}}});
+  upSummary:(p,start,end,platform)=>{assert.equal(start,'2026-10-01');assert.equal(end,'2026-10-26');assert.equal(platform,'all');return {gsvCents:p.id===1?10:10000}}});
  vm.runInContext(source('quality-metrics/02-violation-spus.js'),ctx);
  const rows=ctx.qfViolationSpuRows('all','2026-10-01','2026-10-26');
  assert.deepEqual(Array.from(rows,r=>r.spuId),['1','2'],'跨平台合并每个SPU一条，进线样例排除');assert.equal(rows[0].violationRanking.totalCount,3);assert.equal(rows[0].monthly.events.length,3);
  const scoped=ctx.qfViolationSpuRows('抖音','2026-10-01','2026-10-26');assert.equal(scoped[0].violationRanking.totalCount,3,'平台筛选后仍按全平台总次数排序');assert.equal(scoped[0].monthly.events.length,1,'单平台展示使用该平台事件');
  assert.equal(ctx.qfViolationSpuRows('快手','2026-10-01','2026-10-26').length,1);
- console.log('通过：品质四类事件、SPU跨平台合并、逐次计数、全平台次数/30天GSV排序与平台筛选');
+ console.log('通过：品质四类事件、SPU跨平台合并、逐次计数、全平台次数/所选期间GSV排序与平台筛选');
 }
 export async function qualityViolation(page){
  violationModel();
@@ -36,7 +36,7 @@ export async function qualityViolation(page){
  const snapshot=await page.evaluate(()=>window.qualityViolationRankingSnapshot());
  assert(snapshot.rows.length>0);
  const pool=snapshot.rule.split('排序规则')[0].split('总退/已收退红黄绿规则')[0];assert.doesNotMatch(pool,/总退环比|退货率|有效订单/);
- assert.doesNotMatch(pool,/进线/);assert.match(snapshot.rule,/全平台上述四类违规总次数从高到低/);assert.match(snapshot.rule,/SPU近30天GSV从高到低/);
+ assert.doesNotMatch(pool,/进线/);assert.match(snapshot.rule,/全平台上述四类违规总次数从高到低/);assert.match(snapshot.rule,/SPU所选期间全平台GSV从高到低/);
  assert(snapshot.candidates.some(r=>!r.facts.totalCount),'覆盖无品质处罚的排除样例');
  assert.equal(new Set(snapshot.records.map(r=>r.spuId)).size,snapshot.records.length);
  for(const row of snapshot.records){assert(row.facts.totalCount>0);assert.equal(row.facts.totalCount,snapshot.candidates.filter(r=>r.spuId===row.spuId).reduce((sum,r)=>sum+r.facts.totalCount,0),'全平台违规总次数逐事件合计');}
@@ -44,7 +44,7 @@ export async function qualityViolation(page){
  const ordered=snapshot.records;
  for(let i=1;i<ordered.length;i++){
   const previous=ordered[i-1].facts,current=ordered[i].facts;
-  assert(previous.totalCount>current.totalCount||previous.totalCount===current.totalCount&&previous.gsv30>=current.gsv30,'默认按全平台违规总次数、SPU近30天GSV降序');
+  assert(previous.totalCount>current.totalCount||previous.totalCount===current.totalCount&&previous.periodGsvCents>=current.periodGsvCents,'默认按全平台违规总次数、SPU所选期间全平台GSV降序');
  }
  const cardKeys=await page.locator('#riskrail .qr-card .rp-quality-entry [data-qr-detail]').evaluateAll(nodes=>nodes.map(n=>n.dataset.qrDetail));assert.deepEqual(cardKeys,snapshot.rows.slice(0,6),'卡片沿用实际默认排序');
  await page.locator('#riskrail [data-risk="0"]').click();

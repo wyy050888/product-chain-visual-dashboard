@@ -32,15 +32,20 @@ $('#suppliergrid').addEventListener('change',event=>{
 $('#suppliergrid').addEventListener('click',event=>{
  if(event.target.closest('.scp-project-link')){event.stopPropagation();toast('打开运营罗盘-供应商管理-引入全流程管理-项目详情页');return}
  const button=event.target.closest('button');if(!button)return;
+ if(button.dataset.scpProjectType){
+  scpState.projectType=button.dataset.scpProjectType;scpRepaint('projects');
+  $('#suppliergrid .scp-project-card .scp-card-scroll').scrollTop=0;
+  $('#suppliergrid [data-scp-project-type][aria-pressed=true]').focus({preventScroll:true});return;
+ }
  if(button.dataset.scpChain){
   const key=button.dataset.scpChain;scpState[key+'Chain']=button.value;
   scpRepaint(key==='project'?'projects':'categories');$('#suppliergrid .scp-'+key+'-card .scp-card-scroll').scrollTop=0;return;
  }
  if(button.dataset.supplierTotalMode){scpSetTierPeriod(button.closest('[data-summary-tier]').dataset.summaryTier,'mode',button.dataset.supplierTotalMode);return}
  if(button.hasAttribute('data-scp-pick')){scpPickCategories();return}
- if(button.closest('[data-partner-group]')){scpOpenPartners(button);return}
+ if(button.matches('[data-partner-grade],[data-partner-scope]')){scpOpenPartners(button);return}
  if(button.dataset.scpGoals){scpOpenTierGoals(button.dataset.scpGoals);return}
- if(button.matches('[data-material-summary-import],[data-scp-partner-import]')){scpImportDialog(button.hasAttribute('data-material-summary-import'));return}
+ if(button.matches('[data-material-summary-import]')){scpImportDialog();return}
  if(button.hasAttribute('data-scp-mode')){const key=button.closest('[data-scp-period]').dataset.scpPeriod;scpUpdatePeriod(scpState[key==='category'?'categoryPeriod':'materialPeriod'],'mode',button.dataset.scpMode);scpRepaint(key==='category'?'categories':null);return}
  if(button.hasAttribute('data-scp-material-view')){scpOpenMaterialCategory(button.dataset.scpMaterialView);return}
  if(button.hasAttribute('data-scp-all-categories')){scpOpenCategories();return}

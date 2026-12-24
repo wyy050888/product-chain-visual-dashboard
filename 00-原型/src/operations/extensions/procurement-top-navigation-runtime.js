@@ -5930,6 +5930,7 @@
     }
     if (procurementSupplierWorkspace.parentElement !== section) {
       section.append(procurementSupplierWorkspace);
+      procurementSupplierWorkspace.dispatchEvent(new Event("pb:supplier-mounted"));
     }
     section.dataset.pbSupplierSynced = "true";
   }

@@ -11,9 +11,18 @@ export async function supplierQuarterNavigation(page){
  const metrics=kind=>root.locator('[data-tier-summary='+kind+'] .scp-total-data').allTextContents();
  const material=await metrics('material'),annual=await metrics('machine');
  assert.equal(annual.length,5);
- assert.equal(await root.locator('.scp-partner-group').count(),2);
- assert.equal(await root.locator('[data-partner-grade]').count(),8);
+ assert.equal(await root.locator('.sp-product-grades .scp-partner-group').count(),3);
+ assert.equal(await root.locator('.sp-grades [data-partner-grade]').count(),12);
  assert.deepEqual(await root.locator('.scp-project-table th').allTextContents(),['产品名称','采购链主','寻源目标','意向储备','准入储备','确认合作']);
+ for(const type of ['自研','自选','all']){
+  const tab=root.locator('[data-scp-project-type="'+type+'"]');
+  const expected=Number(await tab.locator('b').textContent());
+  await tab.click();
+  assert.equal(await tab.getAttribute('aria-pressed'),'true');
+  const rows=root.locator('.scp-project-table tbody tr');
+  assert.equal(await rows.count(),expected);
+  if(type!=='all')assert((await rows.allTextContents()).every(text=>text.includes(type)));
+ }
  for(const mode of ['quarter','month','year']){
   await machine.locator('[data-supplier-total-mode='+mode+']').click();
   assert.deepEqual(await metrics('material'),material,'一级周期不得改变二级汇总');
@@ -24,10 +33,10 @@ export async function supplierQuarterNavigation(page){
   }
  }
  await root.locator('[data-partner-scope=total]').first().click();
- assert.equal(await page.locator('#dialogbody tbody tr').count(),parseInt(await root.locator('[data-partner-scope=total] strong').first().textContent()));
+ assert.equal(await page.locator('#dialogbody tbody tr').count(),parseInt(await root.locator('[data-partner-scope=total] b').first().textContent()));
  await page.keyboard.press('Escape');
- const grade=root.locator('[data-partner-grade]:enabled').first();
- const count=await grade.locator('strong').textContent();
+ const grade=root.locator('.sp-grades [data-partner-grade]:enabled').first();
+ const count=await grade.locator('b').textContent();
  await grade.click();
  const detail=page.locator('#dialogbody .scp-partner-detail');
  assert.equal(await detail.locator('[data-partner-spu]').count(),parseInt(count));

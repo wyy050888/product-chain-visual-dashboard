@@ -21,8 +21,8 @@ function qfViolationSpuRows(platform,start,end,excludeReviewed=true){
   const violatedPlatforms=observations.filter(row=>qfViolationRisks({events:eventsFor(row)}).length).map(row=>row.platform);
   if(platform!=='all'&&!(Array.isArray(platform)?platform.some(channel=>violatedPlatforms.includes(channel)):violatedPlatforms.includes(platform)))return [];
   const record=qfViolationObservation(product,platform,start,end,observations);
-  const gsv30=upSummary(upIdentity(product),shiftDate(end,-29),end,'all').gsvCents;
-  const ranking=qfViolationSortFacts({monthly:{events},spuGsv30Cents:gsv30});
+  const spuPeriodGsvCents=upSummary(upIdentity(product),start,end,'all').gsvCents;
+  const ranking=qfViolationSortFacts({monthly:{events},spuPeriodGsvCents});
   return [copyFactRecord(record,record.monthly.current,{violationRanking:ranking,violatedPlatforms})];
  }).sort(qfViolationCompare);
 }

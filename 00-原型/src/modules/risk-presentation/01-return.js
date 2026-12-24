@@ -2,20 +2,13 @@
 const rpReturnRateKeys=['return','received','unreceived'];
 const rpReturnCardKeys=[...rpReturnRateKeys,'gsv'];
 const rpReturnListKeys=[...rpReturnRateKeys.map(key=>key+'Growth'),'gsv','netSales','margin','productType'];
-// 两项环比增长率取最大值，同涨幅按SPU全平台近30天GSV排序。
+// 两项环比增长率取最大值，同涨幅按SPU所选期间全平台GSV排序。
 function rpReturnRankGrowth(record){
  const growths=[periodRateGrowth(record.returnRate,record.previousRate),periodRateGrowth(record.receivedRate,record.previousReceivedRate)].filter(Number.isFinite);
  return growths.length?Math.max(...growths):null;
 }
-function rpReturnRankRange(period){
- const range=period.start&&period.end?period:bounds(period);
- let end=period.reference||range.cutoff||range.end;
- // 周对比截至所选基准日；历史月截至该月末，当月截至当前基准日。
- if(period.comparisonMode==='month'&&range.end.slice(0,7)!==end.slice(0,7))end=range.end;
- return {start:shiftDate(end,-29),end};
-}
-function rpRankReturnRows(rows,period=periodFor('risk')){
- const range=rpReturnRankRange(period),periodSales=new Map();
+function rpRankReturnRows(rows,range){
+ const periodSales=new Map();
  return rows.map((row,index)=>{
   const identity=upIdentity(row),key=identity.spuId;
   if(!periodSales.has(key))periodSales.set(key,upSummary(identity,range.start,range.end,'all').gsvCents);

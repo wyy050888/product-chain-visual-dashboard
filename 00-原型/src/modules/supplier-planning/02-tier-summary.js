@@ -6,8 +6,8 @@ function scpTierPrefix({year,mode,value}){
 }
 function scpTierGoals(kind,period){
  const {first,last}=bounds(period),months=last-first+1;
- const count=key=>primaryPartnerMonthlyGoals[period.year]?.[key].slice(first-1,last).reduce((sum,n)=>sum+n,0)??months;
- const goals=kind==='machine'?{newAdmitted:2*months,newCooperation:months,ecosystem:count('ecosystem'),strategic:period.mode==='year'&&stHasResourceAnnual(period.year)?stResourceAnnual(period.year):count('strategic')}:{newAdmitted:3*months,newCooperation:2*months};
+ const count=key=>primaryPartnerMonthlyGoals[period.year]?.[key]?.slice(first-1,last).reduce((sum,n)=>sum+n,0)??months;
+ const goals=kind==='machine'?{newAdmitted:2*months,newCooperation:months,ecosystem:count('ecosystem'),core:null,strategic:period.mode==='year'&&stHasResourceAnnual(period.year)?stResourceAnnual(period.year):count('strategic')}:{newAdmitted:3*months,newCooperation:2*months};
  const saved=stYear(period.year).tierGoals?.[kind+'.'+period.mode+'.'+period.value];
  for(const key in goals)if(stInteger(saved?.[key])&&!(key==='strategic'&&period.mode==='year'&&stHasResourceAnnual(period.year)))goals[key]=saved[key];
  return goals;
@@ -39,8 +39,8 @@ function scpTierHeading(kind){
  const label=scpTierLabels[kind],p=scpTierPeriods[kind],machine=kind==='machine';
  const description=machine?'总准入、总合作按截止日累计，含已淘汰供应商。新准入、新合作按首次发生日期统计，已淘汰按淘汰日期统计。':'总准入、总合作取截至期末最近填报值，新准入、新合作、已淘汰汇总期内已填报月份。';
  return `<div id="scp-heading-${kind}" class="scp-section-heading scp-${machine?'machine-heading':'material-section-heading'}">
-  <h3>${label}<button type="button" class="metric-help" aria-label="查看${label}汇总口径" data-metric-rule="${description}"></button></h3>
-  <button type="button" class="btn" ${machine?'id="st-open-targets"':''} data-scp-goals="${kind}">配置目标</button>
+  <h3>供应商状态数据<button type="button" class="metric-help" aria-label="查看${label}汇总口径" data-metric-rule="${description}"></button></h3>
+  <button type="button" class="btn" data-scp-goals="${kind}">配置目标</button>
   ${machine?'':'<button type="button" class="btn" data-material-summary-import>导入数据</button>'}
   <div class="scp-tier-actions"><div class="scp-total-controls period-picker" data-summary-tier="${kind}">
   ${scpTierPeriodFields(p,label)}</div></div></div>${scpTierSummary(kind)}`;

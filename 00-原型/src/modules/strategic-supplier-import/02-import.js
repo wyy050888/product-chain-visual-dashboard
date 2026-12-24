@@ -35,13 +35,12 @@ function ssiParseImport(table,tier=ssiState.tier){
 }
 function ssiTemplateConfig(tier=ssiState.tier){
  const schema=ssiSchemas[tier],product=sampleSpus.find(row=>row.name.includes('吸尘'))||sampleSpus[0],category=scpCategories.find(row=>row.name==='吸尘器'),date=dashboardToday().replaceAll('-','/');
- const record={name:'示例供应商',cooperation:date,categoryPath:category.path,productCode:product.spuCode,productName:product.name,brand:product.brand,introductionRating:'一星',cooperationRating:'二星',admitted:date,admissionCategory:category.path,admissionMaterial:'电机',availableBrand:product.brand,cooperationMaterial:'电机'};
+ const record={name:'示例供应商',buyer:'林悦',cooperation:date,categoryPath:category.path,productCode:product.spuCode,productName:product.name,brand:product.brand,introductionRating:'一星',cooperationRating:'二星',admitted:date,admissionCategory:category.path,admissionMaterial:'电机',availableBrand:product.brand,cooperationMaterial:'电机'};
  const guide=[
   '1. '+ssiImportCoverageText(tier),
-  '2. 红色*表示必填；有条件标注的按条件填写。每行一条关系，同一供应商涉及多个类目、物料、品牌或产品时拆成多行；【示例】行不导入。',
-  tier==='primary'?'3. 一级只登记合作信息，合作日期必填，格式YYYY/MM/DD；不填写意向或准入储备。':'3. 供应商名称、准入日期、准入产品类目、准入核心零部件、可合作品牌必填；合作信息选填。日期为YYYY/MM/DD。',
-  '4. 类目填写完整三级路径；合作产品SPU码须已建档，名称及品牌与该SPU一致。每个单元格只填一个值。',
-  tier==='primary'?'5. 引入评级必填、合作评级选填；评级为一星、二星、三星。':'5. 有合作日期时，合作类目、合作核心零部件、合作SPU码、产品名称、合作品牌必填，合作评级选填；合作日期不得早于准入日期。'
+  '2. 红色*表示必填；有条件标注的按条件填写。每行一条关系，同一供应商涉及多个类目、物料或品牌时拆成多行；【示例】行不导入。',
+  tier!=='secondary'?'3. 合作日期必填，格式 YYYY/MM/DD。':'3. 准入信息必填。有合作日期时须填写合作类目、合作核心零部件，合作日期不得早于准入日期。',
+  '4. 类目填写完整三级路径，责任采购选填，每格只填一人。'
  ];
  return {headers:schema.fields.map(([,label])=>label),rows:[],name:ssiTierLabels[tier]+'导入模板',required:schema.fields.filter(([key])=>schema.required.includes(key)).map(([,label])=>label),conditional:Object.fromEntries(schema.fields.filter(([key])=>schema.cooperationRequired?.includes(key)).map(([,label])=>[label,'有合作日期时必填'])),example:schema.fields.map(([key])=>record[key]||''),guide,layout:{widths:schema.fields.map(([key])=>key==='name'?30:key.toLowerCase().includes('category')?46:key==='productName'?48:key==='productCode'?35:24),rowHeight:48,headerHeight:tier==='secondary'?64:42}};
 }

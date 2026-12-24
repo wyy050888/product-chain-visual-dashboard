@@ -1,3 +1,13 @@
+// 从采购部跨页进入时，仅恢复本次入口指定的类型和周期。
+try{
+ const entry=JSON.parse(sessionStorage.getItem('supplier-settings-entry'));
+ sessionStorage.removeItem('supplier-settings-entry');
+ if(entry?.route===location.hash){
+  if(entry.route===ssiRoute&&Object.hasOwn(ssiTierLabels,entry.tier))ssiState.tier=entry.tier;
+  if(entry.route===stRoute&&Object.hasOwn(scpTierLabels,entry.tier)&&stYears.includes(entry.year)&&['year','quarter','month'].includes(entry.mode))
+   Object.assign(stEditor,{year:entry.year,tier:entry.tier,mode:entry.mode});
+ }
+}catch{}
 ssiDialog.addEventListener('cancel',event=>{event.preventDefault();ssiCloseImport()});
 ssiDialog.addEventListener('click',event=>{if(event.target.closest('[data-ssi-close]'))ssiCloseImport();const template=event.target.closest('[data-ssi-template]');if(template)ssiTemplate(template.dataset.ssiTemplate)});
 $('#ssi-page').addEventListener('input',event=>{if(event.target.id==='ssi-query'){ssiViewState().query=event.target.value;ssiViewState().page=1;ssiRenderTable()}});

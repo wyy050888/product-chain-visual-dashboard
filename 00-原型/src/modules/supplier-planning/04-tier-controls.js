@@ -1,11 +1,13 @@
 // 两级标题为页内定位，滚动时同步当前层级。
 function scpMountTierLinks(){
- const section=$('#suppliers'),head=section.querySelector('.sectionhead');
+ const section=$('#suppliergrid').closest('#pb-suppliers,#suppliers'),head=section?.querySelector('.sectionhead');
+ if(!head)return;
  if(head.querySelector('.scp-tier-links'))return;
  const nav=document.createElement('nav');
  nav.className='scp-tier-links';nav.setAttribute('aria-label','供应商层级快速定位');
  nav.innerHTML=Object.entries(scpTierLabels).map(([key,name])=>`<button type="button" data-tier-link="${key}" aria-controls="scp-heading-${key}">${name}</button>`).join('');
  head.querySelector('.titlegroup').after(nav);
+ nav.firstElementChild.setAttribute('aria-current','location');
  const offset=()=>Math.max(0,parseFloat(getComputedStyle(head).top)||0)+head.offsetHeight+12;
  function sync(){
   const second=$('#scp-heading-material');if(!second||!section.offsetHeight)return;
@@ -61,7 +63,7 @@ function scpOpenPartners(button){
  const period={...scpTierPeriods.machine},scope=button.dataset.partnerScope;
  const stats=supplierPartnerStats(group,period);
  if(!scope)return scpOpenPartnerProducts(group,button.dataset.partnerGrade,period,stats.products);
- const title=scope==='total'?'总合作':'新合作';
+ const title=scope==='total'?'总合作':'新增供应商';
  openModal(group.name+' · '+title,`<div class="scp-dialog-form" data-drawer-no-tabs>
   <div class="scp-partner-filters"><input type="search" data-partner-query placeholder="搜索供应商 / 产品名称 / SPU 编码" aria-label="搜索供应商或产品"></div>
   <div class="scp-partner-results"></div></div>`,false,scpTierPrefix(period));
@@ -70,7 +72,7 @@ function scpOpenPartners(button){
  function render(){
   const q=search.value.trim().toLowerCase();
   const body=rows.filter(row=>row.join(' ').toLowerCase().includes(q)).map(row=>`<tr>${row.map(value=>`<td>${esc(String(value))}</td>`).join('')}</tr>`).join('');
-  root.querySelector('.scp-partner-results').innerHTML=scpTable('<tr><th>供应商名称</th><th>合作日期</th><th>合作产品数</th><th>合作产品</th></tr>',body,'scp-partner-list');
+  root.querySelector('.scp-partner-results').innerHTML=scpTable('<tr><th>供应商名称</th><th>合作日期</th><th>合作产品数</th><th>合作产品</th></tr>',body,'scp-partner-suppliers');
  }
  search.oninput=render;render();
 }

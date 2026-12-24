@@ -1,3 +1,15 @@
+$('#st-target-page').addEventListener('click',event=>{
+ const button=event.target.closest('[data-st-tier],[data-st-mode]');if(!button)return;
+ if(button.dataset.stTier)stEditor.tier=button.dataset.stTier;
+ if(button.dataset.stMode)stEditor.mode=button.dataset.stMode;
+ stEditor.error='';stRenderPage();
+});
+$('#st-table').addEventListener('focusout',event=>{
+ const input=event.target;
+ if(!input.dataset.stValue||input.value!==''||!input.validity.valid)return;
+ const {type,key,tier,mode,year,period}=JSON.parse(input.dataset.stValue);
+ if(type==='summary')input.value=scpTierGoals(tier,{year,mode,value:period})[key]??'';
+});
 // 数字目标合法后逐项自动保存，年度切换保留其他年度的生效配置。
 function stApplyInput(input){
  if(!input.isConnected)return;const scope=JSON.parse(input.dataset.stValue),value=input.value===''?null:Number(input.value);

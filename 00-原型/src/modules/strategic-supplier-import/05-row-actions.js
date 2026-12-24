@@ -8,10 +8,11 @@ function ssiListFieldMarkup(key,row){
 }
 function ssiRemoveRelation(key,revision){
  if(revision!==ssiStore.revision||ssiLoad().revision!==ssiStore.revision)throw Error('名单已更新，请刷新后重试');
- const row=[...ssiStore.rows,...ssiSeedRows.primary,...ssiSeedRows.secondary].find(row=>ssiKey(row)===key);
+ const row=ssiListRows(ssiState.tier).find(row=>ssiKey(row)===key);
  if(!row||ssiRemoved(row))throw Error('该关系已移除，请刷新后重试');
- const seed=ssiSeedRows[row.tier].find(item=>ssiKey(item)===key),removed=new Set(ssiStore.removed||[]);removed.add(key);if(seed?.sourceKey)removed.add(seed.sourceKey);
- const next={...ssiStore,revision:ssiStore.revision+1,rows:ssiStore.rows.filter(item=>ssiKey(item)!==key),removed:[...removed]};
+ const keys=new Set(row.relationKeys),removed=new Set([...ssiStore.removed,...keys]);
+ for(const seed of ssiSeedRows[row.tier])if(keys.has(ssiKey(seed))&&seed.sourceKey)removed.add(seed.sourceKey);
+ const next={...ssiStore,revision:ssiStore.revision+1,rows:ssiStore.rows.filter(item=>!keys.has(ssiKey(item))),removed:[...removed]};
  try{localStorage.setItem(SSI_STORAGE,JSON.stringify(next))}catch(_){throw Error('移除失败，请重试')}
  ssiStore=next;ssiApply();scpRepaint();ssiRenderTable();
 }

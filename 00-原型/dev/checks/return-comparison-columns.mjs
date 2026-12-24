@@ -6,31 +6,31 @@ import {businessRuleContext} from './business-rules-context.mjs';
 const rateGrowth=(current,previous)=>Number.isFinite(current)&&Number.isFinite(previous)&&previous>0?(current-previous)/previous*100:null;
 
 function verifyRankingRules(){
- const shift=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10),calls=[];
+ const calls=[];
  const context={upIdentity:row=>({spuId:row.spuId}),
-  shiftDate:shift,dateRangeMonthShift:(month,step)=>{const [year,value]=month.split('-').map(Number);return new Date(Date.UTC(year,value-1+step,1)).toISOString().slice(0,7)},
   upSummary:(identity,start,end,platform)=>{calls.push({id:identity.spuId,start,end,platform});return {gsvCents:(start==='2026-10-01'?{a:900,b:200,c:300,d:100,e:500}:{a:100,b:200,c:300,d:400,e:500})[identity.spuId]}}};
  vm.createContext(context);vm.runInContext(fs.readFileSync(new URL('../../src/modules/period/00-rate-growth.js',import.meta.url),'utf8'),context);
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/01-return.js',import.meta.url),'utf8'),context);
  const row=(spuId,total,received,extra={})=>({spuId,returnRate:total===null?null:10+total,previousRate:10,receivedRate:received===null?null:10+received,previousReceivedRate:10,...extra});
  const period={comparisonMode:'week',start:'2026-10-06',end:'2026-10-12',reference:'2026-10-28'};
  const rows=[row('a',4,1,{returnRate:55,previousRate:50,qualityViolation:true,qualityFine:999999,gsvCents:999999}),row('b',1,5),row('c',3,4),row('d',null,4),row('e',null,null)];
- assert.deepEqual(Array.from(context.rpRankReturnRows(rows,period),r=>r.spuId),['b','d','c','a','e'],'最大已收退涨幅优先；同涨幅按近30天GSV，不按处罚或销量');
- assert(calls.every(call=>call.start==='2026-09-29'&&call.end==='2026-10-28'&&call.platform==='all'),'近30天截至所选基准日，使用全平台GSV');
+ assert.deepEqual(Array.from(context.rpRankReturnRows(rows,period),r=>r.spuId),['b','d','c','a','e'],'最大已收退涨幅优先；同涨幅按所选期间全平台GSV，不按处罚或销量');
+ assert(calls.every(call=>call.start===period.start&&call.end===period.end&&call.platform==='all'),'按周取退货统计区间全平台GSV');
  calls.length=0;
  const same=[row('a',4,1,{id:1}),row('a',2,4,{id:2})];
- assert.deepEqual(Array.from(context.rpRankReturnRows(same,period),r=>r.id),[1,2],'同SPU同涨幅保留稳定顺序');assert.equal(calls.length,1,'每SPU近30天销售额只汇总一次');
+ assert.deepEqual(Array.from(context.rpRankReturnRows(same,period),r=>r.id),[1,2],'同SPU同涨幅保留稳定顺序');assert.equal(calls.length,1,'每SPU所选期间GSV只汇总一次');
  calls.length=0;
  const monthPeriod={comparisonMode:'month',start:'2026-10-01',end:'2026-10-12',reference:'2026-10-28'};
- assert.deepEqual(Array.from(context.rpRankReturnRows(rows,monthPeriod),r=>r.spuId),['b','d','c','a','e'],'当前周/月使用同一近30天销售额口径');
- assert(calls.every(call=>call.start==='2026-09-29'&&call.end==='2026-10-28'&&call.platform==='all'),'当月仍截至基准日，不限于退货成熟区间');
+ assert.deepEqual(Array.from(context.rpRankReturnRows(rows,monthPeriod),r=>r.spuId),['b','c','d','a','e'],'切换周/月后同涨幅产品按各自区间内的GSV排序');
+ assert(calls.every(call=>call.start===monthPeriod.start&&call.end===monthPeriod.end&&call.platform==='all'),'当月取月初至基准日前第16天');
  for(const [period,expected] of [
   [{comparisonMode:'month',start:'2026-09-01',end:'2026-09-30',reference:'2026-10-28'},['2026-09-01','2026-09-30']],
-  [{comparisonMode:'month',start:'2028-02-01',end:'2028-02-29',reference:'2028-03-21'},['2028-01-31','2028-02-29']],
-  [{comparisonMode:'week',start:'2026-12-11',end:'2026-12-17',reference:'2027-01-02'},['2026-12-04','2027-01-02']],
-  [{comparisonMode:'week',start:'2026-12-29',end:'2027-01-04',reference:'2027-01-20'},['2026-12-22','2027-01-20']]
+  [{comparisonMode:'month',start:'2028-02-01',end:'2028-02-29',reference:'2028-03-21'},['2028-02-01','2028-02-29']],
+  [{comparisonMode:'week',start:'2026-12-11',end:'2026-12-17',reference:'2027-01-02'},['2026-12-11','2026-12-17']],
+  [{comparisonMode:'week',start:'2026-12-29',end:'2027-01-04',reference:'2027-01-20'},['2026-12-29','2027-01-04']]
  ]){
-  const range=context.rpReturnRankRange(period);assert.deepEqual([range.start,range.end],expected,'历史月、闰月与跨年均为完整30天');
+  calls.length=0;context.rpRankReturnRows(rows,period);
+  assert(calls.length&&calls.every(({start,end,platform})=>start===expected[0]&&end===expected[1]&&platform==='all'),'历史月、闰月及跨年周使用榜单区间');
  }
 }
 
@@ -57,9 +57,9 @@ function verifyDeviationRanking(){
   }});
  for(const file of ['01-return.js','01-return-deviation.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/'+file,import.meta.url),'utf8'),context);
  const ranked=Array.from(context.rpDeviationRows('all'),row=>row.spuId);
- assert.deepEqual(ranked,['a','e','e','b','c','d'],'按两项偏差原值最大值，同分按全平台近30天销售额');
- assert.deepEqual(queries.map(query=>query.spuId).sort(),['b','e'],'只在同分时查询近30天销售额，同SPU只查一次');
- assert(queries.every(query=>query.start==='2026-09-29'&&query.end==='2026-10-28'),'近30天截至所选基准日');
+ assert.deepEqual(ranked,['a','e','e','b','c','d'],'按两项偏差原值最大值，同分按全平台所选期间GSV');
+ assert.deepEqual(queries.map(query=>query.spuId).sort(),['b','e'],'只在同分时查询所选期间GSV，同SPU只查一次');
+ assert(queries.every(query=>query.start===period.start&&query.end===period.end),'同偏差使用统计区间内的全平台GSV');
 }
 
 async function verifyDefaultRanking(page,board){
@@ -67,7 +67,7 @@ async function verifyDefaultRanking(page,board){
  const facts=audit.ranking.map(row=>({...row,growth:Math.max(...[[row.returnRate,row.previousRate],[row.receivedRate,row.previousReceivedRate]].map(([now,before])=>rateGrowth(now,before)).filter(Number.isFinite))}));
  const expected=[...facts].sort((a,b)=>Math.abs(b.growth-a.growth)>1e-9?b.growth-a.growth:b.currentGsvCents-a.currentGsvCents);
  const ranking={actual:facts.map(row=>row.id),expected:expected.map(row=>row.id),spus:[...new Set(expected.map(row=>row.spuId))].slice(0,6)};
- assert.deepEqual(ranking.actual,ranking.expected,'周/月默认记录按环比最大值与近30天GSV排序');
+ assert.deepEqual(ranking.actual,ranking.expected,'周/月默认记录按环比最大值与所选期间全平台GSV排序');
  assert.deepEqual(await board.locator('[data-rp-spu]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rpSpu)),ranking.spus,'首页TOP6按所选平台的最大涨幅去重SPU');
  return ranking.expected;
 }
@@ -103,7 +103,9 @@ async function verifyDeviationBoard(page){
  const board=page.locator('#riskrail [data-rp-board="8"]');
  assert.equal(await board.evaluate(node=>node.previousElementSibling.dataset.rpBoard),'6');
  const help=await board.locator('.rhead .card-metric-help').getAttribute('data-metric-rule');
- assert.match(help,/1\. 按SPU的总退、已收退偏差最大值从高到低排序\n2\. 偏差相同，按该SPU近30天销售额从高到低排序/);
+ assert.match(help,/1\. 按总退、已收退偏差的最大值从高到低排序\n2\. 偏差相同，按该SPU本期全平台GSV从高到低排序/);
+ assert.match(help,/① 按周：以基准日为T，本期为T−22～T−16。\n② 按月：当月21日起，本期为1日至T−16；历史月份取完整自然月。/);
+ assert.match(help,/总退偏差＞2个百分点\n  • 已收退偏差＞0\.5个百分点/);
  const maxDeviation=values=>Math.max(...values.map(value=>parseFloat(value.replaceAll(',','').replace('−','-'))).filter(Number.isFinite));
  const products=await board.locator('[data-rp-spu]').evaluateAll(nodes=>nodes.map(node=>({
   spuId:node.dataset.rpSpu,values:[...node.querySelectorAll('[data-rp-field="return"] strong,[data-rp-field="received"] strong')].map(metric=>metric.textContent)
@@ -199,6 +201,8 @@ export async function returnComparisonColumns(page){
  const board=page.locator('#riskrail [data-rp-board="6"]'),table=page.locator('#dialogbody .rp-return-table');
  const help=await board.locator('.rhead .card-metric-help').getAttribute('data-metric-rule');
  assert.match(help,/总退环比增长率＞10%.*已收退环比增长率＞10%/);
+ assert.match(help,/① 周对比：以基准日为T，本期为T−22～T−16，上期为T−29～T−23。\n② 月对比：当月21日起，本期为1日至T−16，上期为上月完整自然月；历史月份按完整自然月对比。/);
+ assert.match(help,/涨幅相同，按该SPU本期全平台GSV从高到低排序/);
  const codes=await page.evaluate(()=>Object.fromEntries(referenceSampleAudit().spus.map(row=>[row.spuId,row.spuCode])));
  const rates=[['return','总退环比'],['received','已收退环比'],['unreceived','未收退环比']];
  const growthKeys=rates.map(([key])=>key+'Growth');

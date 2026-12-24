@@ -99,7 +99,7 @@ rrRows=function(){
   const risks=pfReturnCauses(copyFactRecord(r,{netSales}));
   return copyFactRecord(r,{returnTarget:m.target,receivedTarget:null,returnGap,receivedGap,qualityViolation:violation,qualityFine:m.fine,gsvCents:s.gsvCents,netSales:s.sales-s.returned,risks,risk:risks.length>0,level:violation?'P1':'P2'});
  }).filter(r=>r.risk);
- return rpRankReturnRows(rows);
+ return rpRankReturnRows(rows,w);
 };
 
 

@@ -16,7 +16,7 @@ function ssiSyncYear(){
  const select=$('#ssi-year'),year=ssiViewState().year;
  const markup='<option value="all">全部年份</option>'+ssiYearOptions().map(value=>'<option value="'+value+'">'+value+'年</option>').join('');
  if(select.innerHTML!==markup)select.innerHTML=markup;select.value=year;
- select.setAttribute('aria-label',ssiState.tier==='primary'?'合作年份':'准入年份');select.uiYearControl?.sync();
+ select.setAttribute('aria-label',ssiState.tier==='secondary'?'准入年份':'合作年份');select.uiYearControl?.sync();
 }
 
 // 旧版无年份移除键转成其他年份的精确键，重导某年不能恢复另一年已移除关系。

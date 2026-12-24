@@ -21,7 +21,8 @@ const supplierProductGroups = [
     SUP0007:[35], SUP0008:[33], SUP0009:[35], SUP0013:[15,16], SUP0014:[18], SUP0015:[5],
     SUP0016:[4], SUP0017:[2,38], SUP0018:[41], SUP0019:[43,45], SUP0020:[23],
     SUP0021:[29], SUP0022:[12]
-  }}
+  }},
+  {key:"core",tier:"core",name:"核心供应商"}
 ];
 const supplierProductGrades = ["S","A","B","C"];
 // 二级供应商只导入汇总实际值，独立于供应商名单、类目覆盖和目标配置。

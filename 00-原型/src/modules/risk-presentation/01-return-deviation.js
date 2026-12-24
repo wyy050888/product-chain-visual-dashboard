@@ -31,14 +31,14 @@ function rpDeviationRows(platforms){
     risks:hits.map(metric=>metric.label),maxDeviation,gsvCents:current.gsvCents});
   }
  }
- const salesRange=rpReturnRankRange(period),salesBySpu=new Map();
- const sales30=row=>{
-  if(!salesBySpu.has(row.spuId))salesBySpu.set(row.spuId,upSummary(upIdentity(row),salesRange.start,salesRange.end,'all').gsvCents);
+ const salesBySpu=new Map();
+ const periodGsv=row=>{
+  if(!salesBySpu.has(row.spuId))salesBySpu.set(row.spuId,upSummary(upIdentity(row),start,end,'all').gsvCents);
   return salesBySpu.get(row.spuId);
  };
  return rows.sort((a,b)=>{
   const difference=b.maxDeviation-a.maxDeviation;
-  return Math.abs(difference)>1e-9?difference:sales30(b)-sales30(a);
+  return Math.abs(difference)>1e-9?difference:periodGsv(b)-periodGsv(a);
  });
 }
 

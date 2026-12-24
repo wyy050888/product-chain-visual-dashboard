@@ -37,7 +37,7 @@ const rmCommonModules=[
  rmModule('key-products',moduleNames.matrix),rmInventoryModule
 ];
 const rmSuppliersModule=rmGroup('suppliers','供应商管理',[
- rmModule('strategic-suppliers','合作产品供应商','shared'),
+ rmModule('strategic-suppliers','供应商分级数据','shared'),
  rmModule('sourcing','供应商引入预警'),rmModule('category-reserve','类目准入储备'),rmModule('core-materials','二级供应商')
 ]);
 const rmCostModule=rmModule('cost','降本增效','department-picker',{departmentOptions:()=>ccDepartments.map(({id,name})=>[id,name])});
@@ -127,8 +127,8 @@ const rmBoards=[
    rmModule('proc-staff-rating','人员评分','shared'),
    rmGroup('proc-department-metrics','关键指标大盘',[
     rmGroup('proc-supply-chain','供应链采购',[
-     rmModule('proc-strategic-suppliers','核心战略合作供应商','shared'),rmModule('proc-sourcing','产品寻源预警'),
-     rmModule('proc-category-reserve','类目准入储备'),rmModule('proc-core-materials','核心物料供应商')
+     rmModule('proc-strategic-suppliers','供应商分级数据','shared'),rmModule('proc-sourcing','供应商引入预警'),
+     rmModule('proc-category-reserve','类目准入储备'),rmModule('proc-core-materials','二级供应商')
     ]),
     rmGroup('proc-selection','自选品管理',[
      rmModule('proc-selection-overview','全景总览'),rmModule('proc-selection-analysis','分指标多维分析'),
