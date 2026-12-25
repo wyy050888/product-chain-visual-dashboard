@@ -23,7 +23,7 @@ function irLedger(){const slowIds=new Set(srRows().map(r=>r.ledgerId));return in
  const facts={violation:i%8===0?'红色':i%8===1?'黄色':'正常',profitRate:[8,10,14,9,16,7,11,13][i%8],returnRate:[62,55,40,58,22,18,50,25][i%8],receivedRate:[32,30,20,35,12,8,29,15][i%8],slow:slowIds.has(r.id)};
  facts.violationCount=i%8===0?3:i%8===1?1:0;
  facts.platformMetrics=irPlatformData(facts,i);
- const reasons=irReasons(facts),amount=stock.goodsValueCents/1000000,stale=r.staleCents/100,staleRatio=amount?stale/amount*100:0,level=reasons.some(x=>x.priority===1)?'P1':reasons.some(x=>x.priority<5)?'P2':'P3';
+ const reasons=irReasons(facts),amount=stock.goodsValueCents/1000000,stale=stock.staleValueCents/1000000,staleRatio=amount?stale/amount*100:0,level=reasons.some(x=>x.priority===1)?'P1':reasons.some(x=>x.priority<5)?'P2':'P3';
  return {...r,...stock,...facts,id:1000+i,ledgerId:r.id,spu:r.spuCode||r.model,attribute:srAttribute(r.name),brandIndex:r.brand,brand:brands[r.brand],channel:'多渠道',owner:aiOwners[r.chain],reasons,amount,stale,staleRatio,level,metric:amount,value:formatStockValue(stock.goodsValueCents,true),desc:reasons.map(irReasonText).join('；'),cutoff:bounds().cutoff};
  })}
 function irRows(){return irLedger().filter(r=>r.reasons.length&&r.totalUnits>0).sort((a,b)=>b.goodsValueCents-a.goodsValueCents||a.id-b.id)}

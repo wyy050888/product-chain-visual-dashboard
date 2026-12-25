@@ -38,7 +38,8 @@ export async function systemMenuStructure(page){
  assert.equal(await page.locator('#pt-people-page .sm-page-title').innerText(),'产品中心目标');
  await menu.getByRole('link',{name:'产品链目标',exact:true}).click();
  const chainTabs=page.getByRole('tablist',{name:'产品链目标'});
- assert.deepEqual(await chainTabs.getByRole('tab').allTextContents(),['产品规划目标','降本增效','新品','产品','店铺','库存','销售目标']);
+ assert.deepEqual(await chainTabs.getByRole('tab').allTextContents(),['产品规划目标','降本增效','新品','产品','店铺','库存']);
+ assert.equal(await page.locator('#sales-plan-page').count(),0);
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'产品规划目标');
  await page.locator('#lt-year').selectOption('2025');
  await page.locator('#lt-categories').getByRole('tab',{name:'清洁'}).click();

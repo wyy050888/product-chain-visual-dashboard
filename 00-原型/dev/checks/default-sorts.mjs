@@ -25,7 +25,7 @@ async function assertDefault(table,key,direction,cycle=false){
 async function ascending(table,key,direction){
  // 根据排序表头定位列，读取实际数量，忽略门槛/进度等辅助文案。
  const index=await table.locator('[data-rp-sort="'+key+'"]').evaluate(button=>{let index=0;for(let cell=button.closest('th').previousElementSibling;cell;cell=cell.previousElementSibling)index+=cell.colSpan;return index});
- const values=await table.locator('tbody tr:not(.scp-material-total-row)').evaluateAll((rows,i)=>rows.map(row=>{const cell=row.cells[i];return Number((cell.querySelector('.scp-count')||cell).textContent.replaceAll(',',''))}),index);
+ const values=await table.locator('tbody tr:not(.scp-material-total-row)').evaluateAll((rows,i)=>rows.map(row=>{const cell=row.cells[i];return Number((cell.querySelector('.scp-count')||cell).textContent.replaceAll(',','').replace(/家\s*$/,''))}),index);
  assert(values.every(Number.isFinite),'数量可解析');
  assert(values.every((v,i)=>!i||(direction==='asc'?values[i-1]<=v:values[i-1]>=v)),'实际数据符合 '+direction);
 }
@@ -33,23 +33,23 @@ export async function defaultSorts(page){
  cycleCases();await page.locator('a[href="#suppliers"]').click();
  const scope=selector=>page.locator('#suppliers '+selector);
  await assertDefault(scope('.scp-project-table'),'admitted','asc',true);await ascending(scope('.scp-project-table'),'admitted','asc');
- await assertDefault(scope('.scp-category-table'),'admitted','asc',true);await ascending(scope('.scp-category-table'),'admitted','asc');
+ await assertDefault(scope('.scp-category-table'),'newAdmitted','asc',true);await ascending(scope('.scp-category-table'),'newAdmitted','asc');
  await scope('[data-scp-material-view]').first().click();const material=page.locator('.scp-material-detail-table'),materialOrder=await material.locator('tbody tr').allTextContents();for(let i=0;i<3;i++)await material.locator('[data-rp-sort="电机"]').click();assert.deepEqual(await material.locator('tbody tr').allTextContents(),materialOrder,'核心物料明细恢复目录顺序');await page.locator('#close').click();
- assert.equal(await scope('.scp-resource-table').count(),1);
+ assert.equal(await scope('.scp-partner-products #scp-partner-content').count(),1);
  await scope('[data-scp-all-categories]').click();await assertDefault(page.locator('.scp-category-list-table'),'admitted','asc',true);await page.locator('#close').click();
  await page.locator('#riskrail [data-risk="0"]').click();
  for(const kind of [0,1,2,3,4,6]){
   await page.locator('[data-drawer-tab="ranking-'+kind+'"]').click();
-  if(kind===2||kind===4){await assertDefault(page.locator('.rp-list-table'),kind===2?'loss':'sellableCoverage15',kind===2?'asc':'desc',true);}
+  if(kind===2||kind===4){await assertDefault(page.locator('.rp-list-table'),kind===2?'loss':'staleValue',kind===2?'asc':'desc',true);}
   else{
    assert.equal(await page.locator('[data-rp-default-order]').count(),0);const original=await page.locator('.rp-list-table tbody tr').allTextContents();
    const header=page.locator('.rp-list-table [data-rp-sort]').first();await header.click();await header.click();await header.click();assert.deepEqual(await page.locator('.rp-list-table tbody tr').allTextContents(),original,'复合业务顺序保持');
   }
  }
- // 呆滞预警卡片和完整榜单使用同一可售天数次序。
+ // 呆滞预警卡片和完整榜单使用同一货值次序。
  await page.locator('[data-drawer-tab="ranking-4"]').click();
- const stale=page.locator('.rp-list-table'),index=await stale.locator('[data-rp-sort="sellableCoverage15"]').evaluate(e=>e.closest('th').cellIndex);
- const amounts=await stale.locator('tbody tr').evaluateAll((rows,i)=>rows.map(row=>{const text=row.cells[i].querySelector('strong').textContent;return Number(text.replace(/[^0-9.+-]/g,''))*(text.includes('w')?10000:1)}),index);assert(amounts.every((n,i)=>!i||amounts[i-1]>=n));
+ const stale=page.locator('.rp-list-table'),index=await stale.locator('[data-rp-sort="staleValue"]').evaluate(e=>e.closest('th').cellIndex);
+ const amounts=await stale.locator('tbody tr').evaluateAll((rows,i)=>rows.map(row=>{const text=row.cells[i].querySelector('strong').textContent;return Number(text.replace(/[^0-9.+-]/g,''))*(text.includes('万元')?10000:1)}),index);assert(amounts.every((n,i)=>!i||amounts[i-1]>=n));
  await page.locator('[data-drawer-tab="ranking-1"]').click();await page.locator('.rp-list-table button').filter({hasText:'查看详情'}).first().click();await assertDefault(page.locator('[data-sd-spu-table]'),'gsvCents','desc',true);await page.locator('.drawer-back').click();
  await page.locator('[data-drawer-tab="ranking-2"]').click();await page.locator('.rp-list-table button').filter({hasText:'查看详情'}).first().click();await page.locator('[data-drawer-tab="stock"]').click();await assertDefault(page.locator('#up-stock-skus'),'totalUnits','desc',true);await page.locator('#close').click();
  // Close any restored parent ranking before opening the cost section.

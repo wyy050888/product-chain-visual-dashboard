@@ -553,7 +553,7 @@
 
   const stagnantColumns = [
     ["staleUnits", "库存", "staleUnits"], ["staleValue", "货值", "staleValueCents"],
-    ["age", "最高库龄区间", "staleMaxAgeDays"], ["responsibleChannel", "责任渠道"],
+    ["age", "最高库龄区间", "bandMin"], ["responsibleChannel", "责任渠道"],
     ["warehouse", "我司可售库存", "warehouse"], ["coverage15", "我司可售天数", "coverage15"],
     ["dailyNet15", "近15日均净销量", "dailyNet15"]
   ];
@@ -567,33 +567,38 @@
 
   const stagnantAgeRule = "该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。";
 
-  function planStagnantAgeBand(row) {
-    const band = mU.find(({ min, max }) => row.staleMaxAgeDays >= min && row.staleMaxAgeDays < max);
-    if (!band) return { label: "—", units: null };
-    if (band.min === mU[0].min) return { label: band.label, units: row.staleUnits };
-
+  // 供应链看板独立运行。按同一批次口径计算列表余额及最高库龄区间。
+  const planStagnantBands = [[361, "361天及以上"], [151, "151–360天"], [121, "121–150天"], [91, "91–120天"]];
+  function planStagnantRow(row) {
     const { spuId, attribute, staleUnits, staleValueCents, snapshotDate } = row;
-    const batches = y7({ spuId, season: attribute, staleUnits, staleValueCents }, snapshotDate, {
+    const batches = row.staleBatches ?? y7({ spuId, season: attribute, staleUnits, staleValueCents }, snapshotDate, {
       date: row.staleOldestReceivedDate, units: row.staleOldestSellableUnits
     });
-    const units = batches.reduce((total, batch) => {
+    const result = { ...row, staleUnits: 0, staleValueCents: 0, bandMin: 0, bandUnits: 0 };
+    for (const batch of batches) {
       const age = qe(batch.receivedDate, snapshotDate);
-      return age >= band.min && age < band.max ? total + batch.units : total;
-    }, 0);
-    return { label: band.label, units };
+      const band = planStagnantBands.find(([min]) => age >= min);
+      if (!band || !(batch.units > 0)) continue;
+      result.staleUnits += batch.units;
+      result.staleValueCents += batch.valueCents ?? 0;
+      if (band[0] > result.bandMin) {
+        [result.bandMin, result.bandLabel] = band;
+        result.bandUnits = 0;
+      }
+      if (band[0] === result.bandMin) result.bandUnits += batch.units;
+    }
+    return result;
   }
 
   function planStagnantMetrics(row) {
     const metrics = new Map(lU(row).map((metric) => [metric.key, metric]));
     const stockValue = (cents) => Number.isFinite(cents) ? $(cents / 1e6, 2) + "万元" : "—";
     metrics.get("staleValue").value = stockValue(row.staleValueCents);
-    const band = planStagnantAgeBand(row);
     const age = metrics.get("age");
-    age.value = band.label;
-    age.target = Number.isFinite(band.units) ? "库存 " + aa(band.units) : "";
+    age.value = row.bandLabel;
+    age.target = "库存 " + aa(row.bandUnits);
     metrics.get("warehouse").target = "货值 " + stockValue(row.warehouseValueCents);
-    metrics.get("coverage15").tone = Number.isFinite(row.coverage15) && xt("stock.warning.coverageDays", row.coverage15, ug(row))
-      ? "rp-quality-red" : "rp-quality-gray";
+    metrics.get("coverage15").tone = Number.isFinite(row.coverage15) ? "rp-quality-normal" : "rp-quality-gray";
     metrics.set("responsibleChannel", $a("responsibleChannel", "责任渠道", RM(row) ?? "—", "rp-quality-normal"));
     return metrics;
   }
@@ -607,7 +612,7 @@
       ...stagnantColumns.map(([key, label, field]) => [label, field ? "ps-number" : "", key]), ["操作", "ps-action"]];
     const header = `<thead><tr>${headers.map(([label, style, key]) => {
       const name = stagnantSortFields.has(key) ? qd(key, label, sort, 4, defaultStagnantSort) : h(label);
-      const rule = key === "age" ? stagnantAgeRule : ch[key]?.[1];
+      const rule = ({ age: stagnantAgeRule, staleUnits: "该 SKU 库龄≥91天的库存件数。", staleValue: "该 SKU 库龄≥91天的库存货值。" })[key] ?? ch[key]?.[1];
       return `<th scope="col" class="${style}">${name}${tableMetricHelp(label, rule)}</th>`;
     }).join("")}</tr></thead>`;
     const entries = rows.map((row, index) => {
@@ -629,7 +634,7 @@
       button.setAttribute("aria-pressed", String(season === stagnantSeason));
       button.querySelector("span").textContent = season === "all" ? categoryRows.length : categoryRows.filter((row) => row.attribute === season).length;
     });
-    panel.querySelector("#ps-stagnant-help").dataset.metricRule = oU();
+    panel.querySelector("#ps-stagnant-help").dataset.metricRule = "入榜条件\n• 存在库龄≥91天的库存\n\n排序规则\n1. 呆滞货值降序\n2. 最高库龄区间从老到新\n3. 呆滞库存占比降序";
     const viewAll = panel.querySelector("[data-ps-stagnant-all]");
     viewAll.textContent = `查看全部 ${rows.length} ›`;
     viewAll.disabled = !rows.length;
@@ -641,7 +646,7 @@
   function refreshPlanStagnant() {
     if (board.hidden || state.department !== "management" || !board.querySelector(".ps-stagnant")) return;
     const date = Ma();
-    planStagnantRows = ii({ start: q(date, -29), end: date }, () => g6().filter(nU).sort(sU));
+    planStagnantRows = ii({ start: q(date, -29), end: date }, () => g6().map(planStagnantRow).filter(row => row.staleUnits > 0).sort((a, b) => f6(a, b, [["staleValueCents", -1], ["bandMin", -1], [iU, -1]])));
     renderPlanStagnant();
   }
 

@@ -5,7 +5,7 @@ function rpRankingName(kind){return Number(kind)===1&&qcOnSystemBoard()?'店铺�
 function rpRankingTabLabel(kind){return rpRankingName(kind)?.replace(/（实时）$/,'')}
 const rpCardKeys={0:['return','received','sanctions','offShelf','contact'],1:['gsv','netSales','sanctions','limited','score'],
   2:['gsv','margin','loss','return','total'],3:['gsv','margin','return','total','turn'],
-  4:['staleUnits','staleValue','age','dailyNet15'],6:['gsv','netSales','margin','return','received']};
+  4:['staleUnits','staleValue','dailyNet15'],6:['gsv','netSales','margin','return','received']};
 function rpField(key,name,value,tone='',hint='',target=''){return{key,name,value:String(value??'—'),tone,hint,target}}
 function rpCount(n){return Number.isFinite(n)?fmt(n)+'件':'—'}
 function rpTone(hit){return hit===null?'':hit?'red':'green'}

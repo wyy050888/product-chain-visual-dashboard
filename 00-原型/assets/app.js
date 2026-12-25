@@ -214,18 +214,16 @@ brcDefine('stock','历史高危库存参数',[
 ]);
 // 库存预警使用完整条件组；旧天数键沿用，历史数值自动生成对应条件。
 brcDefine('stock','库存预警规则',[
- ['stock.warning.warehouse','我司可售库存',0,'件','＞',0,1000000000,true],
- ['stock.warning.netSales','近15日净销量',0,'件','＞',0,1000000000,true],
- ['stock.warning.coverageDays','我司可售天数',60,'天','≥',1,3650,true],
+ ['stock.warning.units','库龄61–90天的库存',0,'件','＞',0,1000000000,true],
  ['stock.shortage.excluded','是否清仓或下架',0,'','＝',0,1,true],
  ['stock.shortage.netSales','近15日净销量',0,'件','＞',0,1000000000,true],
  ['stock.shortage.sellableDays','可售天数上限（含）',15,'天','≤',1,3650,true],['stock.shortage.totalDays','总可售天数上限（含）',45,'天','≤',1,3650,true]
 ]);
 brcDefinitions.find(rule=>rule.key==='stock.shortage.excluded').valueType='boolean';
 brcDefine('stock','呆滞产品Top10',[
- ['stock.top.minAgeDays','呆滞库存库龄下限（含）',60,'天','≥',1,3650,true]
+ ['stock.top.minAgeDays','呆滞库存库龄下限（含）',91,'天','≥',1,3650,true]
 ]);
-// 撤下独立配置入口，保留旧键供历史缓存读取；Top10入池改为共用stock.slowDays。
+// 撤下独立配置入口，保留旧键供历史缓存读取；Top10按批次库龄固定判定。
 for(const rule of brcDefinitions)if(['stock.profit','stock.return','stock.received','stock.violations','stock.top.minAgeDays'].includes(rule.key))rule.configurable=false;
 // 撤下库存规则及预警配置入口；运行目录和已保存的业务条件继续保留。
 for(const rule of brcDefinitions)if(rule.group==='stock'&&['库存规则','库存预警规则'].includes(rule.section))rule.configurable=false;
@@ -333,9 +331,10 @@ function brcMetricConfig(key){
  const item=brcEditorByKey.get(key);
  const choices=entries=>entries.map(([id,label,source])=>{const field=brcEditorByKey.get(source);return {id,label,unit:field.unit,min:field.min,max:field.max,integer:field.integer,valueType:field.valueType||'number'}});
  if(item.band?.startsWith('score.'))return {default:'value',choices:[['value','店铺分'],['productScore','商品分'],['logisticsScore','物流分'],['serviceScore','服务分']].map(([id,label])=>({id,label,unit:'分',min:0,max:5,integer:false}))};
- if(key.startsWith('stock.warning.')||key.startsWith('stock.shortage.'))return {
-  default:({'stock.warning.warehouse':'warehouse','stock.warning.netSales':'netSales15','stock.warning.coverageDays':'coverage15','stock.shortage.excluded':'excluded','stock.shortage.netSales':'netSales15','stock.shortage.sellableDays':'sellableCoverage15','stock.shortage.totalDays':'totalCoverage15'})[key],
-  choices:choices([['sellableUnits','可售库存','stock.warning.warehouse'],['warehouse','我司可售库存','stock.warning.warehouse'],['netSales15','近15日净销量','stock.warning.netSales'],['coverage15','我司可售天数','stock.warning.coverageDays'],['sellableCoverage15','可售天数','stock.shortage.sellableDays'],['totalCoverage15','总可售天数','stock.shortage.totalDays'],...(key.startsWith('stock.shortage.')?[['excluded','是否清仓或下架','stock.shortage.excluded']]:[])])
+ if(key==='stock.warning.units')return {default:'warningUnits',choices:choices([['warningUnits','库龄61–90天的库存',key]])};
+ if(key.startsWith('stock.shortage.'))return {
+  default:({'stock.shortage.excluded':'excluded','stock.shortage.netSales':'netSales15','stock.shortage.sellableDays':'sellableCoverage15','stock.shortage.totalDays':'totalCoverage15'})[key],
+  choices:choices([['sellableUnits','可售库存','stock.warning.units'],['warehouse','我司可售库存','stock.warning.units'],['netSales15','近15日净销量','stock.shortage.netSales'],['coverage15','我司可售天数','stock.shortage.sellableDays'],['sellableCoverage15','可售天数','stock.shortage.sellableDays'],['totalCoverage15','总可售天数','stock.shortage.totalDays'],...(key.startsWith('stock.shortage.')?[['excluded','是否清仓或下架','stock.shortage.excluded']]:[])])
  };
  if(brcRefurbCycleKeys.includes(key))return {default:'value',choices:[{id:'value',label:'翻新耗时',unit:'天',min:0,max:365,integer:true}]};
  if(item.band?.startsWith('return.'))return {default:'value',choices:[{id:'value',label:item.band==='return.received'?'已收退偏差':'总退偏差',unit:item.unit,min:item.min,max:item.max,integer:item.integer}]};
@@ -658,7 +657,7 @@ const brcResultGroups=[
  {id:'quality-worsening',title:'退货恶化',keys:['quality.worsenSales','quality.worsenReturn','quality.worsenReceived'],parts:['quality.worsenSales','quality-worsening-rate'],op:'all'},
  {id:'quality-worsening-rate',title:'退货增长条件',keys:['quality.worsenReturn','quality.worsenReceived'],parent:'quality-worsening',op:'any'},
  {id:'stock-platform',title:'高危库存',keys:['stock.profit','stock.return','stock.received','stock.violations'],op:'any'},
- {id:'stock-stagnant-warning',title:'呆滞预警',keys:['stock.warning.warehouse','stock.warning.netSales','stock.warning.coverageDays'],op:'all'},
+ {id:'stock-stagnant-warning',title:'呆滞预警',keys:['stock.warning.units'],op:'all'},
  {id:'stock-shortage-warning',title:'缺货预警',keys:['stock.shortage.excluded','stock.shortage.netSales','stock.shortage.sellableDays','stock.shortage.totalDays'],parts:['stock.shortage.excluded','stock.shortage.netSales','stock-shortage-days'],op:'all'},
  {id:'stock-shortage-days',title:'天数条件',keys:['stock.shortage.sellableDays','stock.shortage.totalDays'],parent:'stock-shortage-warning',op:'any'}
 ];
@@ -808,7 +807,7 @@ function brcUpgradeQuarterGsv(saved){
 }
 const brcFixedConditionKeys=new Set([
  'quality.worsenReturn','quality.worsenReceived',
- 'stock.warning.warehouse','stock.warning.netSales','stock.warning.coverageDays'
+ 'stock.warning.units','stock.top.minAgeDays'
 ]);
 function brcRead(){
  try{
@@ -824,7 +823,7 @@ function brcRead(){
   // 本次订正仅升级退货灯色，保留其他业务配置；后续用户保存的条件正常保留。
   const upgradeReturns=data.returnRuleRevision!==1,returnKeys=new Set(brcBands.filter(b=>b.id.startsWith('return.')).flatMap(b=>b.keys));
   if(upgradeReturns){values['lights.return']=2;values['lights.received']=.5;}
-  // 退货恶化使用增长率门槛，呆滞预警使用固定的我司可售口径及三项入榜条件。
+  // 退货恶化使用增长率门槛，呆滞预警和已呆滞按固定库龄分段。
   for(const key of brcFixedConditionKeys)values[key]=brcDefaults[key];
   const defaults=brcDefaultConditions(values),conditions=brcExpandLegacyFallbacks(Object.fromEntries(Object.entries(defaults).map(([key,c])=>[key,data.version>=2&&data.conditions?.[key]&&!brcFixedConditionKeys.has(key)&&!(upgradeReturns&&returnKeys.has(key))&&!key.startsWith('grades.')&&!(upgradeShopReturns&&key==='shops.returnExcess')?brcNormalizeCondition(data.conditions[key]):c])));
   // 旧版只有数值，保留自定义及时率的下限语义。
@@ -4948,7 +4947,7 @@ function irLedger(){const slowIds=new Set(srRows().map(r=>r.ledgerId));return in
  const facts={violation:i%8===0?'红色':i%8===1?'黄色':'正常',profitRate:[8,10,14,9,16,7,11,13][i%8],returnRate:[62,55,40,58,22,18,50,25][i%8],receivedRate:[32,30,20,35,12,8,29,15][i%8],slow:slowIds.has(r.id)};
  facts.violationCount=i%8===0?3:i%8===1?1:0;
  facts.platformMetrics=irPlatformData(facts,i);
- const reasons=irReasons(facts),amount=stock.goodsValueCents/1000000,stale=r.staleCents/100,staleRatio=amount?stale/amount*100:0,level=reasons.some(x=>x.priority===1)?'P1':reasons.some(x=>x.priority<5)?'P2':'P3';
+ const reasons=irReasons(facts),amount=stock.goodsValueCents/1000000,stale=stock.staleValueCents/1000000,staleRatio=amount?stale/amount*100:0,level=reasons.some(x=>x.priority===1)?'P1':reasons.some(x=>x.priority<5)?'P2':'P3';
  return {...r,...stock,...facts,id:1000+i,ledgerId:r.id,spu:r.spuCode||r.model,attribute:srAttribute(r.name),brandIndex:r.brand,brand:brands[r.brand],channel:'多渠道',owner:aiOwners[r.chain],reasons,amount,stale,staleRatio,level,metric:amount,value:formatStockValue(stock.goodsValueCents,true),desc:reasons.map(irReasonText).join('；'),cutoff:bounds().cutoff};
  })}
 function irRows(){return irLedger().filter(r=>r.reasons.length&&r.totalUnits>0).sort((a,b)=>b.goodsValueCents-a.goodsValueCents||a.id-b.id)}
@@ -5605,13 +5604,13 @@ function ipIndicator(kind,value){
 const ipMetricRules={
  warehouse:{title:'我司可售库存',formula:'聚水潭实体仓＋京东现货库存',note:'按SPU去重汇总，数量单位为件'},
  warehouseValue:{title:'我司可售货值',formula:'Σ（我司可售SKU库存数量 × 财务单价）',note:'只计算我司可售库存对应货值'},
- staleUnits:{title:'呆滞库存',formula:'Σ（库存台账认定的呆滞SKU库存数量）',note:'数量单位为件；沿用底层呆滞认定，不按汇总比率重新判定'},
+ staleUnits:{title:'呆滞库存',formula:'Σ（库龄≥91天的批次库存数量）',note:'统计聚水潭实体仓和京东现货库存，单位为件'},
  staleRatio:{title:'呆滞库存占比',formula:'呆滞库存数量 ÷ 总库存数量 × 100%',note:'总库存按五项库存组成汇总，与呆滞榜一致'},
  staleValueRatio:{title:'呆滞金额占比',formula:'呆滞库存金额 ÷ 总库存货值 × 100%',note:'先合计货值再计算，不平均SPU占比'},
  num:{title:'库存数',formula:'仓内库存＋工厂库存',note:'仓内包含仓中与仓外库存；工厂包含良品与非良品，按SKU汇总'},
  amount:{title:'库存总金额',formula:'Σ（SKU库存数 × 财务价）',note:'财务价包含税与品牌费用'},
  turn:{title:'库存周转率',formula:'所选期间出库成本 ÷ 同期平均库存成本',note:'成本及平均库存成本沿用统一库存期间台账',groups:[['月度',...ipThresholds.turn.month],['季度',...ipThresholds.turn.quarter],['年度',...ipThresholds.turn.year]]},
- stale:{title:'呆滞库存金额',formula:'Σ（呆滞SKU库存数 × 财务价）',note:'呆滞范围沿用库存台账认定；财务价包含税与品牌费用'},
+ stale:{title:'呆滞库存金额',formula:'Σ（呆滞SKU库存数 × 财务价）',note:'仅统计库龄≥91天的批次；财务价包含税与品牌费用'},
  delivery:{title:'新机交付及时率',formula:'按SPU统计：新机交付及时率 = （考核期内的已交付量+考核期内最新良品库存数（人工导入））/ 排产表考核期的计划产量',note:'按SPU汇总分子、分母后计算',groups:[['月度',...ipThresholds.delivery]]}
 };
 function ipHelp(key){const r=ipMetricRules[key];return `<span class="metric-help ip-metric-help" role="button" tabindex="0" aria-label="查看${r.title}规则" data-ip-rule="${key}" data-metric-rule="${esc(r.formula+'；'+r.note)}"></span>`}
@@ -5700,10 +5699,10 @@ function ipStockCategory(record){
  if(record.chain===3)return /润眼|眼镜|按摩/.test(record.name||'')?'健康类':'个护类';
  return {0:'清洁类',1:'厨电类',2:'环境类'}[record.chain]||null;
 }
-function ipStockRecords(ledger){
+function ipStockRecords(ledger,rawAge=false){
  return upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>ledger.map(record=>{
-  const row={...record,...upStockFacts(record),category:ipStockCategory(record),brandName:brands[record.brand],deliveryOn:record.monthOn,deliveryDue:record.monthDue};
-  return {...row,...ipStockSum([row])};
+  const row={...record,...upStockFacts(record,rawAge),category:ipStockCategory(record),brandName:brands[record.brand],deliveryOn:record.monthOn,deliveryDue:record.monthDue};
+  return rawAge?row:{...row,...ipStockSum([row])};
  }));
 }
 function ipStockSum(records){
@@ -6185,7 +6184,7 @@ function ipRenderBrandShareTooltip(host,help){
   ['占比',fmt(Number(row.dataset.share),1)+'%']
  ]);
 }
-// 库存管控展示已发生呆滞：按真实库存库龄判断，与可售天数预警分离。
+// 库存管控展示已发生呆滞：按真实库存库龄判断，与61–90天的预警库存分离。
 let ipStagnantChain='all';
 function ipStagnantEligible(row){
  return Number.isFinite(row.staleUnits)&&row.staleUnits>0&&Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays>=ipStagnantMinAgeDays;
@@ -6207,19 +6206,20 @@ function ipStagnantTopModel(rows,chains=null){
  const counts={all:eligible.length,...Object.fromEntries([...byChain].map(([chain,items])=>[chain,items.length]))};
  return {count:selected.length,rows:selected.sort(ipStagnantCompare).slice(0,10),counts,activeChain};
 }
+const ipStagnantKeys=['staleUnits','staleValue','age','responsibleChannel','warehouse','coverage15','dailyNet15'];
 const ipStagnantSort={key:'staleValue',direction:'desc'};
 const ipStagnantMetricRules={
- get staleUnits(){return `该 SKU 在聚水潭实体仓和京东现货库存中，库龄大于 ${ipStagnantMinAgeDays-1} 天的件数。`},
- get staleValue(){return `该 SKU 库龄大于 ${ipStagnantMinAgeDays-1} 天的库存对应的总货值。`},
+ get staleUnits(){return `该 SKU 在聚水潭实体仓和京东现货库存中，库龄≥${ipStagnantMinAgeDays}天的件数。`},
+ get staleValue(){return `该 SKU 库龄≥${ipStagnantMinAgeDays}天的库存对应的总货值。`},
  get age(){return rpStagnantMetricLabels.age[1]},
  responsibleChannel:'用我司可售库存判定责任渠道，当出现产品呆滞时，判断当前我司可售天数最高的虚拟仓'
 };
 function ipStagnantRule(){
- return ['入榜条件','• 存在库龄＞'+(ipStagnantMinAgeDays-1)+'天的库存','','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
+ return ['入榜条件','• 存在库龄≥'+ipStagnantMinAgeDays+'天的库存','','排序规则','1. 呆滞货值降序','2. 最高库龄区间从老到新','3. 呆滞库存占比降序'].join('\n');
 }
 // 已发生呆滞按库龄入榜；数量、金额和可售天数使用普通数值色。
 function ipStagnantFields(row){
- return rpFields(4,row,rpStockCardKeys[4]).map(field=>{
+ return rpFields(4,row,ipStagnantKeys).map(field=>{
   if(['staleUnits','staleValue'].includes(field.key)){
    return {...field,tone:Number.isFinite(field.sortValue)?'rp-quality-normal':'rp-quality-gray',targetTone:'rp-quality-gray',cardTargetTone:'rp-quality-gray'};
   }
@@ -6228,7 +6228,7 @@ function ipStagnantFields(row){
 }
 function ipStagnantTable(model){
  if(!model.rows.length)return '<div class="empty">当前筛选下暂无符合条件的呆滞产品</div>';
- const keys=rpStockCardKeys[4];
+ const keys=ipStagnantKeys;
  const fields=new Map(model.rows.map(row=>[row,ipStagnantFields(row)]));
  const ranked=new Map(model.rows.map((row,index)=>[row.skuId,index+1]));
  const rows=ipStagnantSort.key==='age'?ipSortByAgeBand(model.rows,ipStagnantSort.direction):rpSortRows(model.rows,ipStagnantSort,(row,key)=>fields.get(row).find(field=>field.key===key)?.sortValue);
@@ -6286,7 +6286,7 @@ function ipStaleSampleBatches(row,date,oldest=null){
  const known=oldest&&ipSnapshotDate(oldest.date)&&oldest.date<=date&&Number.isSafeInteger(oldest.units)&&oldest.units>0;
  const oldestAge=known?aiFlowDayDiff(oldest.date,date):null,oldestUnits=known?Math.min(row.staleUnits,oldest.units):0;
  const quantities=splitTarget(row.staleUnits-oldestUnits,weights.map((value,index)=>value+(seed+index*7)%9));
- const maxAge=oldestAge>ipStagnantMinAgeDays?oldestAge-1:oldestAge;
+ const maxAge=oldestAge>61?oldestAge-1:oldestAge;
  const ages=[66+seed%20,94+seed%20,124+seed%20,168+seed%80];
  const batches=quantities.map((units,index)=>({units,receivedDate:shiftDate(date,-(known?Math.min(ages[index],maxAge):ages[index]))})).filter(batch=>batch.units>0);
  if(oldestUnits)batches.push({units:oldestUnits,receivedDate:oldest.date});
@@ -6344,7 +6344,7 @@ function ipNormalizeSnapshot(snapshot){
  return {date:snapshot.date,source:snapshot.source==='local-sample'?'local-sample':'snapshot',scope:snapshot.scope===ipTotalStockScope?ipTotalStockScope:'legacy',rows};
 }
 function ipReadSnapshots(){
- try{const data=JSON.parse(localStorage.getItem(IP_STALE_SNAPSHOTS_KEY)||'null');return data?.version===1&&Array.isArray(data.snapshots)?data.snapshots.map(ipNormalizeSnapshot).filter(Boolean):[]}catch(_){return []}
+ try{const data=JSON.parse(localStorage.getItem(IP_STALE_SNAPSHOTS_KEY)||'null');return data?.version===1&&Array.isArray(data.snapshots)?data.snapshots.map(ipNormalizeSnapshot).filter(item=>item&&(item.source==='snapshot'||data.staleFrom===91)):[]}catch(_){return []}
 }
 let ipStaleSnapshots=ipReadSnapshots();
 function ipSampleGroupId(season,chain){return 'sample:'+season+(chain?':'+chain:'')}
@@ -6367,7 +6367,7 @@ function ipSnapshotsForStorage(snapshots,current){
 }
 function ipCacheSnapshots(snapshots){
  ipStaleSnapshots=snapshots;
- try{localStorage.setItem(IP_STALE_SNAPSHOTS_KEY,JSON.stringify({version:1,snapshots:ipStaleSnapshots}))}catch{
+ try{localStorage.setItem(IP_STALE_SNAPSHOTS_KEY,JSON.stringify({version:1,staleFrom:ipStagnantMinAgeDays,snapshots:ipStaleSnapshots}))}catch{
   // 样例缓存写入受限时，图表仍使用本次页面生成的快照。
  }
 }
@@ -6400,30 +6400,28 @@ function ipCaptureSnapshot(records,date=DATA_CUTOFF){
 }
 // 分布按批次统计，趋势先汇总分子分母再算金额占比；缺失快照不补零。
 // 库龄按整天统计，分布表和榜单共用含首尾的区间。
-const ipStagnantMinAgeDays=61;
-const ipStaleAgeBands=[ipStagnantMinAgeDays,91,121,151,361].map((min,index,starts)=>{
+const ipStagnantMinAgeDays=91;
+const ipStaleAgeBands=[ipStagnantMinAgeDays,121,151,361].map((min,index,starts)=>{
  const max=(starts[index+1]??Infinity)-1;
  return {min,max,label:Number.isFinite(max)?min+'–'+max+'天':min+'天及以上'};
 });
 function ipStaleAgeBand(age,bands=ipStaleAgeBands){
  if(Number.isSafeInteger(age))return bands.find(item=>age>=item.min&&age<=item.max);
 }
-// 仅扣除能确定未满 61 天的批次，未分档余额沿用台账，原始快照和总库存不变。
+// 以入库批次为准，未提供库龄的余额不推算。压缩的历史样例已按同一规则汇总。
 function ipStaleBalance(row,batches,date){
- if(!batches?.length){
-  if(Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays<ipStagnantMinAgeDays)return {staleUnits:0,staleValueCents:0};
-  return {};
+ const totals={warningUnits:0,warningValueCents:0,staleUnits:0,staleValueCents:0};
+ if(!batches?.length&&String(row.spuId).startsWith('sample:')){
+  return {...totals,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents};
  }
- let units=0,value=0;
- for(const batch of batches){
-  if(aiFlowDayDiff(batch.receivedDate,date)<ipStagnantMinAgeDays){
-   units+=batch.units;
-   value+=batch.valueCents??0;
-  }
+ for(const batch of batches||[]){
+  const age=aiFlowDayDiff(batch.receivedDate,date);
+  if(!Number.isSafeInteger(age)||age<=60||!(batch.units>0))continue;
+  const group=age<ipStagnantMinAgeDays?'warning':'stale';
+  totals[group+'Units']+=batch.units;
+  totals[group+'ValueCents']+=batch.valueCents??0;
  }
- if(!units&&!value)return {};
- const staleUnits=Math.max(0,row.staleUnits-units);
- return {staleUnits,staleValueCents:staleUnits?Math.max(0,row.staleValueCents-value):0};
+ return totals;
 }
 function ipStaleSeasonRows(){return filterCatalog.seasons.map((label,index)=>({label,index,units:0,valueCents:0}))}
 function ipSnapshotChain(row){return row.chain??ipSnapshotChains.get(row.spuId)}
@@ -6496,26 +6494,23 @@ function ipHighestStaleBand(batches,date,expected,knownMax){
  return {staleMaxAgeDays:days,staleAgeBand:label,staleAgeBandUnits:complete&&label?totals.get(label):null};
 }
 
-// 原型按 SKU 拆分同一份 SPU 批次。每批和每个 SKU 的件数均守恒。
-function ipSampleSkuBatches(record,rows,date,season){
- const remaining=rows.map(r=>r.staleUnits),groups=rows.map(()=>[]);
- if(!record.staleOldestReceivedDate||!remaining.every(n=>Number.isSafeInteger(n)&&n>=0))return groups;
- const batches=ipStaleSampleBatches({...record,season,staleValueCents:0},date,{date:record.staleOldestReceivedDate,units:record.staleOldestSellableUnits});
+// 台账有 SKU 时按原批次归属。仅无 SKU 的 SPU 样例按库存权重拆分，金额跟随分到的件数。
+function ipSkuRankingBands(batches,rows,date){
+ const groups=rows.map(()=>[]),weights=rows.map(row=>row.warehouse);
  for(const batch of batches){
-  const oldest=rows.map(r=>r.staleOldestSellableUnits??0);
-  const parts=batch.receivedDate===record.staleOldestReceivedDate&&oldest.reduce((a,b)=>a+b,0)===batch.units?oldest:splitTarget(batch.units,remaining);
-  parts.forEach((units,i)=>{remaining[i]-=units;if(units)groups[i].push({receivedDate:batch.receivedDate,units})});
+  if(!(batch.units>0))continue;
+  if(batch.skuId!=null){
+   const index=rows.findIndex(row=>String(row.skuId)===String(batch.skuId));
+   groups[index]?.push(batch);
+   continue;
+  }
+  const quantities=splitTarget(batch.units,weights),values=splitTarget(batch.valueCents??0,quantities);
+  quantities.forEach((units,i)=>{
+   if(units)groups[i].push({receivedDate:batch.receivedDate,units,valueCents:values[i]});
+  });
  }
- return groups;
-}
-function ipSkuRankingBands(record,rows,date,season,snapshotRow){
- const actual=snapshotRow?.batches??record.staleBatches;
- const groups=Array.isArray(actual)?rows.map(r=>actual.filter(b=>b.skuId===r.skuId)):ipSampleSkuBatches(record,rows,date,season);
- return rows.map((row,i)=>{
-  const batches=row.staleBatches??groups[i];
-  const band=ipHighestStaleBand(batches,date,row.staleUnits,row.staleMaxAgeDays);
-  return {...band,...ipStaleBalance(row,batches,date)};
- });
+ return groups.map(group=>({...ipStaleBalance({},group,date),
+  ...ipHighestStaleBand(group,date,group.reduce((sum,batch)=>sum+batch.units,0),null)}));
 }
 // 两组货值共用左轴，占比独立右轴；无快照的期次断开折线，不画成零库存。
 function ipStaleAxisMaximum(value){
@@ -6660,13 +6655,13 @@ function ipMountGroupSort(dimension,records){
  };
 }
 function ipInventoryView(access){
- const ledger=ipInventoryLedger(),all=ipStockRecords(ledger);
+ const ledger=ipInventoryLedger(),all=ipStockRecords(ledger,true);
  const snapshot=ipCaptureSnapshot(all);
  const current=new Map(snapshot?.date===DATA_CUTOFF?snapshot.rows.map(row=>[row.spuId,row]):[]);
  const chains=ipEffectiveChains(access),base=ipSeasonLedger(ipChainRows(all,chains)).map(row=>{
   const source=current.get(String(row.spuId))??row;
-  const {staleUnits,staleValueCents}=source;
-  return {...row,staleUnits,staleValueCents,...ipStaleBalance(source,source.batches??row.staleBatches,DATA_CUTOFF)};
+  const aged={...row,...ipStaleBalance(source,source.batches??row.staleBatches,DATA_CUTOFF)};
+  return {...aged,...ipStockSum([aged])};
  });
  const stockRecords=ipMetricRecords(base,ipMetricPeriod),balance=upStockBalanceSummary(base);
  return {ledger,chains,stockRecords,balance,overview:ipOverviewSummary(stockRecords,balance)};
@@ -8883,8 +8878,8 @@ const metricDefinitions = {
   '库存数': '统计截止日所选范围内的库存件数。',
   '库存总金额': '统计截止日所选库存范围的台账计价金额合计。',
   '库存货值': '统计截止日库存的台账计价货值。',
-  '呆滞库存金额': '统计截止日被库存台账归为呆滞的库存货值。',
-  '呆滞货值': '统计截止日被库存台账归为呆滞的库存货值。',
+  '呆滞库存金额': '统计截止日库龄≥91天的库存货值。',
+  '呆滞货值': '统计截止日库龄≥91天的库存货值。',
   '滞销库存货值': '统计截止日滞销库存的台账货值；与同口径滞销金额不重复相加。',
   '滞销金额': '当前台账中的滞销库存货值，不与同口径库存货值重复累计。',
   '滞销库存数': '按滞销货值占仓内货值的比例折算库存数量，属于折算值。',
@@ -10995,7 +10990,7 @@ inventoryRows=function() {
 };
 const upOriginalInventoryLedger=inventoryProductLedger;
 inventoryProductLedger=function(){return upOriginalInventoryLedger().map(upInventoryFacts)};
-function upStockFacts(r) {
+function upStockFacts(r,rawAge=false) {
   const p=upIdentity(r), range=upWindow(),s=upSummary(p,range.start,range.end);
   const days=Math.max(1,aiFlowDayDiff(range.start,range.end)+1);
   const index=p.sourceRow-1, warehouse=r.num, factory=r.sampleFactoryUnits??Math.round(r.num*(.12+(index%4)*.04));
@@ -11006,12 +11001,20 @@ function upStockFacts(r) {
   const {dailyNet15,coverage15:slowCoverage,totalCoverage15}=upSellableStock(p,warehouse,range.end,balance.totalUnits);
   const metrics=brcStockMetrics({...balance,warehouse,dailyNet15,coverage15:slowCoverage,totalCoverage15});
   const slow=brcStockStagnant({warehouse,dailyNet15,...metrics});
-  return {...balance,warehouse,factory,undelivered,financePriceCents,
+  const result={...balance,warehouse,factory,undelivered,financePriceCents,
     coverage,slowCoverage,slow,dailyNet15,...metrics,sales:s.sales,gsvCents:s.gsvCents,
     staleMaxAgeDays:r.staleOldestReceivedDate?Math.max(0,aiFlowDayDiff(r.staleOldestReceivedDate,range.end)):null,
     staleOldestSellableUnits:r.staleOldestReceivedDate&&Number.isFinite(r.staleOldestSellableUnits)?r.staleOldestSellableUnits:null,
     staleUnits:Number.isFinite(r.staleUnits)?r.staleUnits:r.amountCents?Math.round(r.num*r.staleCents/r.amountCents):0,
     staleValueCents:Math.round(r.staleCents*10000)};
+  // 快照生成需要原始台账；详情、榜单和诊断统一使用按库龄拆分后的余额。
+  if(rawAge===true)return result;
+  const snapshot=ipStaleSnapshots.find(item=>item.source==='snapshot'&&item.scope===ipTotalStockScope&&item.date===range.end);
+  const actual=snapshot?.rows.find(row=>row.spuId===String(r.spuId));
+  const ageBatches=actual?.batches??r.staleBatches??ipStaleSampleBatches(
+    {...result,spuId:r.spuId,season:pfIdentity(r).attribute},range.end,
+    {date:r.staleOldestReceivedDate,units:result.staleOldestSellableUnits});
+  return {...result,ageBatches,...ipStaleBalance(result,ageBatches,range.end)};
 }
 const upOriginalSlowRows=srRows;
 srRows=function(){return upOriginalSlowRows().map(r=>({...r,...upStockFacts(r)})).filter(r=>r.slow)};
@@ -12109,6 +12112,10 @@ function upStockModel(m,state,metrics=null){
    warehouse:warehouse[i],warehouseClass1,warehouseClass2,warehouseValueCents:warehouseValue[i],...upStockCoverage(warehouse[i],totalUnits,dailyNet15),
    factory:factory[i],factoryAvailable:factoryAvailable[i],netSales15,dailyNet15,turn:Number.isFinite(cost[i])&&average[i]>0?cost[i]/average[i]:null};
  });
+ if(stock.ageBatches){
+  const bands=ipSkuRankingBands(stock.ageBatches,rows,end);
+  rows.forEach((sku,i)=>Object.assign(sku,bands[i]));
+ }
  const sum=key=>rows.reduce((n,row)=>n+row[key],0),sellable=upSellableStock(m.product,stock.warehouse,end,sum('totalUnits'));
  const sellableTotal=sum('sellableUnits');
  const season=pfIdentity(m.product).attribute,seasons=filterCatalog.seasons.map(label=>({label,units:label===season?stock.sellableUnits:0,valueCents:label===season?stock.sellableValueCents:0}));
@@ -13652,7 +13659,7 @@ function rpRankingName(kind){return Number(kind)===1&&qcOnSystemBoard()?'店铺�
 function rpRankingTabLabel(kind){return rpRankingName(kind)?.replace(/（实时）$/,'')}
 const rpCardKeys={0:['return','received','sanctions','offShelf','contact'],1:['gsv','netSales','sanctions','limited','score'],
   2:['gsv','margin','loss','return','total'],3:['gsv','margin','return','total','turn'],
-  4:['staleUnits','staleValue','age','dailyNet15'],6:['gsv','netSales','margin','return','received']};
+  4:['staleUnits','staleValue','dailyNet15'],6:['gsv','netSales','margin','return','received']};
 function rpField(key,name,value,tone='',hint='',target=''){return{key,name,value:String(value??'—'),tone,hint,target}}
 function rpCount(n){return Number.isFinite(n)?fmt(n)+'件':'—'}
 function rpTone(hit){return hit===null?'':hit?'red':'green'}
@@ -14400,17 +14407,14 @@ function rpLossFields(record,current,previous){
 const rpSellableInventoryFormula='我司可售库存＋在途库存＋工厂可售库存';
 const rpSellableDaysFormula='可售库存÷近15日均净销量';
 function rpStockSkuRows(){
- const snapshot=ipStaleSnapshots.find(s=>s.source==='snapshot'&&s.scope===ipTotalStockScope&&s.date===DATA_CUTOFF);
- const batchRows=new Map((snapshot?.rows||[]).map(r=>[r.spuId,r]));
  const operating=upWindow(),previousEnd=shiftDate(operating.start,-1),previousStart=shiftDate(operating.start,-aiFlowDayDiff(operating.start,operating.end)-1);
  return upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF,platform:'all'},()=>inventoryProductLedger().flatMap((record,index)=>{
   const product=upProduct(upIdentity(record)),stock=upPlatformStockFacts(record,'all'),identity=pfIdentity(record);
   const model=upStockModel({product,stock,stockEnd:DATA_CUTOFF},{end:DATA_CUTOFF});
-  const bands=ipSkuRankingBands(record,model.rows,DATA_CUTOFF,identity.attribute,batchRows.get(record.spuId));
   const current=new Map(upSkuOperatingRows(product,operating.start,operating.end).map(row=>[row.skuId,row]));
   const previous=new Map(upSkuOperatingRows(product,previousStart,previousEnd).map(row=>[row.skuId,row]));
   const own=(value,fallback)=>Number.isFinite(value)?value:Number.isFinite(fallback)?fallback:null;
-  return model.rows.map((sku,skuIndex)=>({...stock,...sku,...bands[skuIndex],skuGsvCents:own(sku.gsvCents,current.get(sku.skuId)?.gsvCents),skuNetSales:own(sku.netSales,current.get(sku.skuId)?.netSales),
+  return model.rows.map((sku,skuIndex)=>({...stock,...sku,skuGsvCents:own(sku.gsvCents,current.get(sku.skuId)?.gsvCents),skuNetSales:own(sku.netSales,current.get(sku.skuId)?.netSales),
    skuPreviousGsvCents:own(sku.previousGsvCents,previous.get(sku.skuId)?.gsvCents),skuPreviousNetSales:own(sku.previousNetSales,previous.get(sku.skuId)?.netSales),skuProfitRate:own(sku.profitRate,current.get(sku.skuId)?.profitRate),skuPreviousProfitRate:own(sku.previousProfitRate,previous.get(sku.skuId)?.profitRate),id:1000+index*100+skuIndex,ledgerId:record.id,spuId:record.spuId,skuCode:sku.skuCode||sku.code||sku.skuId,
    brand:identity.brand,brandIndex:record.brand,attribute:sku.attribute||identity.attribute||srAttribute(record.name),snapshotDate:DATA_CUTOFF,
    clearance:sku.clearance??identity.clearance,state:sku.salesState||sku.state||product.state,productClearance:identity.clearance,productState:product.state}));
@@ -14459,11 +14463,9 @@ function rpShortageRows(){
 }
 // 后台只读验证；不修改库存模型或页面状态。
 window.shortageRankingSnapshot=()=>({rule:rpCardRuleSummary(3),rows:rpShortageRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,totalUnits:row.totalUnits,warehouse:row.warehouse,transit:row.transit,factoryAvailable:row.factoryAvailable,goodsValueCents:row.goodsValueCents,dailyNet15:row.dailyNet15,totalCoverage15:row.totalCoverage15,sellableCoverage15:row.sellableCoverage15,shortageType:row.shortageType,riskType:rpShortageTypeLabel(row),tone:rpShortageTone(row),state:row.state,clearance:row.clearance}))});
-// 呆滞预警看去化压力，不以库龄判断；不沿用缺货榜状态排除。
-const rpStagnantLimits={coverageDays:60};
 const rpStagnantMetricLabels={
- staleUnits:['库存','该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。'],
- staleValue:['货值','该 SKU 符合呆滞预警条件的库存对应的总货值。'],
+ staleUnits:['库存','该 SKU 在聚水潭实体仓和京东现货库存中，库龄为61–90天的库存件数。'],
+ staleValue:['货值','该 SKU 库龄为61–90天的库存对应的总货值。'],
  age:['最高库龄区间','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。'],
  responsibleChannel:['责任渠道','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓']
 };
@@ -14501,17 +14503,19 @@ function rpStagnantSkuChannel(row){
  return rpStagnantResponsibility(rpStagnantWarehouseSamples(row));
 }
 const rpStagnantCoverageFormula='我司可售库存÷近15日均净销量';
-function rpStagnantRule(){return ['入榜条件','按SKU统计，以下条件需同时满足','• '+brcResultText('stock-stagnant-warning'),'我司可售天数＝'+rpStagnantCoverageFormula,'','排序规则','1. 我司可售天数降序','2. 呆滞货值降序','3. 近15日均净销量升序'].join('\n')}
-function rpStagnantEligible(row){return brcResultMatch('stock-stagnant-warning',brcStockWarningMetrics(row))}
+function rpStagnantRule(){
+ return ['入榜条件','• SKU 在聚水潭实体仓或京东现货中有库龄为61–90天的库存。','','排序规则','1. 货值降序','2. 我司可售天数降序','3. 近15日均净销量升序'].join('\n');
+}
+function rpStagnantEligible(row){return brcResultMatch('stock-stagnant-warning',{warningUnits:row.warningUnits})}
 function rpStagnantTone(row){return rpStagnantEligible(row)?'rp-quality-red':'rp-quality-gray'}
 function rpStagnantCompanyDays(row){return brcStockWarningMetrics(row).coverage15}
 function rpStagnantCompare(a,b){
- return rpStockNumericCompare(a,b,[[rpStagnantCompanyDays,-1],['staleValueCents',-1],['dailyNet15',1]]);
+ return rpStockNumericCompare(a,b,[['warningValueCents',-1],[rpStagnantCompanyDays,-1],['dailyNet15',1]]);
 }
-function rpStagnantRows(){return rpStockSkuRank(rpStockSkuRows().filter(rpStagnantEligible).map(row=>({...row,level:'P1'})),rpStagnantCompare)}
-window.stagnantRankingSnapshot=()=>({rule:rpCardRuleSummary(4),rows:rpStagnantRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,warehouse:row.warehouse,warehouseValueCents:row.warehouseValueCents,transit:row.transit,factoryAvailable:row.factoryAvailable,sellableUnits:brcStockSellableUnits(row),sellableValueCents:row.sellableValueCents,dailyNet15:row.dailyNet15,coverage15:rpStagnantCompanyDays(row),sellableCoverage15:row.sellableCoverage15,totalCoverage15:row.totalCoverage15,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents,staleMaxAgeDays:row.staleMaxAgeDays,staleAgeBand:row.staleAgeBand,staleAgeBandUnits:row.staleAgeBandUnits,responsibleChannel:rpStagnantSkuChannel(row),tone:rpStagnantTone(row)}))});
+function rpStagnantRows(){return rpStockSkuRank(rpStockSkuRows().filter(rpStagnantEligible).map(row=>({...row,warningRanking:true,level:'P1'})),rpStagnantCompare)}
+window.stagnantRankingSnapshot=()=>({rule:rpCardRuleSummary(4),rows:rpStagnantRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,warehouse:row.warehouse,warehouseValueCents:row.warehouseValueCents,transit:row.transit,factoryAvailable:row.factoryAvailable,sellableUnits:brcStockSellableUnits(row),sellableValueCents:row.sellableValueCents,dailyNet15:row.dailyNet15,coverage15:rpStagnantCompanyDays(row),sellableCoverage15:row.sellableCoverage15,totalCoverage15:row.totalCoverage15,warningUnits:row.warningUnits,warningValueCents:row.warningValueCents,totalUnits:row.totalUnits,goodsValueCents:row.goodsValueCents,responsibleChannel:rpStagnantSkuChannel(row),tone:rpStagnantTone(row)}))});
 // 库存/呆滞展示只组合统一经营、库存和处罚台账，不改变入榜规则。
-const rpStockCardKeys={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','age','responsibleChannel','warehouse','coverage15','dailyNet15']};
+const rpStockCardKeys={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','responsibleChannel','warehouse','coverage15','dailyNet15']};
 const rpStockListKeys={3:['sellable','sellableCoverage15','warehouse','factoryAvailable','transit','total','totalCoverage15','dailyNet15','gsv','netSales','margin','productType'],4:[...rpStockCardKeys[4],'season','productType']};
 const rpStockEventCache=boundedCache(1200);
 function rpSkuSellableFields(record,days,tone){
@@ -14556,18 +14560,20 @@ function rpShortageSkuFields(record){
 }
 function rpStagnantSkuFields(record,tone=rpStagnantTone(record)){
  const known=Number.isFinite,days=rpStagnantCompanyDays(record);
+ const units=record.warningRanking?record.warningUnits:record.staleUnits;
+ const valueCents=record.warningRanking?record.warningValueCents:record.staleValueCents;
  const field=(key,name,value,raw,color='rp-quality-normal',hint='')=>({...rpField(key,name,value,color,hint,''),sortValue:raw,targetTone:'',noNumericSignal:true});
  const share=(part,total)=>known(part)&&known(total)&&total>0?upPercent(part/total*100):'—';
- const stale=field('staleUnits','呆滞库存',known(record.staleUnits)?stockQuantity(record.staleUnits):'—',record.staleUnits,known(record.staleUnits)?tone:'rp-quality-gray','SKU呆滞库存数量；占比为该SKU呆滞库存÷总库存');
- const amount=field('staleValue','呆滞货值',formatStockValue(record.staleValueCents),record.staleValueCents,known(record.staleValueCents)?tone:'rp-quality-gray','呆滞库存对应货值');
- stale.target=stale.cardTarget='占比 '+share(record.staleUnits,record.totalUnits);stale.targetTone=stale.cardTargetTone=tone;
- amount.target=amount.cardTarget='占比 '+share(record.staleValueCents,record.goodsValueCents);amount.targetTone=amount.cardTargetTone=tone;
+ const stale=field('staleUnits','库存',known(units)?stockQuantity(units):'—',units,known(units)?tone:'rp-quality-gray',record.warningRanking?rpStagnantMetricLabels.staleUnits[1]:ipStagnantMetricRules.staleUnits);
+ const amount=field('staleValue','货值',formatStockValue(valueCents),valueCents,known(valueCents)?tone:'rp-quality-gray',record.warningRanking?rpStagnantMetricLabels.staleValue[1]:ipStagnantMetricRules.staleValue);
+ stale.target=stale.cardTarget='占比 '+share(units,record.totalUnits);stale.targetTone=stale.cardTargetTone=tone;
+ amount.target=amount.cardTarget='占比 '+share(valueCents,record.goodsValueCents);amount.targetTone=amount.cardTargetTone=tone;
  const age=field('age',rpStagnantMetricLabels.age[0],record.staleAgeBand??'—',record.staleMaxAgeDays,'rp-quality-normal',rpStagnantMetricLabels.age[1]);
  age.target=age.cardTarget='库存 '+(known(record.staleAgeBandUnits)?stockQuantity(record.staleAgeBandUnits):'—');age.targetTone=age.cardTargetTone='rp-quality-normal';age.cardTargetHint=rpStagnantMetricLabels.age[1];
  const warehouse=field('warehouse','我司可售库存',stockQuantity(record.warehouse),record.warehouse);
  warehouse.target=warehouse.cardTarget='货值 '+formatStockValue(record.warehouseValueCents);warehouse.targetTone=warehouse.cardTargetTone='rp-quality-normal';
  return [stale,amount,age,warehouse,field('warehouseValue','我司可售货值',formatStockValue(record.warehouseValueCents),record.warehouseValueCents),
-  field('coverage15','我司可售天数',known(days)?fmt(days,1)+'天':'—',days,tone,rpStagnantCoverageFormula),
+  field('coverage15','我司可售天数',known(days)?fmt(days,1)+'天':'—',days,known(days)?'rp-quality-normal':'rp-quality-gray',rpStagnantCoverageFormula),
   field('dailyNet15','近15日均净销量',formatSalesQuantity(Math.round(record.dailyNet15??NaN),'件'),record.dailyNet15),...rpQualityProductFields(record)];
 }
 function rpStockFields(kind,record,current,previous){
@@ -14637,7 +14643,7 @@ function rpStagnantMetricHelp(key,rule){
  return metric?`<span class="metric-help rp-stagnant-metric-help" role="button" tabindex="0" aria-label="查看${esc(metric[0])}说明" data-metric-rule="${esc(rule??metric[1])}" data-preserve-terms></span>`:'';
 }
 function rpStockCardColumns(kind){
- const names=kind===3?['可售库存','可售天数','总库存','总可售天数','近15日均净销量']:[...Object.values(rpStagnantMetricLabels).map(([label])=>label),'我司可售库存','我司可售天数','近15日均净销量'];
+ const names=kind===3?['可售库存','可售天数','总库存','总可售天数','近15日均净销量']:[...rpStockCardKeys[4].slice(0,3).map(key=>rpStagnantMetricLabels[key][0]),'我司可售库存','我司可售天数','近15日均净销量'];
  return '<div class="rp-quality-columns rp-stock-columns rp-stock-columns-'+kind+'"'+(kind===4?' data-preserve-terms':'')+'>'+names.map(name=>'<span>'+name+'</span>').join('')+'</div>';
 }
 function rpStockCardEntry(kind,record,index){
@@ -15828,7 +15834,7 @@ function rpDownloadViolations(filters){
  }
 }
 // 已有明确数值口径的榜单显式显示默认列；复合风险榜仍保留原业务顺序。
-function rpRankingDefaultSort(kind){return kind===2?{key:'loss',direction:'asc'}:kind===4?{key:'coverage15',direction:'desc'}:{key:'',direction:''}}
+function rpRankingDefaultSort(kind){return kind===2?{key:'loss',direction:'asc'}:kind===4?{key:'staleValue',direction:'desc'}:{key:'',direction:''}}
 function rpResetListSession(){
  Object.assign(rpListState,{periods:{},dayRanges:{},sorts:{},filters:{}});
 }
@@ -15888,7 +15894,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
    const fieldsByRow=new Map(),fieldsFor=r=>{if(!fieldsByRow.has(r))fieldsByRow.set(r,rpFieldMap(k,r,filters.qualityOnly,k===0?r.platform:'all',filters.excludeReviewed));return fieldsByRow.get(r)};
-   const data=k===4&&state.key==='age'?ipSortByAgeBand(rows,state.direction):rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
+   const data=rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
    setPage(Math.min(Math.max(1,page()),Math.max(1,Math.ceil(data.length/listPageSize('rp-list-'+k,20)))));
    const metricHeader=key=>{
     const metric=k===4?rpStagnantMetricLabels[key]:null;
@@ -20752,8 +20758,7 @@ const registerProductChainTarget=smCreateTargetGroup('产品链目标',[
  {id:'lt-target-page',route:ltRouteHash,label:'产品规划目标'},
  {id:'cec-page',route:cecRoute,label:'降本增效'},
  ...brcGroups.map(([key,label])=>({id:'business-rule-page',tabId:'brc-tab-'+key,key,label,dataset:{brcTab:key},
-  route:key==='new'?brcRoute:brcRoute+'-'+key,aliases:key==='stock'?[turnoverTargetRoute]:[]})),
- {id:'sales-plan-page',route:'#system-sales-targets',label:'销售目标'}
+  route:key==='new'?brcRoute:brcRoute+'-'+key,aliases:key==='stock'?[turnoverTargetRoute]:[]}))
 ]);
 const registerProductTarget=smCreateTargetGroup('产品中心目标',[
  {id:'pt-business-page',route:'#system-product-business',label:'经营目标'},
@@ -28391,7 +28396,7 @@ function gdRiskSources(range){
  const previous=localPeriods.risk;localPeriods.risk=drawerPeriodFromRange({start:range.start,end});
  try{rows=withPeriod('risk',()=>rpWarningSnapshot(range).map(({kind,row})=>rpWithBoardPeriod(kind,()=>({
   key:gdRiskIdentity(kind,row),kind,title:rpTitles[kind],row,severity:gdRiskSeverity(kind,row),
-  metrics:rpFields(kind,row,({0:['sanctions','offShelf','contact'],1:['score','fine','frozen','limited'],2:['margin','loss','gsv'],3:['totalCoverage15','total','warehouse','dailyNet15'],4:['coverage15','staleUnits','staleValue','age'],6:['return','received']})[kind]).map(f=>({name:f.name,value:f.name==='罚款＆冻结'?f.value+'元':f.value,target:f.target}))
+  metrics:rpFields(kind,row,({0:['sanctions','offShelf','contact'],1:['score','fine','frozen','limited'],2:['margin','loss','gsv'],3:['totalCoverage15','total','warehouse','dailyNet15'],4:['staleUnits','staleValue','coverage15','dailyNet15'],6:['return','received']})[kind]).map(f=>({name:f.name,value:f.name==='罚款＆冻结'?f.value+'元':f.value,target:f.target}))
  }),rpDefaultBoardPeriod(kind,end))));gdRiskSourceCache.set(key,rows);return rows}
  finally{if(previous)localPeriods.risk=previous;else delete localPeriods.risk}
 }
@@ -30202,7 +30207,7 @@ const brcOriginalRuleText={success:metricDefinitions['新品销售成功率'],de
 function brcApply(render=true){
  Object.assign(config,{green:brcNumber('lights.green'),yellow:brcNumber('lights.yellow'),delay:brcNumber('lights.projectDelay')});
  Object.assign(kpmGradeRules,brcGradeRules('recent30'));
- for(const [limits,prefix] of [[rpShortageLimits,'stock.shortage'],[rpStagnantLimits,'stock.warning']])for(const key of Object.keys(limits))limits[key]=brcNumber(prefix+'.'+key);
+ for(const key of Object.keys(rpShortageLimits))rpShortageLimits[key]=brcNumber('stock.shortage.'+key);
 
  Object.assign(rpReturnDeviationLimits,{return:brcNumber('lights.return'),received:brcNumber('lights.received')});
  for(const mode of ['month','quarter','year'])ipThresholds.turn[mode]=[brcNumber('lights.turn.'+mode+'.green'),brcNumber('lights.turn.'+mode+'.yellow')];
@@ -45606,80 +45611,6 @@ bindPerformanceEditor(rdGoalPage,$('#rd-target-year'),renderResearchGoals);
 bindPerformanceEditor(structureSettings.pane,$('#structure-target-year'),renderStructureGoals);
 window.addEventListener('storage',event=>{
  if(event.key?.startsWith(ptPrefix+'performance/'))refreshPerformance(event.key.split('/')[2]);
-});
-// 月度金额按原有链群、品牌分摊规则同步，公司合计共用。利润率留空沿用明细加权值。
-const salesPlanPage=registerProductChainTarget({
- id:'sales-plan-page',controls:ptYearSelect('sales-plan-year'),
- markup:`<section class="lt-panel">
-  <div class="pt-sales-controls">
-   <select aria-label="销售目标维度" id="sales-plan-dimension"><option value="chain">链群</option><option value="brand">品牌</option></select>
-   <select aria-label="销售目标季度" id="sales-plan-quarter">${[1,2,3,4].map(q=>`<option value="${q}">Q${q}</option>`).join('')}</select>
-  </div>
-  <div id="sales-plan-body"></div><p class="pt-message" role="status"></p>
- </section>`,
- onShow:renderSalesPlan
-});
-function salesPlanScope(){
- const year=goalEditorYear($('#sales-plan-year')),dim=$('#sales-plan-dimension').value;
- return {year,dim,months:targetIndexes('quarter',+$('#sales-plan-quarter').value),names:['公司整体',...salesNames(dim)]};
-}
-function renderSalesPlan(){
- const {year,dim,months,names}=salesPlanScope(),grid=targetGrid(year,dim);
- const saved=salesTargetStore.years[year];
- const rows=names.map((name,i)=>{
-  const control=(key,label)=>targetOperatorSelect(name+label,saved?.operators?.[name]?.[key]||'gte',`data-sales-op="${key}"`);
-  const amount=m=>targetTotal(grid,i-1,[m])/100;
-  const cells=months.map(m=>`<td>${ptInput(name+(m+1)+'月目标GSV',amount(m),`required max="1000000000" data-sales-month="${m}"`,2)}</td>`).join('');
-  return `<tr data-plan-scope="${i}">
-   <th scope="row">${esc(name)}</th><td>${control('gsv','GSV')}</td>${cells}
-   <td>${targetMoney(targetTotal(grid,i-1,targetIndexes('year',1)))}</td>
-   <td>${control('margin','利润率')}<input class="lt-target-input" type="number" aria-label="${esc(name)}目标利润率" placeholder="按明细汇总" value="${msGoal(name,{year})??''}" min="-100" max="100" step="0.01" data-sales-margin></td>
-  </tr>`;
- }).join('');
- $('#sales-plan-body').innerHTML=ptTable('销售目标',[dim==='chain'?'链群':'品牌','GSV 条件',...months.map(m=>(m+1)+'月（万元）'),'全年（万元）','目标利润率（%）'],rows);
- salesPlanPage.querySelector('.pt-message').textContent='';
-}
-salesPlanPage.addEventListener('change',({target:input})=>{
- const row=input.closest('[data-plan-scope]');
- if(!row){renderSalesPlan();return}
- const {year,dim,names}=salesPlanScope(),index=+row.dataset.planScope,name=names[index];
- const message=salesPlanPage.querySelector('.pt-message');
- message.classList.add('red');
- if(!input.validity.valid){message.textContent=input.validationMessage;return}
- const updated=targetClone(salesTargetStore),record=updated.years[year]??={};
- const chain=targetClone(targetGrid(year,'chain')),brand=targetClone(targetGrid(year,'brand'));
- if(input.dataset.salesOp){
-  const ops=record.operators??={};
-  (ops[name]??={})[input.dataset.salesOp]=input.value;
- }else if(input.hasAttribute('data-sales-margin')){
-  const rates=record.profitRates??={};
-  if(input.value==='')delete rates[name];
-  else rates[name]=input.valueAsNumber;
- }else{
-  const m=+input.dataset.salesMonth;
-  const grid=dim==='chain'?chain:brand,other=dim==='chain'?brand:chain;
-  const cents=Math.round(input.valueAsNumber*100);
-  if(index)grid[index-1][m]=cents;
-  else splitTarget(cents,grid.map(r=>r[m])).forEach((v,i)=>grid[i][m]=v);
-  splitTarget(targetTotal(grid,-1,[m]),other.map(r=>r[m])).forEach((v,i)=>other[i][m]=v);
- }
- if(!validTargetGrid(chain)||!validTargetGrid(brand,brands.length)||!sameCompanyTargets(chain,brand)){
-  message.textContent='分摊金额超出范围，请检查目标。';return;
- }
- Object.assign(record,{months:chain,brandMonths:brand,revision:(record.revision||0)+1,updatedAt:new Date().toISOString()});
- try{localStorage.setItem(salesTargetKey,JSON.stringify(updated))}
- catch{message.textContent='保存失败，请检查浏览器存储空间';return}
- salesTargetStore=updated;
- if(input.hasAttribute('data-sales-month')){
-  const grid=dim==='chain'?chain:brand;
-  for(const item of salesPlanPage.querySelectorAll('[data-plan-scope]')){
-   const i=+item.dataset.planScope-1;
-   for(const field of item.querySelectorAll('[data-sales-month]'))field.value=targetTotal(grid,i,[+field.dataset.salesMonth])/100;
-   item.cells[5].textContent=targetMoney(targetTotal(grid,i,targetIndexes('year',1)));
-  }
- }
- message.classList.remove('red');message.textContent='已自动保存';
- renderSales();
 });
 const startupDestination=dashboardEntryDestination();
 // 产品中心的风险预警读取全局出现台账，诊断历史由该工作区的诊断模块初始化。

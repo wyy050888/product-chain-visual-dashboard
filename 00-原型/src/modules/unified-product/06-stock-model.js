@@ -51,6 +51,10 @@ function upStockModel(m,state,metrics=null){
    warehouse:warehouse[i],warehouseClass1,warehouseClass2,warehouseValueCents:warehouseValue[i],...upStockCoverage(warehouse[i],totalUnits,dailyNet15),
    factory:factory[i],factoryAvailable:factoryAvailable[i],netSales15,dailyNet15,turn:Number.isFinite(cost[i])&&average[i]>0?cost[i]/average[i]:null};
  });
+ if(stock.ageBatches){
+  const bands=ipSkuRankingBands(stock.ageBatches,rows,end);
+  rows.forEach((sku,i)=>Object.assign(sku,bands[i]));
+ }
  const sum=key=>rows.reduce((n,row)=>n+row[key],0),sellable=upSellableStock(m.product,stock.warehouse,end,sum('totalUnits'));
  const sellableTotal=sum('sellableUnits');
  const season=pfIdentity(m.product).attribute,seasons=filterCatalog.seasons.map(label=>({label,units:label===season?stock.sellableUnits:0,valueCents:label===season?stock.sellableValueCents:0}));

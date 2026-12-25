@@ -53,18 +53,16 @@ brcDefine('stock','历史高危库存参数',[
 ]);
 // 库存预警使用完整条件组；旧天数键沿用，历史数值自动生成对应条件。
 brcDefine('stock','库存预警规则',[
- ['stock.warning.warehouse','我司可售库存',0,'件','＞',0,1000000000,true],
- ['stock.warning.netSales','近15日净销量',0,'件','＞',0,1000000000,true],
- ['stock.warning.coverageDays','我司可售天数',60,'天','≥',1,3650,true],
+ ['stock.warning.units','库龄61–90天的库存',0,'件','＞',0,1000000000,true],
  ['stock.shortage.excluded','是否清仓或下架',0,'','＝',0,1,true],
  ['stock.shortage.netSales','近15日净销量',0,'件','＞',0,1000000000,true],
  ['stock.shortage.sellableDays','可售天数上限（含）',15,'天','≤',1,3650,true],['stock.shortage.totalDays','总可售天数上限（含）',45,'天','≤',1,3650,true]
 ]);
 brcDefinitions.find(rule=>rule.key==='stock.shortage.excluded').valueType='boolean';
 brcDefine('stock','呆滞产品Top10',[
- ['stock.top.minAgeDays','呆滞库存库龄下限（含）',60,'天','≥',1,3650,true]
+ ['stock.top.minAgeDays','呆滞库存库龄下限（含）',91,'天','≥',1,3650,true]
 ]);
-// 撤下独立配置入口，保留旧键供历史缓存读取；Top10入池改为共用stock.slowDays。
+// 撤下独立配置入口，保留旧键供历史缓存读取；Top10按批次库龄固定判定。
 for(const rule of brcDefinitions)if(['stock.profit','stock.return','stock.received','stock.violations','stock.top.minAgeDays'].includes(rule.key))rule.configurable=false;
 // 撤下库存规则及预警配置入口；运行目录和已保存的业务条件继续保留。
 for(const rule of brcDefinitions)if(rule.group==='stock'&&['库存规则','库存预警规则'].includes(rule.section))rule.configurable=false;

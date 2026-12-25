@@ -46,7 +46,3 @@
 #qc-role-target-panel .brc-rate-op+.lt-target-input{max-width:calc(100% - 118px)}
 #lt-system #qc-role-target-panel .pt-grid{min-width:740px}
 
-#lt-system #sales-plan-body table{min-width:1000px}
-#lt-system #sales-plan-body th:last-child{width:250px}
-.pt-sales-controls{display:flex;gap:12px;margin-bottom:16px}
-.pt-sales-controls select{height:34px;border:1px solid #d7e2f2;border-radius:5px;padding:0 12px;color:#294669;background:white}

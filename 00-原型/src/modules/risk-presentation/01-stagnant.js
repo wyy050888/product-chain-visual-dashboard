@@ -1,8 +1,6 @@
-// 呆滞预警看去化压力，不以库龄判断；不沿用缺货榜状态排除。
-const rpStagnantLimits={coverageDays:60};
 const rpStagnantMetricLabels={
- staleUnits:['库存','该 SKU 在聚水潭实体仓和京东现货库存中，符合呆滞预警条件的件数。'],
- staleValue:['货值','该 SKU 符合呆滞预警条件的库存对应的总货值。'],
+ staleUnits:['库存','该 SKU 在聚水潭实体仓和京东现货库存中，库龄为61–90天的库存件数。'],
+ staleValue:['货值','该 SKU 库龄为61–90天的库存对应的总货值。'],
  age:['最高库龄区间','该 SKU 有库存的最高库龄区间，下方为该区间内所有批次的库存件数合计。'],
  responsibleChannel:['责任渠道','用我司可售库存判定责任渠道，当出现产品呆滞预警时，判断当前我司可售天数最高的虚拟仓']
 };
@@ -40,12 +38,14 @@ function rpStagnantSkuChannel(row){
  return rpStagnantResponsibility(rpStagnantWarehouseSamples(row));
 }
 const rpStagnantCoverageFormula='我司可售库存÷近15日均净销量';
-function rpStagnantRule(){return ['入榜条件','按SKU统计，以下条件需同时满足','• '+brcResultText('stock-stagnant-warning'),'我司可售天数＝'+rpStagnantCoverageFormula,'','排序规则','1. 我司可售天数降序','2. 呆滞货值降序','3. 近15日均净销量升序'].join('\n')}
-function rpStagnantEligible(row){return brcResultMatch('stock-stagnant-warning',brcStockWarningMetrics(row))}
+function rpStagnantRule(){
+ return ['入榜条件','• SKU 在聚水潭实体仓或京东现货中有库龄为61–90天的库存。','','排序规则','1. 货值降序','2. 我司可售天数降序','3. 近15日均净销量升序'].join('\n');
+}
+function rpStagnantEligible(row){return brcResultMatch('stock-stagnant-warning',{warningUnits:row.warningUnits})}
 function rpStagnantTone(row){return rpStagnantEligible(row)?'rp-quality-red':'rp-quality-gray'}
 function rpStagnantCompanyDays(row){return brcStockWarningMetrics(row).coverage15}
 function rpStagnantCompare(a,b){
- return rpStockNumericCompare(a,b,[[rpStagnantCompanyDays,-1],['staleValueCents',-1],['dailyNet15',1]]);
+ return rpStockNumericCompare(a,b,[['warningValueCents',-1],[rpStagnantCompanyDays,-1],['dailyNet15',1]]);
 }
-function rpStagnantRows(){return rpStockSkuRank(rpStockSkuRows().filter(rpStagnantEligible).map(row=>({...row,level:'P1'})),rpStagnantCompare)}
-window.stagnantRankingSnapshot=()=>({rule:rpCardRuleSummary(4),rows:rpStagnantRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,warehouse:row.warehouse,warehouseValueCents:row.warehouseValueCents,transit:row.transit,factoryAvailable:row.factoryAvailable,sellableUnits:brcStockSellableUnits(row),sellableValueCents:row.sellableValueCents,dailyNet15:row.dailyNet15,coverage15:rpStagnantCompanyDays(row),sellableCoverage15:row.sellableCoverage15,totalCoverage15:row.totalCoverage15,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents,staleMaxAgeDays:row.staleMaxAgeDays,staleAgeBand:row.staleAgeBand,staleAgeBandUnits:row.staleAgeBandUnits,responsibleChannel:rpStagnantSkuChannel(row),tone:rpStagnantTone(row)}))});
+function rpStagnantRows(){return rpStockSkuRank(rpStockSkuRows().filter(rpStagnantEligible).map(row=>({...row,warningRanking:true,level:'P1'})),rpStagnantCompare)}
+window.stagnantRankingSnapshot=()=>({rule:rpCardRuleSummary(4),rows:rpStagnantRows().map(row=>({id:row.id,spuId:row.spuId,skuId:row.skuId,skuCode:row.skuCode,name:row.name,attribute:row.attribute,seasonRank:row.seasonRank,warehouse:row.warehouse,warehouseValueCents:row.warehouseValueCents,transit:row.transit,factoryAvailable:row.factoryAvailable,sellableUnits:brcStockSellableUnits(row),sellableValueCents:row.sellableValueCents,dailyNet15:row.dailyNet15,coverage15:rpStagnantCompanyDays(row),sellableCoverage15:row.sellableCoverage15,totalCoverage15:row.totalCoverage15,warningUnits:row.warningUnits,warningValueCents:row.warningValueCents,totalUnits:row.totalUnits,goodsValueCents:row.goodsValueCents,responsibleChannel:rpStagnantSkuChannel(row),tone:rpStagnantTone(row)}))});

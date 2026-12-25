@@ -16,24 +16,21 @@ function ipHighestStaleBand(batches,date,expected,knownMax){
  return {staleMaxAgeDays:days,staleAgeBand:label,staleAgeBandUnits:complete&&label?totals.get(label):null};
 }
 
-// 原型按 SKU 拆分同一份 SPU 批次。每批和每个 SKU 的件数均守恒。
-function ipSampleSkuBatches(record,rows,date,season){
- const remaining=rows.map(r=>r.staleUnits),groups=rows.map(()=>[]);
- if(!record.staleOldestReceivedDate||!remaining.every(n=>Number.isSafeInteger(n)&&n>=0))return groups;
- const batches=ipStaleSampleBatches({...record,season,staleValueCents:0},date,{date:record.staleOldestReceivedDate,units:record.staleOldestSellableUnits});
+// 台账有 SKU 时按原批次归属。仅无 SKU 的 SPU 样例按库存权重拆分，金额跟随分到的件数。
+function ipSkuRankingBands(batches,rows,date){
+ const groups=rows.map(()=>[]),weights=rows.map(row=>row.warehouse);
  for(const batch of batches){
-  const oldest=rows.map(r=>r.staleOldestSellableUnits??0);
-  const parts=batch.receivedDate===record.staleOldestReceivedDate&&oldest.reduce((a,b)=>a+b,0)===batch.units?oldest:splitTarget(batch.units,remaining);
-  parts.forEach((units,i)=>{remaining[i]-=units;if(units)groups[i].push({receivedDate:batch.receivedDate,units})});
+  if(!(batch.units>0))continue;
+  if(batch.skuId!=null){
+   const index=rows.findIndex(row=>String(row.skuId)===String(batch.skuId));
+   groups[index]?.push(batch);
+   continue;
+  }
+  const quantities=splitTarget(batch.units,weights),values=splitTarget(batch.valueCents??0,quantities);
+  quantities.forEach((units,i)=>{
+   if(units)groups[i].push({receivedDate:batch.receivedDate,units,valueCents:values[i]});
+  });
  }
- return groups;
-}
-function ipSkuRankingBands(record,rows,date,season,snapshotRow){
- const actual=snapshotRow?.batches??record.staleBatches;
- const groups=Array.isArray(actual)?rows.map(r=>actual.filter(b=>b.skuId===r.skuId)):ipSampleSkuBatches(record,rows,date,season);
- return rows.map((row,i)=>{
-  const batches=row.staleBatches??groups[i];
-  const band=ipHighestStaleBand(batches,date,row.staleUnits,row.staleMaxAgeDays);
-  return {...band,...ipStaleBalance(row,batches,date)};
- });
+ return groups.map(group=>({...ipStaleBalance({},group,date),
+  ...ipHighestStaleBand(group,date,group.reduce((sum,batch)=>sum+batch.units,0),null)}));
 }

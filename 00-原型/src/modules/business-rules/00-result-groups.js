@@ -7,7 +7,7 @@ const brcResultGroups=[
  {id:'quality-worsening',title:'退货恶化',keys:['quality.worsenSales','quality.worsenReturn','quality.worsenReceived'],parts:['quality.worsenSales','quality-worsening-rate'],op:'all'},
  {id:'quality-worsening-rate',title:'退货增长条件',keys:['quality.worsenReturn','quality.worsenReceived'],parent:'quality-worsening',op:'any'},
  {id:'stock-platform',title:'高危库存',keys:['stock.profit','stock.return','stock.received','stock.violations'],op:'any'},
- {id:'stock-stagnant-warning',title:'呆滞预警',keys:['stock.warning.warehouse','stock.warning.netSales','stock.warning.coverageDays'],op:'all'},
+ {id:'stock-stagnant-warning',title:'呆滞预警',keys:['stock.warning.units'],op:'all'},
  {id:'stock-shortage-warning',title:'缺货预警',keys:['stock.shortage.excluded','stock.shortage.netSales','stock.shortage.sellableDays','stock.shortage.totalDays'],parts:['stock.shortage.excluded','stock.shortage.netSales','stock-shortage-days'],op:'all'},
  {id:'stock-shortage-days',title:'天数条件',keys:['stock.shortage.sellableDays','stock.shortage.totalDays'],parent:'stock-shortage-warning',op:'any'}
 ];

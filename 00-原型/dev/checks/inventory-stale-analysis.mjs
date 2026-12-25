@@ -3,38 +3,43 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 function verifyStaleModels(){
  const storage=new Map(),ctx=vm.createContext({window:{},localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},filterCatalog:{seasons:['夏季品','冬季品','四季品']},targetSum:values=>values.reduce((sum,value)=>sum+value,0),pfIncludes:(selection,value)=>selection==='all'||selection.includes(value),aiFlowDayDiff:(start,end)=>(Date.parse(end)-Date.parse(start))/86400000,iso:date=>date.toISOString().slice(0,10),DATA_CUTOFF:'2026-10-27'});
- for(const file of ['02-stale-snapshots','02-stale-analysis-model'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/inventory-period/'+file+'.js',import.meta.url),'utf8'),ctx);
+ for(const file of ['02-stale-snapshots','02-stale-analysis-model','02-stale-ranking-bands'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/inventory-period/'+file+'.js',import.meta.url),'utf8'),ctx);
  const allocation=fs.readFileSync(new URL('../../src/modules/sales-target/01.js',import.meta.url),'utf8').split('\n').find(line=>line.startsWith('function splitTarget('));vm.runInContext(allocation,ctx);
  ctx.shiftDate=(date,days)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/inventory-period/02-stale-samples.js',import.meta.url),'utf8'),ctx);
  const received=days=>new Date(Date.parse('2026-10-27')-days*86400000).toISOString().slice(0,10);
  const batch=days=>({receivedDate:received(days),units:10,valueCents:100});
- const row={spuId:'a',season:'夏季品',totalUnits:140,totalValueCents:1400,staleUnits:130,staleValueCents:1300,batches:[59,60,61,90,119,120,149,150,151,360,361,600].map(batch)};
+ const row={spuId:'a',season:'夏季品',totalUnits:140,totalValueCents:1400,staleUnits:130,staleValueCents:1300,batches:[59,60,61,90,91,120,149,150,151,360,361,600].map(batch)};
  const snapshot=ctx.ipNormalizeSnapshot({date:'2026-10-27',rows:[row]});assert(snapshot);
  const batches=ctx.ipStaleSampleBatches(row,snapshot.date),sample=ctx.ipNormalizeSnapshot({...snapshot,source:'local-sample',rows:[{...row,batches}]});assert(sample);
  assert.equal(batches.reduce((n,batch)=>n+batch.units,0),row.staleUnits);assert.equal(batches.reduce((n,batch)=>n+batch.valueCents,0),row.staleValueCents);assert.equal(JSON.stringify(batches),JSON.stringify(ctx.ipStaleSampleBatches(row,snapshot.date)),'刷新不使用随机值');
  assert.equal(ctx.ipStaleDistribution(sample,'all').unknown.units,0);assert.equal(ctx.ipStaleDistribution(sample,'all').unknown.valueCents,0);
- for(const age of [60,61]){
+ for(const age of [60,61,90,91]){
   const batches=ctx.ipStaleSampleBatches(row,snapshot.date,{date:received(age),units:5});
   const result=ctx.ipStaleDistribution({...snapshot,rows:[{...row,batches}]},'all');
-  assert.equal(result.units,age===60?0:row.staleUnits);
-  assert.equal(result.valueCents,age===60?0:row.staleValueCents);
+  assert.equal(result.units,age===91?5:0);
+  const [sku]=ctx.ipSkuRankingBands(batches,[{warehouse:200}],snapshot.date);
+  assert.equal(sku.staleValueCents,result.valueCents);
+  assert.equal(sku.warningUnits,age===60?0:row.staleUnits-result.units);
  }
  const generated=ctx.ipStaleSampleHistory(sample,[{...sample,date:'2025-06-18',source:'snapshot'}]);assert.equal(generated.length,20);assert(generated.every(item=>item.source==='local-sample'&&item.date<'2026-10-01'&&!item.date.startsWith('2025-06')),'真实和已存月份不覆盖');
- const data=ctx.ipStaleDistribution(snapshot,'all');assert.deepEqual(Array.from(data.bands,band=>band.units),[20,20,20,20,20]);assert.deepEqual(Array.from(data.bands,band=>band.valueCents),[200,200,200,200,200]);assert.equal(data.other.units,0);
- assert.equal(data.units,110);assert.equal(data.valueCents,1100);
- assert.equal(ctx.ipStaleTrend([snapshot],'month',snapshot.date,'all').at(-1).ratio,1100/1400*100);
+ const data=ctx.ipStaleDistribution(snapshot,'all');assert.deepEqual(Array.from(data.bands,band=>band.units),[20,20,20,20]);assert.deepEqual(Array.from(data.bands,band=>band.valueCents),[200,200,200,200]);assert.equal(data.other.units,0);
+ assert.equal(data.units,80);assert.equal(data.valueCents,800);
+ assert.equal(ctx.ipStaleTrend([snapshot],'month',snapshot.date,'all').at(-1).ratio,800/1400*100);
  assert.equal(snapshot.rows[0].staleUnits,130,'原始快照不改写');
- assert.equal(data.unknown.units,10);assert.equal(data.unknown.valueCents,100);
+ assert.equal(data.unknown.units,0);assert.equal(data.unknown.valueCents,0);
  assert.equal(data.units,data.bands.reduce((n,band)=>n+band.units,0)+data.other.units+data.unknown.units);
  assert.equal(data.totalUnits,140);assert.equal(data.totalValueCents,1400);
+ const [a,b]=ctx.ipSkuRankingBands([...row.batches.map(batch=>({...batch,skuId:'a'})),{...batch(90),skuId:'b'}],[{skuId:'a'},{skuId:'b'}],snapshot.date);
+ assert.deepEqual([a.warningUnits,a.warningValueCents,a.staleUnits,a.staleValueCents,a.staleAgeBandUnits],[20,200,80,800,20]);
+ assert.deepEqual([b.warningUnits,b.staleUnits,b.staleAgeBand],[10,0,null]);
  const empty=ctx.ipStaleDistribution(snapshot,['冬季品']);assert.equal(empty.totalUnits,0);assert.equal(empty.totalValueCents,0);
  assert.equal(ctx.ipNormalizeSnapshot({date:'2026-02-30',rows:[]}),null);
  assert.equal(ctx.ipNormalizeSnapshot({date:'2026-10-27',rows:[row,row]}),null);
  assert.equal(ctx.ipNormalizeSnapshot({date:'2026-10-27',rows:[{...row,staleUnits:141}]}),null);
  const partial=ctx.ipStaleDistribution(ctx.ipNormalizeSnapshot({date:'2026-10-27',rows:[{...row,batches:[{...batch(150),valueCents:null}]}]}),'all');assert.equal(partial.knownUnits,10);assert.equal(partial.knownValueCents,0,'未知批次货值不能按均价分摊');
- const second={...row,spuId:'b',season:'冬季品',totalValueCents:9000,staleValueCents:90,batches:[]};
- const history=[snapshot,ctx.ipNormalizeSnapshot({date:'2026-09-30',rows:[{...row,batches:[]},second]})];
+ const second={...row,spuId:'b',season:'冬季品',totalValueCents:9000,staleValueCents:90,batches:[{...batch(200),valueCents:90}]};
+ const history=[snapshot,ctx.ipNormalizeSnapshot({date:'2026-09-30',rows:[{...row,batches:[{...batch(200),valueCents:1300}]},second]})];
  const trend=ctx.ipStaleTrend(history,'month','2026-10-27','all'),september=trend.find(item=>item.date==='2026-09-30');assert.equal(september.ratio,1390/10400*100,'按分子分母汇总，不平均单品占比');assert.equal(trend.filter(item=>item.date).length,2);assert.equal(trend[0].ratio,null,'缺失历史不是0');
  const stored=ctx.ipSnapshotsForStorage([...generated,sample,snapshot],sample);
  assert.equal(stored.at(-2),sample,'当前样例保留批次');
@@ -61,7 +66,7 @@ export async function inventoryStaleAnalysis(page){
  assert.equal(original.distribution.totalValueCents,balance.goodsValueCents);
  assert.equal(original.distribution.units,overview.staleUnits);assert.equal(original.distribution.valueCents,overview.staleValueCents);assert(original.snapshots.length>=12,'补齐月度样例快照');assert(original.snapshots.every(snapshot=>snapshot.source==='local-sample'),'样例保留来源标记');
  assert.equal(original.distribution.unknown.units,0);assert.equal(original.distribution.unknown.valueCents,0);
- assert.deepEqual(original.distribution.bands.map(band=>band.label),['61–90天','91–120天','121–150天','151–360天','361天及以上']);
+ assert.deepEqual(original.distribution.bands.map(band=>band.label),['91–120天','121–150天','151–360天','361天及以上']);
  for(const band of original.distribution.bands){assert(band.units>=0&&band.valueCents>=0);assert(band.seasons.every(season=>season.units>=0&&season.valueCents>=0),'库龄区间允许真实零值');}
  assert.equal(original.distribution.bands.reduce((n,band)=>n+band.units,0)+original.distribution.other.units,overview.staleUnits);assert.equal(original.distribution.bands.reduce((n,band)=>n+band.valueCents,0)+original.distribution.other.valueCents,overview.staleValueCents);
  assert.deepEqual(await host.locator('h3').allTextContents(),['呆滞库存分布','呆滞货值占比趋势']);assert.equal(await host.locator('.ip-stale-footnote,.ip-stale-source').count(),0,'不展示冗余实现说明');
@@ -154,5 +159,5 @@ export async function inventoryStaleAnalysis(page){
   assert(box.y<a.bottom&&box.y+box.height>Math.min(a.top,b.top),'浮层与柱子在垂直方向重叠');
  }
  await page.evaluate(()=>localStorage.removeItem('dashboard.inventory-snapshots.v1'));await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
- console.log('通过：批次60/61/90/120/150/151/360/361边界、守恒、缺失与零、月季年期末快照、持久化、季品筛选、悬浮及宽窄屏；无冗余说明。');
+ console.log('通过：批次60/61/90/91/120/150/151/360/361边界、守恒、缺失与零、月季年期末快照、持久化、季品筛选、悬浮及宽窄屏；无冗余说明。');
 }

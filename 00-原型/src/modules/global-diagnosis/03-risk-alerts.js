@@ -33,7 +33,7 @@ function gdRiskSources(range){
  const previous=localPeriods.risk;localPeriods.risk=drawerPeriodFromRange({start:range.start,end});
  try{rows=withPeriod('risk',()=>rpWarningSnapshot(range).map(({kind,row})=>rpWithBoardPeriod(kind,()=>({
   key:gdRiskIdentity(kind,row),kind,title:rpTitles[kind],row,severity:gdRiskSeverity(kind,row),
-  metrics:rpFields(kind,row,({0:['sanctions','offShelf','contact'],1:['score','fine','frozen','limited'],2:['margin','loss','gsv'],3:['totalCoverage15','total','warehouse','dailyNet15'],4:['coverage15','staleUnits','staleValue','age'],6:['return','received']})[kind]).map(f=>({name:f.name,value:f.name==='罚款＆冻结'?f.value+'元':f.value,target:f.target}))
+  metrics:rpFields(kind,row,({0:['sanctions','offShelf','contact'],1:['score','fine','frozen','limited'],2:['margin','loss','gsv'],3:['totalCoverage15','total','warehouse','dailyNet15'],4:['staleUnits','staleValue','coverage15','dailyNet15'],6:['return','received']})[kind]).map(f=>({name:f.name,value:f.name==='罚款＆冻结'?f.value+'元':f.value,target:f.target}))
  }),rpDefaultBoardPeriod(kind,end))));gdRiskSourceCache.set(key,rows);return rows}
  finally{if(previous)localPeriods.risk=previous;else delete localPeriods.risk}
 }

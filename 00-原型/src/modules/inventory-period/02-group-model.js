@@ -6,10 +6,10 @@ function ipStockCategory(record){
  if(record.chain===3)return /润眼|眼镜|按摩/.test(record.name||'')?'健康类':'个护类';
  return {0:'清洁类',1:'厨电类',2:'环境类'}[record.chain]||null;
 }
-function ipStockRecords(ledger){
+function ipStockRecords(ledger,rawAge=false){
  return upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>ledger.map(record=>{
-  const row={...record,...upStockFacts(record),category:ipStockCategory(record),brandName:brands[record.brand],deliveryOn:record.monthOn,deliveryDue:record.monthDue};
-  return {...row,...ipStockSum([row])};
+  const row={...record,...upStockFacts(record,rawAge),category:ipStockCategory(record),brandName:brands[record.brand],deliveryOn:record.monthOn,deliveryDue:record.monthDue};
+  return rawAge?row:{...row,...ipStockSum([row])};
  }));
 }
 function ipStockSum(records){

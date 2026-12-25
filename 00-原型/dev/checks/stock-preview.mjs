@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // 库存风险已统一SKU；不再运行旧SPU分摊、旧列集和旧冻结卡片的断言。
 export async function stockPreview(page){
- const expected={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','age','responsibleChannel','warehouse','coverage15','dailyNet15']};
+ const expected={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','responsibleChannel','warehouse','coverage15','dailyNet15']};
  for(const kind of [3,4])await page.locator(`#riskrail [data-rp-card-season="${kind}"]`).selectOption('all',{force:true});
  for(const width of [1920,1440,1100,390]){
   await page.setViewportSize({width,height:1080});

@@ -21,7 +21,7 @@ function brcUpgradeQuarterGsv(saved){
 }
 const brcFixedConditionKeys=new Set([
  'quality.worsenReturn','quality.worsenReceived',
- 'stock.warning.warehouse','stock.warning.netSales','stock.warning.coverageDays'
+ 'stock.warning.units','stock.top.minAgeDays'
 ]);
 function brcRead(){
  try{
@@ -37,7 +37,7 @@ function brcRead(){
   // 本次订正仅升级退货灯色，保留其他业务配置；后续用户保存的条件正常保留。
   const upgradeReturns=data.returnRuleRevision!==1,returnKeys=new Set(brcBands.filter(b=>b.id.startsWith('return.')).flatMap(b=>b.keys));
   if(upgradeReturns){values['lights.return']=2;values['lights.received']=.5;}
-  // 退货恶化使用增长率门槛，呆滞预警使用固定的我司可售口径及三项入榜条件。
+  // 退货恶化使用增长率门槛，呆滞预警和已呆滞按固定库龄分段。
   for(const key of brcFixedConditionKeys)values[key]=brcDefaults[key];
   const defaults=brcDefaultConditions(values),conditions=brcExpandLegacyFallbacks(Object.fromEntries(Object.entries(defaults).map(([key,c])=>[key,data.version>=2&&data.conditions?.[key]&&!brcFixedConditionKeys.has(key)&&!(upgradeReturns&&returnKeys.has(key))&&!key.startsWith('grades.')&&!(upgradeShopReturns&&key==='shops.returnExcess')?brcNormalizeCondition(data.conditions[key]):c])));
   // 旧版只有数值，保留自定义及时率的下限语义。

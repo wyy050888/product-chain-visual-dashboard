@@ -1,29 +1,27 @@
 // 分布按批次统计，趋势先汇总分子分母再算金额占比；缺失快照不补零。
 // 库龄按整天统计，分布表和榜单共用含首尾的区间。
-const ipStagnantMinAgeDays=61;
-const ipStaleAgeBands=[ipStagnantMinAgeDays,91,121,151,361].map((min,index,starts)=>{
+const ipStagnantMinAgeDays=91;
+const ipStaleAgeBands=[ipStagnantMinAgeDays,121,151,361].map((min,index,starts)=>{
  const max=(starts[index+1]??Infinity)-1;
  return {min,max,label:Number.isFinite(max)?min+'–'+max+'天':min+'天及以上'};
 });
 function ipStaleAgeBand(age,bands=ipStaleAgeBands){
  if(Number.isSafeInteger(age))return bands.find(item=>age>=item.min&&age<=item.max);
 }
-// 仅扣除能确定未满 61 天的批次，未分档余额沿用台账，原始快照和总库存不变。
+// 以入库批次为准，未提供库龄的余额不推算。压缩的历史样例已按同一规则汇总。
 function ipStaleBalance(row,batches,date){
- if(!batches?.length){
-  if(Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays<ipStagnantMinAgeDays)return {staleUnits:0,staleValueCents:0};
-  return {};
+ const totals={warningUnits:0,warningValueCents:0,staleUnits:0,staleValueCents:0};
+ if(!batches?.length&&String(row.spuId).startsWith('sample:')){
+  return {...totals,staleUnits:row.staleUnits,staleValueCents:row.staleValueCents};
  }
- let units=0,value=0;
- for(const batch of batches){
-  if(aiFlowDayDiff(batch.receivedDate,date)<ipStagnantMinAgeDays){
-   units+=batch.units;
-   value+=batch.valueCents??0;
-  }
+ for(const batch of batches||[]){
+  const age=aiFlowDayDiff(batch.receivedDate,date);
+  if(!Number.isSafeInteger(age)||age<=60||!(batch.units>0))continue;
+  const group=age<ipStagnantMinAgeDays?'warning':'stale';
+  totals[group+'Units']+=batch.units;
+  totals[group+'ValueCents']+=batch.valueCents??0;
  }
- if(!units&&!value)return {};
- const staleUnits=Math.max(0,row.staleUnits-units);
- return {staleUnits,staleValueCents:staleUnits?Math.max(0,row.staleValueCents-value):0};
+ return totals;
 }
 function ipStaleSeasonRows(){return filterCatalog.seasons.map((label,index)=>({label,index,units:0,valueCents:0}))}
 function ipSnapshotChain(row){return row.chain??ipSnapshotChains.get(row.spuId)}

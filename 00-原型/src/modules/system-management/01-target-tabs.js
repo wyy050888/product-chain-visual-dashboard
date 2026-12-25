@@ -54,8 +54,7 @@ const registerProductChainTarget=smCreateTargetGroup('产品链目标',[
  {id:'lt-target-page',route:ltRouteHash,label:'产品规划目标'},
  {id:'cec-page',route:cecRoute,label:'降本增效'},
  ...brcGroups.map(([key,label])=>({id:'business-rule-page',tabId:'brc-tab-'+key,key,label,dataset:{brcTab:key},
-  route:key==='new'?brcRoute:brcRoute+'-'+key,aliases:key==='stock'?[turnoverTargetRoute]:[]})),
- {id:'sales-plan-page',route:'#system-sales-targets',label:'销售目标'}
+  route:key==='new'?brcRoute:brcRoute+'-'+key,aliases:key==='stock'?[turnoverTargetRoute]:[]}))
 ]);
 const registerProductTarget=smCreateTargetGroup('产品中心目标',[
  {id:'pt-business-page',route:'#system-product-business',label:'经营目标'},

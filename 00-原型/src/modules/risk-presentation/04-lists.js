@@ -1,5 +1,5 @@
 // 已有明确数值口径的榜单显式显示默认列；复合风险榜仍保留原业务顺序。
-function rpRankingDefaultSort(kind){return kind===2?{key:'loss',direction:'asc'}:kind===4?{key:'coverage15',direction:'desc'}:{key:'',direction:''}}
+function rpRankingDefaultSort(kind){return kind===2?{key:'loss',direction:'asc'}:kind===4?{key:'staleValue',direction:'desc'}:{key:'',direction:''}}
 function rpResetListSession(){
  Object.assign(rpListState,{periods:{},dayRanges:{},sorts:{},filters:{}});
 }
@@ -59,7 +59,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
    const fieldsByRow=new Map(),fieldsFor=r=>{if(!fieldsByRow.has(r))fieldsByRow.set(r,rpFieldMap(k,r,filters.qualityOnly,k===0?r.platform:'all',filters.excludeReviewed));return fieldsByRow.get(r)};
-   const data=k===4&&state.key==='age'?ipSortByAgeBand(rows,state.direction):rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
+   const data=rpSortRows(rows,state,(r,key)=>fieldsFor(r).find(f=>f.key===key)?.sortValue,k===1&&state.key==='score'?r=>r.channel:undefined);
    setPage(Math.min(Math.max(1,page()),Math.max(1,Math.ceil(data.length/listPageSize('rp-list-'+k,20)))));
    const metricHeader=key=>{
     const metric=k===4?rpStagnantMetricLabels[key]:null;

@@ -1,5 +1,5 @@
 // 库存/呆滞展示只组合统一经营、库存和处罚台账，不改变入榜规则。
-const rpStockCardKeys={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','age','responsibleChannel','warehouse','coverage15','dailyNet15']};
+const rpStockCardKeys={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','responsibleChannel','warehouse','coverage15','dailyNet15']};
 const rpStockListKeys={3:['sellable','sellableCoverage15','warehouse','factoryAvailable','transit','total','totalCoverage15','dailyNet15','gsv','netSales','margin','productType'],4:[...rpStockCardKeys[4],'season','productType']};
 const rpStockEventCache=boundedCache(1200);
 function rpSkuSellableFields(record,days,tone){
@@ -44,18 +44,20 @@ function rpShortageSkuFields(record){
 }
 function rpStagnantSkuFields(record,tone=rpStagnantTone(record)){
  const known=Number.isFinite,days=rpStagnantCompanyDays(record);
+ const units=record.warningRanking?record.warningUnits:record.staleUnits;
+ const valueCents=record.warningRanking?record.warningValueCents:record.staleValueCents;
  const field=(key,name,value,raw,color='rp-quality-normal',hint='')=>({...rpField(key,name,value,color,hint,''),sortValue:raw,targetTone:'',noNumericSignal:true});
  const share=(part,total)=>known(part)&&known(total)&&total>0?upPercent(part/total*100):'—';
- const stale=field('staleUnits','呆滞库存',known(record.staleUnits)?stockQuantity(record.staleUnits):'—',record.staleUnits,known(record.staleUnits)?tone:'rp-quality-gray','SKU呆滞库存数量；占比为该SKU呆滞库存÷总库存');
- const amount=field('staleValue','呆滞货值',formatStockValue(record.staleValueCents),record.staleValueCents,known(record.staleValueCents)?tone:'rp-quality-gray','呆滞库存对应货值');
- stale.target=stale.cardTarget='占比 '+share(record.staleUnits,record.totalUnits);stale.targetTone=stale.cardTargetTone=tone;
- amount.target=amount.cardTarget='占比 '+share(record.staleValueCents,record.goodsValueCents);amount.targetTone=amount.cardTargetTone=tone;
+ const stale=field('staleUnits','库存',known(units)?stockQuantity(units):'—',units,known(units)?tone:'rp-quality-gray',record.warningRanking?rpStagnantMetricLabels.staleUnits[1]:ipStagnantMetricRules.staleUnits);
+ const amount=field('staleValue','货值',formatStockValue(valueCents),valueCents,known(valueCents)?tone:'rp-quality-gray',record.warningRanking?rpStagnantMetricLabels.staleValue[1]:ipStagnantMetricRules.staleValue);
+ stale.target=stale.cardTarget='占比 '+share(units,record.totalUnits);stale.targetTone=stale.cardTargetTone=tone;
+ amount.target=amount.cardTarget='占比 '+share(valueCents,record.goodsValueCents);amount.targetTone=amount.cardTargetTone=tone;
  const age=field('age',rpStagnantMetricLabels.age[0],record.staleAgeBand??'—',record.staleMaxAgeDays,'rp-quality-normal',rpStagnantMetricLabels.age[1]);
  age.target=age.cardTarget='库存 '+(known(record.staleAgeBandUnits)?stockQuantity(record.staleAgeBandUnits):'—');age.targetTone=age.cardTargetTone='rp-quality-normal';age.cardTargetHint=rpStagnantMetricLabels.age[1];
  const warehouse=field('warehouse','我司可售库存',stockQuantity(record.warehouse),record.warehouse);
  warehouse.target=warehouse.cardTarget='货值 '+formatStockValue(record.warehouseValueCents);warehouse.targetTone=warehouse.cardTargetTone='rp-quality-normal';
  return [stale,amount,age,warehouse,field('warehouseValue','我司可售货值',formatStockValue(record.warehouseValueCents),record.warehouseValueCents),
-  field('coverage15','我司可售天数',known(days)?fmt(days,1)+'天':'—',days,tone,rpStagnantCoverageFormula),
+  field('coverage15','我司可售天数',known(days)?fmt(days,1)+'天':'—',days,known(days)?'rp-quality-normal':'rp-quality-gray',rpStagnantCoverageFormula),
   field('dailyNet15','近15日均净销量',formatSalesQuantity(Math.round(record.dailyNet15??NaN),'件'),record.dailyNet15),...rpQualityProductFields(record)];
 }
 function rpStockFields(kind,record,current,previous){

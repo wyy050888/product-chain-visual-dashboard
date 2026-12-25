@@ -1,6 +1,6 @@
 /* 缺货五项、呆滞七项；窄卡按容器宽度换行。 */
 #riskrail :is(.rp-stock-columns,.rp-stock-values) {grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-#riskrail :is(.rp-stock-columns-4,.rp-stock-values-4) {grid-template-columns:repeat(7,minmax(0,1fr))}
+#riskrail :is(.rp-stock-columns-4,.rp-stock-values-4) {grid-template-columns:repeat(6,minmax(0,1fr))}
 @container risk-card (360px < width <= 560px){
  #riskrail .riskcard .rp-stock-values-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
 }

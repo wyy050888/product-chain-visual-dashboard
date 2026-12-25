@@ -166,19 +166,14 @@ export async function salesCards(page){
  const storageKey='product-chain-sales-targets-v1';
  const oldSales=await page.evaluate(k=>localStorage.getItem(k),storageKey);
  try{
-  await page.evaluate(()=>location.hash='#system-sales-targets');
-  const companyPlan=page.locator('#sales-plan-body [data-plan-scope="0"]');
-  await companyPlan.locator('[data-sales-op="margin"]').selectOption('lte');
-  const profit=companyPlan.locator('[data-sales-margin]');
-  await profit.fill('25');await profit.blur();
-  const first=companyPlan.locator('[data-sales-month="0"]');
-  await first.fill('12345');await first.blur();
+  // 目标管理不再提供销售编辑页，销售卡片仍读取已保存的目标。
+  await page.evaluate(key=>{
+   const months=Array.from({length:4},()=>Array(12).fill(300000));
+   const record={months,profitRates:{公司整体:25},operators:{公司整体:{margin:'lte'}}};
+   localStorage.setItem(key,JSON.stringify({version:1,years:{2026:record}}));
+  },storageKey);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
-  await page.evaluate(()=>location.hash='#system-sales-targets');
-  await page.locator('#sales-plan-dimension').selectOption('brand');
-  assert.equal(await first.inputValue(),'12345');
-  assert.equal(await profit.inputValue(),'25');
   const {company}=await snapshot();
   assert.equal(company.targetMargin,25);
   assert.equal(company.marginOp,'lte');

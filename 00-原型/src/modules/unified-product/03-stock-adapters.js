@@ -22,7 +22,7 @@ inventoryRows=function() {
 };
 const upOriginalInventoryLedger=inventoryProductLedger;
 inventoryProductLedger=function(){return upOriginalInventoryLedger().map(upInventoryFacts)};
-function upStockFacts(r) {
+function upStockFacts(r,rawAge=false) {
   const p=upIdentity(r), range=upWindow(),s=upSummary(p,range.start,range.end);
   const days=Math.max(1,aiFlowDayDiff(range.start,range.end)+1);
   const index=p.sourceRow-1, warehouse=r.num, factory=r.sampleFactoryUnits??Math.round(r.num*(.12+(index%4)*.04));
@@ -33,12 +33,20 @@ function upStockFacts(r) {
   const {dailyNet15,coverage15:slowCoverage,totalCoverage15}=upSellableStock(p,warehouse,range.end,balance.totalUnits);
   const metrics=brcStockMetrics({...balance,warehouse,dailyNet15,coverage15:slowCoverage,totalCoverage15});
   const slow=brcStockStagnant({warehouse,dailyNet15,...metrics});
-  return {...balance,warehouse,factory,undelivered,financePriceCents,
+  const result={...balance,warehouse,factory,undelivered,financePriceCents,
     coverage,slowCoverage,slow,dailyNet15,...metrics,sales:s.sales,gsvCents:s.gsvCents,
     staleMaxAgeDays:r.staleOldestReceivedDate?Math.max(0,aiFlowDayDiff(r.staleOldestReceivedDate,range.end)):null,
     staleOldestSellableUnits:r.staleOldestReceivedDate&&Number.isFinite(r.staleOldestSellableUnits)?r.staleOldestSellableUnits:null,
     staleUnits:Number.isFinite(r.staleUnits)?r.staleUnits:r.amountCents?Math.round(r.num*r.staleCents/r.amountCents):0,
     staleValueCents:Math.round(r.staleCents*10000)};
+  // 快照生成需要原始台账；详情、榜单和诊断统一使用按库龄拆分后的余额。
+  if(rawAge===true)return result;
+  const snapshot=ipStaleSnapshots.find(item=>item.source==='snapshot'&&item.scope===ipTotalStockScope&&item.date===range.end);
+  const actual=snapshot?.rows.find(row=>row.spuId===String(r.spuId));
+  const ageBatches=actual?.batches??r.staleBatches??ipStaleSampleBatches(
+    {...result,spuId:r.spuId,season:pfIdentity(r).attribute},range.end,
+    {date:r.staleOldestReceivedDate,units:result.staleOldestSellableUnits});
+  return {...result,ageBatches,...ipStaleBalance(result,ageBatches,range.end)};
 }
 const upOriginalSlowRows=srRows;
 srRows=function(){return upOriginalSlowRows().map(r=>({...r,...upStockFacts(r)})).filter(r=>r.slow)};

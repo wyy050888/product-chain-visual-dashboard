@@ -34,7 +34,7 @@ export async function inventoryStockRules(page){
   assert.equal(await page.locator('[data-brc-result-group="stock-platform"]').count(),0);
   for(const name of ['stock.slowDays','stock.shortDays','stock.transferDays'])assert.equal(await page.locator('[data-brc-metric="'+name+'"]').count(),0);
   const before=await audit();for(const name of ['stock.profit','stock.return','stock.received','stock.violations','stock.top.minAgeDays'])assert(!before.items.some(item=>item.key===name),'不再提交已撤下配置 '+name);
-  const baselineTop=await top();assert(baselineTop.count>0,'历史库龄配置不覆盖确认的61天起算规则');
+  const baselineTop=await top();assert(baselineTop.count>0,'历史库龄配置不覆盖确认的91天起算规则');
   // 配置入口已撤下，仍需验证不同旧缓存不会改变 Top10 的库龄门槛。
   for(const [value,threshold] of [['sellableCoverage15',80],['totalCoverage15',120],['value',60]]){
    await page.evaluate(({key,initial,value,threshold})=>{
@@ -51,9 +51,9 @@ export async function inventoryStockRules(page){
    const data=await top();assert(data.count>=data.rows.length);assert(data.rows.length===Math.min(10,data.count));
    assert.equal(data.count,baselineTop.count,'可售天数配置不改变已发生呆滞的总数');
    assert.deepEqual(data.rows.map(row=>row.skuId),baselineTop.rows.map(row=>row.skuId),'Top10不跟随可售天数指标或阈值变化');
-   for(const row of data.rows)assert(row.staleUnits>0&&row.staleMaxAgeDays>60);
-   const rule=await page.locator('#inventory-stagnant-top .ip-stagnant-heading .metric-help').getAttribute('data-metric-rule');assert.match(rule,/存在库龄＞60天的库存/);assert.doesNotMatch(rule,/可售天数|净销量/);
-   const current=await audit();assert.equal(current.values['stock.top.minAgeDays'],3000,'历史键保留但不生效');assert.equal(current.values['stock.profit'],before.values['stock.profit']);
+   for(const row of data.rows)assert(row.staleUnits>0&&row.staleMaxAgeDays>=91);
+   const rule=await page.locator('#inventory-stagnant-top .ip-stagnant-heading .metric-help').getAttribute('data-metric-rule');assert.match(rule,/存在库龄≥91天的库存/);assert.doesNotMatch(rule,/可售天数|净销量/);
+   const current=await audit();assert.equal(current.values['stock.top.minAgeDays'],91,'旧库龄配置不覆盖91天固定下限');assert.equal(current.values['stock.profit'],before.values['stock.profit']);
   }
   await page.locator('#configure-global-rules').click();await page.locator('[data-brc-tab="stock"]').click();
   assert.equal(await page.getByRole('tab',{name:'库存规则',exact:true}).count(),0);

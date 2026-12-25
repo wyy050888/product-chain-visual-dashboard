@@ -3,7 +3,7 @@ const brcOriginalRuleText={success:metricDefinitions['新品销售成功率'],de
 function brcApply(render=true){
  Object.assign(config,{green:brcNumber('lights.green'),yellow:brcNumber('lights.yellow'),delay:brcNumber('lights.projectDelay')});
  Object.assign(kpmGradeRules,brcGradeRules('recent30'));
- for(const [limits,prefix] of [[rpShortageLimits,'stock.shortage'],[rpStagnantLimits,'stock.warning']])for(const key of Object.keys(limits))limits[key]=brcNumber(prefix+'.'+key);
+ for(const key of Object.keys(rpShortageLimits))rpShortageLimits[key]=brcNumber('stock.shortage.'+key);
 
  Object.assign(rpReturnDeviationLimits,{return:brcNumber('lights.return'),received:brcNumber('lights.received')});
  for(const mode of ['month','quarter','year'])ipThresholds.turn[mode]=[brcNumber('lights.turn.'+mode+'.green'),brcNumber('lights.turn.'+mode+'.yellow')];

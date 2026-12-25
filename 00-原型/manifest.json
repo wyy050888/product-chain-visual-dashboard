@@ -2953,10 +2953,6 @@
       "module": "研发及上新结构目标配置"
     },
     {
-      "file": "src/modules/product-targets/07-sales-editor.js",
-      "module": "销售达成目标配置"
-    },
-    {
       "file": "src/modules/startup/02-render.js",
       "module": "统一首屏渲染"
     }

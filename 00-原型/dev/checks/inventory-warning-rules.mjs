@@ -9,7 +9,9 @@ function verifyWarningPredicates(){
  const values=vm.runInContext('({...brcDefaults})',ctx),defaults=ctx.brcDefaultConditions(values),reset=()=>ctx.brcSaved={conditions:ctx.brcCopyConditions(defaults)},row={warehouse:100,transit:50,factoryAvailable:50,totalUnits:500,dailyNet15:10,coverage15:10,sellableCoverage15:20,totalCoverage15:50};
  const publish=()=>ctx.brcSaved={conditions:ctx.brcCopyConditions(ctx.brcSaved.conditions)};
  reset();assert(!ctx.rpShortageEligible(row));assert(ctx.rpShortageEligible({...row,sellableCoverage15:15}));assert(ctx.rpShortageEligible({...row,totalCoverage15:45}));assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15,state:'下架'}));assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15,dailyNet15:0}));
- assert(ctx.rpStagnantEligible({...row,coverage15:60}));assert(!ctx.rpStagnantEligible({...row,coverage15:59.999,sellableCoverage15:120}));assert(!ctx.rpStagnantEligible({...row,coverage15:null}));assert(!ctx.rpStagnantEligible({...row,coverage15:60,warehouse:0}));
+ assert(ctx.rpStagnantEligible({...row,warningUnits:1,coverage15:1}));
+ assert(ctx.rpStagnantEligible({...row,warningUnits:1,coverage15:null,dailyNet15:0,warehouse:0}));
+ assert(!ctx.rpStagnantEligible({...row,warningUnits:0,coverage15:120}));
  ctx.brcSaved.conditions['stock.shortage.sellableDays'].groupOp='all';publish();assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15}),'天数改为且时不能只满足其中一项');assert(ctx.rpShortageEligible({...row,sellableCoverage15:15,totalCoverage15:45}));
  reset();ctx.brcSaved.conditions['stock.shortage.excluded'].a=1;assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15}));assert(ctx.rpShortageEligible({...row,sellableCoverage15:15,state:'下架'}),'状态条件按是/否实际生效');
  reset();ctx.brcSaved.conditions['stock.shortage.excluded'].groupOp='any';assert(ctx.rpShortageEligible({...row,state:'下架'}),'上层或关系不被硬编码前置条件覆盖');assert.equal(ctx.rpShortageType({...row,state:'下架'}),null);assert.equal(ctx.rpShortageTypeLabel({...row,state:'下架'}),'缺货预警条件');assert.equal(ctx.rpShortageTone({...row,state:'下架'}),'rp-quality-yellow');
@@ -19,7 +21,7 @@ function verifyWarningPredicates(){
  for(const key of Object.keys(oldConditions).filter(key=>key.startsWith('stock.warning.')||key.startsWith('stock.shortage.')))delete oldConditions[key];
  ctx.localStorage={getItem:()=>JSON.stringify({version:3,revision:4,gradeRuleRevision:1,returnRuleRevision:1,values:oldValues,conditions:oldConditions})};
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/business-rules/01-store.js',import.meta.url),'utf8'),ctx);
- const migrated=ctx.brcRead();assert(migrated);assert.equal(migrated.conditions['stock.warning.coverageDays'].a,60);assert.equal(migrated.conditions['stock.shortage.sellableDays'].a,12);assert.equal(migrated.conditions['stock.shortage.totalDays'].a,33);assert.equal(migrated.values['finance.deduction'],7);
+ const migrated=ctx.brcRead();assert(migrated);assert.equal(migrated.conditions['stock.warning.units'].a,0);assert.equal(migrated.conditions['stock.shortage.sellableDays'].a,12);assert.equal(migrated.conditions['stock.shortage.totalDays'].a,33);assert.equal(migrated.values['finance.deduction'],7);
 }
 
 export async function inventoryWarningRules(page){
@@ -46,7 +48,7 @@ export async function inventoryWarningRules(page){
   await reload();
   const restored=await audit();
   assert.deepEqual(restored.warning,baseline.warning,'旧阈值、合算指标和或条件均不覆盖当前呆滞规则');
-  assert.deepEqual(restored.shortage.rows.map(row=>row.id),baseline.shortage.rows.filter(row=>row.sellableCoverage15<=15&&row.totalCoverage15<=45).map(row=>row.id));
+  assert.deepEqual(restored.shortage.rows.map(row=>row.id),baseline.shortage.rows.filter(row=>Number.isFinite(row.sellableCoverage15)&&Number.isFinite(row.totalCoverage15)&&row.sellableCoverage15<=15+1e-9&&row.totalCoverage15<=45+1e-9).map(row=>row.id));
   assert.equal(restored.rules.values['finance.deduction'],values['finance.deduction']);
  }finally{
   await page.evaluate(({storage,previous})=>{if(previous===null)localStorage.removeItem(storage);else localStorage.setItem(storage,previous)},{storage,previous});

@@ -20,7 +20,7 @@ function ipNormalizeSnapshot(snapshot){
  return {date:snapshot.date,source:snapshot.source==='local-sample'?'local-sample':'snapshot',scope:snapshot.scope===ipTotalStockScope?ipTotalStockScope:'legacy',rows};
 }
 function ipReadSnapshots(){
- try{const data=JSON.parse(localStorage.getItem(IP_STALE_SNAPSHOTS_KEY)||'null');return data?.version===1&&Array.isArray(data.snapshots)?data.snapshots.map(ipNormalizeSnapshot).filter(Boolean):[]}catch(_){return []}
+ try{const data=JSON.parse(localStorage.getItem(IP_STALE_SNAPSHOTS_KEY)||'null');return data?.version===1&&Array.isArray(data.snapshots)?data.snapshots.map(ipNormalizeSnapshot).filter(item=>item&&(item.source==='snapshot'||data.staleFrom===91)):[]}catch(_){return []}
 }
 let ipStaleSnapshots=ipReadSnapshots();
 function ipSampleGroupId(season,chain){return 'sample:'+season+(chain?':'+chain:'')}
@@ -43,7 +43,7 @@ function ipSnapshotsForStorage(snapshots,current){
 }
 function ipCacheSnapshots(snapshots){
  ipStaleSnapshots=snapshots;
- try{localStorage.setItem(IP_STALE_SNAPSHOTS_KEY,JSON.stringify({version:1,snapshots:ipStaleSnapshots}))}catch{
+ try{localStorage.setItem(IP_STALE_SNAPSHOTS_KEY,JSON.stringify({version:1,staleFrom:ipStagnantMinAgeDays,snapshots:ipStaleSnapshots}))}catch{
   // 样例缓存写入受限时，图表仍使用本次页面生成的快照。
  }
 }

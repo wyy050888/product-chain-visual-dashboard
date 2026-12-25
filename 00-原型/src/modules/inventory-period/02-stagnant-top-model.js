@@ -1,4 +1,4 @@
-// 库存管控展示已发生呆滞：按真实库存库龄判断，与可售天数预警分离。
+// 库存管控展示已发生呆滞：按真实库存库龄判断，与61–90天的预警库存分离。
 let ipStagnantChain='all';
 function ipStagnantEligible(row){
  return Number.isFinite(row.staleUnits)&&row.staleUnits>0&&Number.isFinite(row.staleMaxAgeDays)&&row.staleMaxAgeDays>=ipStagnantMinAgeDays;
