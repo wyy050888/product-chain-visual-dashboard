@@ -39,7 +39,7 @@ function ltDownloadTargets(year=ltEditor.year){
   const brands=stage===ltInnovationStage?['']:['',...ltDefaultBrands];
   return brands.map(brand=>[year,name,plan,brand,'','','','']);
  }));
- downloadImportTemplate(headers,rows,'生命周期目标导入模板',{
+ downloadImportTemplate(headers,rows,'产品规划目标导入模板',{
   required:['年度','链群','计划'],
   guide:[
    '1. 品牌行默认展开，可点左侧「−」收起。品牌列为空的行填写链群目标。',

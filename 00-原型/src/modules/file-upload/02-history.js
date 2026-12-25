@@ -27,9 +27,11 @@ function uiRecordImport(inputId,result={}){
 }
 function uiImportHistoryRows(module){
  if(module===workCalendarImportModule)return [...workCalendarImportRecords].sort((a,b)=>b.at.localeCompare(a.at));
- const records=new Map([...uiImportSaved(),...uiImportMemory].map(row=>[row.id,row]));
+ const records=new Map([...uiImportSaved(),...uiImportMemory].map(row=>[
+  row.id,row.module==='生命周期目标'?{...row,module:uiUploadModules['lt-import-file']}:row
+ ]));
  // 生命周期已有完整审计台账，直接读取，不重复写一份。
- if(module==='生命周期目标')for(const row of ltStore.history.filter(row=>row.kind!=='manual'&&row.year===uiHistoryState.year)){
+ if(module==='产品规划目标')for(const row of ltStore.history.filter(row=>row.kind!=='manual'&&row.year===uiHistoryState.year)){
   if([...records.values()].some(item=>item.module===module&&item.file===row.file&&Math.abs(new Date(item.at)-new Date(row.at))<2000))continue;
   const changes=row.changes.map(change=>{
    const plan=ltPlans[change.plan]??ltCorrectionPlans[change.plan-ltPreviousCorrectionStart];

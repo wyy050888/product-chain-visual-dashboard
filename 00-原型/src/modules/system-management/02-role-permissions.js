@@ -24,7 +24,7 @@ const rmAiModules=rmGroup('ai','AI 总诊断',[
  rmModule('weekly-report','部门诊断','report'),rmModule('tasks','任务清单','department')
 ]);
 const rmPeopleModule=rmGroup('personnel',moduleNames.management,[
- rmModule('people-metrics','关键指标大盘')
+ rmModule('rating','员工评级','shared'),rmModule('people-metrics','关键指标大盘')
 ]);
 const rmProjectProgressModule=rmModule('projects','项目进度','chain',{
  note:'项目进度按链群授权，部门风险根因分析单独授权',
@@ -33,7 +33,7 @@ const rmProjectProgressModule=rmModule('projects','项目进度','chain',{
 const rmInventoryModule=rmModule('inventory','库存管控','chain');
 const rmCommonModules=[
  rmModule('sales','销售达成'),rmModule('new','新品专项'),rmProjectProgressModule,
- rmModule('lifecycle','产品全生命周期','chain',{children:[rmModule('brand','品牌下钻','brand')]}),
+ rmModule('lifecycle',moduleNames.lifecycle,'chain',{children:[rmModule('brand','品牌下钻','brand')]}),
  rmModule('key-products',moduleNames.matrix),rmInventoryModule
 ];
 const rmSuppliersModule=rmGroup('suppliers','供应商管理',[
@@ -87,18 +87,13 @@ const rmResearchModules=[
  ]),
  {...rmProjectProgressModule,children:rmProjectProgressModule.children.map(item=>({...item,defaultDepartments:['研发中心']}))},
  ...['new','lifecycle','key-products'].map(id=>rmCommonModules.find(item=>item.id===id)),
- rmGroup('innovation','创新研发',[
-  rmModule('self-starts','自研立项'),rmModule('innovation-starts','创新研发立项'),
-  rmModule('patents','专利布局'),rmModule('applications','专利转化率'),
-  rmModule('proposals','创新提案采纳率'),rmModule('patent-details','专利明细')
- ]),
- {...rmCostModule,defaultDepartments:['research'],departmentOptions:()=>[['research','研发中心']]},
- rmInventoryModule
+ rmModule('innovation','创新研发'),
+ {...rmCostModule,defaultDepartments:['research']}
 ];
 const rmBoards=[
  {id:'total',name:'总看板',modules:[rmGroup('risk','风险预警',[
   ...rmQualityRankings,...rmStockRankings,rmModule('loss','亏损产品榜')
- ]),rmAiModules,...rmCommonModules,rmSuppliersModule,rmCostModule]},
+ ]),rmAiModules,...rmCommonModules,rmSuppliersModule,rmCostModule,rmModule('rating','人员评分','shared')]},
  {id:'product',name:'产品中心',department:'产品中心',modules:[rmGroup('risk','风险预警',[
   ...rmProductRankings,...rmQualityRankings,rmModule('loss','亏损产品榜')
  ]),rmAiModules,rmPeopleModule,...rmCommonModules]},
@@ -143,7 +138,7 @@ const rmBoards=[
    rmModule('proc-mold-fee','模具费'),rmModule('proc-refurbishment-fee','翻新费')
   ]),
   {...rmProjectProgressModule,id:'proc-project-progress'},
-  rmModule('proc-lifecycle','产品生命周期'),rmModule('proc-new-product','新品专项'),rmModule('proc-key-product',moduleNames.matrix)
+  rmModule('proc-lifecycle',moduleNames.lifecycle),rmModule('proc-new-product','新品专项'),rmModule('proc-key-product',moduleNames.matrix)
  ]},
  {id:'supply-chain-center',name:'供应链中心',modules:[
   rmGroup('scc-planning','计划管理部',[
@@ -182,7 +177,7 @@ function rmNewDashboardAccess(board){
   if(item.type==='department'&&board.department)return [[item.id,rmDefaultDepartmentScopes(board)]];
   return item.defaultDepartments?[[item.id,rmDepartmentGrants(item.defaultDepartments)]]:[];
  }));
- return {modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='research'?{researchVersion:1}:{}),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
+ return {ratingVersion:1,modules:[],scopes:{},departments,reportScope:rmDefaultReportScope(board),...(board.id==='research'?{researchVersion:1}:{}),...(board.id==='quality'?{roleModulePermissions:true,qualitySharedModules:true}:{})};
 }
 function rmExampleDashboardAccess(board,kind){
  const access=rmNewDashboardAccess(board);
@@ -199,7 +194,7 @@ function rmExampleDashboardAccess(board,kind){
   }
   if(director&&item.type==='shared'&&!item.departmentOnly)access.scopes[item.id]='full';
   const granted=item.type==='brand'?(board.id==='product'||['quality','research'].includes(board.id)&&director):item.type==='report'?director:rmHasModuleScope(item,access);
-  if((board.id==='research'||director&&board.id==='product')&&item.id===rmInventoryModule.id)continue;
+  if(director&&board.id==='product'&&item.id===rmInventoryModule.id)continue;
   if(granted&&!item.departmentOnly)access.modules.push(item.id);
  }
  if(director&&!board.department)access.reportScope=[...rmReportNames];
@@ -268,6 +263,12 @@ const rmOriginalMenus=[
   ["报检管理",[["报检单管理",["新建报检单","报检单详情"]]]],
  ]],
  ['system','系统管理',[
+  ['业务配置',[['工作日历维护',['查看','编辑']],['供应商导入',['查看','导入','下载模板']],['核心链接导入',['查看','导入','下载模板']]]],
+  ['目标管理',[
+   ['产品链目标',['查看','编辑','导入','下载模板']],
+   ['产品中心目标',['查看','编辑','导入','下载模板']],
+   ['品质中心目标',['查看','编辑']],['研发中心目标',['查看','编辑']]
+  ]],
   ["用户管理",["用户查询","分配角色","用户新增","用户修改","用户删除","用户导出","用户导入","重置密码"]],
   ["角色管理",["角色查询","分配用户","角色新增","角色修改","角色删除","角色导出"]],
   "白名单",

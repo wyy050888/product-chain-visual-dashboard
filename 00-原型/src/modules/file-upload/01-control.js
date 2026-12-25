@@ -1,7 +1,7 @@
 // 只统一文件选择与拖放；读取、校验和提交仍由各业务负责。
 const uiUploadControls=new WeakMap();
 const uiUploadModules={
- 'lt-import-file':'生命周期目标','cec-file':'降本目标与实际','klc-file':'核心链接',
+ 'lt-import-file':'产品规划目标','cec-file':'降本目标与实际','klc-file':'核心链接',
  'ssi-file':'供应商名单','cw-file':'成本预警','gd-task-file':'任务'
 };
 const uiUploadIcon='<svg viewBox="0 0 36 40" aria-hidden="true"><path d="M6 2h17l8 8v27H6Z" fill="#dceeff"/><path d="M23 2v9h8" fill="#8bc6ff"/><path d="M11 16h15M11 21h15M11 26h8" stroke="#fff" stroke-width="3"/><path d="M23 39h9a5 5 0 0 0 0-10 7 7 0 0 0-13 1 4 4 0 0 0 4 9" fill="#1677ff"/><path d="M27 36v-6m-2 2 2-2 2 2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';

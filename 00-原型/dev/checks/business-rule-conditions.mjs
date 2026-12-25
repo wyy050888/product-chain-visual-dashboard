@@ -18,20 +18,25 @@ function conditionModel(){
  draft=copy();draft['quality.returnDelta']={op:'else'};assert.match(ctx.brcValidate(defaults,draft).message,/有效判定/);
  draft=copy();draft['quality.returnDelta']={op:'between',a:3,b:5,lower:true,upper:false};ctx.brcCommit('products',defaults,draft);
  assert.equal(ctx.brcMatch('quality.returnDelta',3),true);assert.equal(ctx.brcMatch('quality.returnDelta',5),false);assert.equal(ctx.brcRead().conditions['quality.returnDelta'].op,'all');
- draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['grades.S.salesAbove']={op:'gte',a:650};ctx.brcCommit('new',defaults,draft);assert.equal(ctx.brcProductGrade(650,13,'month'),'S');assert.equal(ctx.brcProductGrade(650,null),null);
+ draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['grades.S.salesAbove']={op:'gte',a:650};ctx.brcCommit('new',defaults,draft);assert.equal(ctx.brcProductGrade(650,13,'month'),'S');assert.equal(ctx.brcProductGrade(650,null,'quarter'),'B','缺失利润不改变GSV规模等级');assert.equal(ctx.brcProductGrade(null,13),null);
  assert.match(ctx.brcDescribe('quality.returnDelta'),/≥3% 且 ＜5%/);
  // 改成“小于”后，未知核心链接和缺失销售额仍不能作为0参与判定。
  vm.runInContext("const klcCatalog=[],sampleSpus=[];function dashboardSyncDate(){return '2026-10-22'}",ctx);vm.runInContext(fs.readFileSync(new URL('../../src/modules/core-link-config/01-model.js',import.meta.url),'utf8'),ctx);
  vm.runInContext("klcStore.records.push({shopId:'1',linkId:'1',versions:[{from:'2025-01-01',to:null,name:'待补数据'}]});",ctx);
  draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['shops.pddCount']={op:'lt',a:3};ctx.brcCommit('shops',defaults,draft);assert.equal(ctx.klcAssessedLinks({channel:'拼多多',shopId:1},'2026-10-22')[0].assessment,'unknown');
- const successSource=fs.readFileSync(new URL('../../src/modules/new-products/01-success.js',import.meta.url),'utf8');vm.runInContext(successSource.match(/function nspSuccessPass[\s\S]+?\n}/)[0],ctx);
- draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['new.quarterGsv']={op:'lt',a:500};ctx.brcCommit('new',defaults,draft);assert.equal(ctx.nspSuccessPass({gsvCents:null,profitRate:20,returnRate:5},'四季品',false),false);
+ // 单品成功条件从生效记录读取。普通目标值保存不应覆盖历史考核。
+ const setQuarterRule=conditions=>{
+  const saved=ctx.brcCommit('new',defaults,conditions);
+  ctx.brcPersistRules({...saved,successTimeline:{...saved.successTimeline,quarter:[{from:'2025-Q1',conditions}]}});
+ };
+ const successSource=fs.readFileSync(new URL('../../src/modules/new-products/01-success.js',import.meta.url),'utf8');vm.runInContext(successSource.slice(successSource.indexOf('function nspSuccessRuleGroup'),successSource.indexOf('function nspSuccessFact')),ctx);
+ draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['new.quarterGsv']={op:'lt',a:500};setQuarterRule(draft);assert.equal(ctx.nspSuccessPass({gsvCents:null,profitRate:20,returnRate:5},'四季品',false),false);
 
  // 同一组不同指标不混算单位，且/或与分级区域使用相同谓词。
  const mixed={op:'all',conditions:[{metric:'gsv',op:'gte',a:500},{metric:'profitRate',op:'gte',a:12}]};
  assert.equal(ctx.brcPredicateTest(mixed,'gsv',{gsv:550,profitRate:20}),true);assert.equal(ctx.brcPredicateTest(mixed,'gsv',{gsv:550,profitRate:10}),false);assert.equal(ctx.brcPredicateBoxes(mixed,'gsv').length,1);assert.equal(ctx.brcNamedConditionText('new.quarterGsv',mixed),'GSV≥500万元 且 利润率≥12%');
  const branch={op:'any',conditions:mixed.conditions};assert.equal(ctx.brcPredicateTest(branch,'gsv',{gsv:100,profitRate:20}),true);assert.equal(ctx.brcPredicateBoxes(branch,'gsv').length,2);
- draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['new.quarterGsv']={metric:'profitRate',op:'gte',a:25};ctx.brcCommit('new',defaults,draft);
+ draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['new.quarterGsv']={metric:'profitRate',op:'gte',a:25};setQuarterRule(draft);
  assert.equal(ctx.nspSuccessPass({gsvCents:550000000,profitRate:20,returnRate:5},'四季品',false),false);assert.equal(ctx.nspSuccessPass({gsvCents:550000000,profitRate:30,returnRate:5},'四季品',false),true);
  draft=ctx.brcCopyConditions(ctx.brcRead().conditions);draft['new.quarterGsv']={metric:'profitRate',op:'gte',a:101};assert.match(ctx.brcValidate(defaults,draft).message,/利润率/);
  draft['new.quarterGsv']={metric:'unknown',op:'gte',a:10};assert.match(ctx.brcValidate(defaults,draft).message,/可用的指标/);
@@ -45,22 +50,37 @@ function conditionModel(){
 
 }
 export async function businessRuleConditions(page){
- conditionModel();await page.getByRole('button',{name:'配置全局规则',exact:true}).click();await page.locator('[data-brc-tab=products]').click();await revealBusinessRule(page,'quality.contactDelta');
- const key='quality.contactDelta',runtime=()=>page.evaluate(()=>window.businessRuleRuntimeSnapshot()),op=value=>page.locator('[data-brc-op="'+key+'"]').selectOption(value),a=value=>page.locator('[data-brc-field="'+key+'"]').fill(String(value)),b=value=>page.locator('[data-brc-upper="'+key+'"]').fill(String(value));
+ conditionModel();
+ await page.getByRole('button',{name:'配置全局规则',exact:true}).click();
+ // 品质风险触发已下线。使用仍支持组合条件的拼多多单项异常，验证 31、32、33、0、0、0 六项。
+ const key='shops.pddValue',runtime=()=>page.evaluate(()=>window.businessRuleRuntimeSnapshot());
+ const reveal=()=>revealBusinessRule(page,key);
+ await reveal();
+ const op=value=>page.locator('[data-brc-op="'+key+'"]').selectOption(value);
+ const a=value=>page.locator('[data-brc-field="'+key+'"]').fill(String(value));
+ const b=value=>page.locator('[data-brc-upper="'+key+'"]').fill(String(value));
  const save=async()=>{await page.locator('[data-brc-save]').click();await page.waitForFunction(()=>document.querySelector('[data-brc-save]').disabled);assert.equal(await page.locator('#brc-error').innerText(),'')};
- for(const [operator,expected] of [['gte',true],['gt',false],['lte',true],['lt',false],['eq',true]]){await op(operator);await a(4);await save();assert.equal((await runtime()).contactGrowth4,expected,operator+'指标条件实际生效');}
- await op('gte');await page.locator('[data-brc-result-join="quality-risk"]').selectOption('all');await page.locator('[data-brc-add="'+key+'"]').click();await a(4);await b(5);await save();assert.equal((await runtime()).contactGrowth4,true);
- await op('gt');await save();assert.equal((await runtime()).contactGrowth4,false);
- await a(3);await b(4);await page.locator('[data-brc-term-op="'+key+'"]').selectOption('lte');await save();assert.equal((await runtime()).contactGrowth4,true);
- await page.reload();await page.locator('#business-rule-page').waitFor({state:'visible'});await page.locator('[data-brc-tab=products]').click();await revealBusinessRule(page,'quality.contactDelta');assert.equal(await page.locator('[data-brc-op="'+key+'"]').inputValue(),'gt');assert.equal((await runtime()).contactGrowth4,true);
- await b(2);await page.locator('[data-brc-save]').click();assert.match(await page.locator('#brc-error').innerText(),/条件无法同时满足/);assert.equal((await runtime()).contactGrowth4,true,'无效草稿不影响已保存规则');await page.locator('[data-brc-cancel]').click();assert.equal(await page.locator('[data-brc-upper="'+key+'"]').inputValue(),'4');
+ for(const [operator,expected] of [['gte',2],['gt',1],['lte',5],['lt',4],['eq',1]]){
+  await op(operator);await a(32);await save();assert.equal((await runtime()).pdd31,expected,operator+'指标条件实际生效');
+ }
+ await op('gte');await page.locator('[data-brc-add="'+key+'"]').click();
+ await page.locator('[data-brc-join="'+key+'"]').selectOption('all');
+ const term=page.locator('[data-brc-term-op="'+key+'"]');
+ await term.selectOption('lt');await a(32);await b(33);await save();assert.equal((await runtime()).pdd31,1);
+ await a(31);await op('gt');await save();assert.equal((await runtime()).pdd31,1);
+ await term.selectOption('lte');await save();assert.equal((await runtime()).pdd31,2);
+ await page.reload();await page.locator('#business-rule-page').waitFor({state:'visible'});await reveal();
+ assert.equal(await page.locator('[data-brc-op="'+key+'"]').inputValue(),'gt');assert.equal((await runtime()).pdd31,2);
+ await b(29);await page.locator('[data-brc-save]').click();assert.match(await page.locator('#brc-error').innerText(),/条件无法同时满足/);
+ assert.equal((await runtime()).pdd31,2,'无效草稿不影响已保存规则');await page.locator('[data-brc-cancel]').click();
+ assert.equal(await page.locator('[data-brc-upper="'+key+'"]').inputValue(),'33');
  for(const group of ['new','products','shops','stock']){await page.locator('[data-brc-tab='+group+']').click();assert.equal(await page.locator('#brc-cards label').evaluateAll(labels=>labels.some(l=>/上限|下限/.test(l.textContent))),false);assert(await page.locator('#brc-cards input[data-brc-unit]').evaluateAll(nodes=>nodes.every(input=>{const source=input.dataset.brcUnit,expected=['元','万元'].includes(source)?'w':source;return input.parentElement.querySelector('.brc-unit')?.textContent===expected})), '单位随指标显示 '+group);for(const select of await page.locator('[data-brc-op]').all())assert.deepEqual(await select.locator('option').evaluateAll(options=>options.map(o=>o.textContent)),['>','≥','<','≤','=']);}
  await page.locator('[data-brc-tab=shops]').click();assert.equal(await page.getByRole('tab',{name:'处罚与单品退货',exact:true}).count(),0);
- await page.locator('[data-brc-tab=products]').click();await revealBusinessRule(page,'quality.contactDelta');await page.setViewportSize({width:390,height:1000});assert(await page.locator('#business-rule-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'区间控件窄屏不溢出');await page.setViewportSize({width:1920,height:1080});
+ await reveal();await page.setViewportSize({width:390,height:1000});assert(await page.locator('#business-rule-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'区间控件窄屏不溢出');await page.setViewportSize({width:1920,height:1080});
  await page.locator('[data-brc-tab=products]').click();await revealBusinessRule(page,'lights.return.green');await page.locator('[data-brc-field="lights.return.green"]').fill('');await page.locator('[data-brc-field="lights.return.green"]').fill('0.2');assert.equal(await page.locator('[data-brc-field="lights.return"]').inputValue(),'0.2','清空后重填仍同步共享边界');await page.locator('[data-brc-cancel]').click();
- // 侧栏验证缩进、真实折叠与菜单/页面独立命名。
+ // 侧栏验证缩进、真实折叠与菜单与页面标题。
  const group=page.locator('.lt-menu-group').filter({has:page.locator('summary',{hasText:'目标管理'})});const inset=await group.evaluate(el=>parseFloat(getComputedStyle(el.querySelector('a')).paddingLeft)-parseFloat(getComputedStyle(el.querySelector('summary')).paddingLeft));assert(inset>=16,'二级菜单缩进明显');await group.locator('summary').click();assert.equal(await group.locator('a').first().isVisible(),false);await group.locator('summary').click();assert(await group.locator('a').first().isVisible());
- await page.getByRole('link',{name:'供应商导入',exact:true}).click();assert.equal(await page.locator('#ssi-page .sm-page-title').innerText(),'战略合作供应商名单');assert.equal(await page.locator('.lt-sidebar [aria-current=page]').innerText(),'供应商导入');
+ await page.getByRole('link',{name:'供应商导入',exact:true}).click();assert.equal(await page.locator('#ssi-page .sm-page-title').innerText(),'供应商导入');assert.equal(await page.locator('.lt-sidebar [aria-current=page]').innerText(),'供应商导入');
 }
 
 export async function businessRuleGrades(page){

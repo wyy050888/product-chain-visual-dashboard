@@ -15,7 +15,7 @@ export async function lifecycleTargetData(page){
  const close=()=>dialog.locator('[data-lt-import-close]').first().click();
  const download=async selector=>{
   const pending=page.waitForEvent('download');await page.locator(selector).click();
-  const template=await pending;assert.equal(template.suggestedFilename(),'生命周期目标导入模板.xlsx');
+  const template=await pending;assert.equal(template.suggestedFilename(),'产品规划目标导入模板.xlsx');
   return fs.readFileSync(await template.path());
  };
  const upload=(buffer,name='目标.xlsx')=>file.setInputFiles({name,mimeType,buffer});

@@ -5,10 +5,7 @@ function kpmGradePeriodLabel(period){
  if(mode==='year')return year+'年 · 年度门槛';
  if(mode==='quarter')return year+'年 Q'+value+' · 季度门槛';
  if(mode==='month')return year+'年'+value+'月 · 月度门槛';
- if(mode==='recent30'||isRecent30DayRange(period,DATA_CUTOFF,shiftDate))return '近30天 · 月度门槛';
- const {start,end}=upWindow(period);
- const dates=[...new Set([start,end])].map(date=>date.slice(2).replaceAll('-','/'));
- return dates.join(' – ')+' · 月度门槛';
+ return '近30天 · 月度门槛';
 }
 function kpmGradeHelpModel(){
  const period=periodFor('matrix');
@@ -23,7 +20,10 @@ function kpmGradeHelpModel(){
    {title:'① 仅按 GSV 定级',headers:['累计 GSV（万元）','等级'],rows:grades},
    {title:'② 按等级和利润率判定经营标签',headers:['等级','利润率条件','经营标签'],rows:labels}
   ],
-  note:'新老品规则相同，无销量不分级。利润率不满足条件时，保留等级，不显示经营标签。'
+  note:(kpmGradeMode(period)==='recent30'
+   ?'按所选结束日往前30天（含当日）的累计 GSV 判级，与此前30天比较。经营指标按所选日期统计。'
+   :'按所选周期首日至统计截止日的累计 GSV 判级，与上一完整周期比较。')+
+   '新老品规则相同，无销量不分级。利润率不满足条件时，保留等级，不显示经营标签。'
  };
 }
 function kpmGradeHelpText(){

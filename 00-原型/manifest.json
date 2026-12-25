@@ -1587,6 +1587,10 @@
       "module": "角色管理数据权限树"
     },
     {
+      "file": "src/modules/product-targets/00-performance-goals.js",
+      "module": "岗位与结构目标取值"
+    },
+    {
       "file": "src/modules/research-center/01-model.js",
       "module": "研发岗位与交付台账样例"
     },
@@ -2943,6 +2947,14 @@
     {
       "file": "src/modules/product-targets/05-import.js",
       "module": "个人计划模板及导入"
+    },
+    {
+      "file": "src/modules/product-targets/06-performance-editor.js",
+      "module": "研发及上新结构目标配置"
+    },
+    {
+      "file": "src/modules/product-targets/07-sales-editor.js",
+      "module": "销售达成目标配置"
     },
     {
       "file": "src/modules/startup/02-render.js",

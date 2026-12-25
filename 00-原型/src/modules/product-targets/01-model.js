@@ -72,6 +72,10 @@ function ptMonthlyAllocation(period,chain){
  return Object.fromEntries(roster.map(({name},i)=>[name,columns.map(col=>col[i]??null)]));
 }
 function ptRefresh(key){
+ if(key.startsWith('performance/'))return;
+ if(key.startsWith('operators/')){
+  kpmRender();document.dispatchEvent(new Event('pb:turnover-targets-updated'));return;
+ }
  if(key.startsWith('business/'))kpmRender();
  else if(!key.startsWith('draft/'))pcRefreshOutcomes();
 }

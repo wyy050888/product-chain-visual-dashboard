@@ -47,7 +47,7 @@ function gdBusinessSources(){
   source('sales','销售达成',[['GSV',msMoney(sales.company.sale)],['利润率',gdPercent(sales.company.actualMargin)],['规模达成率',gdPercent(sales.company.scaleRate)]],sales.chains),
   source('new','新品专项',[['纳入考核',newData.success.total+'个'],['成功',newData.success.success+'个']],newData.rows),
   source('projects','项目进度',[['进行中',projectRows.filter(p=>p.projectState==='进行中').length+'个'],['红灯项目',projectRows.filter(p=>p.status==='红灯').length+'个']],projectRows),
-  source('lifecycle','产品全生命周期',[['业务规划',life.length+'类'],['本期完成',life.reduce((n,r)=>n+r.actual,0)+'项']],life),
+  source('lifecycle','产品规划',[['业务规划',life.length+'类'],['本期完成',life.reduce((n,r)=>n+r.actual,0)+'项']],life),
   source('matrix',moduleNames.matrix,[['产品数',key.length+'个'],['高销低利',key.filter(p=>p.level==='A').length+'个']],key),
   source('inventory','库存管控',[['我司可售库存',fmt(stock.reduce((n,p)=>n+p.warehouse,0))],['呆滞库存金额',formatStockValue(stock.reduce((n,p)=>n+p.staleValueCents,0))]],stock,{start:DATA_CUTOFF,end:DATA_CUTOFF}),
   source('suppliers','供应商管理',[['自研寻源项目',suppliers.length+'个'],['准入不足',suppliers.filter(r=>r.stats.admitted<stStandards(+DATA_CUTOFF.slice(0,4)).projectAdmitted).length+'个']],suppliers,{start:supplyRange.start,end:supplyRange.cutoff}),

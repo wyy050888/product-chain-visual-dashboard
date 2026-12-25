@@ -6,7 +6,7 @@ registerProductChainTarget({
    <div id="lt-categories" class="sm-target-options" role="tablist" aria-label="目标链群"></div>
    <div class="lt-data-actions" role="group" aria-label="目标数据操作">${smDataAction('import','导入','data-lt-import')}${smDataAction('download','下载模板','data-lt-download')}<button type="button" class="link" data-lt-history="import">导入记录</button></div>
   </div>
- <div id="lt-error" role="alert"></div><div id="lt-table" tabindex="0" aria-label="生命周期目标表，可横向滚动"></div></section>`,
+ <div id="lt-error" role="alert"></div><div id="lt-table" tabindex="0" aria-label="产品规划目标表，可横向滚动"></div></section>`,
  onShow(){ltEditor.error='';ltRenderPage()}
 });
 $('#lifecycle .titlegroup').insertAdjacentHTML('afterend','<button type="button" class="btn" id="lt-open-targets">配置目标</button>');

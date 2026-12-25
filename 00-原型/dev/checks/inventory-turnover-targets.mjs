@@ -39,6 +39,7 @@ export async function inventoryTurnoverTargets(page){
   await field.fill(value);
   await page.waitForFunction(([scope,value])=>document.querySelector('#turnover-target-page input[name="'+scope+'"]').defaultValue===value,[scope,value]);
  }
+ await pane.locator('[data-annual-op="turnover.2026-Q4"]').selectOption('gt');
  await page.getByRole('tab',{name:'库存周转率判灯',exact:true}).click();
  await page.evaluate(()=>location.hash='#system-turnover-targets');
  await pane.waitFor({state:'visible'});
@@ -47,8 +48,8 @@ export async function inventoryTurnoverTargets(page){
  assert.equal(await pane.locator('input[name="2026-Q4"]').inputValue(),'3.25');
  await page.goto(new URL('index.html',page.url()).href);
  await open();
- await page.waitForFunction(()=>document.querySelector('#inventory [data-ip-turn-target]')?.textContent==='3.25 次');
- await chains.nth(1).click();assert.equal(await target.textContent(),'3.25 次');
+ await page.waitForFunction(()=>document.querySelector('#inventory [data-ip-turn-target]')?.textContent==='> 3.25 次');
+ await chains.nth(1).click();assert.equal(await target.textContent(),'> 3.25 次');
  await quarter(1);assert.equal(await target.textContent(),'0 次');
  await quarter(2);assert.equal(await target.textContent(),'—');
  await quarter(3);assert.equal(await target.textContent(),'2.5 次');

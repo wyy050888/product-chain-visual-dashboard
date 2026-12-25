@@ -5,7 +5,7 @@
 const dwProfiles={
  product:{name:'产品部',center:'产品中心',tab:1,route:'department',excluded:[]},
  project:{name:'项目部',center:'项目部',tab:2,route:'project-department',excluded:['sales']},
- research:{name:'研发部',center:'研发部',tab:4,route:'rd-department',excluded:['sales']}
+ research:{name:'研发部',center:'研发部',tab:4,route:'rd-department',excluded:['sales','inventory']}
 };
 const dwModuleTemplate=dpModules.map(m=>[...m]);
 let dwActive='product';

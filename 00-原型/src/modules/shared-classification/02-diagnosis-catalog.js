@@ -15,7 +15,7 @@ const diagnosisSourceTypes=Object.freeze({
  'refurb-requisition':'翻新请购单','refurb-purchase':'翻新采购单','refurb-progress':'翻新进度',
  'new-requisition':'新机请购单','new-purchase':'新机采购单','production-plan':'排产计划单','factory-schedule':'工厂排产单','product-inspection':'产品质检单',
  'risk-alert':'风险预警','key-products':'产品管理','inventory-control':'库存管控','ai-analysis':'AI分析','sales-attainment':'销售达成',
- 'new-products':'新品专项','product-lifecycle':'产品全生命周期','supply-chain':'供应链采购','cost-efficiency':'降本增效'
+ 'new-products':'新品专项','product-lifecycle':'产品规划','supply-chain':'供应链采购','cost-efficiency':'降本增效'
 });
 const diagnosisSourceAliases=Object.freeze({
  '全局高危预警':'risk-alert','全局高危预警记录':'risk-alert',

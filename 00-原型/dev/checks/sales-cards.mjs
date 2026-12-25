@@ -163,6 +163,29 @@ export async function salesCards(page){
   }
  }
  await page.setViewportSize({width:1920,height:1080});assert(await page.locator('#overlay').isHidden());
+ const storageKey='product-chain-sales-targets-v1';
+ const oldSales=await page.evaluate(k=>localStorage.getItem(k),storageKey);
+ try{
+  await page.evaluate(()=>location.hash='#system-sales-targets');
+  const companyPlan=page.locator('#sales-plan-body [data-plan-scope="0"]');
+  await companyPlan.locator('[data-sales-op="margin"]').selectOption('lte');
+  const profit=companyPlan.locator('[data-sales-margin]');
+  await profit.fill('25');await profit.blur();
+  const first=companyPlan.locator('[data-sales-month="0"]');
+  await first.fill('12345');await first.blur();
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+  await page.evaluate(()=>location.hash='#system-sales-targets');
+  await page.locator('#sales-plan-dimension').selectOption('brand');
+  assert.equal(await first.inputValue(),'12345');
+  assert.equal(await profit.inputValue(),'25');
+  const {company}=await snapshot();
+  assert.equal(company.targetMargin,25);
+  assert.equal(company.marginOp,'lte');
+  assert.equal(company.marginMissed,company.actualMargin>25);
+ }finally{
+  await page.evaluate(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v),[storageKey,oldSales]);
+ }
  await page.goto(new URL('产品中心.html',page.url()).href);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await page.locator('a[href="#dp-sales"]').click();

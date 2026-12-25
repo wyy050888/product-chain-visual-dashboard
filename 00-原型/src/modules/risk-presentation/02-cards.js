@@ -27,7 +27,7 @@ function rpIdentityMarkup(k,r,view='card',withPlatform=true){
  const showPlatform=withPlatform&&(list?[0,6,8].includes(k):[0,6].includes(k)&&rpCardPlatform(k)==='all');
  const platforms=showPlatform?rpIdentityPlatforms(k,r):[];
  const marks=platforms.map(rpPlatformMark).join(''),icon=platforms.length>1?`<span class="rp-identity-platforms" role="group" aria-label="涉及平台：${esc(platforms.join('、'))}">${marks}</span>`:marks;
- const grade=list&&rpRankingSupportsGrade(k)&&k!==4?rpRankingGradeMarkup(r):'',inline=Boolean(icon||grade);
+ const grade=list&&rpRankingSupportsGrade(k)?rpRankingGradeMarkup(r):'',inline=Boolean(icon||grade);
  const name=`<b class="${inline?'rp-platform-name':''}" title="${esc(r.name)}">${inline?'<span>'+esc(r.name)+'</span>':esc(r.name)}${icon}${grade}</b>`;
  const title=detail?`<div class="rp-identity-title">${name}<button type="button" class="link rp-detail-link ui-icon-label" ${rpDetailAttr(k,r)} aria-label="查看${esc(r.name)}详情"><span>详情</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div>`:name;
  const shortage=list&&sku&&k===3?`<span class="tag rp-shortage-tag ${rpShortageType(r)===1?'red':'orange'}">${esc(rpShortageTypeLabel(r))}</span>`:'';

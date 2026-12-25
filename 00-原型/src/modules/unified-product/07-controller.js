@@ -39,9 +39,8 @@ function upOpenDetail(context) {
     if(showNew!==thumb.classList.contains('new-product-thumb'))thumb.outerHTML=productThumbnail(base.name,base.image,showNew);
     let grade='';
     if(showGrade){
-      const gradeMode=matrix?state.period.mode:state.period?.mode==='recent30'?'recent30':upGradeTrendPeriod(state).mode;
-      const gradeStart=!matrix&&state.period?.mode==='day'?kpmGradeWindow(state.end,'month').start:state.start;
-      grade=upProductGradeBadge(kpmGradeAssessment(product,state.end,matrix?state.platform:'all',gradeMode,gradeStart).level);
+      const gradeMode=kpmGradeMode(state.period);
+      grade=upProductGradeBadge(kpmGradeAssessment(product,state.end,matrix?state.platform:'all',gradeMode).level);
     }
     const heading=root.querySelector('.up-product-heading');
     heading.replaceChildren(heading.querySelector('h2'),projectLink);

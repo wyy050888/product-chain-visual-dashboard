@@ -90,6 +90,28 @@ export async function keyProductCohorts(page){
  await root.locator('[data-kpm-zoom-reset]').click();
  assert.equal((await zoom()).rows.length,initial.rows.length);
  await page.keyboard.press('Escape');
+ // 缩短经营区间，保持截止日不变。对照默认近30天，验证等级和升降不受影响。
+ await root.locator('[data-product-date=matrix]').click();
+ for(const date of ['2026-11-11','2026-11-12'])await page.locator('[data-range-date="'+date+'"]:not(:disabled)').click();
+ const short=await snap();
+ assert.deepEqual(short.range,{start:'2026-11-11',end:'2026-11-12'});
+ assert(short.rows.some(row=>row.facts.gsvCents!==row.assessment.current.gsvCents),'两天经营数据独立于近30天判级数据');
+ for(const row of short.rows){
+  const baseline=initial.rows.find(p=>p.spuId===row.spuId);
+  assert.deepEqual(row.assessment,baseline.assessment);
+  assert.equal(row.assessment.current.start,'2026-10-14');
+  assert.equal(row.assessment.previous.end,'2026-10-13');
+ }
+ for(const group of short.structure.filter(s=>s.level!=='unrated')){
+  const items=short.base.filter(p=>p.level===group.level);
+  assert.equal(group.gsv,items.reduce((total,p)=>total+p.facts.gsvCents,0));
+  assert.deepEqual(group.operating.ids,items.filter(p=>ctx.brcProductOperatingMatch(p.level,p.facts.profitRate)).map(p=>p.spuId));
+ }
+ assert.match(await root.locator('#matrixchart .kpm-axis-gsv').textContent(),/近30天/);
+ await root.locator('#matrixtable [data-kpm-detail]').first().click();
+ assert.equal(await page.locator('.up-detail').getAttribute('data-up-start'),short.range.start);
+ assert.equal(await page.locator('.up-product-heading [data-up-product-grade]').innerText(),short.visible[0].level||'—');
+ await page.locator('#close').click();
  const start=exited.poolExitDate.slice(0,7)+'-01';
  const dayBefore=new Date(Date.parse(exited.poolExitDate)-86400000).toISOString().slice(0,10);
  const verify=async end=>{
@@ -99,13 +121,13 @@ export async function keyProductCohorts(page){
   for(const row of data.rows){
    assert(row.actualLaunch<=end);
    if(row.productType==='新品')assert(newIds.has(row.spuId));
-   assert.equal(row.level, row.assessment.current.sales>0?ctx.brcProductGrade(row.facts.gsvCents/1000000,row.facts.profitRate,data.period.mode):null);
+   assert.equal(row.level, row.assessment.current.sales>0?ctx.brcProductGrade(row.assessment.current.gsvCents/1000000,row.facts.profitRate,data.period.mode):null);
   }
   assert.equal(data.structure.reduce((total,grade)=>total+grade.count,0),data.base.length);
   const bands=await root.locator('[data-kpm-price-band]').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.dataset.priceCount),0));
   assert.equal(bands,data.base.filter(p=>Number.isFinite(p.priceCents)).length);
   const points=await root.locator('#matrixchart [data-kpm-point]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kpmPoint).sort());
-  assert.deepEqual(points,data.base.filter(p=>p.assessment.current.sales>0&&Number.isFinite(p.assessment.current.profitRate)).map(p=>p.spuId).sort());
+  assert.deepEqual(points,data.base.filter(p=>p.assessment.current.sales>0&&Number.isFinite(p.facts.profitRate)).map(p=>p.spuId).sort());
   const detailIds=await root.locator('#matrixtable [data-kpm-detail]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kpmDetail));
   assert.deepEqual(detailIds,data.visible.slice(0,data.size).map(p=>p.spuId));
   return data.rows.find(p=>p.spuId===exited.spuId);

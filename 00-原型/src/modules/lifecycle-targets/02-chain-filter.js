@@ -15,7 +15,7 @@ function ltRenderChainTabs(){
   tabs.id='lt-chain-tabs';
   tabs.className='kpm-scope-tabs';
   const options=[['all','全部'],...chains.map((name,index)=>[String(index),name])];
-  tabs.innerHTML='<div class="kpm-scope-group" role="tablist" aria-label="生命周期链群筛选"><span class="kpm-scope-label" aria-hidden="true">链群</span>'+
+  tabs.innerHTML='<div class="kpm-scope-group" role="tablist" aria-label="产品规划链群筛选"><span class="kpm-scope-label" aria-hidden="true">链群</span>'+
    options.map(([key,name])=>'<button type="button" role="tab" data-lt-chain="'+key+'">'+esc(name)+'</button>').join('')+'</div>';
   cards.before(tabs);
  }

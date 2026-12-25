@@ -81,15 +81,14 @@ function nspOperatingKpis(rows,period){
  }).join('');
 }
 
-// 全年 128 个，S/A/B/C 按 1:2:3:2 分配。每季使用完整季度目标。
-const nspAnnualStructureTargets={S:16,A:32,B:48,C:32};
+// 季度使用完整季度目标，年度合计四季。
 function nspStructurePlan(period){
  const annual=period.mode==='year',mode=annual?'year':'quarter';
  const {end}=upWindow(period);
  const {start}=kpmGradeWindow(end,mode);
  const label=annual?end.slice(2,4)+'年':'Q'+Math.ceil(Number(end.slice(5,7))/3);
- const targets=Object.fromEntries(Object.entries(nspAnnualStructureTargets).map(([level,count])=>[level,annual?count:count/4]));
- return {title:label+'上新产品结构达成',targets,start,end,mode};
+ const {values:targets,ops}=performanceGoals('structurePlan',mode,end);
+ return {title:label+'上新产品结构达成',targets,ops,start,end,mode};
 }
 
 function nspStructureActuals(rows,{start,end,mode}){
@@ -111,10 +110,12 @@ function nspStructureTable(rows,period){
  const sum=counts=>kpmGradeOrder.reduce((total,level)=>total+counts[level],0);
  const row=(level,actual,target)=>{
   const gap=actual-target;
+  const op=level?plan.ops[level]:new Set(Object.values(plan.ops)).size===1?plan.ops.S:null;
+  const missed=op&&goalMissed(actual,target,op);
   const badge=level?`<span class="kpm-grade ${level}">${level}级</span>`:'合计';
   return `<tr class="kpm-target-row" data-kpm-target-level="${level||'total'}">
-   <th scope="row">${badge}</th><td>${kpmProductCountValue(actual,target)}</td><td>${kpmProductCountValue(target)}</td>
-   <td><span class="${gap<0?'red':gap>0?'green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span></td>
+   <th scope="row">${badge}</th><td>${kpmProductCountValue(actual,target,op)}</td><td>${goalPrefix(op)}${kpmProductCountValue(target)}</td>
+   <td><span class="${missed?'red':op&&gap!==0?'green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span></td>
   </tr>`;
  };
  return `<section class="kpm-structure-targets" aria-label="${esc(title)}">

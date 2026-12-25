@@ -80,7 +80,7 @@ const pcMetricGroupRules={
   items:[
    ['迭代上品数',`实际 ${data.iterationLaunched??'—'} / 目标 ${data.targets.iterationLaunched??'—'}，目标沿用人员计划。`,
     {warningText:pcTargetResult(data.iterationLaunched,data.targets.iterationLaunched)==='below'?String(data.iterationLaunched):''}],
-   ['统计范围','立项、上品取人员台账。下市 SKU 数取生命周期下市记录，未明确负责人的记录仅计入部门。'],
+   ['统计范围','立项、上品取人员台账。下市 SKU 数取产品规划下市记录，未明确负责人的记录仅计入部门。'],
    ['目标来源','自研和自选的立项、上品目标，以及迭代立项和下市目标，均来自「产品规划」。'],
    ['个人目标','立项、上品按链群月度计划分配，下市目标在链群内按人均分。季度和年度逐月合计。周视图对照所在月目标。']
   ]
@@ -119,7 +119,7 @@ const pcMetricGroupRules={
 };
 const pcMetricGroups={
  launch:{label:'新品表现',rows:[[['salesSuccess','新品销售成功率','成功'],['onTimeLaunch','新品上市及时率','按时'],['costPass','新品目标成本达标率','达标']]]},
- projects:{label:'产品生命周期',rows:[
+ projects:{label:'产品规划',rows:[
   [['selfStarted','自研立项数'],['selectedStarted','自选立项数'],['totalStarted','立项数合计']],
   [['selfLaunched','自研上品数'],['selectedLaunched','自选上品数'],['totalLaunched','上品数合计']],
   [['iterationStarted','迭代立项数'],['delisted','下市 SKU 数']]

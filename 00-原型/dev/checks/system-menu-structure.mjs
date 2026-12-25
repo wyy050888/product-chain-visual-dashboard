@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 export async function systemMenuStructure(page){
  const expected=[
   ['业务配置',['工作日历维护','供应商导入','核心链接导入','产品分类']],
-  ['目标管理',['产品链目标','产品中心目标','品质中心目标','采购部目标']],
+  ['目标管理',['产品链目标','产品中心目标','品质中心目标','研发中心目标','采购部目标']],
   ['权限管理',['用户管理','角色管理','人员配置','白名单']],
   ['系统配置',['菜单管理','字典管理']],
   ['系统运维',['用户操作日志','登录日志','定时任务']]
@@ -18,14 +18,14 @@ export async function systemMenuStructure(page){
   [...group.querySelectorAll(':scope > a,:scope > .lt-menu-disabled')].map(node=>node.textContent)
  ]));
  assert.deepEqual(await readGroups(),expected);
- assert.equal(await menu.locator('a[data-system-route]').count(),9);
+ assert.equal(await menu.locator('a[data-system-route]').count(),10);
  assert.equal(await menu.locator('[aria-disabled="true"]').count(),8);
  const disabled=menu.locator('.lt-menu-disabled');
  assert((await disabled.evaluateAll(nodes=>nodes.every(node=>!node.hasAttribute('href')&&!node.hasAttribute('data-system-route')))),'置灰项不登记假路由');
  const first=disabled.first();await first.scrollIntoViewIfNeeded();const box=await first.boundingBox(),before=page.url();
  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);assert.equal(page.url(),before);assert(await page.locator('#business-rule-page').isVisible());
  assert.equal(await first.evaluate(node=>getComputedStyle(node).cursor),'not-allowed');
- const destinations=[['工作日历维护','#work-calendar-page'],['供应商导入','#ssi-page'],['核心链接导入','#klc-page'],['产品链目标','#lt-target-page'],['产品中心目标','#pt-business-page'],['采购部目标','#st-target-page'],['品质中心目标','#qc-target-page']];
+ const destinations=[['工作日历维护','#work-calendar-page'],['供应商导入','#ssi-page'],['核心链接导入','#klc-page'],['产品链目标','#lt-target-page'],['产品中心目标','#pt-business-page'],['采购部目标','#st-target-page'],['研发中心目标','#rd-target-page'],['品质中心目标','#qc-target-page']];
  for(const [label,pane] of destinations){
   await menu.getByRole('link',{name:label,exact:true}).click();await page.locator(pane).waitFor({state:'visible'});
   assert.equal(await menu.locator('[aria-current="page"]').innerText(),label);
@@ -38,8 +38,8 @@ export async function systemMenuStructure(page){
  assert.equal(await page.locator('#pt-people-page .sm-page-title').innerText(),'产品中心目标');
  await menu.getByRole('link',{name:'产品链目标',exact:true}).click();
  const chainTabs=page.getByRole('tablist',{name:'产品链目标'});
- assert.deepEqual(await chainTabs.getByRole('tab').allTextContents(),['生命周期目标','降本增效','新品','产品','店铺','库存']);
- assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'生命周期目标');
+ assert.deepEqual(await chainTabs.getByRole('tab').allTextContents(),['产品规划目标','降本增效','新品','产品','店铺','库存','销售目标']);
+ assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'产品规划目标');
  await page.locator('#lt-year').selectOption('2025');
  await page.locator('#lt-categories').getByRole('tab',{name:'清洁'}).click();
  await chainTabs.getByRole('tab',{name:'降本增效'}).click();
@@ -50,7 +50,7 @@ export async function systemMenuStructure(page){
  assert.equal(new URL(page.url()).hash,'#system-business-rules');
  assert.equal(await menu.locator('[aria-current="page"]').innerText(),'产品链目标');
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'新品');
- assert.deepEqual(await page.locator('.brc-panel .brc-new-tabs [role=tab]').allTextContents(),['新品判定','新品销售成功率','新品上市及时率']);
+ assert.deepEqual(await page.locator('.brc-panel .brc-new-tabs [role=tab]').allTextContents(),['新品判定','新品销售成功率','新品上市及时率','新品目标成本达标率','上新产品结构目标']);
  await chainTabs.getByRole('tab',{name:'库存',exact:true}).click();
  assert.equal(new URL(page.url()).hash,'#system-business-rules-stock');
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'库存');
@@ -66,7 +66,7 @@ export async function systemMenuStructure(page){
  await page.locator('#brc-tab-new[aria-selected=true]').waitFor();
  await page.goBack();
  await page.locator('#cec-page').waitFor({state:'visible'});
- await chainTabs.getByRole('tab',{name:'生命周期目标'}).click();
+ await chainTabs.getByRole('tab',{name:'产品规划目标'}).click();
  assert.equal(await page.locator('#lt-year').inputValue(),'2025');
  assert.equal(await page.locator('#lt-categories [aria-selected=true]').innerText(),'清洁');
  await page.goBack();
@@ -118,7 +118,7 @@ export async function systemMenuStructure(page){
   assert.equal(await menu.locator('.lt-menu-disabled').count(),8);
  }
  await page.setViewportSize({width:1920,height:1080});
- console.log('通过：五组17项菜单、9个入口、产品链、产品中心与采购部目标页签及历史导航、8个置灰项及宽窄屏。');
+ console.log('通过：五组18项菜单、10个入口、产品链、产品中心与采购部目标页签及历史导航、8个置灰项及宽窄屏。');
 }
 // 实际滚轮只移动右侧；切页恢复顶部，退出后台恢复文档滚动。
 export async function systemContentScroll(page){

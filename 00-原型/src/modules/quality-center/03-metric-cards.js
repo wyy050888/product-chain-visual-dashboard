@@ -8,7 +8,7 @@ function qcRoleMetricHelp(group,label,range){
 function qcSectionIcon(label){
  const paths={
   研发创新:'M9 18h6m-5 3h4M9 15c0-2-4-3-4-7a7 7 0 1 1 14 0c0 4-4 5-4 7M10 9l2 2 3-3',
-  研发人效:'M3 20v-8m6 8v-5m6 5V10m6 10V7M3 6l6 4 6-6 5-2',
+  结构人效:'M3 20v-8m6 8v-5m6 5V10m6 10V7M3 6l6 4 6-6 5-2',
   新品开发:'M4 7 12 3l8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4',
   新品测试:'M9 3h6M10 3v6L4 19q-.5 2 2 2h12q2.5 0 2-2L14 9V3M8 13h8M11 17h.1',
   竞品测试:'M4 19h16M6 15V8h4v7M14 15V4h4v11',
@@ -30,14 +30,14 @@ function qcSectionIcon(label){
 function qcAuditItems(groups,values,summary){
  const attribute=summary?'data-qc-overview-value':'data-qc-person-value';
  let index=0;
- const [redLine,final,...reviewers]=groups.map(({label,columns,targetPercent})=>{
+ const [redLine,final,...reviewers]=groups.map(({label,columns,targetPercent,targetOp})=>{
   const counts=columns.map(()=>values[index++]);
   const rate=targetPercent!=null?counts.pop():null;
-  return {label,counts,rate,targetPercent};
+  return {label,counts,rate,targetPercent,targetOp};
  });
- const card=({label,rate,targetPercent},passed,base)=>`<div class="qc-audit-stats">
-  <div class="qc-audit-heading"><span>${esc(label)}通过率</span>${qcTargetPercent(rate,targetPercent,attribute)}</div>
-  <div class="qc-audit-basis"><span>${passed} <b>${rate.numerator}</b> / ${base} <b>${rate.denominator}</b></span><small>目标 ${targetPercent}%</small></div>
+ const card=({label,rate,targetPercent,targetOp},passed,base)=>`<div class="qc-audit-stats">
+  <div class="qc-audit-heading"><span>${esc(label)}通过率</span>${qcTargetPercent(rate,targetPercent,attribute,targetOp)}</div>
+  <div class="qc-audit-basis"><span>${passed} <b>${rate.numerator}</b> / ${base} <b>${rate.denominator}</b></span><small>目标 ${goalPrefix(targetOp)}${targetPercent}%</small></div>
  </div>`;
  // 两方审核各自独立计数，最终结果只用于上方终审通过率。
  const rows=[redLine,...reviewers].map(({label,counts})=>`<tr><th scope="row">${esc(label)}</th>
@@ -72,7 +72,7 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
    `<dd class="qc-product-counts"><span>${totalLabel} <b>${fmt(value.denominator)}</b></span><span>${doneLabel} <b>${fmt(value.numerator)}</b></span></dd>`:'';
   const display=()=>value==null?'—':qcMetricValue(value,person,{compactUnits:true,wanAmount:true});
   const result=group.targetPercent==null?`<dd ${attribute}>${group.renderValue?group.renderValue(display(),person):display()}</dd>`:
-   `<dd class="qc-metric-result">${qcQualityRateButton(group,value,person,attribute)}<small>目标 ${group.targetPercent}%</small></dd>`;
+   `<dd class="qc-metric-result">${qcQualityRateButton(group,value,person,attribute)}<small>目标 ${goalPrefix(group.targetOp)}${group.targetPercent}%</small></dd>`;
   const kind=counts?'quality-rate':value?.denominator!=null?'rate':value?.amount!=null?'money':'count';
   return `<div data-qc-kind="${kind}"><dt><span>${esc(label)}</span>${help}</dt>${result}${counts}</div>`;
  })).join('');

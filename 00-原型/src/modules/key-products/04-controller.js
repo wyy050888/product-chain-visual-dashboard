@@ -1,5 +1,5 @@
 function kpmOpenDetail(spuId,selectedRange=null,tab='operating'){kpmSuspendChartZoom();kpmHidePointTooltip();withPeriod('matrix',()=>{
- const range=selectedRange||upWindow(),period=selectedRange?drawerPeriodFromRange(range):{...periodFor('matrix')};
+ const range=selectedRange||upWindow(),period={...periodFor('matrix')};
  upOpenDetail({spuId,...range,period,module:'matrix',platform:kpmBusinessPlatforms(),tab});
 });}
 document.addEventListener('input',e=>{

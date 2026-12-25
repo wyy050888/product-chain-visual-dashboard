@@ -10,7 +10,7 @@ export async function businessRuleNewSections(page){
   const initial=await snap(),baseRuntime=await runtime(),grades=Object.fromEntries(Object.entries(initial.values).filter(([key])=>key.startsWith('grades.')));
   await page.evaluate(()=>{const source=businessRuleConfigSnapshot(),values={...source.values,'grades.S.salesAbove':900,'grades.S.profitAbove':99,'new.exitDays':45},conditions={...source.conditions,'grades.S.salesAbove':{op:'gt',a:900},'grades.S.profitAbove':{op:'gt',a:99}};localStorage.setItem('dashboard-business-rules-v3',JSON.stringify({version:3,revision:9,gradeRuleRevision:1,returnRuleRevision:1,deliveryRuleRevision:1,shopReturnRuleRevision:1,values,conditions}))});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.evaluate(()=>location.hash='#system-business-rules');await page.locator('#business-rule-page').waitFor();
-  assert.deepEqual(await page.locator('[data-brc-new-tab]').allTextContents(),['新品判定','新品销售成功率','新品上市及时率']);
+  assert.deepEqual(await page.locator('[data-brc-new-tab]').allTextContents(),['新品判定','新品销售成功率','新品上市及时率','新品目标成本达标率','上新产品结构目标']);
   const loaded=await snap();assert.equal(loaded.values['new.exitDays'],45,'非SABC自定义规则保留');assert(loaded.items.every(item=>!item.key.startsWith('grades.')));
   assert(loaded.definitions.filter(item=>item.key.startsWith('grades.')).every(item=>item.configurable===false&&item.source==='数智罗盘SABC规则配置'));
   assert.deepEqual(Object.fromEntries(Object.entries(loaded.values).filter(([key])=>key.startsWith('grades.'))),grades,'旧的本地等级及利润条件不覆盖共享来源');
@@ -19,6 +19,9 @@ export async function businessRuleNewSections(page){
   await page.locator('[data-brc-tab="new"]').click();await page.locator('[data-brc-new-tab="identify"]').click();await page.locator('[data-brc-field="new.exitDays"]').fill('46');await page.locator('[data-brc-new-tab="delivery"]').click();assert.equal((await snap()).draft['new.exitDays'],46,'保留其他新品页签未保存内容');
   const deliveryRate=page.locator('[data-brc-field="new.deliveryRate"]');
   assert.equal(await deliveryRate.inputValue(),'100');
+  const operator=page.locator('[data-rate-op="new.deliveryRate"]');
+  assert.equal(await operator.inputValue(),'eq');
+  await operator.selectOption('gte');
   await deliveryRate.fill('96');
   await page.locator('[data-brc-field="new.deliveryDays"]').fill('20');await save();
   assert.equal((await snap()).values['new.deliveryRate'],96);
@@ -38,9 +41,53 @@ export async function businessRuleNewSections(page){
   assert.equal((await snap()).values['new.deliveryDays'],20,'取消后仍保留已保存值');
   await page.locator('[data-brc-defaults]').click();await save();assert.deepEqual(Object.fromEntries(Object.entries((await snap()).values).filter(([key])=>key.startsWith('grades.'))),grades,'恢复本地默认不修改外部SABC条件');
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');assert.equal((await runtime()).grade650,baseRuntime.grade650);
+  await page.evaluate(()=>location.hash='#system-business-rules');
+  await page.locator('[data-brc-new-tab="success"]').click();
+  const successOp=page.locator('[data-rate-op="new.successRate"]');
+  assert.deepEqual(await successOp.locator('option').allTextContents(),['>','≥','<','≤','=']);
+  await successOp.selectOption('eq');
+  await page.locator('[data-brcs-target-save]').click();
+  await page.locator('[data-brc-new-tab="cost"]').click();
+  await page.locator('[data-rate-op="new.costRate"]').selectOption('lt');
+  await page.locator('[data-brc-field="new.costRate"]').fill('97');
+  await save();
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+  await page.evaluate(()=>location.hash='#new');
+  const labels=await page.locator('#new .nsp-success-target').allTextContents();
+  assert(labels.includes('目标 =50%'),labels.join(','));
+  assert(labels.includes('目标 <97%'),labels.join(','));
+  const open=async hash=>page.evaluate(value=>location.hash=value,hash);
+  await open('#system-business-rules');
+  await page.locator('[data-brc-new-tab="structure-plan"]').click();
+  assert.equal(await page.locator('#structure-goals [data-goal-operator]').count(),4);
+  await open('#system-research-targets');
+  const freeze=page.locator('[data-goal-role="id"][data-goal-key="freeze"]');
+  const saved=await page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.startsWith('product-chain-targets-v1/performance/')));
+  try{
+   await freeze.locator('select').selectOption('gt');
+   const first=freeze.locator('input').first();
+   await first.fill('5');await first.blur();
+   assert.equal(await freeze.locator('[data-goal-sum]').innerText(),'11');
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+   await open('#system-research-targets');
+   assert.equal(await freeze.locator('select').inputValue(),'gt');
+   assert.equal(await first.inputValue(),'5');
+   await open('#system-research-grants');
+   await page.locator('[data-goal-role="grants"]').first().waitFor();
+   assert.equal(await page.locator('#rd-grants-tab').innerText(),'专利申报目标');
+   assert.equal(await page.locator('#rd-goals thead th').first().innerText(),'专利申报目标');
+   assert.equal(await page.locator('[data-goal-role="grants"] select').count(),3);
+  }finally{
+   await page.evaluate(values=>{
+    for(const k of Object.keys(localStorage))if(k.startsWith('product-chain-targets-v1/performance/'))localStorage.removeItem(k);
+    for(const [k,v] of values)localStorage.setItem(k,v);
+   },saved);
+  }
   for(const width of [1920,390]){await page.setViewportSize({width,height:1080});await page.evaluate(()=>location.hash='#system-business-rules');assert(await page.locator('#business-rule-page').evaluate(el=>el.scrollWidth<=el.clientWidth+1))}
  }finally{
   await page.evaluate(previous=>previous.forEach(([key,value])=>value===null?localStorage.removeItem(key):localStorage.setItem(key,value)),previous);await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  }
- console.log('通过：新品仅三页签、SABC与标签只读来源、本地旧覆盖值失效、其他规则保存/恢复及AI一致。');
+ console.log('通过：新品五页签、SABC与标签只读来源、本地旧覆盖值失效、其他规则保存/恢复及AI一致。');
 }

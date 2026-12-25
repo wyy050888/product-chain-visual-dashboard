@@ -81,6 +81,7 @@ async function saveInventoryTurnoverTargetValues(values) {
 
   function syncTurnoverTargetInputs(targets) {
     autosave.syncValues(input => targets[input.name]);
+    for (const field of body.querySelectorAll("[data-annual-op]")) field.value = annualOp(year, field.dataset.annualOp);
   }
 
   function readSavedTargets() {
@@ -106,12 +107,18 @@ async function saveInventoryTurnoverTargetValues(values) {
     });
     periods.push({ scope: String(year), period: `${year} 年全年`, label: "年度目标" });
     body.innerHTML = periods.map(({ scope, period, label }) => `<tr><th scope="row">${label}</th>
-        <td><input class="lt-target-input" type="number" name="${scope}" min="0" step="any"
+        <td>${annualSelect(year,"turnover."+scope,period+"目标周转率")}<input class="lt-target-input" type="number" name="${scope}" min="0" step="any"
           inputmode="decimal" placeholder="未配置" aria-label="${period}目标周转率" aria-describedby="turnover-target-unit"></td>
         ${procurementTargetHistoryAction(scope, period)}
       </tr>`).join("");
     readSavedTargets();
   }
+
+  form.addEventListener("change", ({target}) => {
+    if (target.dataset.annualOp && persistAnnualOp(target, year, form.querySelector('[role="status"]'))) {
+      document.dispatchEvent(new Event("pb:turnover-targets-updated"));
+    }
+  });
 
   let yearSelectionVersion = 0;
   yearSelect.addEventListener("change", async () => {

@@ -1,7 +1,7 @@
 function qcQualityRateButton(group,value,person,attribute){
- if(!group.detail)return qcTargetPercent(value,group.targetPercent,attribute);
+ if(!group.detail)return qcTargetPercent(value,group.targetPercent,attribute,group.targetOp);
  const owner=person.name==='汇总'?'':person.name;
- return `<button type="button" ${attribute} class="${qcTargetTone(value,group.targetPercent)}" data-qc-quality-detail="${group.detail}"
+ return `<button type="button" ${attribute} class="${qcTargetTone(value,group.targetPercent,group.targetOp)}" data-qc-quality-detail="${group.detail}"
   data-cycle="${group.cycle||''}" data-kind="${group.kind||''}" data-owner="${esc(owner)}" data-chain="${esc(person.chain||'')}"
   aria-label="查看${esc(person.name)}${group.cycle||''}${esc(group.label)}明细" ${group.detail==='closure'?'title="在新页面打开品质经营中心"':'aria-haspopup="dialog"'}>${qcMetricPercent(value)}</button>`;
 }

@@ -120,8 +120,8 @@ export async function roleDashboardPermissions(page){
  const directorProductRisk=directorProduct.getByRole('button',{name:'产品中心 · 部门风险根因分析部门',exact:true});
  assert.equal(await directorProductProgress.inputValue(),'full');
  assert.equal(await pickerText(directorProductRisk),'产品中心');
- const directorRating=directorProduct.getByRole('checkbox',{name:'人员评分可见',exact:true});
- assert.equal(await directorRating.count(),0);
+ const directorRating=directorProduct.getByRole('checkbox',{name:'员工评级可见',exact:true});
+ assert(await directorRating.isChecked());
  const permissionTabs=directorEditor.getByRole('tablist',{name:'产品链看板',exact:true});
  assert.deepEqual(await permissionTabs.getByRole('tab').evaluateAll(tabs=>tabs.map(tab=>tab.getAttribute('aria-label'))),
   ['总看板','产品中心','品质中心','采购部','供应链中心','研发中心']);
@@ -129,7 +129,13 @@ export async function roleDashboardPermissions(page){
  for(const name of ['总看板','产品中心','研发中心']){
   await permissionTabs.getByRole('tab',{name,exact:true}).click();
   const field=directorEditor.getByRole('combobox',{name:`${name} · 库存管控链群`,exact:true});
-  const stockDefault=!['产品中心','研发中心'].includes(name);
+  assert.equal(await directorEditor.getByRole('checkbox',{name:'产品规划可见',exact:true}).count(),1);
+  if(name==='研发中心'){
+   assert.equal(await field.count(),0);
+   assert.equal(await directorEditor.locator('[data-rm-board="research"] [data-rm-module="inventory"]').count(),0);
+   continue;
+  }
+  const stockDefault=name==='总看板';
   assert.equal(await directorEditor.getByRole('checkbox',{name:'库存管控可见',exact:true}).isChecked(),stockDefault);
   assert.equal(await field.isDisabled(),!stockDefault);
   assert.equal(await field.inputValue(),'full');
@@ -190,7 +196,7 @@ export async function roleDashboardPermissions(page){
  assert(await directorProgress.isDisabled());
  assert.equal(await pickerText(directorRisk),'品质中心');
  await directorEditor.getByRole('tab',{name:'产品中心',exact:true}).click();
- assert.equal(await directorRating.count(),0);
+ assert.equal(await directorRating.isChecked(),false);
  assert.equal(await pickerText(directorProductReportDept),'产品中心');
  assert.equal(await directorProductProgress.inputValue(),'chain');
  assert.equal(await pickerText(directorProductRisk),'请选择部门');
@@ -272,7 +278,7 @@ export async function roleDashboardPermissions(page){
  assert.deepEqual(await dialog.boundingBox(),menuSize);
  await assertStickyToolbar(dialog);
  const total=dialog.locator('[data-rm-board="total"]'),product=dialog.locator('[data-rm-board="product"]');
- assert.equal(await total.locator('tbody > tr:not([data-rm-parent])').count(),10);
+ assert.equal(await total.locator('tbody > tr:not([data-rm-parent])').count(),11);
  assert.equal(await product.locator('tbody > tr:not([data-rm-parent])').count(),9);
  assert.equal(await total.locator('[data-rm-module="suppliers"],[data-rm-parent="suppliers"]').count(),5);
  assert.equal(await product.locator('[data-rm-module="suppliers"],[data-rm-parent="suppliers"]').count(),0);
@@ -300,7 +306,7 @@ export async function roleDashboardPermissions(page){
  assert(await product.getByRole('checkbox',{name:'库存管控可见',exact:true}).isChecked());
  assert.equal(await product.getByRole('combobox',{name:'产品中心 · 库存管控链群',exact:true}).inputValue(),'chain');
  const productViolationToggle=product.getByRole('checkbox',{name:'产品违规榜可见',exact:true});
- const peopleRatingToggle=product.getByRole('checkbox',{name:'人员评分可见',exact:true});
+ const peopleRatingToggle=product.getByRole('checkbox',{name:'员工评级可见',exact:true});
  const expandBoard=header.getByRole('checkbox',{name:'展开/折叠全部',exact:true});
  const productRiskGroup=product.getByRole('button',{name:'风险预警',exact:true});
  const productViolation=product.getByRole('combobox',{name:'产品中心 · 产品违规榜链群',exact:true});
@@ -487,7 +493,7 @@ export async function roleDashboardPermissions(page){
  await productReportOptions.getByRole('checkbox',{name:'品质中心',exact:true}).check();
  await productReportDept.click();
  assert.equal(await pickerText(productReportDept),'产品中心、品质中心');
- assert.equal(await peopleRatingToggle.count(),0);
+ assert.equal(await peopleRatingToggle.count(),1);
  const productProgress=product.getByRole('combobox',{name:'产品中心 · 项目进度链群',exact:true});
  await productProgress.selectOption('full');
  const productRisk=product.getByRole('button',{name:'产品中心 · 部门风险根因分析部门',exact:true});
@@ -499,8 +505,8 @@ export async function roleDashboardPermissions(page){
  await productRiskOptions.getByRole('checkbox',{name:'全部',exact:true}).uncheck();
  await productRiskOptions.getByRole('checkbox',{name:'采购部',exact:true}).check();
  await productRisk.click();
- const lifecycle=product.getByRole('combobox',{name:'产品中心 · 产品全生命周期链群',exact:true});
- const lifecycleToggle=product.getByRole('checkbox',{name:'产品全生命周期可见',exact:true});
+ const lifecycle=product.getByRole('combobox',{name:'产品中心 · 产品规划链群',exact:true});
+ const lifecycleToggle=product.getByRole('checkbox',{name:'产品规划可见',exact:true});
  await lifecycleToggle.uncheck();
  assert(await product.getByRole('checkbox',{name:'显示下钻',exact:true}).isDisabled());
  await lifecycleToggle.check();
@@ -561,7 +567,7 @@ export async function roleDashboardPermissions(page){
  assert.equal(await pickerText(productReportDept),'产品中心、品质中心');
  assert.equal(await pickerText(productWorkDepartment),'采购部');
  assert.equal(await pickerText(product.getByRole('button',{name:'产品中心 · 工作偏差预警部门',exact:true})),'产品中心');
- assert.equal(await peopleRatingToggle.count(),0);
+ assert.equal(await peopleRatingToggle.count(),1);
  assert.equal(await pickerText(productRisk),'采购部');
  assert.equal(await productProgress.inputValue(),'full');
  await productReport.uncheck();

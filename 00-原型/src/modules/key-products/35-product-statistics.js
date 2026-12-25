@@ -98,10 +98,10 @@ function kpmStatTrend(current,previous){
 }
 
 // 差额和达成率共用卡片所选周期的实际值和同一年度目标。
-function kpmStatComparison(actual,target){
+function kpmStatComparison(actual,target,op){
  const gap=Number.isFinite(actual)&&Number.isFinite(target)?actual-target:null;
  const rate=gap!==null&&target>0?actual*100/target:null;
- return {gap,rate,tone:gap>0?'green':gap<0?'red':''};
+ return {gap,rate,tone:goalMissed(actual,target,op)?'red':gap?'green':''};
 }
 
 function kpmStatAttainment(rate){
@@ -122,14 +122,15 @@ function kpmStatisticCard({card,label,name,formula,actual,comparison}){
 
 function kpmPriceAverageCard(actual,label,year,previous,target){
  const kpmAveragePriceTargetCents=target==null?null:Math.round(target*100);
- const {gap,rate,tone}=kpmStatComparison(actual,kpmAveragePriceTargetCents);
+ const op=annualOp('20'+year,'price');
+ const {gap,rate,tone}=kpmStatComparison(actual,kpmAveragePriceTargetCents,op);
  const yuan=(cents,digits=2)=>cents===null?'—':fmt(cents/100,digits)+'<span class="unit">元</span>';
  return kpmStatisticCard({
   card:'kpm-price-average',label,name:'平均客单价',formula:'平均客单价 = GSV ÷ 去退后销量',
-  actual:`<dd data-kpm-price-actual${gap<0?' class="target-missed"':''}>${yuan(actual)}</dd>${kpmStatTrend(actual,previous)}`,
+  actual:`<dd data-kpm-price-actual${tone==='red'?' class="target-missed"':''}>${yuan(actual)}</dd>${kpmStatTrend(actual,previous)}`,
   comparison:year&&{
    year,rate,
-   target:`<b data-kpm-price-target>${yuan(kpmAveragePriceTargetCents,target%1?2:0)}</b>`,
+   target:`${goalPrefix(op)}<b data-kpm-price-target>${yuan(kpmAveragePriceTargetCents,target%1?2:0)}</b>`,
    gap:`<b class="${tone}" data-kpm-price-gap>${gap>0?'+':''}${yuan(gap)}</b>`
   }
  });
@@ -137,14 +138,15 @@ function kpmPriceAverageCard(actual,label,year,previous,target){
 
 function kpmSpuEfficiencyCard({wanPerSpu},label,year,previous,kpmAnnualEfficiencyTarget,monthlyAverage=false){
  const actual=Number.isFinite(wanPerSpu)?Math.round(wanPerSpu*100)/100:null;
- const {gap,rate,tone}=kpmStatComparison(actual,kpmAnnualEfficiencyTarget);
+ const op=annualOp('20'+year,'efficiency');
+ const {gap,rate,tone}=kpmStatComparison(actual,kpmAnnualEfficiencyTarget,op);
  const value=actual===null?'—':fmt(actual,2)+'<span class="kpm-efficiency-wan">w</span>';
  return kpmStatisticCard({
   card:'kpm-spu-efficiency',label,name:'单品品效',formula:monthlyAverage?'单品品效 = GSV ÷ 月均动销 SPU 数':'单品品效 = GSV ÷ 销售 SPU 数',
-  actual:`<dd data-kpm-spu-efficiency${gap<0?' class="target-missed"':''}>${value}</dd>${kpmStatTrend(wanPerSpu,previous)}`,
+  actual:`<dd data-kpm-spu-efficiency${tone==='red'?' class="target-missed"':''}>${value}</dd>${kpmStatTrend(wanPerSpu,previous)}`,
   comparison:year&&{
    year,rate,
-   target:`<b data-kpm-efficiency-target>${kpmAnnualEfficiencyTarget==null?'—':fmt(kpmAnnualEfficiencyTarget,kpmAnnualEfficiencyTarget%1?1:0)+'w'}</b>`,
+   target:`${goalPrefix(op)}<b data-kpm-efficiency-target>${kpmAnnualEfficiencyTarget==null?'—':fmt(kpmAnnualEfficiencyTarget,kpmAnnualEfficiencyTarget%1?1:0)+'w'}</b>`,
    gap:`<b class="${tone}" data-kpm-efficiency-gap>${gap===null?'—':(gap>0?'+':'')+fmt(gap,2)+'w'}</b>`
   }
  });

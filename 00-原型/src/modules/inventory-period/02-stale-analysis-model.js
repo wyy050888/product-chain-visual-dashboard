@@ -1,7 +1,7 @@
 // 分布按批次统计，趋势先汇总分子分母再算金额占比；缺失快照不补零。
 // 库龄按整天统计，分布表和榜单共用含首尾的区间。
 const ipStagnantMinAgeDays=61;
-const ipStaleAgeBands=[ipStagnantMinAgeDays,91,121,151,451].map((min,index,starts)=>{
+const ipStaleAgeBands=[ipStagnantMinAgeDays,91,121,151,361].map((min,index,starts)=>{
  const max=(starts[index+1]??Infinity)-1;
  return {min,max,label:Number.isFinite(max)?min+'–'+max+'天':min+'天及以上'};
 });

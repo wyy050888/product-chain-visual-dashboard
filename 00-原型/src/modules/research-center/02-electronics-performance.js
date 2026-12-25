@@ -1,12 +1,8 @@
 // 目标按岗位配置。季度可单独调整，年度仅累加数量目标。
-const rdElectronicsGoals=Array.from({length:4},()=>({
- starts:1,sales:1,迭代升级方案:1,竞品拆机报告:1
-}));
 function rdElectronicsTargets(mode,start){
  if(mode==='month')return null;
- const quarter=pcPeoplePeriod('quarter',start).value;
- const goals=mode==='year'?rdElectronicsGoals:[rdElectronicsGoals[quarter-1]];
- return Object.fromEntries(Object.keys(goals[0]).map(key=>[key,goals.reduce((n,g)=>n+g[key],0)]));
+ const {values,ops}=performanceGoals('electronics',mode,start);
+ return {...values,ops};
 }
 
 // 原型台账按年复用月日。每条专利只记录一次受理和一次关联产品首次有效销售。
@@ -59,14 +55,14 @@ function rdElectronicsIntro(rows,range,chain,mode,targets){
   summary:'按岗位可见链群统计，月视图显示截至当月的季度表现。',
   items:pcMetricGroupRules.launch.items.filter(([key])=>key==='新品目标成本达标率')
  },'新品目标成本达标率');
- const missed=(value,target)=>pcTargetResult(value,target)==='below'?'target-missed':'';
+ const missed=(key,value,target)=>goalMissed(value,target,targets?.ops[key])?'target-missed':'';
  const cost=`<section class="qc-card-section pc-metric-group rd-electronics-cost">
   <header><h4>${pcMetricIcon('launch')}${launch.label} 新品表现${costHelp}</h4></header>
   ${pcLaunchStrip(costMetrics,launch,true)}</section>`;
  function intro(values,summary){
   const metric=(key,title,unit)=>{
    const target=summary?targets?.[key]:null;
-   return `<div><dt>${title}</dt><dd><strong class="${missed(values[key],target)}">${values[key]}</strong>${target==null?'':`<span>/ ${target}</span>`} ${unit}</dd></div>`;
+   return `<div><dt>${title}</dt><dd><strong class="${missed(key,values[key],target)}">${values[key]}</strong>${target==null?'':`<span>/ ${goalPrefix(targets.ops[key])}${target}</span>`} ${unit}</dd></div>`;
   };
   return `<div class="rd-electronics-performance" data-metric-help-disabled>
    <section class="qc-card-section rd-electronics-innovation"><header><h4>${qcSectionIcon('研发创新')}研发创新${summary?innovationHelp:''}</h4>

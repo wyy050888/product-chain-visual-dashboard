@@ -101,19 +101,19 @@ function nspDeliveryKpi({label,annual,rate,ontime,planned}){
  const title='新品上线及时率',target=brcNumber('new.deliveryRate');
  return `<div class="newmetric nsp-static-kpi" data-nsp-static-metric="ontime" data-nsp-delivery-mode="${annual?'year':'quarter'}"${annual?' data-metric-help-disabled':''}>
   <span>${label}新品上市及时率${annual?'':nspKpiHelp(title,metricDefinitions[title])}</span>
-  <strong class="num${Number.isFinite(rate)&&rate<target?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${brcRateResult('new.deliveryRate',rate)==='below'?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details"><small>按期完成 <b>${ontime}</b> / 应上市项目 <b>${planned}</b></small>
-   <span class="nsp-success-target">目标 ≥${target}%</span></div>
+   <span class="nsp-success-target">目标 ${brcRateOperator('new.deliveryRate')}${target}%</span></div>
  </div>`;
 }
 function nspSuccessKpi(summary){
  return `<div class="newmetric nsp-success-kpi" data-nsp-metric="sold" data-nsp-assessment-mode="${summary.annual?'year':'quarter'}" data-metric-help-disabled>
   <span class="nsp-kpi-title">${summary.label}新品销售成功率</span>
-  <strong class="num${Number.isFinite(summary.rate)&&summary.rate<summary.target?' target-missed':''}">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
+  <strong class="num${brcRateResult('new.successRate',summary.rate)==='below'?' target-missed':''}">${summary.rate===null?'—':fmt(summary.rate,1)+'<span class="unit">%</span>'}</strong>
   <div class="nsp-kpi-details">
    <small><button type="button" data-nsp-assessment="success">成功 <b>${summary.success}个</b></button> / <button type="button" data-nsp-assessment="all">纳入统计 <b>${summary.total}个</b></button></small>
    <button type="button" class="nsp-kpi-link" data-nsp-assessment-entry>查看${summary.annual?'年度':'季度'}考核</button>
-   <span class="nsp-success-target">目标 ≥${summary.target}%</span>
+   <span class="nsp-success-target">目标 ${brcRateOperator('new.successRate')}${summary.target}%</span>
   </div>
  </div>`;
 }

@@ -25,9 +25,10 @@ function brcSuccessDeleteRule(kind,from,revision=brcSaved.revision){
  timeline[kind]=timeline[kind].filter(row=>row.from!==from);
  return brcPersistRules({...brcSaved,revision:brcSaved.revision+1,successTimeline:timeline});
 }
-function brcSuccessSaveTarget(raw,revision=brcSaved.revision){
+function brcSuccessSaveTarget(raw,revision=brcSaved.revision,op=brcSaved.conditions['new.successRate'].op){
  brcSuccessCheckRevision(revision);
  const item=brcEditorByKey.get('new.successRate'),value=String(raw).trim()===''?NaN:Number(raw);
+ if(!brcOperators.some(([id])=>id===op))throw Error('请选择有效条件');
  if(!Number.isFinite(value)||value<item.min||value>item.max)throw Error('请输入0至100的成功率目标');
- return brcPersistRules({...brcSaved,revision:brcSaved.revision+1,values:{...brcSaved.values,'new.successRate':value}});
+ return brcPersistRules({...brcSaved,revision:brcSaved.revision+1,conditions:{...brcSaved.conditions,'new.successRate':{op,a:value}},values:{...brcSaved.values,'new.successRate':value}});
 }

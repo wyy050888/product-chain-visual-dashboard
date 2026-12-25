@@ -1,6 +1,6 @@
 // 同一个问号可查当前统计截止日所在季度及年度的生效条件。
 function nspRenderAssessmentHelp(host,period){
- const body=metricRuleCard(host,'新品纳入与成功考核','成功率目标 ≥'+brcNumber('new.successRate')+'%');
+ const body=metricRuleCard(host,'新品纳入与成功考核','成功率目标 '+brcRateOperator('new.successRate')+brcNumber('new.successRate')+'%');
  host.querySelector('h4').id='nsp-assessment-help-title';
  const controls=metricRuleNode(body,'div','','nsp-assessment-help-modes');
  controls.setAttribute('role','group');

@@ -18,7 +18,7 @@ export async function importTemplateColors(page,backendOnly=false){
  };
  const download=async selector=>{const pending=page.waitForEvent('download');await page.locator(selector).click();return fs.readFileSync(await(await pending).path())};
  await page.evaluate(()=>location.hash='#system-lifecycle-targets');await page.locator('[data-lt-import]').click();
- verify(await download('#lt-import-dialog [data-lt-template]'),'生命周期目标');await page.locator('[data-lt-import-close]').first().click();
+ verify(await download('#lt-import-dialog [data-lt-template]'),'产品规划目标');await page.locator('[data-lt-import-close]').first().click();
  await page.evaluate(()=>location.hash='#system-cost-efficiency');verify(await download('#cec-template'),'降本实际值');await page.locator('#cec-tab-target').click();verify(await download('#cec-template'),'降本目标值');
  await page.evaluate(()=>location.hash='#system-core-links');verify(await download('#klc-template'),'核心链接');
  await page.evaluate(()=>location.hash='#system-strategic-suppliers');

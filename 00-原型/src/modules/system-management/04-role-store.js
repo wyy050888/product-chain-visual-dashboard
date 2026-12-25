@@ -32,6 +32,25 @@ function rmMigrateProductInventory(role,access){
  }else return;
  access.inventoryDefaultUpdated=true;
 }
+// 合并后不能授予原来不可见的明细。旧权限全开时沿用各子项的共同范围。
+function rmMergeResearchInnovation(role,access){
+ const keys=['self-starts','innovation-starts','patents','applications','proposals','patent-details'];
+ const enabled=new Set(access.modules);
+ const scope=id=>enabled.has(id)&&access.scopes[id];
+ const preview=role.id===1&&role.code==='director'&&!role.users?.length&&
+  ['patents','applications','unused','proposals'].every(id=>scope(id)==='full');
+ const complete=keys.every(id=>['full','chain'].includes(scope(id)));
+ if(!enabled.has('innovation')&&(complete||preview)){
+  enabled.add('innovation');
+  access.scopes.innovation=keys.some(id=>scope(id)==='chain')?'chain':'full';
+ }
+ for(const id of [...keys,'unused']){
+  enabled.delete(id);
+  delete access.scopes[id];
+  delete access.departments[id];
+ }
+ access.modules=[...enabled];
+}
 function rmReadRoles(){
  let raw=null,data;
  try{raw=localStorage.getItem(rmStorageKey);data=JSON.parse(raw)}catch(_){/* 退回演示角色，保存时再校验浏览器存储。 */}
@@ -47,7 +66,7 @@ function rmReadRoles(){
    rmMigrateProjectAccess(board,access);
    if(!Array.isArray(access.modules))rmMigrateModuleAccess(board,access);
    if(board.id==='research'&&!access.researchVersion){
-    // 旧版内置总监只有库存项。保留原库存选择，不扩展自定义角色和已分配账号的权限。
+    // 旧版内置总监只有库存项。迁移内置模块，不扩展自定义角色和已分配账号的权限。
     if(role.id===1&&role.code==='director'&&!role.users?.length&&access.modules.length===1&&access.modules[0]==='inventory'){
      const defaults=rmExampleDashboardAccess(board,'director');
      access.modules.push(...defaults.modules);
@@ -56,16 +75,12 @@ function rmReadRoles(){
     }
     access.researchVersion=1;
    }
-   if(board.id==='research'&&access.modules.includes('unused')){
-    // 仅补齐未分配账号且原创新组全开的内置总监。自定义角色不继承新增的明细权限。
-    const preview=role.id===1&&role.code==='director'&&!role.users?.length;
-    if(preview&&['patents','applications','unused','proposals'].every(id=>access.modules.includes(id)&&access.scopes[id]==='full')){
-     for(const id of ['self-starts','innovation-starts','patent-details']){
-      if(!access.modules.includes(id)){access.modules.push(id);access.scopes[id]='full'}
-     }
+   if(board.id==='research')rmMergeResearchInnovation(role,access);
+   if(['product','total'].includes(board.id)&&!access.ratingVersion){
+    if(role.code==='director'&&role.id===1&&!role.users?.length&&!access.modules.includes('rating')){
+     access.modules.push('rating');access.scopes.rating='full';
     }
-    access.modules=access.modules.filter(id=>id!=='unused');
-    delete access.scopes.unused;
+    access.ratingVersion=1;
    }
    if(board.id==='product')rmMigrateProductInventory(role,access);
    if(!Array.isArray(access.reportScope)){
@@ -130,9 +145,15 @@ function rmNormalizeDashboardAccess(board,access){
    delete access.scopes[id];
   }
  }
+ // 旧角色即使曾勾选研发库存，也不再保留该授权。
+ if(board.id==='research'){
+  modules.delete(rmInventoryModule.id);
+  delete access.scopes.inventory;
+  delete access.departments.inventory;
+ }
  // 清理产品中心旧配置中已移除的模块和授权范围。
  if(board.id==='product'){
-  const retired=['rating',rmCostModule.id,rmSuppliersModule.id,...rmSuppliersModule.children.map(item=>item.id)];
+  const retired=[rmCostModule.id,rmSuppliersModule.id,...rmSuppliersModule.children.map(item=>item.id)];
   for(const id of retired){
    modules.delete(id);
    delete access.scopes[id];
@@ -185,6 +206,7 @@ function rmMigrateProjectAccess(board,access){
 function rmWriteRoles(snapshot,roles){
  if(localStorage.getItem(rmStorageKey)!==snapshot.raw)throw Error('角色已在其他页面更新，请关闭弹窗后重试');
  localStorage.setItem(rmStorageKey,JSON.stringify(roles));
+ window.dispatchEvent(new Event('dashboard-role-change'));
 }
 function rmSaveRole(snapshot,role){
  if(snapshot.roles.some(item=>item.id!==role.id&&item.code.toLowerCase()===role.code.toLowerCase()))throw Error('权限字符已存在');
@@ -196,3 +218,13 @@ function rmSaveRole(snapshot,role){
  }
  rmWriteRoles(snapshot,snapshot.roles.map(item=>item.id===role.id?role:item));
 }
+
+function rmCanViewRatings(board){
+ const code=board==='product'&&dpState.role==='owner'?'chain-owner':'director';
+ const account=ipPreviewAccountId===null?null:rmSystemAccounts().find(person=>person.id===ipPreviewAccountId);
+ return rmReadRoles().roles.some(role=>role.status==='enabled'&&role.dashboards[board]?.modules.includes('rating')&&
+  (ipPreviewAccountId===null?role.code===code:account&&rmRoleHasAccount(role,account)));
+}
+window.addEventListener('storage',e=>{
+ if(!e.key||e.key===rmStorageKey)window.dispatchEvent(new Event('dashboard-role-change'));
+});

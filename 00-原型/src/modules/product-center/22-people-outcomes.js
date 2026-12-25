@@ -15,7 +15,7 @@ function pcLaunchOutcomes(period,range,scope,owner){
   onTimeLaunch:delivery.rows.map(row=>[byId.get(row.projectId),row.onTime]),
   costPass:cost.rows.map(row=>[pcProjectPerson(row.owner),row.passed])
  };
- const targets={salesSuccess:assessment.target,onTimeLaunch:brcNumber('new.deliveryRate'),costPass:nspCostRateTarget};
+ const targets={salesSuccess:assessment.target,onTimeLaunch:brcNumber('new.deliveryRate'),costPass:brcNumber('new.costRate')};
  return name=>{
   const values={targets,label:annual?period.year+'年':assessment.label};
   for(const [key,rows] of Object.entries(records)){

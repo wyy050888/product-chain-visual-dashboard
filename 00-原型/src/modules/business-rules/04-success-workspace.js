@@ -9,7 +9,7 @@ brcPage.addEventListener('click',event=>{
   brcSuccessConfirm('删除这套待生效方案？当前规则和其他生效安排保留。',()=>{brcSuccessDeleteRule(kind,row.from,revision);brcSuccessView.selected[kind]=null;brcSuccessView.error='';brcSuccessPaintWorkspace();brcApply();toast('方案已删除')},'删除');
  }
  if(button.hasAttribute('data-brcs-target-save')){
-  try{brcSuccessSaveTarget(brcPage.querySelector('[data-brcs-target]').value);brcDraft['new.successRate']=brcNumber('new.successRate');brcSuccessView.goalDraft=null;brcSuccessView.error='';brcSuccessPaintWorkspace();brcApply();toast('目标已保存')}
+  try{brcSuccessSaveTarget(brcPage.querySelector('[data-brcs-target]').value,brcSaved.revision,brcPage.querySelector('[data-rate-op="new.successRate"]').value);brcSuccessView.goalOp=null;brcDraftConditions['new.successRate']={...brcSaved.conditions['new.successRate']};brcDraft['new.successRate']=brcNumber('new.successRate');brcSuccessView.goalDraft=null;brcSuccessView.error='';brcSuccessPaintWorkspace();brcApply();toast('目标已保存')}
   catch(error){brcSuccessView.error=error.message;brcPage.querySelector('.brcs-page-error').textContent=error.message}
  }
 });

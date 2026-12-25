@@ -135,7 +135,7 @@ export async function qualityPermissions(page){
 
  await page.goto(roles.href);
  const second=await edit();
- for(const name of ['重点工作清单','关键指标大盘','人员周报','部门诊断','品质整改项目成本收益台账','产品违规榜','项目进度','部门风险根因分析','产品全生命周期','新品专项','产品管理','降本增效'])
+ for(const name of ['重点工作清单','关键指标大盘','人员周报','部门诊断','品质整改项目成本收益台账','产品违规榜','项目进度','部门风险根因分析','产品规划','新品专项','产品管理','降本增效'])
   await second.quality.getByRole('checkbox',{name:name+'可见',exact:true}).check();
  const workDepartment=second.quality.getByRole('button',{name:'品质中心 · 重点工作清单部门',exact:true});
  assert.equal(await workDepartment.locator('.pf-multi-value').innerText(),'品质中心');

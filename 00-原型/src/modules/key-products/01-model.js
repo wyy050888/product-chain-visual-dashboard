@@ -23,7 +23,7 @@ function kpmRowScope(platform=kpmBusinessPlatforms()){
   const {gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,returnRate,receivedRate}=observed;
   const facts={gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,netSales:units-returned,returnRate,receivedRate};
   const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit,guidePriceCents:product.guidePriceCents};
-  const assessment=kpmGradeComparison(identity,range.end,platform,periodFor('matrix').mode,range.start),level=assessment.current.level;
+  const assessment=kpmGradeComparison(identity,range.end,platform,kpmGradeMode(periodFor('matrix'))),level=assessment.current.level;
   const priceStart=shiftDate(range.end,-29),priceFacts=range.start===priceStart?observed:upSummary(identity,priceStart,range.end,platform),priceCents=priceFacts.sales>0?Math.round(priceFacts.gmvCents/priceFacts.sales):null;
   const earlier=upSummary(identity,previousStart,previousEnd,platform),previous={gsvCents:earlier.gsvCents,sales:earlier.sales,returned:earlier.returned,received:earlier.received,returnRate:earlier.returnRate,receivedRate:earlier.receivedRate,netSales:earlier.sales-earlier.returned,profitRate:earlier.profitRate},targets=upReturnTargets({product:identity},{platform,start:range.start,end:range.end});
   return [{...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,priceCents,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
@@ -37,7 +37,7 @@ function kpmFilterRows(rows,grade=true,change=true,filters=kpmFilters){
  return rows.filter(p=>(!query||[p.name,p.spuCode,p.model].some(v=>String(v||'').toLocaleLowerCase().includes(query)))
   &&pfIncludes(filters.projectType,p.projectType)&&pfIncludes(filters.productType,p.productType)
   &&kpmPriceMatch(p,filters)&&pfIncludes(filters.brand,p.brand)&&pfIncludes(filters.category,p.category)&&pfIncludes(filters.season,p.season)
-  &&(!grade||kpmSelectedGrade==='all'||(p.level||'unrated')===kpmSelectedGrade)&&(!grade||!kpmSelectedOperating||p.level===kpmSelectedOperating&&brcProductOperatingMatch(p.level,p.assessment.current.profitRate))
+  &&(!grade||kpmSelectedGrade==='all'||(p.level||'unrated')===kpmSelectedGrade)&&(!grade||!kpmSelectedOperating||p.level===kpmSelectedOperating&&brcProductOperatingMatch(p.level,p.facts.profitRate))
   &&(!change||kpmMatchesSignal(p,kpmSelectedChange)));
 
 }

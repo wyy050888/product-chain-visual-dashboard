@@ -3,9 +3,9 @@ function rdDeliveryTable(block,values,{summary=false}={}){
  const first=block.groups[0];
  const hasTarget=summary&&block.groups.some(g=>g.target!=null);
  const headers=[first.itemHeading,'总任务数',hasTarget?'已完成 / 目标':'已完成','未完成'];
- const row=(title,quantity,done,total,target)=>{
-  const goal=target==null?'':`<span class="rd-delivery-target"> / ${fmt(target)}</span>`;
-  const tone=pcTargetResult(done,target)==='below'?' class="target-missed"':'';
+ const row=(title,quantity,done,total,target,op)=>{
+  const goal=target==null?'':`<span class="rd-delivery-target"> / ${goalPrefix(op)}${fmt(target)}</span>`;
+  const tone=goalMissed(done,target,op)?' class="target-missed"':'';
   return `<tr><th scope="row">${title}</th><td>${quantity}</td><td${tone}>${fmt(done)}${goal}</td><td>${fmt(total-done)}</td></tr>`;
  };
  let total=0,done=0;
@@ -14,7 +14,7 @@ function rdDeliveryTable(block,values,{summary=false}={}){
   total+=count;
   done+=completed;
   const unit=first.sectionNote?'':`<small>（${rdFileUnit(label)}）</small>`;
-  return row(esc(columns[0])+unit,rdMetricLink('files',label,label,fmt(count)),completed,count,hasTarget?block.groups[i].target:null);
+  return row(esc(columns[0])+unit,rdMetricLink('files',label,label,fmt(count)),completed,count,hasTarget?block.groups[i].target:null,block.groups[i].targetOp);
  });
  return `<table class="rd-delivery-table" aria-label="${esc(block.label)}">
   <thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>
@@ -67,29 +67,29 @@ function rdDesignFiles(block,values){
   <span>合计${qty(sum)}份</span></div><div class="rd-file-columns">${columns.map(items=>`<div>${items.join('')}</div>`).join('')}</div>`;
 }
 
-function rdGapBadge(actual,target,unit='',format=fmt){
+function rdGapBadge(actual,target,unit='',format=fmt,op='gte'){
  if(!Number.isFinite(actual)||!Number.isFinite(target))return '';
  const gap=actual-target;
- const tone=gap<0?'':gap>0?' rd-surplus':' rd-on-target';
+ const tone=goalMissed(actual,target,op)?'':gap!==0?' rd-surplus':' rd-on-target';
  return `<em class="pc-launch-gap${tone}">差额 ${gap>0?'+':''}${format(gap)}${unit}</em>`;
 }
 
 function rdIdPerformanceIntro(data,range,mode){
  const {people,total}=rdIdFreezeCounts(data,range);
- const quarters={quarter:1,year:4}[mode];
+ const {values,ops}=performanceGoals('id',mode,range[0]);
  const cost=rdIdCostPerformance(mode,range[0]);
  const amount=cents=>ccMoney(cents).replace(/\.?0{1,2}$/,'');
  const metric=(key,label,actual,target,unit,format)=>{
-  const tone=pcTargetResult(actual,target)==='below'?' class="target-missed"':'';
-  const goal=target==null?'':`<span class="rd-${key}-target">目标 ${format(target)}${unit}</span>`;
+  const tone=goalMissed(actual,target,ops[key])?' class="target-missed"':'';
+  const goal=target==null?'':`<span class="rd-${key}-target">目标 ${goalPrefix(ops[key])}${format(target)}${unit}</span>`;
   const value=Number.isFinite(actual)?`<strong${tone}>${format(actual)}</strong>${unit}`:'—';
   const path=key==='freeze'?'M14 3H5v18h14V8zM14 3v6h5M8 14l3 3 5-5':'M19 8V3L4 7a2 2 0 0 0-1 2v9a2 2 0 0 0 2 2h16V8H5M21 12h-5a2 2 0 0 0 0 4h5M16 14h.2';
   return `<div class="rd-${key}-count"><h4><svg class="pc-metric-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>${label}</h4>
-   <span>${value}</span>${goal}${rdGapBadge(actual,target,unit,format)}</div>`;
+   <span>${value}</span>${goal}${rdGapBadge(actual,target,unit,format,ops[key])}</div>`;
  };
  const intro=name=>{
   const actual=name?people.get(name):total;
-  const target=quarters?rdIdQuarterTarget*quarters*(name?1:people.size):null;
+  const target=values.freeze!=null?values.freeze*(name?1:people.size):null;
   const freeze=metric('freeze','ID冻结数量',actual,target,' 个',fmt);
   const saving=cost?metric('saving',name?'岗位降本达成':'降本达成',cost.actual,cost.target,' 万元',amount):'';
   return `<section class="rd-id-performance" aria-label="ID绩效指标">${freeze}${saving}</section>`;
@@ -119,9 +119,10 @@ function rdMetricBoard(role,range,chain,mode){
  if(role==='id'&&combined)Object.assign(board,rdIdPerformanceIntro(data,range,mode));
  if(role==='electronics'&&combined)Object.assign(board,rdElectronicsIntro(data,range,chain,mode,targets));
  if(role==='structure'&&combined){
+  const goals=performanceGoals('structure',mode,range[0]);
   const performance=rdStructurePerformance(data,range,chain,mode);
-  board.overviewIntro=rdStructureStrip(performance.total,mode,performance.quarter);
-  board.personIntro=name=>rdStructureStrip(performance.people.get(name),mode,performance.quarter);
+  board.overviewIntro=rdStructureStrip(performance.total,mode,goals);
+  board.personIntro=name=>rdStructureStrip(performance.people.get(name),mode,goals);
  }
  return board;
 }

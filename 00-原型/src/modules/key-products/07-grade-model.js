@@ -10,8 +10,13 @@ function kpmMatchesChange(assessment,change='all'){
 function kpmClassifyGrade(salesWan,profit,units=1,mode='recent30'){
  return units>0?brcProductGrade(salesWan,profit,mode):null;
 }
+// 退货榜的周、月都用日区间传递。按月保留月初起算，按周和自定义日期用结束日前30天（含当日）。
+function kpmGradeMode(period){
+ if(period.comparisonMode==='month')return 'month';
+ return ['month','quarter','year'].includes(period.mode)?period.mode:'recent30';
+}
 function kpmGradeWindow(end,mode='recent30'){
- if(mode==='recent30')return {start:shiftDate(end,-29),end};
+ if(mode==='day'||mode==='recent30')return {start:shiftDate(end,-29),end};
  const year=Number(end.slice(0,4)),month=Number(end.slice(5,7))-1;
  const start=new Date(Date.UTC(year,mode==='year'?0:mode==='quarter'?month-month%3:month,1)).toISOString().slice(0,10);
  return {start,end};
@@ -27,8 +32,9 @@ function kpmGradeChange(current,previous){
  const diff=kpmGradeOrder.indexOf(previous.level)-kpmGradeOrder.indexOf(current.level);
  return diff>0?'up':diff<0?'down':'same';
 }
-function kpmGradeComparison(identity,end,platform='all',mode='recent30',start=null){
- const current=kpmGradeAssessment(identity,end,platform,mode,start),previousStart=mode==='day'?shiftDate(current.start,-(aiFlowDayDiff(current.start,current.end)+1)):null,previous=kpmGradeAssessment(identity,shiftDate(current.start,-1),platform,mode,previousStart);
+function kpmGradeComparison(identity,end,platform='all',mode='recent30'){
+ const current=kpmGradeAssessment(identity,end,platform,mode);
+ const previous=kpmGradeAssessment(identity,shiftDate(current.start,-1),platform,mode);
  const change=current.level&&!previous.level&&upProduct(identity).actualLaunch>previous.end?'new':kpmGradeChange(current,previous);
  return {current,previous,change};
 }

@@ -1,15 +1,12 @@
 // 岗位和个人沿用同一组季度目标。年度逐季求和，转化销售另有发明下限。
-const rdStructureGoals=Array.from({length:4},()=>({
- starts:3,sales:1,plans:3,utility:4,invention:1,reports:3
-}));
 const rdStructureRules={
  研发创新:{summary:'按所选周期统计立项和首次有效销售。',items:[
   ['新品立项数','统计本期立项且应用了创新研发的自研项目数。同一自研项目只计一次。'],
   ['转化销售专利数','按关联产品首次有效销售日期统计，同一专利只计一次。'],
-  ['季度目标','实用新型至少 1 项，发明单列展示。'],
-  ['年度目标','发明与实用新型合计至少 4 项，其中发明至少 1 项。']
+  ['季度目标','按实用新型转化销售数量考核，发明单列展示。'],
+  ['年度目标','按发明与实用新型合计数考核，年度目标为四季之和，其中发明至少 1 项。']
  ]},
- 研发人效:{summary:'按所选周期统计审核、受理和交付成果。',items:[
+ 结构人效:{summary:'按所选周期统计审核、受理和交付成果。',items:[
   ['迭代升级方案','按方案台账的审核通过日期统计。'],
   ['实用新型专利、发明专利','按专利受理日期分别统计。'],
   ['竞品拆机报告','只计自研项目「产品立项评审」下的「竞品分析报告-研发部」。复用创新研发文件时不重复计数。']
@@ -73,24 +70,24 @@ function rdStructurePerformance(rows,range,chain,mode){
  return {people,total,quarter:pcPeoplePeriod('quarter',range[0]).value};
 }
 
-function rdStructureStrip(values,mode,quarter){
+function rdStructureStrip(values,mode,goals){
  const annual=mode==='year',monthly=mode==='month';
- const goals=annual?rdStructureGoals:rdStructureGoals.slice(quarter-1,quarter);
+
  const metric=(key,label,unit)=>{
   const sales=key==='sales',missingInvention=sales&&annual&&values.inventionSales<1;
-  const target=monthly?null:goals.reduce((sum,q)=>sum+q[key],0);
+  const target=goals.values[key],op=goals.ops[key];
   const actual=sales?values.utilitySales+(mode==='quarter'?0:values.inventionSales):values[key];
-  const missed=missingInvention||(!monthly&&actual<target);
-  const badge=rdGapBadge(actual,target);
+  const missed=missingInvention||goalMissed(actual,target,op);
+  const badge=rdGapBadge(actual,target,'',fmt,op);
   const detail=sales?`<span class="rd-achievement"><span>发明 <b class="${missingInvention?'target-missed':''}">${values.inventionSales}</b>${annual?'/1':''}</span><span>实用新型 <b>${values.utilitySales}</b></span></span>`:'';
   return `<div data-rd-performance="${key}"><dt>${label}${key==='reports'?rdProjectTag('自研'):''}${detail}</dt>
-   <dd><strong class="${missed?'target-missed':''}">${actual}</strong>${monthly?'':`<span>/ ${target}</span>`} ${unit}${badge}</dd></div>`;
+   <dd><strong class="${missed?'target-missed':''}">${actual}</strong>${monthly?'':`<span>/ ${goalPrefix(op)}${target}</span>`} ${unit}${badge}</dd></div>`;
  };
  const group=(title,items)=>`<section class="qc-card-section">
   <header><h4>${qcSectionIcon(title)}${title}${qcRuleHelpButton('查看'+title+'指标口径',rdStructureRules[title],title)}</h4>
   <small>${monthly?'实际':'实际 / 目标'}</small></header><dl data-metric-help-disabled>${items}</dl></section>`;
  return `<div class="rd-structure-performance">
   ${group('研发创新',metric('starts','新品立项数','个')+metric('sales','转化销售专利数','项'))}
-  ${group('研发人效',metric('plans','迭代升级方案','个')+metric('utility','实用新型专利','项')+
+  ${group('结构人效',metric('plans','迭代升级方案','个')+metric('utility','实用新型专利','项')+
    metric('invention','发明专利','项')+metric('reports','竞品拆机报告','份'))}</div>`;
 }

@@ -33,3 +33,20 @@
 #lt-system .pt-message.red,#lt-system .pt-grid .red{color:#d53245}
 #lt-system .pt-footer [hidden]{display:none}
 @media(max-width:950px){#lt-system .pt-actions{margin-left:0}#lt-system .pt-footer .pt-message{flex-basis:100%}}
+
+#lt-system select.brc-rate-op{width:72px;min-width:64px;height:34px;flex:none;border:1px solid #d7e2f2;background-color:white;border-radius:5px;padding:0 10px;color:#294669;font-size:15px}
+#rd-goals,#structure-goals{display:grid;gap:20px;min-width:0}
+:is(#rd-goals,#structure-goals) .pt-grid{min-width:830px}
+:is(#rd-goals,#structure-goals) .pt-grid tr>:first-child{width:240px;text-align:left}
+:is(#rd-goals,#structure-goals) .pt-grid tr>:nth-child(2){width:105px}
+:is(#rd-goals,#structure-goals) .lt-target-input{width:100%;max-width:120px}
+#structure-plan-page{margin-top:20px}
+
+#lt-system .brc-rate-op+.lt-target-input{margin-left:8px;max-width:calc(100% - 90px)}
+#qc-role-target-panel .brc-rate-op+.lt-target-input{max-width:calc(100% - 118px)}
+#lt-system #qc-role-target-panel .pt-grid{min-width:740px}
+
+#lt-system #sales-plan-body table{min-width:1000px}
+#lt-system #sales-plan-body th:last-child{width:250px}
+.pt-sales-controls{display:flex;gap:12px;margin-bottom:16px}
+.pt-sales-controls select{height:34px;border:1px solid #d7e2f2;border-radius:5px;padding:0 12px;color:#294669;background:white}

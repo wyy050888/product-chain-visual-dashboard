@@ -13,7 +13,7 @@ function installChainSections(pages, closeMenu) {
     director: tabs('', 'risk ai sales new projects lifecycle matrix inventory suppliers cost people-rating'),
     product: tabs('dp-', 'risk ai management sales new projects lifecycle matrix inventory'),
     quality: tabs('qc-', 'risk ai management new projects cost-benefit lifecycle matrix cost'),
-    research: tabs('rd-department-', 'risk ai management projects new lifecycle matrix innovation cost', {innovation:'创新与知识产权'}),
+    research: tabs('rd-department-', 'risk ai management projects new lifecycle matrix innovation cost', {innovation:'创新研发'}),
     procurement: tabs('pb-', 'risk ai management cost-efficiency new projects lifecycle matrix', {matrix:'关键产品'}),
     supply: [['management','计划管理部'], ['fulfillment','订单管理部'], ['shipping','发货部']]
   };

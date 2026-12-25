@@ -17,7 +17,14 @@ export async function stockBatchSamples(page){
  assert.deepEqual(await card.locator('[data-rp-card-season]').evaluate(node=>[...node.selectedOptions].map(option=>option.value)),['冬季品']);
  const values=await card.locator('[data-rp-field="age"]').evaluateAll(nodes=>nodes.map(node=>({main:node.querySelector('strong').textContent,aux:node.querySelector('small').textContent})));
  assert.equal(values.length,6);
- for(const [index,value]of values.entries()){assert.equal(value.main,rows[index].staleMaxAgeDays+'天');const units=Number(value.aux.replace(/[^\d]/g,''));assert(units>0&&units<=rows[index].staleUnits,'最老批次为该SKU呆滞数量子集')}
+ for(const [index,value]of values.entries()){
+  const {staleMaxAgeDays:days,staleAgeBand,staleAgeBandUnits:units,staleUnits}=rows[index];
+  const expected=days>=361?'361天及以上':days>=151?'151–360天':days>=121?'121–150天':days>=91?'91–120天':'61–90天';
+  assert.equal(staleAgeBand,expected);
+  assert.equal(value.main,expected);
+  assert.equal(Number(value.aux.replace(/[^\d]/g,'')),units);
+  assert(units>0&&units<=staleUnits,'最高库龄区间库存为该 SKU 呆滞库存的子集');
+ }
  await card.locator('[data-risk]').click();const ageColumn=await page.locator('.rp-list-table [data-rp-sort="age"]').evaluate(node=>node.closest('th').cellIndex);
  const listed=page.locator('.rp-list-table tbody tr');for(let i=0;i<6;i++){const cell=listed.nth(i).locator('td').nth(ageColumn);assert.equal(await cell.locator('strong').innerText(),values[i].main);assert.equal(await cell.locator('em').innerText(),values[i].aux,'卡片/完整榜单共用批次库存')}
  await page.locator('#close').click();console.log('通过：四款冬季SPU批次/12条预警SKU，日期计算、数量边界、卡片及完整榜单同源，原有批次及零库存保留');

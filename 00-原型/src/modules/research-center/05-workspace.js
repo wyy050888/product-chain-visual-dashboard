@@ -5,15 +5,9 @@ const rdSections=[
  ['management',moduleNames.management,['rating','people-metrics']],
  ['projects','项目进度',['projects','project-risk']],['new','新品专项',['new']],
  ['lifecycle',moduleNames.lifecycle,['lifecycle']],['matrix',moduleNames.matrix,['key-products']],
- ['innovation','创新研发',rdInnovationKeys],
- ['cost','降本增效',['cost']],['inventory','库存管控',['inventory']]
+ ['innovation','创新研发',['innovation']],
+ ['cost','降本增效',['cost']]
 ];
-function rdStockSection(){
- const node=document.createElement('section'),access=ipInventoryAccess('research');
- node.id='dp-inventory';node.className='section dp-section';
- node.innerHTML=dpWith('inventory',()=>`<div class="sectionhead"><div class="titlegroup"><h2>库存管控</h2>${dpInventoryChainFilter(access)}</div><div class="dp-controls">${dpPeriodHTML('inventory')}</div></div>${dpRenderInventory(access)}`);
- return node;
-}
 function rdMountWorkspace(){
  if(pcMounted)pcRestoreModules();
  if(qcMounted){
@@ -38,12 +32,13 @@ function rdMountWorkspace(){
  const sections=root.qcSections=new Map(),ids=[];
  qcBindSingleChainFilters(root);
  const costTitle=$('#cost .sectionhead h2').firstChild,previousTitle=costTitle.textContent;
- costTitle.textContent='研发中心降本增效';
+ const costDepartments=ccDashboardGroups('department');
+ costTitle.textContent=costDepartments.length===1?costDepartments[0].name+'降本增效':'降本增效';
  const reset=root.qcRestoreFilters;
  root.qcRestoreFilters=()=>{costTitle.textContent=previousTitle;reset?.()};
  for(const key of qcSharedIds)pcSharedNodes.get(key).node.hidden=true;
  for(const [key] of visible){
-  const section=key==='management'?rdPeopleSection():key==='innovation'?rdInnovationSection():key==='inventory'?rdStockSection():pcSharedNodes.get(key).node;
+  const section=key==='management'?rdPeopleSection():key==='innovation'?rdInnovationSection():pcSharedNodes.get(key).node;
   section.dataset.moduleSticky='';
   panel.append(section);section.hidden=false;
   if(key==='innovation')sectionStickyWatchHeader(section);

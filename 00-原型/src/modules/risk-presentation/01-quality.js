@@ -72,7 +72,8 @@ function rpQualitySummaryMarkup(rows){
   const tone=value===0?'muted':['violations','products'].includes(key)?'total':'risk';
   const hasTarget=qcViolationTargetFields.some(([metric])=>metric===key);
   const targetCount=hasTarget?qcAnnualViolationTarget(targetYear,key):null;
-  const target=hasTarget?(targetCount===null?'—':times(targetCount)):null;
+  const op=hasTarget?annualOp(targetYear,'violation.'+key):null;
+  const target=hasTarget?(targetCount===null?'—':targetSign(op)+' '+times(targetCount)):null;
   const actual=actualCount===undefined?null:times(actualCount);
   const primary=`<dd class="rp-quality-summary-value"${hasTarget&&actual===null?' data-rp-summary-count':''}>${format(value)}</dd>`;
   const details=actual===null&&!hasTarget?'':rpQualitySummaryDetail(actual,targetYear,target);

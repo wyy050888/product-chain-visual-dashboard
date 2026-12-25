@@ -17,6 +17,8 @@ async function verify(page,view,menu){
  assert.ok(await page.locator(selector).isVisible(),view+'应直接显示对应工作区');
  if(['product','project','research'].includes(view))assert.equal(await page.locator('#department-view').getAttribute('data-department'),view);
  if(view==='quality')assert.equal(await page.locator(selector+' [data-qc-board-switch]').textContent(),'部门');
+ assert.equal(await page.locator('#people-rating').isVisible(),view==='director',view+' 只在总看板展示跨部门月评分');
+ if(view!=='director')assert.equal(await page.locator('#people-rating [data-total-rating-rank],#people-rating tbody tr').count(),0);
  const managementLink=departmentManagement[view];
  if(managementLink){
   assert.equal(await page.locator('a[href="'+managementLink+'"]:visible').innerText(),'部门管理',view+'导航使用统一名称');
@@ -50,6 +52,8 @@ export async function pageEntries(page){
  }
  // 菜单实际切换HTML文件，浏览器返回仍恢复原部门。
  await page.goto(new URL('产品中心.html#dp-inventory',base).href);await ready(page);await verify(page,'product',1);
+ await page.evaluate(()=>window.dispatchEvent(new Event('dashboard-role-change')));
+ assert.ok(await page.locator('#people-rating').isHidden(),'产品中心刷新角色权限后不显示总看板评分');
  const trigger=page.locator('#chain-menu-trigger'),chainMenu=page.locator('#chain-menu');
  await trigger.hover();
  assert.equal(await trigger.getAttribute('aria-expanded'),'true');
@@ -60,6 +64,9 @@ export async function pageEntries(page){
  await flyout.getByRole('menuitem',{name:'品质经营'}).hover();
  assert.equal(await flyout.getAttribute('aria-label'),'品质中心模块');
  const qualityTabs=await flyout.locator('button').allTextContents();
+ await chainMenu.getByRole('menuitem',{name:'研发中心',exact:true}).hover();
+ await flyout.getByRole('menuitem',{name:'创新研发',exact:true}).waitFor();
+ assert.deepEqual(await flyout.locator('button').allTextContents(),['风险预警','AI 总诊断','部门管理','项目进度','新品专项','产品规划','产品管理','创新研发','降本增效']);
  await page.locator('.head .brand').hover();
  await chainMenu.waitFor({state:'hidden'});
  assert(await flyout.isHidden());

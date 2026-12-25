@@ -170,6 +170,13 @@ function pcMeasurePeopleMetricNavigation(workspace){
 }
 function pcPaintPersonnel(section=$('#dp-management')){
  if(!section||!pcIsActive())return;
+ const canRate=rmCanViewRatings('product');
+ const tab=section.querySelector('#pc-people-tab-ratings');
+ tab.hidden=!canRate;
+ if(!canRate){
+  pcPeopleState.view='metrics';
+  section.querySelector('#pc-people-ratings').replaceChildren();
+ }
  const showRatings=pcPeopleState.view==='ratings';
  for(const button of section.querySelectorAll('[data-pc-people-view]')){
   const active=button.dataset.pcPeopleView===pcPeopleState.view;
@@ -215,8 +222,10 @@ dpView.addEventListener('click',event=>{
 dpView.addEventListener('keydown',event=>{
  const tab=event.target.closest('[data-pc-people-view]');
  if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
- const tabs=[...tab.parentElement.children];
+ const tabs=[...tab.parentElement.children].filter(button=>!button.hidden);
  const offset=event.key==='ArrowRight'?1:-1;
  const target=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(tabs.indexOf(tab)+offset+tabs.length)%tabs.length];
  event.preventDefault();target.click();if(target.isConnected)target.focus({preventScroll:true});
 });
+
+window.addEventListener('dashboard-role-change',()=>pcPaintPersonnel());

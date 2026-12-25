@@ -13,17 +13,17 @@ function ltDashboardTotals(stage,p=periodFor('lifecycle')){
 }
 function ltTargetText(meta){return meta?.state==='complete'?fmt(meta.value):'—'}
 const ltCountUnit='<small class="lt-count-unit">个</small>';
-function ltActualTone(value,target){
- return Number.isFinite(value)&&Number.isFinite(target)&&value<target?' class="target-missed"':'';
+function ltActualTone(value,target,op){
+ return goalMissed(value,target,op)?' class="target-missed"':'';
 }
 function ltCount(value,target){
  if(!Number.isFinite(value))return '—';
  const tone=ltActualTone(value,target);
  return (tone?`<span${tone}>${fmt(value)}</span>`:fmt(value))+ltCountUnit;
 }
-function ltDeviation(actual,target){
+function ltDeviation(actual,target,op){
  if(!Number.isFinite(target))return '—';
- const value=actual-target,tone=value<0?'red':value>0?'green':'muted';
+ const value=actual-target,tone=goalMissed(actual,target,op)?'red':value?'green':'muted';
  return `<span class="lt-deviation ${tone}">${value>0?'+':''}${fmt(value)}</span>`;
 }
 function ltAchievement(actual,target){

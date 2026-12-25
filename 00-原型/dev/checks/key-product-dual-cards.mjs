@@ -91,7 +91,7 @@ export async function keyProductDualCards(page){
    const facts=data.structure.find(row=>row.level===grade);
    const items=data.base.filter(p=>p.level===grade),previous=data.base.filter(p=>p.assessment.previous.level===grade);
    assert.equal(facts.count,items.length);assert.equal(facts.before,previous.length);
-   const operating=items.filter(p=>ctx.brcProductOperatingMatch(grade,p.assessment.current.profitRate)).map(p=>p.spuId);
+   const operating=items.filter(p=>ctx.brcProductOperatingMatch(grade,p.facts.profitRate)).map(p=>p.spuId);
    assert.deepEqual(facts.operating.ids.sort(),operating.sort());
    assert.equal(await card.locator('.kpm-structure-count').innerText(),String(facts.count));
    assert.equal(await card.locator('.kpm-operating-count').innerText(),String(operating.length));
@@ -217,7 +217,7 @@ export async function keyProductDualCards(page){
  const verifyPointTones=async()=>{
   const current=await snap(),nodes=await root.locator('#matrixchart [data-kpm-point]').evaluateAll(items=>items.map(n=>({id:n.dataset.kpmPoint,tone:n.dataset.kpmPointTone,opacity:n.getAttribute('fill-opacity')})));
   for(const node of nodes){
-   const row=current.base.find(p=>p.spuId===node.id),matched=!!row.level&&ctx.brcProductOperatingMatch(row.level,row.assessment.current.profitRate);
+   const row=current.base.find(p=>p.spuId===node.id),matched=!!row.level&&ctx.brcProductOperatingMatch(row.level,row.facts.profitRate);
    assert.equal(node.tone,!row.level?'unrated':matched?'matched':'unmatched');
    assert.equal(node.opacity,row.level&&!matched?'.28':'.95');
   }
@@ -231,7 +231,7 @@ export async function keyProductDualCards(page){
   assert.equal(await detailTitle.innerText(),grade+'级明细');
   await root.locator('[data-kpm-operating='+grade+']').click();
   assert.equal(await detailTitle.innerText(),(await root.locator('[data-kpm-operating='+grade+'] .kpm-operating-title').innerText())+'明细');
-  const actual=await snap(),expected=actual.base.filter(p=>p.level===grade&&ctx.brcProductOperatingMatch(grade,p.assessment.current.profitRate)).map(p=>p.spuId).sort();
+  const actual=await snap(),expected=actual.base.filter(p=>p.level===grade&&ctx.brcProductOperatingMatch(grade,p.facts.profitRate)).map(p=>p.spuId).sort();
   assert.deepEqual(actual.visible.map(p=>p.spuId).sort(),expected);
   await verify();await root.locator('[data-kpm-operating='+grade+']').click();assert.equal((await snap()).grade,'all');
  }
@@ -239,7 +239,7 @@ export async function keyProductDualCards(page){
  await root.locator('[data-kpm-summary-change=up]').click();
  ctx.kpmGradeOrder=['S','A','B','C'];vm.runInContext(fs.readFileSync(new URL('../../src/modules/key-products/14-management-model.js',import.meta.url),'utf8'),ctx);
  const sample=(level,profit)=>({level,profitRate:profit,gsvCents:700000000,sales:1});
- const rows=[{spuId:'sample',level:'S',facts:{gsvCents:700000000,profitCents:100},assessment:{current:sample('S',16),previous:sample('S',10)}}];
+ const rows=[{spuId:'sample',level:'S',facts:{gsvCents:700000000,profitCents:100,profitRate:16},assessment:{current:sample('S',16),previous:sample('S',10)}}];
  const independent=ctx.kpmManagementStructure(rows).find(row=>row.level==='S');assert.equal(independent.count,independent.before);assert.equal(independent.operating.count,1);assert.equal(independent.operating.before,0);
  for(const width of [1920,1440,1100,700,390]){
   await page.setViewportSize({width,height:1080});await verify();

@@ -28,7 +28,7 @@ function qcRoleTargetTable(year){
   const countGoal=unit==='家';
   const count=qcRoleGoals.filter(item=>item[0]===role).length;
   const heading=qcRoleGoals[index-1]?.[0]===role?'':`<th scope="rowgroup" rowspan="${count}">${role.toUpperCase()}</th>`;
-  const input=ptInput(role.toUpperCase()+label+'（'+unit+'）',values[key],`data-qc-role-goal="${key}"${countGoal?'':' max="100"'}`,countGoal?0:2);
+  const input=annualSelect(year,key,role.toUpperCase()+label)+ptInput(role.toUpperCase()+label+'（'+unit+'）',values[key],`data-qc-role-goal="${key}"${countGoal?'':' max="100"'}`,countGoal?0:2);
   return `<tr>${heading}<td>${label}</td><td>${input}<span class="qc-goal-unit">${unit}</span></td></tr>`;
  }).join('');
  return ptTable('岗位达标标准',['岗位','指标','目标'],rows)+
@@ -39,8 +39,8 @@ function qcApplyRoleTargets(groups,role,range){
  const rules=qcRoleStandards(range[1].slice(0,4));
  return groups.map(group=>{
   if(!group.goalKey)return group;
-  const updated={...group,targetPercent:rules[group.goalKey]};
-  if(group.auditSupplier)updated.sectionHelp=qcSqeAuditHelp(group.auditSupplier,rules);
+  const updated={...group,targetPercent:rules[group.goalKey],targetOp:annualOp(range[1].slice(0,4),group.goalKey)};
+  if(group.auditSupplier)updated.sectionHelp=qcSqeAuditHelp(group.auditSupplier,rules,range[1].slice(0,4));
   return updated;
  });
 }

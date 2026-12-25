@@ -1,5 +1,5 @@
-function kpmProductCountValue(count,target){
- return `<span class="kpm-product-count${Number.isFinite(target)&&count<target?' target-missed':''}">${fmt(count)}<small class="kpm-product-count-unit">个</small></span>`;
+function kpmProductCountValue(count,target,op='gte'){
+ return `<span class="kpm-product-count${op&&goalMissed(count,target,op)?' target-missed':''}">${fmt(count)}<small class="kpm-product-count-unit">个</small></span>`;
 }
 
 function kpmGradeSummaryTables(rows){

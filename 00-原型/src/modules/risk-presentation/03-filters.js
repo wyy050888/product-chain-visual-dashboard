@@ -3,7 +3,7 @@ const rpQualityAmountKinds=[{value:'fine',label:'平台罚款'},{value:'frozen',
 const rpProductQualityKinds=[...rpQualityAmountKinds,{value:'offShelf',label:'链接下架'},{value:'drop',label:'链接掉权'}];
 const rpShopQualityKinds=[...rpProductQualityKinds,{value:'limited',label:'店铺限单'}];
 function rpDefaultFilters(){return {...pfDefaults(),shopCategory:'all',assessed:'all',qualityRisk:'all',returnHit:'all',qualityOnly:true,excludeReviewed:true,grade:'all',query:''}}
-function rpRankingSupportsGrade(kind){return kind!==1&&kind!==3}
+function rpRankingSupportsGrade(kind){return ![1,3,4].includes(kind)}
 function rpSavedFilters(k){
  const filters=rpListState.filters[k]||(rpListState.filters[k]={...rpDefaultFilters(),...rpCardProductFilters(k)});
  if(!rpRankingSupportsGrade(k)){filters.grade='all';return filters}

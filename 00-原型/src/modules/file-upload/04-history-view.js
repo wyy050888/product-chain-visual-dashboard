@@ -1,7 +1,7 @@
 const uiImportHistoryDialog=document.createElement('dialog');uiImportHistoryDialog.id='ui-import-history';uiImportHistoryDialog.className='ui-import-modal ui-import-history';document.body.append(uiImportHistoryDialog);
 const uiHistoryState={module:'',countUnit:'',year:null,query:'',page:1,entry:null,detailPage:1,sheet:0};
 function uiImportHistory(module,entryId='',countUnit=''){
- Object.assign(uiHistoryState,{module,countUnit,year:module==='生命周期目标'?ltEditor.year:null,query:'',page:1,entry:null,detailPage:1,sheet:0});
+ Object.assign(uiHistoryState,{module,countUnit,year:module==='产品规划目标'?ltEditor.year:null,query:'',page:1,entry:null,detailPage:1,sheet:0});
  uiHistoryState.entry=entryId?uiImportHistoryRows(module).find(row=>row.id===entryId):null;
  if(uiHistoryState.entry?.countUnit)uiHistoryState.countUnit=uiHistoryState.entry.countUnit;
  uiImportHistoryDialog.innerHTML='<header><h2></h2><button type="button" class="ui-history-close" data-ui-history-close aria-label="关闭">×</button></header><div class="ui-history-body"><div class="ui-history-toolbar"><label class="ui-search-field"><input type="search" placeholder="搜索文件名" aria-label="搜索导入文件" data-ui-history-query></label></div><div data-ui-history-content></div><div data-ui-history-pages></div></div><footer><button type="button" class="btn" data-ui-history-close>关闭</button></footer>';

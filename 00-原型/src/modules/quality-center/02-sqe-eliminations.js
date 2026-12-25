@@ -33,9 +33,11 @@ function qcSqeEliminationSummary(range){
   ]
  });
  const items=qcSqeEliminationStats(range,rules).map(({key,label,annual,period,goal})=>{
+  const ops=qcSqeSuppliers.map(({sheet})=>annualOp(year,sheet+'Eliminated'));
+  const op=key==='total'?(ops[0]===ops[1]?ops[0]:null):annualOp(year,key+'Eliminated');
   const bar=goal>0?`<div class="qc-exit-track" aria-hidden="true"><i style="width:${Math.min(100,annual*100/goal)}%"></i></div>`:'';
   return `<div class="qc-exit-item" data-qc-eliminated="${key}">
-   <div><strong>${label}</strong><span class="qc-exit-count"><b${annual<goal?' class="target-missed"':''}>${fmt(annual)}</b> / ${fmt(goal)} 家</span>
+   <div><strong>${label}</strong><span class="qc-exit-count"><b${op&&goalMissed(annual,goal,op)?' class="target-missed"':''}>${fmt(annual)}</b> / ${goalPrefix(op)}${fmt(goal)} 家</span>
     ${periodLabel?`<small>${periodLabel} ${fmt(period)} 家</small>`:''}</div>${bar}
   </div>`;
  }).join('');

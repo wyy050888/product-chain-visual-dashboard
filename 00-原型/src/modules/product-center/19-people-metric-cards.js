@@ -32,11 +32,12 @@ function pcMetricItem([key,name,,format],data,group){
 function pcLaunchStrip(metrics,data,compact){
  return '<dl class="pc-launch-strip" data-metric-help-disabled>'+metrics.map(([key,name,verb])=>{
   const {rate,passed,total}=data[key],target=data.targets[key];
-  const targetText='目标 ≥ '+target+'%';
-  const status=pcTargetResult(rate,target);
+  const rule={salesSuccess:'new.successRate',onTimeLaunch:'new.deliveryRate',costPass:'new.costRate'}[key];
+  const targetText='目标 '+brcRateOperator(rule)+' '+target+'%';
+  const status=brcRateResult(rule,rate);
   // 按卡片显示精度计算，避免浮点尾差或出现 -0%。
   const gap=status==='below'?Number((Number(fmt(rate,1))-target).toFixed(2)):0;
-  const badge=gap<0?`<em class="pc-launch-gap">差额 ${gap}%</em>`:'';
+  const badge=status==='below'?`<em class="pc-launch-gap">${gap?'差额 '+(gap>0?'+':'')+gap+'%':'未达标'}</em>`:'';
   const detail=total?verb+' '+passed+' / '+total:'暂无考核对象';
   return `<div data-pc-metric="${key}" data-result="${status}" title="${detail}">
    <dt>${compact?'':esc(data.label)+' '}${name}</dt><dd><strong>${rate===null?'—':msPercent(rate)}</strong><span>${targetText}</span>${badge}</dd>

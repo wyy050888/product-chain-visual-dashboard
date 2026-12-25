@@ -42,12 +42,16 @@ export async function inventoryChainPermissions(page){
  },{user:account,boards:entries.map(([board])=>board)});
  for(const [board,file,selector,chain] of entries){
   await open(file,true);
+  if(board==='research'){
+   assert.equal(await page.locator('section#dp-inventory,[data-rd-nav="inventory"]').count(),0,'旧库存授权不能恢复研发库存入口');
+   continue;
+  }
   assert.deepEqual(await available(selector),board==='total'?['all','环境','清洁','厨电']:[chain]);
   const result=selector==='#inventory'
    ? await page.evaluate(()=>[...new Set(inventoryControlAudit().records.map(row=>window.FilterCatalog.chainByIndex[row.chain]))].sort())
    : await page.locator(`${selector} tbody td:first-child`).allTextContents();
   assert.deepEqual(result,board==='total'?['环境','清洁','厨电'].sort():[chain]);
-  if(board==='project'||board==='research'){
+  if(board==='project'){
    await page.locator(`${selector} [data-dp-stock]`).first().click();
    assert.deepEqual(await page.locator('#dp-stock-results tbody td:nth-child(2)').evaluateAll(cells=>[...new Set(cells.map(cell=>cell.textContent))]),[chain]);
    await page.locator('#close').click();

@@ -40,6 +40,9 @@ function brcRead(){
   // 退货恶化使用增长率门槛，呆滞预警使用固定的我司可售口径及三项入榜条件。
   for(const key of brcFixedConditionKeys)values[key]=brcDefaults[key];
   const defaults=brcDefaultConditions(values),conditions=brcExpandLegacyFallbacks(Object.fromEntries(Object.entries(defaults).map(([key,c])=>[key,data.version>=2&&data.conditions?.[key]&&!brcFixedConditionKeys.has(key)&&!(upgradeReturns&&returnKeys.has(key))&&!key.startsWith('grades.')&&!(upgradeShopReturns&&key==='shops.returnExcess')?brcNormalizeCondition(data.conditions[key]):c])));
+  // 旧版只有数值，保留自定义及时率的下限语义。
+  if(!data.conditions?.['new.deliveryRate']&&values['new.deliveryRate']!==100)conditions['new.deliveryRate'].op='gte';
+  if(!data.successTargetRevision)conditions['new.successRate']=defaults['new.successRate'];
   brcNormalizeGradeAxes(conditions,defaults);
   const projected=brcProjectValues(values,conditions);
   if(brcValidate(projected,conditions))return null;
@@ -59,7 +62,10 @@ const brcUpgradeSuccessTarget=!brcSaved.successTargetRevision&&brcSaved.values['
 const brcQuarterGsvChanged=brcUpgradeQuarterGsv(brcSaved);
 if(brcSaved.successDefaultRevision!==BRC_SUCCESS_DEFAULT_REVISION||brcUpgradeSuccessTarget||brcQuarterGsvChanged){
  const next={...brcSaved,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION,successTargetRevision:BRC_SUCCESS_TARGET_REVISION};
- if(brcUpgradeSuccessTarget)next.values={...next.values,'new.successRate':brcDefaults['new.successRate']};
+ if(brcUpgradeSuccessTarget){
+  next.values={...next.values,'new.successRate':brcDefaults['new.successRate']};
+  next.conditions={...next.conditions,'new.successRate':{op:'gte',a:next.values['new.successRate']}};
+ }
  if(brcRead()){
   try{brcPersistRules({...next,revision:brcSaved.revision+1})}catch(_){brcSaved=next}
  }else brcSaved=next;

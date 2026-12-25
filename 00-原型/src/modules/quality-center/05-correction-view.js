@@ -37,12 +37,13 @@ function qcCostSummary(rows,period,showTargets,started,plan){
  const amounts=qcCorrectionTargetFields.map(([key,label])=>{
   const missing=rows.length&&rows.every(row=>row[key]==null);
   const actual=missing?null:rows.reduce((sum,row)=>sum+Math.round((row[key]??0)*100),0);
+  const op=annualOp(period.year,key);
   const target=showTargets?qcCorrectionPeriodTarget(period,key):null;
   const gap=target===null||actual===null?null:actual-target;
   return `<div class="qc-summary-amount" data-qc-amount="${key}">
-   <dl><dt>${label}</dt><dd${gap<0?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
-   ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${qcGapTone(gap)}">${qcCostWan(gap,true)}</b></div>
-   <div class="qc-summary-foot"><span>目标</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
+   <dl><dt>${label}</dt><dd${goalMissed(actual,target,op)?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
+   ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${goalMissed(actual,target,op)?'red':gap?'green':'muted'}">${qcCostWan(gap,true)}</b></div>
+   <div class="qc-summary-foot"><span>目标 ${goalPrefix(op)}</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
  }).join('');
  return `<div class="qc-cost-summary qc-benefit-summary" role="group" aria-label="整改项目统计与收益" data-metric-help-disabled>
   <div class="qc-summary-counts">${quantity}</div>${amounts}</div>`;

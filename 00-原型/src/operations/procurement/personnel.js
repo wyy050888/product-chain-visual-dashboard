@@ -2068,7 +2068,7 @@ function procurementAiCoreSources({ range, data, chain }) {
     { name: "新品专项", period: { start: success.start, end: success.end },
       values: [metric("纳入成功考核", success.total, " 个"), metric("成功", success.success, " 个"), metric("成功率", Number.isFinite(success.rate) ? $(success.rate, 1) + "%" : "未形成分母")],
       basis: "复用新品成功考核，按产品简称归集。保留新品专项的考核周期和口径。" },
-    { name: "产品生命周期", period: period("lifecycle"),
+    { name: "产品规划", period: period("lifecycle"),
       values: life.map(row => metric(row.name, row.actual, " 项")),
       basis: "分别读取看板各阶段实际完成量。不同阶段的数量独立显示。" },
     { name: "关键产品", period: period("matrix"),

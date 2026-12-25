@@ -21,7 +21,8 @@ function msFacts(r,p=periodFor('sales')){
  const progress=msProgress(p),targetMargin=msGoal(r.name,p)??msRatio(r.targetGross,r.target),gsvRate=msAchievementRatio(r.sale,r.target);
  const actualMargin=Number.isFinite(r.sale)&&r.sale>0?(Number.isFinite(r.gross)?r.gross/r.sale*100:r.profit):null;
  const scaleRate=msAchievementRatio(Number.isFinite(r.sale)&&Number.isFinite(actualMargin)?r.sale*actualMargin:null,Number.isFinite(r.target)&&Number.isFinite(targetMargin)?r.target*targetMargin:null);
- return {...r,feeRate:msRatio(r.expense,r.sale),actualMargin,targetMargin,progress,gsvRate,gsvDeviation:gsvRate===null?null:gsvRate-progress,marginGap:actualMargin===null||targetMargin===null?null:actualMargin-targetMargin,scaleRate,scaleDeviation:scaleRate===null?null:scaleRate-progress,gap:Number.isFinite(r.target)&&Number.isFinite(r.sale)?r.target-r.sale:null};
+ const {gsv='gte',margin='gte'}=salesTargetStore.years[p.year]?.operators?.[r.name]||{};
+ return {...r,gsvOp:gsv,marginOp:margin,saleMissed:goalMissed(r.sale,r.target,gsv),marginMissed:goalMissed(actualMargin,targetMargin,margin),feeRate:msRatio(r.expense,r.sale),actualMargin,targetMargin,progress,gsvRate,gsvDeviation:gsvRate===null?null:gsvRate-progress,marginGap:actualMargin===null||targetMargin===null?null:actualMargin-targetMargin,scaleRate,scaleDeviation:scaleRate===null?null:scaleRate-progress,gap:Number.isFinite(r.target)&&Number.isFinite(r.sale)?r.target-r.sale:null};
 }
 function msSort(rows){return rows.map(r=>msFacts(r)).sort((a,b)=>Number.isFinite(b.scaleRate)-Number.isFinite(a.scaleRate)||(Number.isFinite(a.scaleRate)&&Number.isFinite(b.scaleRate)?b.scaleRate-a.scaleRate:0))}
 function msBreakdown(index,view,cells=msSampleCells()){

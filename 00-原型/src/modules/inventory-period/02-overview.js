@@ -17,7 +17,7 @@ function ipOverviewCard({key,title,help='',quantity,value='',valueLabel='货值'
 // 周转目标只按周期取值，筛选链群和季品仅影响实际周转率。
 function ipTurnTargetText(scope){
  const target=loadInventoryTurnoverTargets()[scope];
- return Number.isFinite(target)?target+' 次':'—';
+ return Number.isFinite(target)?goalPrefix(annualOp(scope.slice(0,4),'turnover.'+scope))+target+' 次':'—';
 }
 function ipTurnTarget({mode,year,value}){
  if(mode!=='quarter'&&mode!=='year')return '';

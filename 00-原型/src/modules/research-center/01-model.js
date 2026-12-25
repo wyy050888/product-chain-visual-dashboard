@@ -12,16 +12,13 @@ const rdRoster=rdJobTitles.flatMap(([group,role,position])=>rdNamesByJob[group].
 // 以下项目、附件及台账均为原型示例。链群权限只读取后台配置。
 const rdProducts=['净化风扇','洗地机','空气炸锅','高速吹风机'];
 const rdIdFreezeStage='ID冻结+专利申请';
-const rdIdQuarterTarget=2;
-const rdIdCostTargets=[50,90,90,80]; // 季度目标，单位万元
 function rdIdCostPerformance(mode,date){
  // 只取研发中心授权的二级分类。实际沿用降本台账的确认时间，目标独立于部门总目标。
  const item=ccStandardMetric('research','设计优化降本');
  if(!qcCan('cost')||!ccDashboardMetrics().some(metric=>metric.id===item?.id))return null;
  const period=pcPeoplePeriod(mode,date);
  const {actual}=ccTotals([item],period,mode,false);
- const goal=mode==='year'?rdIdCostTargets.reduce((sum,n)=>sum+n,0):
-  mode==='quarter'?rdIdCostTargets[period.value-1]:null;
+ const goal=performanceGoals('id',mode,date).values.saving;
  return {actual,target:goal==null?null:goal*1000000};
 }
 // ID 冻结台账样例。每行是已冻结方案的编号、负责人和冻结日期，含未关联项目的方案。

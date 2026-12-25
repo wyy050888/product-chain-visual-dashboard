@@ -18,7 +18,7 @@ function ptRenderBusiness(){
  if(!picker.dataset.ready){picker.value=dashboardToday().slice(0,4);picker.dataset.ready='1'}
  const goals=ptBusinessTargets(+picker.value);
  const label=kpmBusinessScopes.all.label;
- const cell=(field,text,digits)=>ptInput(label+text,goals[field],`data-field="${field}" max="99999999"`,digits);
+ const cell=(field,text,digits)=>annualSelect(picker.value,field,text)+ptInput(label+text,goals[field],`data-field="${field}" max="99999999"`,digits);
  const rows=`<tr><th scope="row">${esc(label)}</th><td>${cell('efficiency','单品品效',1)}</td><td>${cell('price','平均客单价',2)}</td></tr>`;
  $('#pt-business-table').innerHTML=ptTable('经营目标',['经营范围','单品品效（万元/SPU）','平均客单价（元）'],rows);
  ptBusiness.querySelector('.pt-message').textContent='';
@@ -26,6 +26,10 @@ function ptRenderBusiness(){
 ptBusiness.addEventListener('change',e=>{
  const input=e.target;
  if(input.id==='pt-business-year')return ptRenderBusiness();
+ if(input.dataset.annualOp){
+  if(persistAnnualOp(input,$('#pt-business-year').value,ptBusiness.querySelector('.pt-message')))ptRefresh('business/');
+  return;
+ }
  const {field}=input.dataset;if(!field)return;
  const msg=ptBusiness.querySelector('.pt-message');
  msg.classList.add('red');

@@ -1,11 +1,15 @@
 // 经营预警使用实际分级事实；AI跟进复用制度、明确承诺及已产生的验收记录。
 const kpmManagementSections={changes:'等级异动',structure:'大盘结构'};
+// 自定义日期只将评级切换到30天，利润率仍与前一个等长经营区间比较。
+function kpmPriorOperatingMargin(p){
+ return p.assessment.previous.mode==='recent30'?p.previous.profitRate:p.assessment.previous.profitRate;
+}
 // 五类异动在概览计数和主表筛选中共用一份条件，避免两处口径漂移。
 const kpmChangeSignals=[
  {key:'core',label:'利润支柱退出S级',tone:'red',detail:'优先核实规模与利润变化',match:p=>p.assessment.previous.level==='S'&&p.assessment.current.sales>0&&p.level!=='S'},
  {key:'consecutive',label:'连续两期等级下滑',tone:'red',detail:'核实持续下行原因及投入安排',match:p=>p.assessment.change==='down'&&kpmGradeComparison(upIdentity(p),p.assessment.previous.end,kpmBusinessPlatforms(),p.assessment.previous.mode).change==='down'},
  {key:'down',label:'本期等级下降',tone:'yellow',detail:'区分规模收缩与利润变化',match:p=>p.assessment.change==='down'},
- {key:'margin',label:'S/A级利润率回落',tone:'yellow',detail:'核实成本改善与贡献变化',match:p=>['S','A'].includes(p.level)&&Number.isFinite(p.assessment.previous.profitRate)&&p.assessment.current.profitRate<p.assessment.previous.profitRate},
+ {key:'margin',label:'S/A级利润率回落',tone:'yellow',detail:'核实成本改善与贡献变化',match:p=>['S','A'].includes(p.level)&&Number.isFinite(kpmPriorOperatingMargin(p))&&Number.isFinite(p.facts.profitRate)&&p.facts.profitRate<kpmPriorOperatingMargin(p)},
  {key:'up',label:'本期等级上升',tone:'green',detail:'核实增长来源及利润改善的持续性',match:p=>p.assessment.change==='up'}
 ];
 function kpmMatchesSignal(product,key='all'){
@@ -17,7 +21,7 @@ function kpmManagementCycles(rows){
  const end=upWindow().end,result=[];
  for(const record of kpmCycleSamples){
   const product=rows.find(p=>p.spuId===record.spuId);if(!product||record.start>end)continue;
-  const company=kpmGradeAssessment(upIdentity(product),end,'all',periodFor('matrix').mode,upWindow().start),reported=record.reportDate&&record.reportDate<=end;
+  const company=kpmGradeAssessment(upIdentity(product),end,'all',kpmGradeMode(periodFor('matrix'))),reported=record.reportDate&&record.reportDate<=end;
   const achieved=record.kind==='upgrade'?company.level==='S':record.kind==='bom'?reported&&record.actual>=5:record.reviewDate<=end&&record.review==='通过';
   const failed=record.kind==='upgrade'?company.sales>0&&Number.isFinite(company.profitRate)&&company.level!=='S':record.kind==='rescue'?record.reviewDate<=end&&record.review==='未通过':false;
   const state=achieved?'achieved':end>=record.due?(failed?'overdue':'verify'):record.due.slice(0,7)===end.slice(0,7)?'due':record.kind==='bom'?'annual':'working';
@@ -48,7 +52,7 @@ function kpmManagementStructure(rows){
  };
  return [...kpmGradeOrder,'unrated'].map(level=>{
   const items=rows.filter(p=>(p.level||'unrated')===level),before=rows.filter(p=>(p.assessment.previous.level||'unrated')===level).length;
-  const operating=level==='unrated'?[]:items.filter(p=>brcProductOperatingMatch(level,p.assessment.current.profitRate)),operatingBefore=level==='unrated'?[]:rows.filter(p=>p.assessment.previous.level===level&&brcProductOperatingMatch(level,p.assessment.previous.profitRate));
+  const operating=level==='unrated'?[]:items.filter(p=>brcProductOperatingMatch(level,p.facts.profitRate)),operatingBefore=level==='unrated'?[]:rows.filter(p=>p.assessment.previous.level===level&&brcProductOperatingMatch(level,kpmPriorOperatingMargin(p)));
   return {level,...summarize(items,before),operating:summarize(operating,operatingBefore.length)};
  });
 }

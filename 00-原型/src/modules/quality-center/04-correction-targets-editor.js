@@ -11,7 +11,7 @@ const qcTargetPage=smRegisterPage({route:qcTargetRoute,id:'qc-target-page',title
  </header>
  <section class="lt-panel"><div id="qc-target-error" class="red" role="alert" hidden></div>
   <div id="qc-correction-target-panel" role="tabpanel" aria-labelledby="qc-correction-tab" class="cec-table-scroll">
-   <table class="cec-table" aria-label="整改目标配置"><thead><tr><th scope="col">指标</th><th scope="col">年度目标（元）</th></tr></thead><tbody>
+   <table class="cec-table" aria-label="整改目标配置"><thead><tr><th scope="col">指标</th><th scope="col">年度目标（万元）</th></tr></thead><tbody>
    ${qcCorrectionTargetFields.map(([key,label])=>`<tr><td><label for="qc-target-${key}">${label}目标</label></td><td><input id="qc-target-${key}" class="lt-target-input" data-qc-annual-target="${key}" inputmode="decimal" placeholder="未配置"></td></tr>`).join('')}
    </tbody></table>
   </div>
@@ -32,10 +32,15 @@ smBindTabs(qcTargetPage,qcTargetPage.querySelector('.sm-page-tabs'),()=>qcTarget
 
 function qcRenderTargetInputs(){
  const year=Number($('#qc-target-year').value);
+ for(const input of qcTargetPage.querySelectorAll('[data-qc-annual-target],[data-qc-violation-target]')){
+  const key=input.dataset.qcAnnualTarget??'violation.'+input.dataset.qcViolationTarget;
+  input.parentElement.querySelector('[data-annual-op]')?.remove();
+  input.insertAdjacentHTML('beforebegin',annualSelect(year,key,input.labels[0].textContent));
+ }
  $('#qc-role-target-panel').innerHTML=qcRoleTargetTable(year);
  for(const input of qcTargetPage.querySelectorAll('[data-qc-annual-target]')){
   const cents=qcAnnualCorrectionTarget(year,input.dataset.qcAnnualTarget);
-  input.value=cents===null?'':(cents/100).toFixed(2);
+  input.value=cents===null?'':qcTargetWanFormat.format(cents/qcCentsPerWan);
   input.removeAttribute('aria-invalid');
  }
  for(const input of qcTargetPage.querySelectorAll('[data-qc-violation-target]')){
@@ -55,6 +60,12 @@ function qcRefreshViolationSummary(){
 }
 qcTargetPage.addEventListener('change',event=>{
  const input=event.target;
+ if(input.dataset.annualOp){
+  if(persistAnnualOp(input,$('#qc-target-year').value,$('#qc-target-error'))){
+   qcTargetFeedback('');qcRefreshCorrectionComparison();qcRefreshViolationSummary();qualityEntryView?.qcPaintPeople?.(true);
+  }
+  return;
+ }
  if(input.dataset.qcRoleGoal)return qcUpdateRoleTarget(input);
  if(input.id==='qc-target-year'){qcRenderTargetInputs();return}
  const violation=input.hasAttribute('data-qc-violation-target'),metric=violation?input.dataset.qcViolationTarget:input.dataset.qcAnnualTarget;
@@ -67,7 +78,8 @@ qcTargetPage.addEventListener('change',event=>{
 });
 window.addEventListener('lifecycle-targets-updated',qcRefreshCorrectionComparison);
 window.addEventListener('storage',event=>{
- if(event.key===null||event.key.startsWith(ptPrefix+'quality/'))qualityEntryView?.qcPaintPeople?.(true);
- if(event.key===null||event.key.startsWith(qcCorrectionTargetPrefix))qcRefreshCorrectionComparison();
- if(event.key===null||event.key.startsWith(qcViolationTargetPrefix))qcRefreshViolationSummary();
+ const operators=event.key?.startsWith(ptPrefix+'operators/');
+ if(operators||event.key===null||event.key.startsWith(ptPrefix+'quality/'))qualityEntryView?.qcPaintPeople?.(true);
+ if(operators||event.key===null||event.key.startsWith(qcCorrectionTargetPrefix))qcRefreshCorrectionComparison();
+ if(operators||event.key===null||event.key.startsWith(qcViolationTargetPrefix))qcRefreshViolationSummary();
 });

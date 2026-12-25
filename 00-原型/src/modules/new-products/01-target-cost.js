@@ -58,7 +58,7 @@ function nspCostAssessment(projects,{start,cutoff}){
  return {rows,start,cutoff,total,passed,failed:total-passed,followUp:rows.filter(p=>p.followUp).length,rate:total?passed/total*100:null};
 }
 
-const nspCostRateTarget=95;
+
 function nspCostProjects(){
  // 仅在原始台账整体没有实际上市日期时启用样例，筛选结果为空时不补数据。
  const demo=sampleProjectSource.length>0&&!sampleProjectSource.some(p=>ppDate(p.actualLaunch??p.actual));

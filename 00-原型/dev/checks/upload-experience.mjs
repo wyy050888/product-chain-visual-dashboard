@@ -18,7 +18,7 @@ export async function uploadExperience(page,{modules=null}={}){
   await page.setViewportSize({width:1920,height:1080});return dialog;
  };
  const scenarios=[
-  {route:'#system-lifecycle-targets',open:'[data-lt-import]',dialog:'#lt-import-dialog',button:'#lt-import-confirm',close:'[data-lt-import-close]',module:'生命周期目标'},
+  {route:'#system-lifecycle-targets',open:'[data-lt-import]',dialog:'#lt-import-dialog',button:'#lt-import-confirm',close:'[data-lt-import-close]',module:'产品规划目标'},
   {route:'#system-cost-efficiency',tab:'#cec-tab-target',open:'#cec-import',dialog:'#cec-import-dialog',button:'#cec-confirm-import',close:'[data-cec-import-close]',module:'降本目标值'},
   {route:'#system-strategic-suppliers',open:'#ssi-import',dialog:'#ssi-import-dialog',button:'#ssi-confirm',close:'[data-ssi-close]',module:'供应商名单'},
   {route:'#system-core-links',open:'#klc-import',dialog:'#klc-import-dialog',button:'#klc-confirm-import',close:'[data-klc-close]',module:'核心链接'},
@@ -49,7 +49,7 @@ export async function uploadExperience(page,{modules=null}={}){
    else{
     const pending=page.waitForEvent('download');await dialog.locator('.ui-import-template button:not([data-ui-import-history])').click();const buffer=fs.readFileSync(await(await pending).path()),book=inspectImportWorkbook(buffer);
     let content=buffer;
-    if(config.module==='生命周期目标')content=fillImportWorkbook(buffer,1,['2026','环境','自研上品计划','1','','','']);
+    if(config.module==='产品规划目标')content=fillImportWorkbook(buffer,1,['2026','环境','自研上品计划','1','','','']);
     if(config.module==='降本目标值')content=fillImportWorkbook(buffer,8,['研发中心','2026','12',...Array(12).fill('1')],{keepExample:true});
     if(config.module==='供应商名单'){const header=importTemplateHeader(book).row,row=[...book.rows.find(row=>row.row===header+1).values];row[0]='统一供应商回归';content=fillImportWorkbook(buffer,header,row,{keepExample:true})}
     file={name:config.module+'-成功.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:content};

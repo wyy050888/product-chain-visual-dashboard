@@ -15,7 +15,7 @@ const smMenuGroups=[
   ['工作日历维护','work-calendar-page'],['供应商导入','ssi-page'],['核心链接导入','klc-page'],['产品分类']
  ]],
  ['目标管理',[
-  ['产品链目标','lt-target-page'],['产品中心目标','pt-business-page'],['品质中心目标','qc-target-page'],['采购部目标','st-target-page']
+  ['产品链目标','lt-target-page'],['产品中心目标','pt-business-page'],['品质中心目标','qc-target-page'],['研发中心目标','rd-target-page'],['采购部目标','st-target-page']
  ]],
  ['权限管理',[['用户管理','system-user-page'],['角色管理','system-role-page'],['人员配置'],['白名单']]],
  ['系统配置',[['菜单管理'],['字典管理']]],
@@ -88,6 +88,7 @@ function smRestoreView(destination,refreshLifecycle=true){
    if(!needsFullRender){if(restoredQuality)renderAll(qcSharedIds);else if(refreshLifecycle)renderLife()}
   }
  }
+ window.dispatchEvent(new Event('dashboard:view-change'));
  requestAnimationFrame(()=>{
   if(destination==='#quality-department')qcGoToFirstModule();
   else if(pcIsActive()&&destination.startsWith('#dp-'))pcScrollToModule(destination.slice(4));

@@ -1,5 +1,5 @@
 // 条件目录与旧数值键分离；计算参数不提供比较运算，判灯按完整结果集维护。
-const brcParameterKeys=new Set(['stock.refurbDays','new.successRate','new.deliveryDays','new.deliveryRate','new.exitDays','finance.deduction','stock.top.minAgeDays']);
+const brcParameterKeys=new Set(['stock.refurbDays','new.deliveryDays','new.exitDays','finance.deduction','stock.top.minAgeDays']);
 const brcParameterLabels={'stock.refurbDays':'翻新标准周期','stock.refurbSecond':'延期一档','stock.refurbThird':'延期二档','new.deliveryDays':'大货交付允许延后','new.exitDays':'季度结束后出池天数'};
 const brcBands=[];
 function brcAddBand(id,group,section,unit,keys,style,min,max,integer=false){

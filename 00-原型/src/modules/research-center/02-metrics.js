@@ -20,7 +20,7 @@ function rdTaskHelp(role){
  return {summary:scope[role],items:[
   ['总任务','计划结束日期在所选期间内的主责任务数，每项任务只计一次。'],
   ['已完成','上述任务中状态为已完成的任务数，含逾期完成。'],
-  ...(role==='id'?[['ID冻结数量','按《ID冻结台账》的冻结日期统计，按方案编号去重，含未关联项目的方案。每人每季度目标 '+rdIdQuarterTarget+' 个，含主管。年度目标为四季之和，月度仅显示实际值。']]:[]),
+  ...(role==='id'?[['ID冻结数量','按《ID冻结台账》的冻结日期统计，按方案编号去重，含未关联项目的方案。按季度人均目标计算，含主管。年度目标为四季之和，月度仅显示实际值。']]:[]),
   ['按时完成率','实际结束日期不晚于计划结束日期的已完成任务数 ÷ 总任务数 × 100%。无任务时显示「—」。']
  ]};
 }
@@ -48,7 +48,7 @@ function rdMetricBlocks(role,targets){
    return label==='产品可制造性评估DFM'?'DFM评估':role==='dqe'?label.replace(/数$/,''):label;
   };
   const deliveries=rdDeliveryItems[role].map(label=>({
-   label,columns:[displayLabel(label)],target:targets?.[label],
+   label,columns:[displayLabel(label)],target:targets?.[label],targetOp:targets?.ops[label],
    sectionNote:role==='electronics'?'':'单位（份）',stageTable:rdDeliveryTable,
    itemHeading:role==='patent'?'报告类型':'交付项',
    sectionHelp:role==='electronics'?{

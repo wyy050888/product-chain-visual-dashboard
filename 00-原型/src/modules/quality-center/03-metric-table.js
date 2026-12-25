@@ -72,18 +72,18 @@ function qcMetricColumnTotal(values){
  return '—';
 }
 
-function qcTargetTone(value,targetPercent){
+function qcTargetTone(value,targetPercent,targetOp){
  if(!(value?.denominator>0)||!Number.isFinite(value.numerator))return 'muted';
  // 用原始分子分母判断达标，避免显示值四舍五入后误判。
- return value.numerator*100>=value.denominator*targetPercent?'green':'red';
+ return goalMissed(value.numerator*100,value.denominator*targetPercent,targetOp)?'red':'green';
 }
-function qcTargetPercent(value,targetPercent,attribute=''){
- const tone=qcTargetTone(value,targetPercent);
+function qcTargetPercent(value,targetPercent,attribute='',targetOp){
+ const tone=qcTargetTone(value,targetPercent,targetOp);
  return `<span class="${tone}" ${attribute}>${tone==='muted'?'—':qcMetricPercent(value)}</span>`;
 }
 
-function qcMetricValue(value,person,{compactUnits=false,wanAmount=false,targetPercent}={}){
- if(targetPercent!=null&&value?.denominator!==undefined)return qcTargetPercent(value,targetPercent);
+function qcMetricValue(value,person,{compactUnits=false,wanAmount=false,targetPercent,targetOp}={}){
+ if(targetPercent!=null&&value?.denominator!==undefined)return qcTargetPercent(value,targetPercent,'',targetOp);
  const unit=label=>compactUnits?` <span class="qc-metric-summary-unit">${label}</span>`:` ${label}`;
  if(value?.denominator!==undefined)return qcMetricPercent(value);
  if(value?.amount!==undefined){
@@ -119,7 +119,7 @@ function qcMetricSummaryCards(groups,columns,totals,label){
    const heading=group.columnHeading||column;
    const showLabel=group.columns.length>1||heading!==group.label;
    const value=totals[index++];
-   return `<div>${showLabel?`<span class="qc-metric-summary-label">${esc(qcMetricSlashText(heading))}</span>`:''}<div class="qc-metric-summary-value" data-qc-summary-value>${qcMetricValue(value,{name:'汇总'},{compactUnits:true,targetPercent:group.targetPercent})}</div></div>`;
+   return `<div>${showLabel?`<span class="qc-metric-summary-label">${esc(qcMetricSlashText(heading))}</span>`:''}<div class="qc-metric-summary-value" data-qc-summary-value>${qcMetricValue(value,{name:'汇总'},{compactUnits:true,targetPercent:group.targetPercent,targetOp:group.targetOp})}</div></div>`;
   }).join('');
   const layoutClass={fillGroup:' qc-metric-summary-filled',inlineGroup:' qc-metric-summary-inline'}[group.summaryLayout]
    ||(group.columns.length>1?' qc-metric-summary-filled':'');
@@ -192,7 +192,7 @@ function qcMetricTotals(rows,columns,summaryValues,chainColumns){
 function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,showChain,chainColumns=new Map(),label='岗位指标明细',rows=qcMetricRows(roster,valuesFor,chainColumns)){
  const count=columns.length;
  const hasRules=Boolean(groups);
- const targets=groups?.flatMap(group=>group.columns.map(()=>group.targetPercent));
+ const targets=groups?.flatMap(group=>group.columns.map(()=>({targetPercent:group.targetPercent,targetOp:group.targetOp})));
  const metricWidths=(groups||[{columns}]).flatMap(group=>group.columns.map(column=>{
   const heading=qcMetricSlashText(group.columnHeading||column);
   const hasHelp=group.columns.length>1?metricDefinition(column):!group.hideGroupHelp&&(group.help||group.projectRiskKey);
@@ -209,7 +209,7 @@ function qcMetricGrid(roster,headers,columns,valuesFor,groups,summaryValues,show
   return `<tbody${scope}>${members.map(({person,values:cells},i)=>{
    const values=cells.map((value,index)=>chainColumns.has(index)
     ?(i===0?`<td${span} title="已闭环重复缺陷数 / 重复缺陷总数：${value.numerator} / ${value.denominator}">${qcMetricPercent(value)}</td>`:'')
-    :`<td${value?.completed!==undefined?' class="qc-metric-progress"':''}>${qcMetricValue(value,person,{targetPercent:targets?.[index]})}</td>`).join('');
+    :`<td${value?.completed!==undefined?' class="qc-metric-progress"':''}>${qcMetricValue(value,person,targets?.[index])}</td>`).join('');
    return `<tr><th scope="row" class="qc-fixed-person">${esc(person.name)}</th>${i===0?chainCell:''}${values}</tr>`;
   }).join('')}</tbody>`;
  }).join('');

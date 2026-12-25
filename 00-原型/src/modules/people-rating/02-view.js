@@ -111,6 +111,15 @@ function totalPeopleRatingFilterGroup(people,selection,key,label,values){
 function mountTotalPeopleRatings(){
  const root=$('#people-rating');
  if(!root)return;
+ const syncAccess=()=>{
+  const visible=dpState.view==='director'&&!smActiveRoute&&rmCanViewRatings('total');
+  root.hidden=!visible;
+  document.querySelectorAll('a[href="#people-rating"]').forEach(link=>link.hidden=!visible);
+  if(visible)paintMonth();
+  else for(const section of [ranks,tableHost,grades,averages,filters])section.replaceChildren();
+ };
+ window.addEventListener('dashboard-role-change',syncAccess);
+ window.addEventListener('dashboard:view-change',syncAccess);
  const monthFields=root.querySelector('[data-total-rating-month]'),rangeLabel=root.querySelector('[data-total-rating-range]');
  const ranks=root.querySelector('.total-rating-bands'),tableHost=root.querySelector('[data-total-rating-table]');
  const filters=root.querySelector('.total-rating-filters'),grades=root.querySelector('[data-total-rating-grades]');
@@ -206,6 +215,6 @@ function mountTotalPeopleRatings(){
   state.month=month;paintMonth();
   if(focused>=0)monthFields.querySelectorAll('select')[focused]?.focus({preventScroll:true});
  });
- paintMonth();
+ syncAccess();
 }
 window.addEventListener('dashboard:ready',mountTotalPeopleRatings,{once:true});

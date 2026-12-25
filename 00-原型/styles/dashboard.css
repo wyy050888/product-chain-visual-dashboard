@@ -34,6 +34,23 @@
 #lt-system .pt-footer [hidden]{display:none}
 @media(max-width:950px){#lt-system .pt-actions{margin-left:0}#lt-system .pt-footer .pt-message{flex-basis:100%}}
 
+#lt-system select.brc-rate-op{width:72px;min-width:64px;height:34px;flex:none;border:1px solid #d7e2f2;background-color:white;border-radius:5px;padding:0 10px;color:#294669;font-size:15px}
+#rd-goals,#structure-goals{display:grid;gap:20px;min-width:0}
+:is(#rd-goals,#structure-goals) .pt-grid{min-width:830px}
+:is(#rd-goals,#structure-goals) .pt-grid tr>:first-child{width:240px;text-align:left}
+:is(#rd-goals,#structure-goals) .pt-grid tr>:nth-child(2){width:105px}
+:is(#rd-goals,#structure-goals) .lt-target-input{width:100%;max-width:120px}
+#structure-plan-page{margin-top:20px}
+
+#lt-system .brc-rate-op+.lt-target-input{margin-left:8px;max-width:calc(100% - 90px)}
+#qc-role-target-panel .brc-rate-op+.lt-target-input{max-width:calc(100% - 118px)}
+#lt-system #qc-role-target-panel .pt-grid{min-width:740px}
+
+#lt-system #sales-plan-body table{min-width:1000px}
+#lt-system #sales-plan-body th:last-child{width:250px}
+.pt-sales-controls{display:flex;gap:12px;margin-bottom:16px}
+.pt-sales-controls select{height:34px;border:1px solid #d7e2f2;border-radius:5px;padding:0 12px;color:#294669;background:white}
+
 #selection-target-page .selection-target-actions { margin-bottom: 16px; }
   #selection-target-import-dialog [data-selection-import-confirm]:disabled { opacity: .55; cursor: not-allowed; }
   @media (min-width: 701px) and (max-width: 900px) {
@@ -9030,7 +9047,13 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 .rd-ip-card h4{--type-card:var(--type-body);white-space:nowrap}
 .rd-ip-card .rd-ip-main{grid-column:1/-1;margin:0;align-self:stretch;align-items:baseline;white-space:nowrap}
 .rd-ip-card .rd-ip-main strong{color:var(--rd-value);font-size:var(--type-compact-kpi)}
-.rd-ip-projects .rd-ip-main{align-content:center;flex-wrap:wrap;padding-bottom:5px}
+.rd-ip-projects .rd-ip-main{align-content:center;flex-wrap:wrap;row-gap:0;padding-bottom:5px}
+.rd-ip-applied{margin-left:auto;color:#60748d;font-size:var(--type-meta);white-space:nowrap}
+.rd-ip-applied b{font-size:var(--type-secondary-kpi);color:var(--rd-value);font-weight:600}
+@container rd-card (max-width:201px){
+ .rd-ip-applied{margin-left:0;flex-basis:100%}
+ .rd-ip-applied b{font-size:var(--type-body)}
+}
 .rd-ip-layout .rd-ip-card{grid-template-columns:minmax(78px,1.6fr) minmax(24px,1fr) minmax(max-content,1fr);column-gap:4px}
 .rd-ip-layout .rd-ip-card>.lt-card-label{text-align:center;white-space:nowrap}
 .rd-ip-layout .rd-ip-main,.rd-ip-layout .lt-card-fact{display:grid;grid-template-columns:subgrid;gap:0 4px;align-items:center}
@@ -9049,6 +9072,18 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 /* 两张专利表共用表头底色和行高，便于按专利类型横向对照。 */
 .rd-ip-pair{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;min-width:0}
 .rd-ip-pair>section:only-child{grid-column:1/-1}
+.rd-ip-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+#rd-innovation .rd-ip-toolbar h4{margin:0 auto 0 0}
+#rd-innovation .rd-ip-toolbar{min-height:31px}
+#rd-innovation .rd-ip-toolbar .period-segment button{min-height:25px;padding:2px 12px}
+#rd-innovation .rd-ip-matrix table{height:100%}
+#rd-innovation [data-rd-drill]{
+ border:0;background:transparent;color:inherit;font:inherit;font-variant-numeric:inherit;cursor:pointer;
+ min-width:24px;min-height:24px;padding:0;border-radius:4px
+}
+#rd-innovation [data-rd-drill]:is(:hover,:focus-visible){color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+#rd-innovation [data-rd-drill]:is(:hover,:focus-visible) span{text-decoration:underline;text-underline-offset:3px}
+#rd-innovation .rd-ip-conversion tr>:nth-child(4){color:#205dce;font-weight:600}
 .rd-ip-matrix{min-width:0;overflow-x:auto}
 #rd-innovation .rd-ip-matrix table{min-width:450px}
 #rd-innovation .rd-ip-matrix thead tr{background:#f3f7fd}
@@ -9087,11 +9122,19 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
  .rd-ip-long-state{display:inline-block;white-space:normal;text-wrap:balance;max-width:5em;vertical-align:middle}
 }
 
-.rd-ip-details{min-width:0}
+.rd-ip-details{min-width:0;scroll-margin-top:calc(var(--module-sticky-top,112px) + var(--module-head-height,61px) + 64px)}
+.rd-ip-details .rd-ip-title{justify-content:flex-start}
+.rd-ip-range{font-size:var(--type-meta);color:var(--muted)}
 .rd-ip-details>.kpm-scope-tabs{margin-bottom:12px}
 #rd-innovation .rd-ip-details .kpm-scope-tabs{column-gap:12px}
 #rd-innovation .rd-ip-details .kpm-scope-group{column-gap:2px}
-@container rd-innovation (max-width:1770px){
+.rd-ip-actions{display:flex;align-items:center;gap:10px;margin-left:auto;max-width:100%}
+#rd-innovation .rd-ip-details .ui-search-field{width:clamp(230px,17cqi,310px);min-width:0}
+#rd-innovation .rd-ip-actions button[data-rd-reset]{color:var(--blue);padding-inline:0}
+#rd-law-more .gd-filter-option{justify-content:center;gap:6px}
+#rd-innovation .gd-ledger-other[aria-expanded=true] .gd-ledger-other-arrow{transform:rotate(225deg);margin-block:3px 0}
+.rd-sale-date{color:#087f83}
+@container rd-innovation (max-width:1630px){
  #rd-innovation .rd-ip-details>.kpm-scope-tabs{row-gap:6px}
  #rd-innovation .rd-ip-details .kpm-scope-group:has([data-rd-patent-filter="status"]){
   order:1;flex-basis:100%;padding-left:0;border-left:0
@@ -9099,16 +9142,19 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 }
 @container rd-innovation (max-width:860px){
  #rd-innovation .rd-ip-details .kpm-scope-tabs>.kpm-scope-group{order:0;flex-basis:100%;padding-left:0;border-left:0}
+ .rd-ip-actions{width:100%}
+ #rd-innovation .rd-ip-details .ui-search-field{flex:1}
 }
 .rd-ip-details .tablewrap{border-radius:8px}
-.rd-ip-details table{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse}
-/* 名称和项目为行内标签留出宽度，日期和应用状态均分余量。 */
-.rd-ip-details th:first-child{width:clamp(226px,25cqi,338px)}
-.rd-ip-details th:nth-child(5){width:clamp(208px,23cqi,278px)}
-.rd-ip-details th:nth-child(3){width:calc(6cqi + 64px)}
+.rd-ip-details table{width:100%;min-width:1020px;table-layout:fixed;border-collapse:collapse}
+.rd-ip-details th:first-child{width:20%}
+.rd-ip-details th:nth-child(5){width:20%}
+.rd-ip-details th:nth-child(3){width:13%}
+.rd-ip-details th:nth-child(7){width:8%}
+.rd-ip-details th:last-child{width:11%}
 .rd-ip-details :is(th,td){text-align:center;white-space:nowrap;padding:13px clamp(7px,.7cqi,14px)}
 .rd-ip-details tr>:is(:first-child,:nth-child(5)){text-align:left;white-space:normal;overflow-wrap:anywhere}
-.rd-ip-details tr>:nth-child(3){text-align:left;padding-left:max(7px,calc(4cqi - 26px))}
+.rd-ip-details tr>:nth-child(3){text-align:left;padding-left:clamp(8px,1.5cqi,24px)}
 .rd-project-tail{white-space:nowrap}
 .rd-project-tail .nsp-assessment-project-type{margin-inline-start:2px;vertical-align:middle}
 .rd-ip-details [data-rd-kind]{margin-inline-start:8px;vertical-align:middle;white-space:nowrap}

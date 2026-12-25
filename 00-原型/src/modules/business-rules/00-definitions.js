@@ -79,8 +79,9 @@ brcDefine('new','新品销售成功率',[
 ]);
 brcDefine('new','新品上线及时率',[
  ['new.deliveryDays','大货交付允许延后',15,'天','≤',0,365,true],
- ['new.deliveryRate','上市及时率目标',100,'%']
+ ['new.deliveryRate','上市及时率目标',100,'%','＝']
 ]);
+brcDefine('new','新品目标成本达标率',[['new.costRate','成本达标率目标',95,'%']]);
 brcDefine('new','新品判定',[['new.exitDays','首次成功季度结束后出池',30,'天','≥',0,365,true]]);
 brcDefine('products','净利润率预估',[
  ['finance.deduction','利润率扣减',10,'%','－',0,100]

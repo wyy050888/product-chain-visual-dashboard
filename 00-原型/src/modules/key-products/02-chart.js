@@ -4,10 +4,9 @@ const kpmChartColors={S:'#009a29',A:'var(--orange)',B:'#7c8eec',C:'#e98191',unra
 function kpmChartLegend(){
  return Object.entries(kpmGrades).map(([g,name])=>'<span class="'+g+'"><i></i><i style="opacity:.28"></i>'+g+'级'+'</span>').join('');
 }
-// 图点和分区使用同周期、同规则；缺失等级数据的可定位产品保留灰点。
+// 横轴对齐判级区间和等级分区，利润率和浮层经营指标取用户所选日期。
 function kpmChartRow(p){
- const facts=p.assessment.current;
- return {...p,facts,sales:facts.gsvCents/1000000,profit:facts.profitRate};
+ return {...p,sales:p.assessment.current.gsvCents/1000000,profit:p.facts.profitRate};
 }
 // 重点区域及圆点深浅共用经营标签条件，等级色系保持一致。
 function kpmChartOperatingRegions(mode){
@@ -15,10 +14,11 @@ function kpmChartOperatingRegions(mode){
   brcRanges(brcConditions()[brcGradeKeys(grade).profit]).map(profit=>({grade,sales,profit}))));
 }
 function kpmChart(rows,scaleRows){
- const valid=p=>p.assessment.current.sales>0&&Number.isFinite(p.assessment.current.gsvCents)&&Number.isFinite(p.assessment.current.profitRate);
+ const valid=p=>p.assessment.current.sales>0&&Number.isFinite(p.assessment.current.gsvCents)&&Number.isFinite(p.facts.profitRate);
  const points=rows.filter(valid).map(kpmChartRow),scale=scaleRows.filter(valid).map(kpmChartRow);
  kpmChartPoints.clear();for(const p of points)kpmChartPoints.set(p.spuId,p);
- const range=upWindow();kpmChartContext={...range,label:periodShortText(periodFor('matrix'))};
+ const range=upWindow(),split=periodFor('matrix').mode==='day'&&range.start!==shiftDate(range.end,-29);
+ kpmChartContext={...range,label:periodShortText(periodFor('matrix'))};
  const gradeRules=brcGradeRules(periodFor('matrix').mode),rules=Object.values(gradeRules);
  const salesTicks=[...new Set(rules.flatMap(r=>r.salesRanges.flatMap(range=>[range.lo,range.hi])).filter(Number.isFinite))];
  const profitTicks=[...new Set([0,...kpmGradeOrder.flatMap(level=>brcRanges(brcConditions()[brcGradeKeys(level).profit]).flatMap(range=>[range.lo,range.hi])).filter(Number.isFinite)])];
@@ -51,7 +51,7 @@ function kpmChart(rows,scaleRows){
   ${zones.map(([g,a,b,w,h])=>h>=20?`<text data-kpm-zone-label="${g}" aria-label="${g}级" x="${w<32?a+w/2:a+8}" y="${b+22}" text-anchor="${w<32?'middle':'start'}" class="kpm-zone-label" style="fill:${kpmChartColors[g]}">${w<32?`<tspan>${g}</tspan><tspan x="${a+w/2}" dy="17">级</tspan>`:g+'级'}</text>`:'').join('')}
   ${xTicks.map(v=>`<text${v===0?' data-kpm-zero-tick="gsv"':''} x="${x(v)}" y="${bottom+22}" text-anchor="middle">${fmt(v)}</text>`).join('')}
   ${yTicks.map(v=>`<text${v===0?' data-kpm-zero-tick="profit"':''}${profitTicks.includes(v)&&v!==0?' data-kpm-profit-tick="'+v+'" style="fill:#526985;font-weight:600"':''} x="${left-10}" y="${y(v)+4}" text-anchor="end">${fmt(v,1)}%</text>`).join('')}
-  ${[...points].sort((a,b)=>b.sales-a.sales).map(p=>{const tier=kpmBubbleTier(p.facts.gsvCents),operating=!!p.level&&brcProductOperatingMatch(p.level,p.profit),tone=!p.level?'unrated':operating?'matched':'unmatched';return `<circle data-kpm-point="${p.spuId}" data-kpm-bubble-tier="${tier}" data-kpm-point-tone="${tone}" data-kpm-grade-point="${p.level||'unrated'}" data-kpm-detail="${p.spuId}" tabindex="0" role="button" aria-label="查看${esc(p.name)}，${p.level?p.level+'级，'+(operating?'命中经营标签':'未命中经营标签'):'—'}，GSV ${fmt(p.sales,1)}w" cx="${x(p.sales)}" cy="${y(p.profit)}" r="${kpmBubbleRadius(tier)}" fill="${kpmChartColors[p.level||'unrated']}" fill-opacity="${tone==='unmatched'?'.28':'.95'}" stroke="${tone==='unmatched'?kpmChartColors[p.level]:'#fff'}" stroke-width="1.5"></circle>`}).join('')}
-  <text x="${right}" y="482" text-anchor="end" class="kpm-axis-title kpm-axis-gsv">GSV（w）</text>
+  ${[...points].sort((a,b)=>b.sales-a.sales).map(p=>{const tier=kpmBubbleTier(p.assessment.current.gsvCents),operating=!!p.level&&brcProductOperatingMatch(p.level,p.profit),tone=!p.level?'unrated':operating?'matched':'unmatched';return `<circle data-kpm-point="${p.spuId}" data-kpm-bubble-tier="${tier}" data-kpm-point-tone="${tone}" data-kpm-grade-point="${p.level||'unrated'}" data-kpm-detail="${p.spuId}" tabindex="0" role="button" aria-label="查看${esc(p.name)}，${p.level?p.level+'级，'+(operating?'命中经营标签':'未命中经营标签'):'—'}，判级GSV ${fmt(p.sales,1)}w" cx="${x(p.sales)}" cy="${y(p.profit)}" r="${kpmBubbleRadius(tier)}" fill="${kpmChartColors[p.level||'unrated']}" fill-opacity="${tone==='unmatched'?'.28':'.95'}" stroke="${tone==='unmatched'?kpmChartColors[p.level]:'#fff'}" stroke-width="1.5"></circle>`}).join('')}
+  <text x="${right}" y="482" text-anchor="end" class="kpm-axis-title kpm-axis-gsv">${split?'近30天判级':''}GSV（w）</text>
  </svg>${points.length?'':'<div class="kpm-chart-empty">当前筛选下暂无可绘制产品</div>'}`;
 }

@@ -14,11 +14,14 @@ function qcAnnualCorrectionTarget(year,metric){
  }catch{return sample}
 }
 
+// 整改目标以万元录入，存储和达标计算仍用分，兼容已保存的金额。
+const qcCentsPerWan=1_000_000;
+const qcTargetWanFormat=new Intl.NumberFormat('zh-CN',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:6});
 function qcSaveCorrectionTarget(year,metric,value){
  const amount=value.trim();
- const cents=Math.round(Number(amount)*100);
- const valid=!amount||/^-?(?:\d{1,10}(?:\.\d{1,2})?|\.\d{1,2})$/.test(amount);
- if(!valid||metric==='totalOutput'&&cents<0)return metric==='totalOutput'?'请输入非负金额，最多两位小数':'请输入有效金额，最多两位小数';
+ const cents=Math.round(Number(amount)*qcCentsPerWan);
+ const valid=!amount||/^-?(?:\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})$/.test(amount);
+ if(!valid||metric==='totalOutput'&&cents<0)return metric==='totalOutput'?'请输入非负金额，整数和小数各最多六位':'请输入有效金额，整数和小数各最多六位';
  try{
   const key=qcCorrectionTargetKey(year,metric);
   // 空字符串表示用户清空目标，避免再次回填该年度的演示值。

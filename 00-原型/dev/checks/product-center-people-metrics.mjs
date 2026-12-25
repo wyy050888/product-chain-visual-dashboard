@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {setProductCenterRole} from './product-center-role-fixture.mjs';
 
-const labels=['Q4 新品表现','产品生命周期','项目风险','竞品分析与产品企划','资料与样机交付','会议管理'];
+const labels=['Q4 新品表现','产品规划','项目风险','竞品分析与产品企划','资料与样机交付','会议管理'];
 const groupRows=[
  [['selfStarted','selectedStarted','totalStarted'],['selfLaunched','selectedLaunched','totalLaunched'],['iterationStarted','delisted']],
  [['market','competitor','linePlanning'],['training','definition','materials','launchFiles']],
@@ -17,7 +17,7 @@ const actual=(root,key)=>values(root,key).evaluate(dd=>dd.querySelector('.pc-pla
 async function checkTargetColors(metrics){
  const mismatches=await metrics.evaluate(root=>{
   const red=getComputedStyle(root.querySelector('.pc-risk-legend .is-red')).color;
-  const numeric=node=>parseFloat(node.textContent.replace(/[目标≥,\s%]/g,''));
+  const numeric=node=>parseFloat(node.textContent.replace(/[目标≥=,\s%]/g,''));
   const errors=[];
   for(const pair of root.querySelectorAll('.pc-launch-strip>div,.pc-planning-comparison')){
    const [actual,goal]=pair.querySelectorAll(':scope>dd>strong,:scope>dd>span,:scope>span>b');
@@ -92,10 +92,10 @@ export async function verifyPeopleMetricCards(page){
  };
  await checkLaunchNames('Q4');
  const percentages=await launch.locator('dd strong').allTextContents();
- assert.deepEqual(await launch.locator('dd span').allTextContents(),['目标 ≥ 50%','目标 ≥ 100%','目标 ≥ 95%']);
+ assert.deepEqual(await launch.locator('dd span').allTextContents(),['目标 ≥ 50%','目标 = 100%','目标 ≥ 95%']);
  const gaps=await metrics.locator('.pc-launch-strip>div').evaluateAll(items=>items.map(item=>({
   actual:parseFloat(item.querySelector('strong').textContent),
-  target:parseFloat(item.querySelector('dd span').textContent.split('≥')[1]),
+  target:parseFloat(item.querySelector('dd span').textContent.split(/[≥=]/)[1]),
   badge:item.querySelector('.pc-launch-gap')?.textContent??null
  })));
  for(const {actual,target,badge} of gaps){
@@ -108,7 +108,7 @@ export async function verifyPeopleMetricCards(page){
   assert.equal(percentages[i],(100*numerator/denominator).toFixed(1)+'%');
  }
  assert.deepEqual(fractions.slice(1),['按时 3 / 5','达标 6 / 8']);
- assert.deepEqual(await metrics.locator('.pc-launch-strip [data-pc-metric="onTimeLaunch"] dd span').allTextContents(),Array(7).fill('目标 ≥ 100%'));
+ assert.deepEqual(await metrics.locator('.pc-launch-strip [data-pc-metric="onTimeLaunch"] dd span').allTextContents(),Array(7).fill('目标 = 100%'));
  assert.equal(await values(summary,'delisted').locator('b').last().textContent(),'21');
  const delistGoals=await entries(metrics).locator('[data-pc-metric=delisted] .pc-planning-comparison>span+span b').evaluateAll(nodes=>nodes.map(n=>+n.textContent));
  assert.equal(delistGoals.reduce((sum,value)=>sum+value,0),21);

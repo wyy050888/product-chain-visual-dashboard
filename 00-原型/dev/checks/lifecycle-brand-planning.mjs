@@ -111,7 +111,7 @@ export async function lifecycleBrandPlanning(page){
  await page.locator('[data-lt-import]').click();
  const download=page.waitForEvent('download');
  await page.locator('[data-lt-template]').click();
- assert.equal((await download).suggestedFilename(),'生命周期目标导入模板.xlsx');
+ assert.equal((await download).suggestedFilename(),'产品规划目标导入模板.xlsx');
  const csv='年度,链群,计划,Q1,Q2,Q3,Q4,品牌\n2026,环境,自研上品计划,,,,39,创维\n2026,环境,自研上品计划,,,,12,新增品牌';
  await page.locator('#lt-import-file').setInputFiles({name:'品牌目标.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
  await page.locator('#lt-import-confirm').click();

@@ -3,6 +3,14 @@ function brcConditions(){
  if(typeof brcSaved!=='undefined'&&brcSaved.conditions)return brcSaved.conditions;
  const values=Object.fromEntries(brcDefinitions.map(r=>[r.key,typeof brcNumber==='function'?brcNumber(r.key):r.value]));return brcDefaultConditions(values);
 }
+function brcRateOperator(key){
+ return brcOperators.find(([op])=>op===brcConditions()[key].op)[1];
+}
+function brcRateResult(key,rate){
+ if(!Number.isFinite(rate))return 'empty';
+ const {op,a}=brcConditions()[key];
+ return goalMissed(rate,a,op)?'below':'met';
+}
 function brcMatch(key,value,context={}){const metric=brcMetricConfig(key).default;return brcPredicateTest(brcConditions()[key],metric,{...context,[metric]:value})}
 // 三种天数共用近15日均净销量；组成缺失不当作0，无正净销量不计算天数。
 function brcStockSellableUnits(stock){

@@ -9,7 +9,7 @@ function verifyStaleModels(){
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/inventory-period/02-stale-samples.js',import.meta.url),'utf8'),ctx);
  const received=days=>new Date(Date.parse('2026-10-27')-days*86400000).toISOString().slice(0,10);
  const batch=days=>({receivedDate:received(days),units:10,valueCents:100});
- const row={spuId:'a',season:'夏季品',totalUnits:140,totalValueCents:1400,staleUnits:130,staleValueCents:1300,batches:[59,60,61,90,119,120,149,150,449,450,451,600].map(batch)};
+ const row={spuId:'a',season:'夏季品',totalUnits:140,totalValueCents:1400,staleUnits:130,staleValueCents:1300,batches:[59,60,61,90,119,120,149,150,151,360,361,600].map(batch)};
  const snapshot=ctx.ipNormalizeSnapshot({date:'2026-10-27',rows:[row]});assert(snapshot);
  const batches=ctx.ipStaleSampleBatches(row,snapshot.date),sample=ctx.ipNormalizeSnapshot({...snapshot,source:'local-sample',rows:[{...row,batches}]});assert(sample);
  assert.equal(batches.reduce((n,batch)=>n+batch.units,0),row.staleUnits);assert.equal(batches.reduce((n,batch)=>n+batch.valueCents,0),row.staleValueCents);assert.equal(JSON.stringify(batches),JSON.stringify(ctx.ipStaleSampleBatches(row,snapshot.date)),'刷新不使用随机值');
@@ -61,7 +61,7 @@ export async function inventoryStaleAnalysis(page){
  assert.equal(original.distribution.totalValueCents,balance.goodsValueCents);
  assert.equal(original.distribution.units,overview.staleUnits);assert.equal(original.distribution.valueCents,overview.staleValueCents);assert(original.snapshots.length>=12,'补齐月度样例快照');assert(original.snapshots.every(snapshot=>snapshot.source==='local-sample'),'样例保留来源标记');
  assert.equal(original.distribution.unknown.units,0);assert.equal(original.distribution.unknown.valueCents,0);
- assert.deepEqual(original.distribution.bands.map(band=>band.label),['61–90天','91–120天','121–150天','151–450天','451天及以上']);
+ assert.deepEqual(original.distribution.bands.map(band=>band.label),['61–90天','91–120天','121–150天','151–360天','361天及以上']);
  for(const band of original.distribution.bands){assert(band.units>=0&&band.valueCents>=0);assert(band.seasons.every(season=>season.units>=0&&season.valueCents>=0),'库龄区间允许真实零值');}
  assert.equal(original.distribution.bands.reduce((n,band)=>n+band.units,0)+original.distribution.other.units,overview.staleUnits);assert.equal(original.distribution.bands.reduce((n,band)=>n+band.valueCents,0)+original.distribution.other.valueCents,overview.staleValueCents);
  assert.deepEqual(await host.locator('h3').allTextContents(),['呆滞库存分布','呆滞货值占比趋势']);assert.equal(await host.locator('.ip-stale-footnote,.ip-stale-source').count(),0,'不展示冗余实现说明');
@@ -154,5 +154,5 @@ export async function inventoryStaleAnalysis(page){
   assert(box.y<a.bottom&&box.y+box.height>Math.min(a.top,b.top),'浮层与柱子在垂直方向重叠');
  }
  await page.evaluate(()=>localStorage.removeItem('dashboard.inventory-snapshots.v1'));await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
- console.log('通过：批次60/61/90/120/150/450边界、守恒、缺失与零、月季年期末快照、持久化、季品筛选、悬浮及宽窄屏；无冗余说明。');
+ console.log('通过：批次60/61/90/120/150/151/360/361边界、守恒、缺失与零、月季年期末快照、持久化、季品筛选、悬浮及宽窄屏；无冗余说明。');
 }

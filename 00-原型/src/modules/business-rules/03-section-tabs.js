@@ -4,7 +4,7 @@ const brcTargetSections=new Map();
 function brcRuleSections(group){
  const sections=group==='new'?brcNewSections:brcObjectSections(group);
  const target=brcTargetSections.get(group);
- return target?[target,...sections]:sections;
+ return target?(group==='new'?[...sections,target]:[target,...sections]):sections;
 }
 function brcCurrentSection(group){
  const sections=brcRuleSections(group),id=group==='new'?brcActiveNewSection:brcActiveSections.get(group);

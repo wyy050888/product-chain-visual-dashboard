@@ -39,6 +39,12 @@ function brcBindConditionEditor(page){
   brcDraft=brcProjectValues(brcDraft,brcDraftConditions);brcRefreshDraftState();
  });
  page.addEventListener('change',event=>{
+  const rateKey=event.target.dataset.rateOp;
+  if(rateKey){
+   if(rateKey==='new.successRate')brcSuccessView.goalOp=event.target.value;
+   else{brcDraftConditions[rateKey].op=event.target.value;brcRefreshDraftState()}
+   return;
+  }
   const relation=event.target.closest('[data-brc-result-join]');if(relation){brcChangeResultRelation(relation.dataset.brcResultJoin,relation.value);return}
   const control=event.target.closest('[data-brc-op],[data-brc-term-op],[data-brc-join],[data-brc-metric]');if(!control)return;
   const key=control.dataset.brcOp||control.dataset.brcTermOp||control.dataset.brcJoin||control.dataset.brcMetric,before=brcCloneCondition(brcDraftConditions[key]),next=brcCloneCondition(before),path=brcConditionPath(control),term=brcConditionAt(next,path),instance=control.closest('[data-brc-row]').dataset.brcInstance;
