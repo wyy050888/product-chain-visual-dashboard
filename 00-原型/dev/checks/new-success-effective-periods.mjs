@@ -61,6 +61,41 @@ export function verifyEffectiveModel(){
  assert.equal(ctx.nspFirstNaturalQuarterSuccess(product,'2025-06-30').quarter,'2025-Q2');assert.equal(points[0].gsvCents,550000000);
  const saved=JSON.parse(memory.get('dashboard-business-rules-v3'));saved.revision++;memory.set('dashboard-business-rules-v3',JSON.stringify(saved));assert.throws(()=>ctx.brcSuccessDeleteRule('quarter','2027-Q4'),/配置已更新/);
  verifyLegacySuccessTarget(saved);
+ verifyLegacyQuarterGsv(saved);
+}
+
+function verifyLegacyQuarterGsv(saved){
+ const key='new.quarterGsv',storage='dashboard-business-rules-v3';
+ const old=structuredClone(saved);
+ delete old.quarterGsvRevision;
+ old.values[key]=510;
+ old.conditions[key].a=510;
+ old.successTimeline.baseline[key].a=510;
+ const q4=old.successTimeline.quarter.find(row=>row.from==='2026-Q4');
+ q4.conditions[key]={op:'gte',metric:'gsv',a:510};
+ old.successTimeline.year[0].conditions['new.yearGsv'].a=510;
+ let record=JSON.stringify(old);
+ const boot=()=>{
+  const ctx=businessRuleContext({boundedCache:()=>new Map(),localStorage:{getItem:k=>k===storage?record:null,setItem:(k,v)=>{assert.equal(k,storage);record=v}}});
+  for(const file of ['business-rules/01-store','business-rules/01-success-rule-store','new-products/01-success']){
+   vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file+'.js',import.meta.url),'utf8'),ctx);
+  }
+  return ctx;
+ };
+ const ctx=boot(),next=JSON.parse(record);
+ const expected=structuredClone(old);
+ expected.values[key]=expected.conditions[key].a=expected.successTimeline.baseline[key].a=500;
+ expected.successTimeline.quarter.find(row=>row.from==='2026-Q4').conditions[key].a=500;
+ expected.revision++;expected.quarterGsvRevision=1;
+ assert.deepEqual(next,expected,'只改旧季度门槛，年度、其他季度、自定义条件与生效时间均不变');
+ const pass=gsv=>ctx.nspSuccessPass({gsvCents:gsv*1000000,profitRate:20,returnRate:5},'四季品',false,'2026-10-01');
+ assert(pass(500)&&!pass(499.99),'实际考核按500万元含边界执行');
+ const current=boot();assert.equal(JSON.parse(record).revision,next.revision);
+ current.brcSuccessSaveRule('quarter','2026-Q4',q4.conditions,{originalFrom:'2026-Q4'});
+ assert.equal(boot().brcSuccessConditions(false,'2026-10-01')[key].a,510,'后续主动修改不再迁移');
+ delete old.successTimeline;delete old.successDefaultRevision;
+ record=JSON.stringify(old);
+ assert.equal(boot().brcSuccessConditions(false,'2026-10-01')[key].a,500,'没有分期规则的旧存储也能修正');
 }
 
 function verifyLegacySuccessTarget(saved){

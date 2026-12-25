@@ -4,6 +4,21 @@ const BRC_STORAGE='dashboard-business-rules-v3',BRC_PREVIOUS_STORAGE='dashboard-
 const BRC_SUCCESS_DEFAULT_REVISION=1;
 // 目标与季度、年度考核条件分开升级，修改目标不重置已保存的生效期间。
 const BRC_SUCCESS_TARGET_REVISION=1;
+const BRC_QUARTER_GSV_REVISION=1;
+// 仅修正旧版四季品季度 GSV 单项门槛。年度方案、复合条件和后续主动编辑保持原值。
+function brcUpgradeQuarterGsv(saved){
+ if(saved.quarterGsvRevision)return false;
+ const key='new.quarterGsv',timeline=saved.successTimeline;
+ let changed=false;
+ for(const conditions of [saved.conditions,timeline.baseline,...timeline.quarter.map(row=>row.conditions)]){
+  const rule=conditions[key];
+  if(rule?.op!=='gte'||rule.a!==510||rule.groupSkip||(rule.metric&&rule.metric!=='gsv'))continue;
+  rule.a=brcDefaults[key];
+  if(conditions===saved.conditions)saved.values[key]=rule.a;
+  changed=true;
+ }
+ return changed;
+}
 const brcFixedConditionKeys=new Set([
  'quality.worsenReturn','quality.worsenReceived',
  'stock.warning.warehouse','stock.warning.netSales','stock.warning.coverageDays'
@@ -32,6 +47,7 @@ function brcRead(){
    version:3,returnRuleRevision:1,deliveryRuleRevision:1,shopReturnRuleRevision:1,
    revision:data.revision,values:projected,conditions,updatedAt:String(data.updatedAt||''),
    successDefaultRevision:data.successDefaultRevision||0,successTargetRevision:data.successTargetRevision||0,
+   quarterGsvRevision:data.quarterGsvRevision||0,
    successTimeline:brcSuccessReadTimeline(data.successDefaultRevision===BRC_SUCCESS_DEFAULT_REVISION?data.successTimeline:null,conditions,projected)
   };
  }catch(_){return null}
@@ -40,7 +56,8 @@ let brcSaved=brcRead()||{version:3,returnRuleRevision:1,deliveryRuleRevision:1,s
 // 默认季度、年度各一套显式生效规则。
 brcSaved.successTimeline??=brcSuccessReadTimeline(null,brcSaved.conditions,brcSaved.values);
 const brcUpgradeSuccessTarget=!brcSaved.successTargetRevision&&brcSaved.values['new.successRate']===66;
-if(brcSaved.successDefaultRevision!==BRC_SUCCESS_DEFAULT_REVISION||brcUpgradeSuccessTarget){
+const brcQuarterGsvChanged=brcUpgradeQuarterGsv(brcSaved);
+if(brcSaved.successDefaultRevision!==BRC_SUCCESS_DEFAULT_REVISION||brcUpgradeSuccessTarget||brcQuarterGsvChanged){
  const next={...brcSaved,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION,successTargetRevision:BRC_SUCCESS_TARGET_REVISION};
  if(brcUpgradeSuccessTarget)next.values={...next.values,'new.successRate':brcDefaults['new.successRate']};
  if(brcRead()){
@@ -59,7 +76,7 @@ function brcCommit(group,draft,draftConditions=brcDefaultConditions(draft)){
  return brcPersistRules(next);
 }
 function brcPersistRules(next){
- next={...next,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION,successTargetRevision:BRC_SUCCESS_TARGET_REVISION};
+ next={...next,successDefaultRevision:BRC_SUCCESS_DEFAULT_REVISION,successTargetRevision:BRC_SUCCESS_TARGET_REVISION,quarterGsvRevision:BRC_QUARTER_GSV_REVISION};
  // 只持久化本系统维护的规则；SABC配置不写入本地规则存储。
  const owned=entries=>Object.fromEntries(Object.entries(entries).filter(([key])=>!key.startsWith('grades.')));
  try{localStorage.setItem(BRC_STORAGE,JSON.stringify({...next,values:owned(next.values),conditions:owned(next.conditions)}))}catch(_){throw Error('保存失败，请检查浏览器存储空间')}
