@@ -68,6 +68,7 @@ function rdPatentPanels({layout,conversion,drill},period,scope){
   ${headers.map(text=>`<th scope="col">${text}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody><tfoot>${footer}</tfoot></table></div></section>`;
  const row=(type,values)=>`<tr><th scope="row">${type}</th>${values.map(value=>`<td>${value}</td>`).join('')}</tr>`;
  const total=(rows,get)=>rows.reduce((sum,item)=>sum+get(item),0);
+ const rate=(count,base)=>`<span class="nsp-distribution-rate${base?'':' missing'}">${rdPercent(count,base)}</span>`;
  const panels=[];
  if(layout){
   const headings=rdPatentStates.map(state=>state.length>4?`<span class="rd-ip-long-state">${state}</span>`:state);
@@ -75,16 +76,22 @@ function rdPatentPanels({layout,conversion,drill},period,scope){
    ?`<span class="rd-ip-state" data-rd-state="${rdPatentStates[index]}">${count}</span>`
    :'<span class="rd-ip-zero">0</span>';
   const help=' <button type="button" class="metric-help" aria-label="查看专利法律状态分布口径" data-preserve-terms data-rd-legal-help data-metric-rule="按申请日统计，未填写申请日的专利不计入。每项专利只取一种期末状态。"></button>';
+  const filingScope=cumulative?'累计':label;
+  const rateHelp=qcRuleHelpButton('查看下证率计算公式',`下证率 = ${filingScope}申报中已下证的件数 ÷ ${filingScope}申报数 × 100%`);
   const switcher=`<div class="period-segment" role="group" aria-label="专利法律状态分布申报范围">
    ${['累计',label].map((text,i)=>`<button type="button" data-rd-scope="progress" value="${i?'period':'cumulative'}" aria-pressed="${i?!cumulative:cumulative}">${text}</button>`).join('')}
   </div>`;
-  const values=layout.map(r=>cumulative?{type:r.type,filed:r.totalFiled,stages:r.allStages}:r);
-  const progressRow=({type,filed,stages},kind='all')=>{
-   const link=(value,status='')=>rdPatentLink(drill,kind,(cumulative?'累计':label)+'申报'+status,value,cumulative?'':'filed',status);
-   return row(type,[`<strong>${link(filed)}</strong>`,...stages.map((n,i)=>link(stateCount(n,i),rdPatentStates[i]))]);
+  const values=layout.map(r=>cumulative?{type:r.type,filed:r.totalFiled,grantedFilings:r.totalGranted,stages:r.allStages}:r);
+  const rateIndex=rdPatentStates.indexOf('驳回')+1;
+  const withRate=(cells,value)=>[...cells.slice(0,rateIndex),value,...cells.slice(rateIndex)];
+  const progressRow=({type,filed,grantedFilings,stages},kind='all')=>{
+   const link=(value,status='')=>rdPatentLink(drill,kind,filingScope+'申报'+status,value,cumulative?'':'filed',status);
+   const counts=stages.map((n,i)=>link(stateCount(n,i),rdPatentStates[i]));
+   return row(type,[`<strong>${link(filed)}</strong>`,...withRate(counts,rate(grantedFilings,filed))]);
   };
-  panels.push(panel('progress','专利法律状态分布',help,['申报数',...headings],values.map(progressRow),
-   progressRow({type:cumulative?'累计申报':label+'合计',filed:total(values,r=>r.filed),stages:headings.map((_,i)=>total(values,r=>r.stages[i]))}),switcher));
+  panels.push(panel('progress','专利法律状态分布',help,['申报数',...withRate(headings,'下证率'+rateHelp)],values.map(progressRow),
+   progressRow({type:cumulative?'累计申报':label+'合计',filed:total(values,r=>r.filed),grantedFilings:total(values,r=>r.grantedFilings),
+    stages:headings.map((_,i)=>total(values,r=>r.stages[i]))}),switcher));
  }
  if(conversion){
   const salesLabel=label+'转化';
@@ -94,10 +101,7 @@ function rdPatentPanels({layout,conversion,drill},period,scope){
    ['未转化','累计申报 − 累计转化'],
    ['转化率','累计转化 ÷ 累计申报 × 100%']
   ]});
-  const conversionRow=({type,filed,sold,firstSales})=>{
-   const rate=`<span class="nsp-distribution-rate${filed?'':' missing'}">${rdPercent(sold,filed)}</span>`;
-   return row(type,[filed,sold,firstSales,filed-sold,rate]);
-  };
+  const conversionRow=({type,filed,sold,firstSales})=>row(type,[filed,sold,firstSales,filed-sold,rate(sold,filed)]);
   panels.push(panel('conversion','专利销售转化',help,['累计申报','累计转化',salesLabel,'未转化','转化率'],conversion.map(conversionRow),
    conversionRow({type:'合计',filed:total(conversion,r=>r.filed),sold:total(conversion,r=>r.sold),firstSales:total(conversion,r=>r.firstSales)})));
  }

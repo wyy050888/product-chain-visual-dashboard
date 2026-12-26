@@ -9103,11 +9103,8 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 .rd-ip-progress strong{font-size:var(--type-card);color:#255fc1}
 .rd-ip-zero{color:#91a1b6}
 .rd-ip-state{display:inline-block;font-weight:var(--weight-medium)}
-.rd-ip-state:is([data-rd-state="专利权维持"],[data-rd-state="驳回"]){
- min-width:40px;padding:0 6px;line-height:24px;border-radius:5px
-}
-.rd-ip-state[data-rd-state="专利权维持"]{background:#e3f6f0;color:#08755f}
-.rd-ip-state[data-rd-state="驳回"]{background:#fff0f2;color:#c44451}
+.rd-ip-state[data-rd-state="专利权维持"]{color:#08755f}
+.rd-ip-state[data-rd-state="驳回"]{color:#c44451}
 #metric-tooltip.metric-rule-card:has(.rd-state-notes){width:656px;padding:12px 16px}
 #metric-tooltip.metric-rule-card .metric-rule-table.rd-state-notes :is(th,td){padding:7px 9px;line-height:22px;border-bottom:0}
 #metric-tooltip.metric-rule-card .rd-state-notes th:first-child{width:116px}
@@ -9118,7 +9115,8 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 @container nsp-chart (max-width:560px){
  #rd-innovation .rd-ip-conversion .rd-ip-matrix :is(th,td){padding-inline:4px}
 }
-@container nsp-chart (max-width:680px){
+@container nsp-chart (max-width:740px){
+ #rd-innovation .rd-ip-progress .rd-ip-matrix :is(th,td){padding-inline:3px}
  #rd-innovation .rd-ip-progress .rd-ip-matrix thead th{line-height:17px;height:46px}
  .rd-ip-long-state{display:inline-block;white-space:normal;text-wrap:balance;max-width:5em;vertical-align:middle}
 }

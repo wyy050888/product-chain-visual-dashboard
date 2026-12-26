@@ -4,12 +4,15 @@ function ltSummaryCell(values){
 }
 const ltEditorChevron='<span class="ui-dropdown-icon" aria-hidden="true"></span>';
 const ltBrandPlanIndexes=ltPlans.flatMap(({stage},index)=>stage===ltInnovationStage?[]:[index]);
-function ltQuarterCell(value,plan,quarter,brand){
- const name=[ltPlans[plan].name,brand,'Q'+(quarter+1)].filter(Boolean).join(' ');
- return `<input type="number" min="0" max="${ltTargetLimit(ltEditor.category,brand)}" step="1" value="${esc(value??'')}" data-lt-number="${plan}:${quarter}" data-lt-year="${ltEditor.year}" data-lt-category-index="${ltEditor.category}" data-lt-brand-name="${esc(brand)}" aria-label="${esc(name)}目标数" class="lt-target-input${value===null?' lt-input-empty':''}">`;
+function ltQuarterCell(value,plan,quarter,brand,placeholder=''){
+ const name=[ltPlans[plan].name,brand,quarter==='annual'?'年度':'Q'+(quarter+1)].filter(Boolean).join(' ');
+ return `<input type="number" min="0" max="${ltTargetLimit(ltEditor.category,brand)}" step="1" value="${esc(value??'')}" placeholder="${esc(placeholder)}" data-lt-number="${plan}:${quarter}" data-lt-year="${ltEditor.year}" data-lt-category-index="${ltEditor.category}" data-lt-brand-name="${esc(brand)}" aria-label="${esc(name)}目标数" class="lt-target-input${value===null?' lt-input-empty':''}">`;
 }
 function ltQuarterRow(label,values,plan,brand=''){
- return `<tr${brand?` data-lt-brand-row="${plan}"`:''}><th scope="row">${label}</th>${values.map((value,q)=>`<td>${ltQuarterCell(value,plan,q,brand)}</td>`).join('')}<td data-lt-row-total="${plan}">${ltSummaryCell(values)}</td></tr>`;
+ const annual=ltPlans[plan].stage===ltInnovationStage
+  ?ltQuarterCell(ltStore.years[ltEditor.year]?.innovationAnnual?.[ltEditor.category]??null,plan,'annual',brand,ltAggregate(values).value??'')
+  :ltSummaryCell(values);
+ return `<tr${brand?` data-lt-brand-row="${plan}"`:''}><th scope="row">${label}</th>${values.map((value,q)=>`<td>${ltQuarterCell(value,plan,q,brand)}</td>`).join('')}<td data-lt-row-total="${plan}">${annual}</td></tr>`;
 }
 function ltQuarterTable(){
  const {year,category,expandedPlans}=ltEditor,grid=ltTargetRows(year,category);

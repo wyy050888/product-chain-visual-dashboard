@@ -40,7 +40,7 @@ function inventorySpuLedgerRows(chainRows){
     for(const [field,total] of Object.entries(totals))parts[field]=splitTarget(total,weights);
     return products.map((p,i)=>{
       const avg=chain.avg*weights[i]/den,cost=chain.cost*weights[i]/den,on=parts.on[i],due=on+parts.late[i],refOn=parts.refOn[i],refDue=refOn+parts.refLate[i];
-      return inventorySlowSample({id:'INV-'+p.spuId,...sampleSpuFields(p),brand:brands.indexOf(p.brand),num:parts.num[i],
+      return inventorySlowSample({id:'INV-'+p.spuId,...sampleSpuFields(p),spuType:p.spuType,jstCategory:p.jstCategory,brand:brands.indexOf(p.brand),num:parts.num[i],
         amountCents:parts.amountCents[i],staleCents:parts.staleCents[i],avg,cost,on,due,refOn,refDue,
         turn:avg?cost/avg:null,delivery:due?on/due*100:null,refurb:refDue?refOn/refDue*100:null});
     });

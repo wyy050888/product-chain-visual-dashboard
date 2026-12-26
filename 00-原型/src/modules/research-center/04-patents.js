@@ -48,7 +48,9 @@ function rdPatentData(start,cutoff,scope){
  const filingTargets=performancePlan('grants',year);
  const layout=byType((subset,kind)=>{
   const filings=subset.filter(r=>r.filed);
+  // 申报批次的下证数按期末授权日期判断，和期间新增授权数分开统计。
   return {totalFiled:subset.length,totalGranted:subset.filter(r=>r.granted).length,
+   grantedFilings:filings.filter(r=>r.granted).length,
    filed:filings.length,granted:subset.filter(r=>r.issued).length,
    filedYtd:subset.filter(r=>r.submitted.startsWith(year)).length,
    target:scope.length===ltCategories.length?filingTargets[kind].annual:null,op:filingTargets[kind].op,

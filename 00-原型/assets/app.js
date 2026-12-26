@@ -3524,7 +3524,29 @@ const ltSampleMonthly=[
  [1,2,2,3,1,1,1,1,1],
  [9,13,10,14,8,5,3,7,6]
 ];
-const ltReference2026=ltSampleMonthly.map(plans=>plans.map(monthly=>[monthly*3-1,monthly*3+1,monthly*3,monthly*3]));
+const ltLegacy2026=ltSampleMonthly.map(plans=>plans.map(monthly=>[monthly*3-1,monthly*3+1,monthly*3,monthly*3]));
+// 公司年度目标。创新按年度和季度分别考核，其他四项均分到季度。
+const ltGoals2026={
+ 'self-project':{annual:24},
+ 'selected-project':{annual:36},
+ iteration:{annual:20},
+ innovation:{annual:10,quarter:3},
+ delisting:{annual:80}
+};
+// 沿用原链群占比，余数优先分给累计距离应分份额最大的链群。
+function ltSplitGoals(weights,total,periods){
+ const sum=weights.reduce((a,b)=>a+b,0),assigned=weights.map(()=>0),rows=weights.map(()=>[]);
+ for(let period=1;period<=periods;period++){
+  const due=weights.map((weight,i)=>period*total*weight-assigned[i]*sum);
+  const counts=weights.map(()=>0);
+  for(let n=0;n<total;n++){
+   const i=due.indexOf(Math.max(...due));
+   counts[i]++;assigned[i]++;due[i]-=sum;
+  }
+  rows.forEach((row,i)=>row.push(counts[i]));
+ }
+ return rows;
+}
 const ltDefaultBrands=filterCatalog.dashboardBrands;
 // 保留样例项目与 SPU 使用的品牌，以及原有演示目标的分配顺序。
 const ltSampleCategoryBrands=[
@@ -3535,7 +3557,7 @@ const ltSampleCategoryBrands=[
 ];
 function ltSampleBrandTargets(category,brand){
  const index=ltSampleCategoryBrands[category].indexOf(brand);
- const values=category===3?ltReference2026[2].map((row,p)=>row.map((v,q)=>v+ltReference2026[3][p][q])):ltReference2026[category===2?4:category];
+ const values=ltReference2026.values[category];
  // 每个链群提供两组演示目标，其他品牌可按需配置。
  return ltPlans.map((plan,p)=>(values[p]??Array(4).fill(null)).map(value=>
   value===null||plan.stage===ltInnovationStage||index<0||index>1?null:Math.floor(value/(index===0?2:3))));
@@ -3589,7 +3611,22 @@ function ltReadChainYear(data){
  const old=data.values.map(rows=>ltReadTargetRows(rows)),mergedParts=old[2].map((q,p)=>q.map((v,i)=>[v,old[3][p][i]]));
  return {values:[old[0],old[1],old[4],mergedParts.map(q=>q.map(pair=>ltAggregate(pair).value))],mergedParts};
 }
-let ltStore={version:4,history:[],years:{2026:{...ltReadChainYear({values:ltReference2026}),revision:0,updatedAt:null}}},ltStorageSnapshot=null;
+// 已保存的年份包含整张表，仅替换仍沿用旧默认值的计划，保留手填和导入的目标。
+function ltApplyGoals2026(data){
+ const old=ltReadChainYear({values:ltLegacy2026});
+ ltPlans.forEach(({id},plan)=>{
+  const goal=ltGoals2026[id];
+  if(!goal||!data.values.every((rows,c)=>rows[plan].every((v,q)=>v===old.values[c][plan][q])))return;
+  const weights=old.values.map(rows=>ltAggregate(rows[plan]).value);
+  const quarters=ltSplitGoals(weights,goal.quarter??goal.annual/4,4);
+  data.values.forEach((rows,c)=>{rows[plan]=quarters[c]});
+  if(data.mergedParts)data.mergedParts[plan]=Array(4).fill(null);
+  if(goal.quarter!=null)data.innovationAnnual=ltSplitGoals(weights,goal.annual,1).flat();
+ });
+ return data;
+}
+const ltReference2026=ltApplyGoals2026(ltReadChainYear({values:ltLegacy2026}));
+let ltStore={version:4,history:[],years:{2026:{...ltClone(ltReference2026),revision:0,updatedAt:null}}},ltStorageSnapshot=null;
 try{
  ltStorageSnapshot=localStorage.getItem(ltStorageKey);
  const saved=JSON.parse(ltStorageSnapshot||'null');
@@ -3597,6 +3634,9 @@ try{
  if([1,2,3,4].includes(saved?.version)&&saved.years)for(const [year,data] of Object.entries(saved.years)){
   const migrated=ltReadChainYear(data);
   if(/^\d{4}$/.test(year)&&+year>=2025&&migrated){
+   if(Array.isArray(data.innovationAnnual)&&data.innovationAnnual.length===ltCategories.length){
+    migrated.innovationAnnual=data.innovationAnnual.map((value,c)=>ltValidCell(value,c)?value:null);
+   }else if(year==='2026')ltApplyGoals2026(migrated);
    const brandValues=ltReadBrandTargets(data.brandValues);
    ltStore.years[year]={...migrated,...(Object.keys(brandValues).length?{brandValues}:{}),revision:Number.isSafeInteger(data.revision)?data.revision:0,updatedAt:typeof data.updatedAt==='string'?data.updatedAt:null};
   }
@@ -3621,6 +3661,11 @@ function ltAggregate(values){
  return {value:state==='complete'?known.reduce((a,b)=>a+b,0):null,state,label:state==='complete'?'':state==='partial'?'目标不完整':'未配置'};
 }
 function ltTargetFor(stage,categories,period,annual=false,grid=ltYearValues(period.year),kind=''){
+ const saved=ltStore.years[period.year];
+ if(stage===ltInnovationStage&&(annual||period.mode==='year')&&grid===saved?.values&&saved.innovationAnnual){
+  const plan=ltPlans.findIndex(item=>item.stage===stage);
+  return ltAggregate(categories.map(c=>saved.innovationAnnual[c]??ltAggregate(grid[c][plan]).value));
+ }
  return ltPeriodTarget(stage,categories,period,annual,(category,plan,quarter)=>{
   const parts=category===3&&grid===ltYearValues(period.year)?ltStore.years[period.year]?.mergedParts?.[plan]?.[quarter]:null;
   return parts||[grid[category][plan]?.[quarter]];
@@ -3652,7 +3697,7 @@ function ltSetTarget(year,category,plan,quarter,value,brand=''){
  if(brand&&!ltSupportsBrand(category,brand,plan))return {ok:false,error:'该计划不支持当前品牌目标'};
  const limit=ltTargetLimit(category,brand);
  if(value!==null&&!ltValidCell(value,category,brand))return {ok:false,error:'目标须为0至'+limit.toLocaleString('en-US')+'的整数'};
- const before=ltTargetRows(year,category,brand)[plan][quarter];
+ const before=quarter===null?ltStore.years[year]?.innovationAnnual?.[category]??null:ltTargetRows(year,category,brand)[plan][quarter];
  if(before===value)return {ok:true,changed:false};
  try{ltCommitTargetChanges(year,[{category,plan,quarter,before,after:value,...(brand?{brand}:{})}],{kind:'manual'});return {ok:true,changed:true}}
  catch(error){return {ok:false,error:error.message}}
@@ -3670,8 +3715,15 @@ function ltCommitTargetChanges(year,changes,metadata){
   const yearData=next.years[year]??={values:ltEmptyGrid()};
   for(const change of changes){
    const {category,plan,quarter,before,after,brand=''}=change;
-   const validIdentity=Number.isInteger(category)&&ltCategories[category]&&Number.isInteger(plan)&&ltPlans[plan]&&Number.isInteger(quarter)&&quarter>=0&&quarter<4;
+   const annual=quarter===null&&!brand&&ltPlans[plan]?.stage===ltInnovationStage;
+   const validIdentity=Number.isInteger(category)&&ltCategories[category]&&Number.isInteger(plan)&&ltPlans[plan]&&(annual||Number.isInteger(quarter)&&quarter>=0&&quarter<4);
    if(!validIdentity||brand&&!ltSupportsBrand(category,brand,plan)||after!==null&&!ltValidCell(after,category,brand))throw Error('目标字段无效，请重新校验');
+   if(annual){
+    const targets=yearData.innovationAnnual??=ltCategories.map(()=>null);
+    if(targets[category]!==before)throw Error('目标已更新，请重新选择文件校验');
+    targets[category]=after;
+    continue;
+   }
    let rows=yearData.values[category];
    if(brand){
     const categoryTargets=((yearData.brandValues??={})[category]??={});
@@ -4192,7 +4244,7 @@ function inventorySpuLedgerRows(chainRows){
     for(const [field,total] of Object.entries(totals))parts[field]=splitTarget(total,weights);
     return products.map((p,i)=>{
       const avg=chain.avg*weights[i]/den,cost=chain.cost*weights[i]/den,on=parts.on[i],due=on+parts.late[i],refOn=parts.refOn[i],refDue=refOn+parts.refLate[i];
-      return inventorySlowSample({id:'INV-'+p.spuId,...sampleSpuFields(p),brand:brands.indexOf(p.brand),num:parts.num[i],
+      return inventorySlowSample({id:'INV-'+p.spuId,...sampleSpuFields(p),spuType:p.spuType,jstCategory:p.jstCategory,brand:brands.indexOf(p.brand),num:parts.num[i],
         amountCents:parts.amountCents[i],staleCents:parts.staleCents[i],avg,cost,on,due,refOn,refDue,
         turn:avg?cost/avg:null,delivery:due?on/due*100:null,refurb:refDue?refOn/refDue*100:null});
     });
@@ -5582,7 +5634,7 @@ function ipMetricRecords(records,period){
    const first=aiFlowDayDiff(month.start,start),last=aiFlowDayDiff(month.start,end);
    deliveryDue+=targetSum(row.planned.slice(first,last+1));deliveryOn+=targetSum(row.delivered.slice(first,last+1));
   }
-  const sourceOrders=refurbMonths.flatMap(month=>month.rows.get(record.spuId)?.refurbOrders||[]);
+  const sourceOrders=ipRefurbEligible(record)?refurbMonths.flatMap(month=>month.rows.get(record.spuId)?.refurbOrders||[]):[];
   const refurbOrders=ipRefurbPeriodOrders(sourceOrders,range.start,range.cutoff);
   const refurbCycleOrders=ipRefurbPeriodOrders(sourceOrders,range.start,range.cutoff,'completedAt');
   const {cost=0,avg=0}=costs.get(record.spuId)||{};
@@ -5656,7 +5708,7 @@ const ipOverviewRules={
    ['应交付SKU采购单数','采购日期加 33 个自然日落在考核期内的有效采购单，按采购单号 + SKU 码计数。'],
    ['已交付SKU采购单数','上述采购 SKU 单中，在考核交付日当天或之前累计交齐的单数。'],
    ['计算公式','翻新闭环率 = 已交付SKU采购单数 ÷ 应交付SKU采购单数 × 100%'],
-   ['统计过滤说明','草稿中、审核驳回、已取消、已撤回、审核中状态的请购单或采购单不计入统计。']
+   ['统计过滤说明','翻新闭环率和翻新天数分布均剔除 SPU 名称含「刷单」、SPU 类型为「配件」或聚水潭分类为「其他杂类」的商品。\n草稿中、审核驳回、已取消、已撤回、审核中状态的请购单或采购单不计入统计。']
   ]
  },
  stockout:{
@@ -5771,6 +5823,9 @@ const ipRefurbBuckets=[
 ];
 function ipRefurbDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
 const ipRefurbExcludedStatuses=new Set(['草稿中','草稿','审核驳回','已取消','已撤回','审核中']);
+function ipRefurbEligible(row){
+ return !String(row.spuName??row.name??'').includes('刷单')&&row.spuType!=='配件'&&row.jstCategory!=='其他杂类';
+}
 function ipRefurbCompletion(row){
  if(!Array.isArray(row.deliveries))return ipRefurbDate(row.completedAt)?row.completedAt:null;
  if(!(Number.isFinite(row.orderedQuantity)&&row.orderedQuantity>0))return null;
@@ -5785,6 +5840,7 @@ function ipRefurbCompletion(row){
 function ipRefurbPeriodOrders(records,start,end,dateField='dueAt'){
  const selected=new Map();
  for(const row of records){
+  if(!ipRefurbEligible(row))continue;
   const purchaseId=row.purchaseOrderId||row.requisitionId;
   if(!purchaseId||!row.skuId||[row.requisitionStatus,row.purchaseStatus,row.status].some(s=>ipRefurbExcludedStatuses.has(s)))continue;
   const dueAt=ipRefurbDate(row.orderedAt)?shiftDate(row.orderedAt,IP_REFURB_STANDARD_DAYS):null;
@@ -5800,9 +5856,10 @@ function ipRefurbCycleDays(row){
  return aiFlowDayDiff(row.orderedAt,row.completedAt);
 }
 function ipRefurbSummary(records,end,start=records[0]?.refurbStart||''){
- const due=ipRefurbPeriodOrders(records.flatMap(row=>row.refurbOrders||[]),start,end);
+ const eligible=records.filter(ipRefurbEligible);
+ const due=ipRefurbPeriodOrders(eligible.flatMap(row=>row.refurbOrders||[]),start,end);
  // 天数分布沿用实际交齐日归期，闭环率按采购后第 33 个自然日归期。
- const delivered=ipRefurbPeriodOrders(records.flatMap(row=>row.refurbCycleOrders||row.refurbOrders||[]),start,end,'completedAt');
+ const delivered=ipRefurbPeriodOrders(eligible.flatMap(row=>row.refurbCycleOrders||row.refurbOrders||[]),start,end,'completedAt');
  const buckets=ipRefurbBuckets.map(({key,label})=>({key,label,count:0}));let unknown=0;
  for(const row of delivered){
   const days=ipRefurbCycleDays(row);
@@ -20560,12 +20617,15 @@ function ltSummaryCell(values){
 }
 const ltEditorChevron='<span class="ui-dropdown-icon" aria-hidden="true"></span>';
 const ltBrandPlanIndexes=ltPlans.flatMap(({stage},index)=>stage===ltInnovationStage?[]:[index]);
-function ltQuarterCell(value,plan,quarter,brand){
- const name=[ltPlans[plan].name,brand,'Q'+(quarter+1)].filter(Boolean).join(' ');
- return `<input type="number" min="0" max="${ltTargetLimit(ltEditor.category,brand)}" step="1" value="${esc(value??'')}" data-lt-number="${plan}:${quarter}" data-lt-year="${ltEditor.year}" data-lt-category-index="${ltEditor.category}" data-lt-brand-name="${esc(brand)}" aria-label="${esc(name)}目标数" class="lt-target-input${value===null?' lt-input-empty':''}">`;
+function ltQuarterCell(value,plan,quarter,brand,placeholder=''){
+ const name=[ltPlans[plan].name,brand,quarter==='annual'?'年度':'Q'+(quarter+1)].filter(Boolean).join(' ');
+ return `<input type="number" min="0" max="${ltTargetLimit(ltEditor.category,brand)}" step="1" value="${esc(value??'')}" placeholder="${esc(placeholder)}" data-lt-number="${plan}:${quarter}" data-lt-year="${ltEditor.year}" data-lt-category-index="${ltEditor.category}" data-lt-brand-name="${esc(brand)}" aria-label="${esc(name)}目标数" class="lt-target-input${value===null?' lt-input-empty':''}">`;
 }
 function ltQuarterRow(label,values,plan,brand=''){
- return `<tr${brand?` data-lt-brand-row="${plan}"`:''}><th scope="row">${label}</th>${values.map((value,q)=>`<td>${ltQuarterCell(value,plan,q,brand)}</td>`).join('')}<td data-lt-row-total="${plan}">${ltSummaryCell(values)}</td></tr>`;
+ const annual=ltPlans[plan].stage===ltInnovationStage
+  ?ltQuarterCell(ltStore.years[ltEditor.year]?.innovationAnnual?.[ltEditor.category]??null,plan,'annual',brand,ltAggregate(values).value??'')
+  :ltSummaryCell(values);
+ return `<tr${brand?` data-lt-brand-row="${plan}"`:''}><th scope="row">${label}</th>${values.map((value,q)=>`<td>${ltQuarterCell(value,plan,q,brand)}</td>`).join('')}<td data-lt-row-total="${plan}">${annual}</td></tr>`;
 }
 function ltQuarterTable(){
  const {year,category,expandedPlans}=ltEditor,grid=ltTargetRows(year,category);
@@ -22177,7 +22237,7 @@ window.lifecycleTargetsAudit=()=>({pageOpen:smActiveRoute===ltRouteHash,year:ltE
 function ltApplyInput(input){
  if(!input.isConnected)return;
  const year=Number(input.dataset.ltYear),category=Number(input.dataset.ltCategoryIndex),brand=input.dataset.ltBrandName;
- const [plan,quarter]=input.dataset.ltNumber.split(':').map(Number),value=input.value===''?null:Number(input.value);
+ const [plan,quarter]=input.dataset.ltNumber.split(':').map(key=>key==='annual'?null:Number(key)),value=input.value===''?null:Number(input.value);
  const limit=ltTargetLimit(category,brand);
  const valid=!input.validity.badInput&&(value===null||ltValidCell(value,category,brand)),message='请输入0至'+limit.toLocaleString('en-US')+'的整数';
  input.classList.toggle('lt-input-empty',valid&&value===null);
@@ -22185,7 +22245,10 @@ function ltApplyInput(input){
  const result=valid?ltSetTarget(year,category,plan,quarter,value,brand):{ok:false,error:message};
  if(year!==ltEditor.year||category!==ltEditor.category)return;
  ltEditor.error=result.ok?'':result.error;
- input.closest('tr').querySelector('[data-lt-row-total]').innerHTML=ltSummaryCell(ltTargetRows(year,category,brand)[plan]);
+ const total=input.closest('tr').querySelector('[data-lt-row-total]'),values=ltTargetRows(year,category,brand)[plan];
+ const annual=total.querySelector('input');
+ if(annual)annual.placeholder=ltAggregate(values).value??'';
+ else total.innerHTML=ltSummaryCell(values);
  ltRenderFeedback();if(result.changed)renderLife();
 }
 
@@ -41091,7 +41154,9 @@ function rdPatentData(start,cutoff,scope){
  const filingTargets=performancePlan('grants',year);
  const layout=byType((subset,kind)=>{
   const filings=subset.filter(r=>r.filed);
+  // 申报批次的下证数按期末授权日期判断，和期间新增授权数分开统计。
   return {totalFiled:subset.length,totalGranted:subset.filter(r=>r.granted).length,
+   grantedFilings:filings.filter(r=>r.granted).length,
    filed:filings.length,granted:subset.filter(r=>r.issued).length,
    filedYtd:subset.filter(r=>r.submitted.startsWith(year)).length,
    target:scope.length===ltCategories.length?filingTargets[kind].annual:null,op:filingTargets[kind].op,
@@ -41303,6 +41368,7 @@ function rdPatentPanels({layout,conversion,drill},period,scope){
   ${headers.map(text=>`<th scope="col">${text}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody><tfoot>${footer}</tfoot></table></div></section>`;
  const row=(type,values)=>`<tr><th scope="row">${type}</th>${values.map(value=>`<td>${value}</td>`).join('')}</tr>`;
  const total=(rows,get)=>rows.reduce((sum,item)=>sum+get(item),0);
+ const rate=(count,base)=>`<span class="nsp-distribution-rate${base?'':' missing'}">${rdPercent(count,base)}</span>`;
  const panels=[];
  if(layout){
   const headings=rdPatentStates.map(state=>state.length>4?`<span class="rd-ip-long-state">${state}</span>`:state);
@@ -41310,16 +41376,22 @@ function rdPatentPanels({layout,conversion,drill},period,scope){
    ?`<span class="rd-ip-state" data-rd-state="${rdPatentStates[index]}">${count}</span>`
    :'<span class="rd-ip-zero">0</span>';
   const help=' <button type="button" class="metric-help" aria-label="查看专利法律状态分布口径" data-preserve-terms data-rd-legal-help data-metric-rule="按申请日统计，未填写申请日的专利不计入。每项专利只取一种期末状态。"></button>';
+  const filingScope=cumulative?'累计':label;
+  const rateHelp=qcRuleHelpButton('查看下证率计算公式',`下证率 = ${filingScope}申报中已下证的件数 ÷ ${filingScope}申报数 × 100%`);
   const switcher=`<div class="period-segment" role="group" aria-label="专利法律状态分布申报范围">
    ${['累计',label].map((text,i)=>`<button type="button" data-rd-scope="progress" value="${i?'period':'cumulative'}" aria-pressed="${i?!cumulative:cumulative}">${text}</button>`).join('')}
   </div>`;
-  const values=layout.map(r=>cumulative?{type:r.type,filed:r.totalFiled,stages:r.allStages}:r);
-  const progressRow=({type,filed,stages},kind='all')=>{
-   const link=(value,status='')=>rdPatentLink(drill,kind,(cumulative?'累计':label)+'申报'+status,value,cumulative?'':'filed',status);
-   return row(type,[`<strong>${link(filed)}</strong>`,...stages.map((n,i)=>link(stateCount(n,i),rdPatentStates[i]))]);
+  const values=layout.map(r=>cumulative?{type:r.type,filed:r.totalFiled,grantedFilings:r.totalGranted,stages:r.allStages}:r);
+  const rateIndex=rdPatentStates.indexOf('驳回')+1;
+  const withRate=(cells,value)=>[...cells.slice(0,rateIndex),value,...cells.slice(rateIndex)];
+  const progressRow=({type,filed,grantedFilings,stages},kind='all')=>{
+   const link=(value,status='')=>rdPatentLink(drill,kind,filingScope+'申报'+status,value,cumulative?'':'filed',status);
+   const counts=stages.map((n,i)=>link(stateCount(n,i),rdPatentStates[i]));
+   return row(type,[`<strong>${link(filed)}</strong>`,...withRate(counts,rate(grantedFilings,filed))]);
   };
-  panels.push(panel('progress','专利法律状态分布',help,['申报数',...headings],values.map(progressRow),
-   progressRow({type:cumulative?'累计申报':label+'合计',filed:total(values,r=>r.filed),stages:headings.map((_,i)=>total(values,r=>r.stages[i]))}),switcher));
+  panels.push(panel('progress','专利法律状态分布',help,['申报数',...withRate(headings,'下证率'+rateHelp)],values.map(progressRow),
+   progressRow({type:cumulative?'累计申报':label+'合计',filed:total(values,r=>r.filed),grantedFilings:total(values,r=>r.grantedFilings),
+    stages:headings.map((_,i)=>total(values,r=>r.stages[i]))}),switcher));
  }
  if(conversion){
   const salesLabel=label+'转化';
@@ -41329,10 +41401,7 @@ function rdPatentPanels({layout,conversion,drill},period,scope){
    ['未转化','累计申报 − 累计转化'],
    ['转化率','累计转化 ÷ 累计申报 × 100%']
   ]});
-  const conversionRow=({type,filed,sold,firstSales})=>{
-   const rate=`<span class="nsp-distribution-rate${filed?'':' missing'}">${rdPercent(sold,filed)}</span>`;
-   return row(type,[filed,sold,firstSales,filed-sold,rate]);
-  };
+  const conversionRow=({type,filed,sold,firstSales})=>row(type,[filed,sold,firstSales,filed-sold,rate(sold,filed)]);
   panels.push(panel('conversion','专利销售转化',help,['累计申报','累计转化',salesLabel,'未转化','转化率'],conversion.map(conversionRow),
    conversionRow({type:'合计',filed:total(conversion,r=>r.filed),sold:total(conversion,r=>r.sold),firstSales:total(conversion,r=>r.firstSales)})));
  }

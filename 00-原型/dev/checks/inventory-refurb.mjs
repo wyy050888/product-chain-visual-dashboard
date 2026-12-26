@@ -27,6 +27,13 @@ export function verifyRefurbModel(){
  assert.deepEqual(Array.from(result.buckets,row=>row.count),[2,2,2,2],'实际交付的 33、45、60 天分档互斥');
  assert.equal(summary([pending,future]).rate,0,'应交非零、按期交付为零显示 0%');
  assert.equal(summary([]).rate,null,'无应交采购单显示空值');
+ const excluded=[{name:'测试刷单专用'},{spuType:'配件'},{jstCategory:'其他杂类'}];
+ const mixed=excluded.map((fields,i)=>({...rows[0],skuId:'EX-'+i,...fields}));
+ const kept={...rows[2],name:'含配件套装',spuType:'整机',jstCategory:'清洁类'};
+ const eligible=summary([rows[0],kept,...mixed]);
+ assert.deepEqual([eligible.total,eligible.onTime,eligible.completed,eligible.rate],[2,1,2,50],'同一采购单只剔除命中的 SKU，名称含配件的整机仍计入');
+ const removed=context.ipRefurbSummary(excluded.map((fields,i)=>({...fields,refurbOrders:[rows[i]],refurbCycleOrders:[rows[i]]})),'2026-10-20','2026-07-01');
+ assert.deepEqual([removed.total,removed.onTime,removed.completed,removed.rate],[0,0,0,null],'按所属 SPU 同步过滤应交单和实际交齐单');
  const duplicate={...rows[0],requisitionId:'REQ'};
  const anotherOrder={...duplicate,purchaseOrderId:'OTHER'};
  assert.equal(summary([duplicate,duplicate,{...duplicate,skuId:'SKU-B'},anotherOrder]).total,3,'按采购单号及 SKU 去重，同请购拆分的采购单分别计数');
@@ -83,6 +90,7 @@ export async function verifyInventoryRefurb(page){
  await help.hover();await tip.waitFor({state:'visible'});
  assert(await tip.getByRole('heading',{name:'翻新闭环率统计口径'}).isVisible());
  assert.match((await tip.innerText()).replace(/\s/g,''),/已交付SKU采购单数÷应交付SKU采购单数×100%/);
+ assert.match(await tip.innerText(),/刷单.*配件.*聚水潭分类.*其他杂类/);
  assert(!(await tip.innerText()).includes('数据截止'));assert(!(await tip.innerText()).includes('汇总方式'));
  assert(await tip.evaluate(e=>{const box=e.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight}));
  await page.keyboard.press('Escape');

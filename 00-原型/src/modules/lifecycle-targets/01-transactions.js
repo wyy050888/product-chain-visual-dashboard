@@ -11,8 +11,15 @@ function ltCommitTargetChanges(year,changes,metadata){
   const yearData=next.years[year]??={values:ltEmptyGrid()};
   for(const change of changes){
    const {category,plan,quarter,before,after,brand=''}=change;
-   const validIdentity=Number.isInteger(category)&&ltCategories[category]&&Number.isInteger(plan)&&ltPlans[plan]&&Number.isInteger(quarter)&&quarter>=0&&quarter<4;
+   const annual=quarter===null&&!brand&&ltPlans[plan]?.stage===ltInnovationStage;
+   const validIdentity=Number.isInteger(category)&&ltCategories[category]&&Number.isInteger(plan)&&ltPlans[plan]&&(annual||Number.isInteger(quarter)&&quarter>=0&&quarter<4);
    if(!validIdentity||brand&&!ltSupportsBrand(category,brand,plan)||after!==null&&!ltValidCell(after,category,brand))throw Error('目标字段无效，请重新校验');
+   if(annual){
+    const targets=yearData.innovationAnnual??=ltCategories.map(()=>null);
+    if(targets[category]!==before)throw Error('目标已更新，请重新选择文件校验');
+    targets[category]=after;
+    continue;
+   }
    let rows=yearData.values[category];
    if(brand){
     const categoryTargets=((yearData.brandValues??={})[category]??={});

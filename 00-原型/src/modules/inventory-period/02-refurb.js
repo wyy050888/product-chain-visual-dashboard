@@ -7,6 +7,9 @@ const ipRefurbBuckets=[
 ];
 function ipRefurbDate(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value}
 const ipRefurbExcludedStatuses=new Set(['草稿中','草稿','审核驳回','已取消','已撤回','审核中']);
+function ipRefurbEligible(row){
+ return !String(row.spuName??row.name??'').includes('刷单')&&row.spuType!=='配件'&&row.jstCategory!=='其他杂类';
+}
 function ipRefurbCompletion(row){
  if(!Array.isArray(row.deliveries))return ipRefurbDate(row.completedAt)?row.completedAt:null;
  if(!(Number.isFinite(row.orderedQuantity)&&row.orderedQuantity>0))return null;
@@ -21,6 +24,7 @@ function ipRefurbCompletion(row){
 function ipRefurbPeriodOrders(records,start,end,dateField='dueAt'){
  const selected=new Map();
  for(const row of records){
+  if(!ipRefurbEligible(row))continue;
   const purchaseId=row.purchaseOrderId||row.requisitionId;
   if(!purchaseId||!row.skuId||[row.requisitionStatus,row.purchaseStatus,row.status].some(s=>ipRefurbExcludedStatuses.has(s)))continue;
   const dueAt=ipRefurbDate(row.orderedAt)?shiftDate(row.orderedAt,IP_REFURB_STANDARD_DAYS):null;
@@ -36,9 +40,10 @@ function ipRefurbCycleDays(row){
  return aiFlowDayDiff(row.orderedAt,row.completedAt);
 }
 function ipRefurbSummary(records,end,start=records[0]?.refurbStart||''){
- const due=ipRefurbPeriodOrders(records.flatMap(row=>row.refurbOrders||[]),start,end);
+ const eligible=records.filter(ipRefurbEligible);
+ const due=ipRefurbPeriodOrders(eligible.flatMap(row=>row.refurbOrders||[]),start,end);
  // 天数分布沿用实际交齐日归期，闭环率按采购后第 33 个自然日归期。
- const delivered=ipRefurbPeriodOrders(records.flatMap(row=>row.refurbCycleOrders||row.refurbOrders||[]),start,end,'completedAt');
+ const delivered=ipRefurbPeriodOrders(eligible.flatMap(row=>row.refurbCycleOrders||row.refurbOrders||[]),start,end,'completedAt');
  const buckets=ipRefurbBuckets.map(({key,label})=>({key,label,count:0}));let unknown=0;
  for(const row of delivered){
   const days=ipRefurbCycleDays(row);

@@ -32,7 +32,7 @@ function ipMetricRecords(records,period){
    const first=aiFlowDayDiff(month.start,start),last=aiFlowDayDiff(month.start,end);
    deliveryDue+=targetSum(row.planned.slice(first,last+1));deliveryOn+=targetSum(row.delivered.slice(first,last+1));
   }
-  const sourceOrders=refurbMonths.flatMap(month=>month.rows.get(record.spuId)?.refurbOrders||[]);
+  const sourceOrders=ipRefurbEligible(record)?refurbMonths.flatMap(month=>month.rows.get(record.spuId)?.refurbOrders||[]):[];
   const refurbOrders=ipRefurbPeriodOrders(sourceOrders,range.start,range.cutoff);
   const refurbCycleOrders=ipRefurbPeriodOrders(sourceOrders,range.start,range.cutoff,'completedAt');
   const {cost=0,avg=0}=costs.get(record.spuId)||{};

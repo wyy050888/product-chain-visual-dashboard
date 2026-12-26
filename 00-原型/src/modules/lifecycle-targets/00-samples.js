@@ -24,7 +24,29 @@ const ltSampleMonthly=[
  [1,2,2,3,1,1,1,1,1],
  [9,13,10,14,8,5,3,7,6]
 ];
-const ltReference2026=ltSampleMonthly.map(plans=>plans.map(monthly=>[monthly*3-1,monthly*3+1,monthly*3,monthly*3]));
+const ltLegacy2026=ltSampleMonthly.map(plans=>plans.map(monthly=>[monthly*3-1,monthly*3+1,monthly*3,monthly*3]));
+// 公司年度目标。创新按年度和季度分别考核，其他四项均分到季度。
+const ltGoals2026={
+ 'self-project':{annual:24},
+ 'selected-project':{annual:36},
+ iteration:{annual:20},
+ innovation:{annual:10,quarter:3},
+ delisting:{annual:80}
+};
+// 沿用原链群占比，余数优先分给累计距离应分份额最大的链群。
+function ltSplitGoals(weights,total,periods){
+ const sum=weights.reduce((a,b)=>a+b,0),assigned=weights.map(()=>0),rows=weights.map(()=>[]);
+ for(let period=1;period<=periods;period++){
+  const due=weights.map((weight,i)=>period*total*weight-assigned[i]*sum);
+  const counts=weights.map(()=>0);
+  for(let n=0;n<total;n++){
+   const i=due.indexOf(Math.max(...due));
+   counts[i]++;assigned[i]++;due[i]-=sum;
+  }
+  rows.forEach((row,i)=>row.push(counts[i]));
+ }
+ return rows;
+}
 const ltDefaultBrands=filterCatalog.dashboardBrands;
 // 保留样例项目与 SPU 使用的品牌，以及原有演示目标的分配顺序。
 const ltSampleCategoryBrands=[
@@ -35,7 +57,7 @@ const ltSampleCategoryBrands=[
 ];
 function ltSampleBrandTargets(category,brand){
  const index=ltSampleCategoryBrands[category].indexOf(brand);
- const values=category===3?ltReference2026[2].map((row,p)=>row.map((v,q)=>v+ltReference2026[3][p][q])):ltReference2026[category===2?4:category];
+ const values=ltReference2026.values[category];
  // 每个链群提供两组演示目标，其他品牌可按需配置。
  return ltPlans.map((plan,p)=>(values[p]??Array(4).fill(null)).map(value=>
   value===null||plan.stage===ltInnovationStage||index<0||index>1?null:Math.floor(value/(index===0?2:3))));

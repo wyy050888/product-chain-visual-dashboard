@@ -29,7 +29,12 @@ export async function lifecycleTargets(page){
   assert.deepEqual(Array.from(batch.entries,r=>r.plan),plans.map((_,i)=>i));
  }
  assert.match(parse([previous[7],plans[7]]).errors[0].message,/重复/);
- assert.equal(ctx.ltTargetFor(6,[0,1,2,3],{year:2026,mode:'year',value:1}).value,276);
+ const goals=(mode,value)=>[2,3,4,6,7].map(stage=>ctx.ltTargetFor(stage,[0,1,2,3],{year:2026,mode,value}).value);
+ assert.deepEqual(goals('year',1),[24,36,20,10,80]);
+ for(const q of [1,2,3,4]){
+  assert.deepEqual(goals('quarter',q),[6,9,5,3,20]);
+  assert.equal(ctx.ltTargetFor(6,[0,1,2,3],{year:2026,mode:'quarter',value:q},true).value,10);
+ }
  assert.equal(ctx.ltTargetFor(0,[0,1,2,3],{year:2027,mode:'year',value:1}).state,'missing');
  const grid=vm.runInContext('ltEmptyGrid()',ctx);grid[0][0]=[1,0,0,0];
  assert.equal(ctx.ltTargetFor(0,[0],{year:2026,mode:'quarter',value:1},false,grid).state,'complete','季度已配置时不把月度拆分中的0当作缺失季度');
@@ -74,7 +79,13 @@ export async function lifecycleTargets(page){
  await page.locator('#lt-open-targets').evaluate(el=>el.click());
  assert.equal(await page.evaluate(()=>location.hash),'#system-lifecycle-targets');assert(await page.locator('main.page').isHidden());
  assert.equal(await page.locator('#lt-system-nav').getAttribute('aria-current'),'page');await verifyTargetHeader(page,'#lt-target-page','产品链目标',['产品规划目标','降本增效','新品','产品','店铺','库存'],['环境','清洁','厨电','个护&健康']);
- assert.equal(await page.locator('#lt-table tbody tr').count(),9);assert.equal(await page.locator('#lt-table input[type=number]').count(),36);
+ assert.equal(await page.locator('#lt-table tbody tr').count(),9);assert.equal(await page.locator('#lt-table input[type=number]').count(),37);
+ const annualInnovation=page.getByRole('spinbutton',{name:'创新研发立项 年度目标数',exact:true});
+ const original=await annualInnovation.inputValue();
+ await annualInnovation.fill(String(Number(original)+1));
+ assert.equal((await audit()).dashboard[6].yearTarget,11);
+ await annualInnovation.fill(original);
+ assert.equal((await audit()).dashboard[6].yearTarget,10);
  assert.equal(await page.locator('#lt-save,#lt-table select,#lt-view,#lt-updated,#lt-dirty,#lt-return,#lt-discard,.lt-breadcrumb,#lt-system h1').count(),0);
  assert.deepEqual(await page.locator('#lt-table thead th').allTextContents(),['计划展开品牌','Q1','Q2','Q3','Q4','年度目标']);
  const ordinary=page.getByRole('spinbutton',{name:'品质整改立项（普通） Q4目标数',exact:true});

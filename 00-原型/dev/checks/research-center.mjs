@@ -521,7 +521,7 @@ export async function researchCenter(page){
   assert.equal(await block.locator('.rd-ip-main strong').innerText(),String(actual));
   const [target,gap]=await block.locator('.rd-ip-foot b').allTextContents();
   const value=key==='self-starts'?Number(await block.locator('.rd-ip-applied b').innerText()):actual;
-  assert.deepEqual([target,Number(gap)],['≥ 276 个',value-276]);
+  assert.deepEqual([target,Number(gap)],['≥ 10 个',value-10]);
  }
  const details=ip.locator('.rd-ip-details');
  const detailText=await details.innerText();
@@ -597,6 +597,15 @@ export async function researchCenter(page){
   if(r.转化状态==='已转化')assert(r.应用日期!=='—'&&r.转化销售日期>=r.应用日期);
  }
  assert.equal(await scope('progress','cumulative').getAttribute('aria-pressed'),'true');
+ const checkGrantRates=async(rows,cutoff)=>{
+  const rate=list=>{
+   const issued=list.filter(r=>r.授权日期!=='—'&&r.授权日期<=cutoff);
+   return list.length?Number((100*issued.length/list.length).toFixed(1))+'%':'—';
+  };
+  const expected=detailTypes.map(t=>rate(rows.filter(r=>r.专利类型===t)));
+  assert.deepEqual(await ip.locator('.rd-ip-progress .nsp-distribution-rate').allTextContents(),[...expected,rate(rows)]);
+ };
+ await checkGrantRates(patentRows,annualDate+'12/31');
  assert.deepEqual(await counts(ip.locator('.rd-ip-progress tbody td:first-of-type')),await patentCounts('申报数',true));
  if(pickerYear===2026&&patentRows.some(r=>r.转化销售日期==='26/12/12')){
   assert.deepEqual(await conversionTotals.allTextContents(),conversionValues(29,16,9));
@@ -604,7 +613,10 @@ export async function researchCenter(page){
  await checkConversion();
  await scope('progress','period').click();
  assert.equal(Number(await ip.locator('.rd-ip-progress tfoot td').first().innerText()),filed.reduce((n,v)=>n+v,0));
- const states=(await ip.locator('.rd-ip-progress thead th').allTextContents()).slice(2);
+ await checkGrantRates(patentRows.filter(r=>r.申报日期.startsWith(annualDate)),annualDate+'12/31');
+ const legalColumns=(await ip.locator('.rd-ip-progress thead th').allTextContents()).slice(2).map(text=>text.trim());
+ assert.equal(legalColumns[legalColumns.indexOf('驳回')+1],'下证率');
+ const states=legalColumns.filter(label=>label!=='下证率');
  assert.deepEqual(states,['受理','初审公告','一审','办登','专利权维持','驳回','专利权终止','本国优先权视撤','其他']);
  const otherButton=details.locator('[popovertarget="rd-law-more"]');
  const otherMenu=details.locator('#rd-law-more');
@@ -626,6 +638,7 @@ export async function researchCenter(page){
  const stateTip=page.locator('#metric-tooltip');
  await stateTip.waitFor({state:'visible'});
  assert.match(await stateTip.locator('.metric-rule-body>p').innerText(),/按申请日统计.*未填写申请日/);
+ assert.doesNotMatch(await stateTip.innerText(),/下证率/);
  const notes=stateTip.locator('table');
  assert.deepEqual(await notes.locator('th').allTextContents(),['法律状态','含义']);
  assert.deepEqual(await notes.locator('tbody td:first-child').allTextContents(),states);
@@ -633,6 +646,13 @@ export async function researchCenter(page){
  assert.match(await notes.getByRole('row',{name:/本国优先权视撤/}).locator('td').last().innerText(),/原申请依法视为撤回/);
  assert(await notes.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await page.keyboard.press('Escape');
+ const rateHelp=ip.locator('.rd-ip-progress thead th').filter({hasText:'下证率'}).getByRole('button',{name:'查看下证率计算公式'});
+ await centerForHover(rateHelp);
+ await rateHelp.hover();
+ await stateTip.waitFor({state:'visible'});
+ assert.match(await stateTip.innerText(),/下证率 = .*申报中已下证的件数 ÷ .*申报数 × 100%/);
+ await ip.locator('.rd-ip-progress thead th').first().hover();
+ await stateTip.waitFor({state:'hidden'});
  const conversionHelp=ip.getByRole('button',{name:'查看专利销售转化口径'});
  await centerForHover(conversionHelp);
  await conversionHelp.hover();
@@ -649,7 +669,7 @@ export async function researchCenter(page){
   assert.equal(grants[i],issued.length);
   const row=progress.nth(i);
   assert.equal(Number(await row.locator('td').first().innerText()),filed[i]);
-  const amounts=(await row.locator('td').allTextContents()).slice(1).map(Number);
+  const amounts=(await row.locator('td:not(:has(.nsp-distribution-rate))').allTextContents()).slice(1).map(Number);
   assert.deepEqual(amounts,states.map(state=>submitted.filter(r=>r.法律状态===state).length));
   assert.equal(amounts.reduce((total,n)=>total+n,0),filed[i]);
   const used=patents.filter(r=>r.转化状态==='已转化').length;
@@ -800,9 +820,12 @@ export async function researchCenter(page){
   const [count]=await countBadges();
   assert.equal(count,values[0]+values[1]);
   proposalTotal+=await checkAdoption(values[1]);
-  assert.deepEqual(await ip.locator('[data-rd-card$="-starts"] .rd-ip-foot>div:first-child b').allTextContents(),Array(2).fill('≥ '+[64,74,69,69][q-1]+' 个'));
+  assert.deepEqual(await ip.locator('[data-rd-card$="-starts"] .rd-ip-foot>div:first-child b').allTextContents(),Array(2).fill('≥ 3 个'));
   const inQuarter=date=>date.startsWith(annualDate)&&date.slice(-5)>=from&&date.slice(-5)<=to;
   const events=patentRows.filter(r=>r.申报日期<=annualDate+to);
+  await checkGrantRates(events,annualDate+to);
+  await scope('progress','period').click();
+  await checkGrantRates(events.filter(r=>inQuarter(r.申报日期)),annualDate+to);
   const used=events.filter(r=>r.转化销售日期!=='—'&&r.转化销售日期<=annualDate+to).length;
   const first=events.filter(r=>inQuarter(r.转化销售日期)).length;
   assert.deepEqual(await conversionTotals.allTextContents(),conversionValues(events.length,used,first));

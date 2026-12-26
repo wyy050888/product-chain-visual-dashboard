@@ -2,7 +2,7 @@
 function ltApplyInput(input){
  if(!input.isConnected)return;
  const year=Number(input.dataset.ltYear),category=Number(input.dataset.ltCategoryIndex),brand=input.dataset.ltBrandName;
- const [plan,quarter]=input.dataset.ltNumber.split(':').map(Number),value=input.value===''?null:Number(input.value);
+ const [plan,quarter]=input.dataset.ltNumber.split(':').map(key=>key==='annual'?null:Number(key)),value=input.value===''?null:Number(input.value);
  const limit=ltTargetLimit(category,brand);
  const valid=!input.validity.badInput&&(value===null||ltValidCell(value,category,brand)),message='请输入0至'+limit.toLocaleString('en-US')+'的整数';
  input.classList.toggle('lt-input-empty',valid&&value===null);
@@ -10,7 +10,10 @@ function ltApplyInput(input){
  const result=valid?ltSetTarget(year,category,plan,quarter,value,brand):{ok:false,error:message};
  if(year!==ltEditor.year||category!==ltEditor.category)return;
  ltEditor.error=result.ok?'':result.error;
- input.closest('tr').querySelector('[data-lt-row-total]').innerHTML=ltSummaryCell(ltTargetRows(year,category,brand)[plan]);
+ const total=input.closest('tr').querySelector('[data-lt-row-total]'),values=ltTargetRows(year,category,brand)[plan];
+ const annual=total.querySelector('input');
+ if(annual)annual.placeholder=ltAggregate(values).value??'';
+ else total.innerHTML=ltSummaryCell(values);
  ltRenderFeedback();if(result.changed)renderLife();
 }
 
