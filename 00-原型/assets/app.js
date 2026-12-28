@@ -16067,12 +16067,14 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
     rankingTable.dataset.columnFill='';
     const defaults={0:64,1:wideIdentity?380:280};
     const minimums=wideIdentity?{0:64,1:360}:{0:64};
-    if(k===3){
-     // 缺货榜优先留足 SKU 名称、编码和平台图标的空间。
-     const widths={sellable:104,sellableCoverage15:92,warehouse:114,factoryAvailable:114,transit:104,total:104,totalCoverage15:104,dailyNet15:156,productType:76};
-     defaults[0]=minimums[0]=52;
+    if(k===3||k===4){
+     // 两榜显式分配指标宽度，避免加宽 SKU 后再叠加表格自动分配的余量。
+     const widths=k===3
+      ?{sellable:104,sellableCoverage15:92,warehouse:114,factoryAvailable:114,transit:104,total:104,totalCoverage15:104,dailyNet15:156,productType:76}
+      :{staleUnits:128,staleValue:140,responsibleChannel:128,warehouse:152,coverage15:140,dailyNet15:160,productType:92};
+     if(k===3)defaults[0]=minimums[0]=52;
      keys.forEach((key,i)=>{defaults[i+2]=widths[key]});
-     defaults[keys.length+2]=80;
+     defaults[keys.length+2]=k===3?80:96;
     }
     rankingTable.dataset.columnDefaults=JSON.stringify(defaults);
     if(returnLabels.size)minimums[2+keys.indexOf('gsv')]=168;

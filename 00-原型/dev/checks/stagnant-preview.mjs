@@ -54,6 +54,10 @@ assert.deepEqual(await card.locator('.rp-identity b').allTextContents(),snapshot
  const skuHeader=page.locator('.rp-stock-table table.ui-table-widths th').nth(1);
  await skuHeader.waitFor();
  assert(await skuHeader.evaluate(cell=>cell.offsetWidth>=380),'宽屏呆滞榜 SKU 信息列与缺货榜统一');
+ assert(await skuHeader.evaluate(cell=>{
+  const table=cell.closest('table');
+  return table.scrollWidth<=table.parentElement.clientWidth+1;
+ }),'1920px 宽屏下呆滞榜无需横向滚动');
  const valueSort=page.locator('.rp-list-table [data-rp-sort="staleValue"]');
  assert.equal(await valueSort.getAttribute('data-direction'),'desc');
  await valueSort.click();assert.equal(await valueSort.getAttribute('data-direction'),'asc');
