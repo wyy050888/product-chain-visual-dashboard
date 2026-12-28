@@ -51,7 +51,7 @@ export async function systemMenuStructure(page){
  assert.equal(new URL(page.url()).hash,'#system-business-rules');
  assert.equal(await menu.locator('[aria-current="page"]').innerText(),'产品链目标');
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'新品');
- assert.deepEqual(await page.locator('.brc-panel .brc-new-tabs [role=tab]').allTextContents(),['新品判定','新品销售成功率','新品上市及时率','新品目标成本达标率','上新产品结构目标']);
+ assert.deepEqual(await page.locator('.brc-panel .brc-new-tabs [role=tab]').allTextContents(),['新品判定','新品销售成功率','新品上线及时率','新品成本达成率','新品目标退货率达成率','上新产品结构目标','新品销售目标']);
  await chainTabs.getByRole('tab',{name:'库存',exact:true}).click();
  assert.equal(new URL(page.url()).hash,'#system-business-rules-stock');
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'库存');

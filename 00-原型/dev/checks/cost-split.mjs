@@ -41,19 +41,19 @@ export async function costConfig(page){await isolated(page,async()=>{
  await page.locator('#cec-tab-actual').click();assert.equal(await page.locator('#cec-departments [aria-selected=true]').getAttribute('data-cec-department'),'research');assert.equal(await page.locator('#cec-query').inputValue(),'工艺');
  await page.locator('#cec-reset').click();await page.locator('[data-cec-time-year]').selectOption('2026');
  const before=await audit(page),targets=JSON.stringify(before.store.departmentTargets);
- let input=researchRows([['2026/10',{formula:'"研发降本"',cached:'研发降本',type:'str'},'工艺一',{formula:'100+0.01',cached:'100.01'},''],['2026/10','研发降本','工艺二','23.44',''],['2026/09','研发降本','其他月份','9','']]);
+ let input=researchRows([['2026/10',{formula:'"结构降本"',cached:'结构降本',type:'str'},'工艺一',{formula:'100+0.01',cached:'100.01'},''],['2026/10','结构降本','工艺二','23.44',''],['2026/09','结构降本','其他月份','9','']]);
  // 用户中心字段无需供应商编码，仍需SPU档案。使用模板中的真实产品示例。
  const user=inspectImportWorkbook(actual,{sheet:8}),userHeader=importTemplateHeader(user),example=user.rows.find(row=>row.row===userHeader.row+1).values;
  const userRow=[...example];userRow[0]='2026/10';userRow[1]='工厂违规处罚';userRow[2]='自由填写的发货仓';userRow[5]='0';
  input=fillImportWorkbookRows(input,userHeader.row,[userRow],{sheet:8,keepExample:true});
  await select(page,input);assert.match(await page.locator('.cec-import-notice').innerText(),/整月覆盖所有部门.*未列出.*其他月份和目标值保留/);await confirm(page);
- let saved=await audit(page);const researchMetric=saved.metrics.find(row=>row.department==='research'&&row.metric==='研发降本');assert.equal(researchMetric.category,'product');
+ let saved=await audit(page);const researchMetric=saved.metrics.find(row=>row.department==='research'&&row.metric==='结构降本');assert.equal(researchMetric.category,'product');
  const researchMonth=researchMetric.id+'|2026-10';
  assert.equal(saved.store.details.length,4);assert.equal(saved.store.months[researchMonth].actualCents,12345);assert.equal(saved.store.months['purchase-0|2026-10'].actualCents,null,'未列出的其他部门也清空当月实际');assert.equal(JSON.stringify(saved.store.departmentTargets),targets);
  const imported=saved.store.details.find(row=>row.sheet==='用户中心');assert(imported.productId);assert.equal(imported.values[4],userRow[4]);assert(saved.metrics.some(row=>row.department==='user'&&row.metric==='工厂违规处罚'),'二级类目全局存在即可，不按部门限制');
  await page.locator('[data-cec-department=user]').click();assert.equal(await page.locator('[data-cec-view],#cec-editor').count(),0);assert.equal(await page.locator('[data-cec-project="'+imported.itemId+'"] [data-cec-actual-period=month-10]').innerText(),'0.00');
  // 重传只有一条10月明细，旧当月记录全部移除，9月和所有目标不变。
- input=researchRows([['2026/10','研发降本','替换后','2.50','']]);await select(page,input);await confirm(page);saved=await audit(page);
+ input=researchRows([['2026/10','结构降本','替换后','2.50','']]);await select(page,input);await confirm(page);saved=await audit(page);
  assert.equal(saved.store.details.filter(row=>row.month==='2026-10').length,1);assert.equal(saved.store.details.find(row=>row.month==='2026-09').amountCents,900);assert.equal(saved.store.months[researchMonth].actualCents,250);assert.equal(JSON.stringify(saved.store.departmentTargets),targets);
  const actualBefore=JSON.stringify(saved.store.months),detailsBefore=JSON.stringify(saved.store.details);
  await page.locator('#cec-tab-target').click();const monthly=Array(12).fill('0');monthly[9]={formula:'-10-0.25',cached:'-10.25'};
@@ -96,7 +96,7 @@ export async function costStructuredTemplate(page){await isolated(page,async()=>
  });console.log('通过：9部门实际模板、独立目标模板、填写说明、供应商豁免、SPU列、示例跳过与错误入口隔离。')}
 
 export async function costUpdater(page){await isolated(page,async()=>{
- const before=JSON.stringify((await audit(page)).store),valid=['2026/10','研发降本','有效事项','123.45',''],invalid=['2026/10','工艺降本','',{formula:'1+1'},''];
+ const before=JSON.stringify((await audit(page)).store),valid=['2026/10','工艺降本','有效事项','123.45',''],invalid=['2026/10','研发降本','',{formula:'1+1'},''];
  let input=researchRows([valid,invalid]);const user=inspectImportWorkbook(actual,{sheet:8}),header=importTemplateHeader(user).row,row=[...user.rows.find(row=>row.row===header+1).values];row[0]='2026/10';row[4]='不存在的SPU';input=fillImportWorkbookRows(input,header,[row],{sheet:8,keepExample:true});
  await select(page,input,'失败场景.xlsx');await confirm(page,false);assert.equal(JSON.stringify((await audit(page)).store),before);
  await page.getByRole('button',{name:'查看失败明细',exact:true}).click();const history=page.locator('#ui-import-history');
@@ -108,7 +108,7 @@ export async function costUpdater(page){await isolated(page,async()=>{
  assert.deepEqual(failedBook.sheetNames,originalBook.sheetNames,'保留原工作簿各Sheet及顺序');
  assert.deepEqual(importTemplateHeader(failedBook).values.slice(-4),['原始行号','校验结果','错误字段','失败原因']);
  assert(Object.values(failedBook.cellFills).some(color=>color==='FFFFE5E8'),'错误单元格标红');
- assert.match(await history.innerText(),/有效的二级类目/);
+ assert.match(await history.innerText(),/结构降本.*工艺降本/);
  assert.match(await history.innerText(),/公式未保存计算结果，请重新计算并保存文件/);
  assert.match(await history.innerText(),/\[公式：1\+1；未保存计算结果\]/);
  await history.locator('[data-ui-history-sheet]').selectOption({label:'用户中心'});assert.match(await history.innerText(),/不存在的SPU/);await history.locator('[data-ui-history-close]').first().click();await closeImport(page);
@@ -132,14 +132,17 @@ export async function costDetailRules(){
  let checks=0;
  for(let i=0;i<schemas.length;i++){
   const schema=schemas[i],sheet=inspectImportWorkbook(actual,{sheet:i+1}),header=importTemplateHeader(sheet).row,base=[...sheet.rows.find(row=>row.row===header+1).values];base[0]=String(base[0]).replace('【示例】','').trim();
-  const typeIndex=schema.headers.indexOf('降本类型');base[typeIndex]='产品原料降本';
+  const typeIndex=schema.headers.indexOf('降本类型');base[typeIndex]='原料降本';
   const validate=row=>box.cecValidateDetail(schema,row,registry).errors;
   assert.equal(validate(base).length,0,schema.name+'示例规则有效');checks++;
   for(const field of schema.required){const row=[...base];row[schema.headers.indexOf(field)]='';assert(validate(row).some(error=>error.field===field));checks++}
   for(const field of ['干线供应商','T+供应商名称/发货仓'])if(schema.headers.includes(field)){const row=[...base];row[schema.headers.indexOf(field)]='任意名称/仓库';assert.equal(validate(row).length,0);checks++}
   for(const bad of ['-1','1.001','1000000000','1万元']){const row=[...base];row[schema.headers.indexOf(schema.amount)]=bad;assert(validate(row).some(error=>error.field===schema.amount));checks++}
   for(const type of ['工厂违规处罚','云仓快递问题处罚（发货/仓储）']){const row=[...base];row[schema.headers.indexOf('降本类型')]=type;assert.equal(validate(row).length,0);checks++}
-  for(const type of ['产品原料降本','研发降本','谈判降本','产品集采降本','品牌方促销返利']){
+  for(const type of ['产品原料降本','研发降本','谈判降本','产品集采降本','品牌方促销返利','模具降本']){
+   const row=[...base];row[typeIndex]=type;assert(validate(row).some(error=>error.field==='降本类型'),type);checks++;
+  }
+  for(const type of ['原料降本','结构降本','工艺降本','利润降本','集采降本','促销返利']){
    const row=[...base];row[typeIndex]=type;const result=box.cecValidateDetail(schema,row,registry);assert.equal(result.errors.length,0);assert.equal(result.standard.category,'product');checks++;
   }
   if(schema.headers.includes('SPU码')){const row=[...base];row[schema.headers.indexOf('SPU码')]='无此SPU';assert(validate(row).some(error=>error.field==='SPU码'));checks++}

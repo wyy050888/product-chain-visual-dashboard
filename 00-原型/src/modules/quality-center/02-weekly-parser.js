@@ -1,11 +1,14 @@
 // 区间取自各岗位原表。只有填写区的合并首格能成为业务数据。
 const qcWeeklyFields={
+ sqe:[[6,7,'BCEFH','DGI'],[8,8,'','I'],[9,9,'','A'],[14,23,'','BCDEFIJ'],[27,27,'','A'],
+  [29,33,'DEFG','BCHJ'],[38,43,'','BDFIJ'],[47,51,'','BCFIK'],[55,59,'','BCFIJ'],[60,60,'','A']],
  pqm:[[4,17,'FGHI','J'],[18,18,'','J'],[22,25,'DEFGHI','JK'],[31,34,'','DEIKL'],[39,43,'','DFIKL'],[48,50,'','DFKNP']],
  pqe:[[8,10,'DEFGHJ','K'],[13,24,'','CEFGHI'],[27,31,'EGI','CJ'],[36,36,'BCDEGHI',''],[39,43,'','CEIJK'],[46,49,'','CEGIK'],[52,56,'','CEGIK']],
  lab:[[5,7,'BCDE','AF'],[12,15,'BCE',''],[20,22,'BCD','AF'],[27,29,'CDEF','AB'],[34,38,'','BCDEFG'],[42,44,'','BCDEFG'],[48,52,'','BCDFG']],
  system:[[7,12,'FGHIJKL','M'],[17,20,'EGIKMNO',''],[26,30,'EGIKM',''],[36,39,'EGIK','O'],[40,40,'','O'],[45,49,'','CEILN'],[54,58,'','CEILN'],[63,65,'','CEILO']]
 };
 const qcWeeklyCellOptions={
+ sqe:[[/^B(?:1[4-9]|2[0-3])$/,['整机','零部件']],[/^I(?:1[4-9]|2[0-3])$/,['通过','不通过','待审']]],
  pqm:[[/^J2[2-5]$/,['是','否']],[/^K3[1-4]$/,['已完成','进行中','未启动','受阻']]],
  pqe:[[/^G(?:1[3-9]|2[0-4])$/,['达标','超标']]],
  system:[[/^L4[5-9]$/,['已完成','进行中','未启动','受阻']]]
@@ -74,9 +77,9 @@ function qcWeeklyInputValue(raw,kind,format,week,serial,date1904){
  }
  if(format==='percent'){
   const matched=value.match(/^(\d+(?:\.\d+)?|\.\d+)(%)?$/);
-  if(!matched)return {error:'请填写 0% 至 100% 的退货率'};
+  if(!matched)return {error:'请填写 0% 至 100% 的百分比'};
   const rate=Number(matched[1])*(matched[2]?1:100);
-  return rate<=100?{value:Number(rate.toFixed(8))+'%'}:{error:'退货率须在 0% 至 100% 之间'};
+  return rate<=100?{value:Number(rate.toFixed(8))+'%'}:{error:'百分比须在 0% 至 100% 之间'};
  }
  if(kind==='count'){
   const count=Number(value);
@@ -123,6 +126,7 @@ function qcParseWeeklyReport(book,context){
   const [,col,num]=address.match(/^([A-Z]+)(\d+)$/),row=Number(num);
   if(row<layout.sections[0])continue; // 旧模板的封面信息不属于本周填报数据。
   if(Object.hasOwn(layout.cells,address))continue;
+  if(layout.prompts?.[address]?.trim()===String(raw).trim())continue;
   if(role==='lab'&&row>layout.endRow&&/^(?:[CD]9[3-8]|[C-F]10[3-8])$/.test(address))continue;
   if(covered.has(address)&&legacy&&role==='pqm'&&['O47','O48'].includes(address))continue;
   if(Object.hasOwn(layout.formulas,address)){
@@ -145,6 +149,7 @@ function qcParseWeeklyReport(book,context){
    if(typeof raw==='object'||sheet.errorCells.has(address)){issue(address,'填写区请粘贴有效值');continue}
    if(/^[（(]示例[）)]/.test(raw)){issue(address,'请将示例替换为本周实际内容');continue}
    const options=qcWeeklyCellOptions[role]?.find(([pattern])=>pattern.test(address))?.[1];
+   if(role==='sqe'&&layout.formats[address]==='percent'&&raw==='—')continue;
    if(options&&!options.includes(String(raw).trim())){issue(address,'请填写'+options.join('、'));continue}
    const parsed=qcWeeklyInputValue(raw,kind,layout.formats[address],week,sheet.raw[address],sheet.date1904);
    if(parsed.error)issue(address,parsed.error);

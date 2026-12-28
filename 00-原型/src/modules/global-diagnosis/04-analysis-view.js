@@ -74,8 +74,8 @@ function gdRenderCards(data,counts){
 function gdRender({reuseData=false}={}){
  const parts=gdAvailableParts();if(!parts.length)return;
  if(!parts.some(([key])=>key===gdState.part))gdState.part=parts[0][0];
- const section=$('#ai');if(!section)return;section.classList.add('gd-workspace');const data=reuseData&&gdRenderedData?gdRenderedData:gdDataset(),weeks=gdWeeklyReportRows(),counts=gdCardCounts(data,weeks),part=gdState.part,tab=gdState.tabs[part];gdRenderedData=data;
- $('#aitime').textContent='业务数据截至 '+DATA_CUTOFF+(data.historyStatus?.failure?' · 更新失败，保留'+data.historyStatus.businessDate+'结果':'')+(data.historyStatus?.storageError?' · '+data.historyStatus.storageError:'');gdMountHeader(section);
+ const section=$('#ai');if(!section)return;section.classList.add('gd-workspace');const data=reuseData&&gdRenderedData?gdRenderedData:gdDataset(),weeks=gdVisibleReportWeeks(),counts=gdCardCounts(data,weeks),part=gdState.part,tab=gdState.tabs[part];gdRenderedData=data;
+ $('#aitime').textContent='业务数据截至 '+DATA_CUTOFF+(data.historyStatus?.failure?' · 更新失败，保留'+data.historyStatus.businessDate+'结果':'')+(data.historyStatus?.storageError?' · '+data.historyStatus.storageError:'');gdMountHeader(section,weeks);
  gdRenderCards(data,counts);
  $('#ai-inline-summary').innerHTML='';$('#ai-inline-summary').hidden=true;$('#ai-inline-foot').textContent='';
  if(part==='execution'){

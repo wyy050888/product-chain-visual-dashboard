@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {businessRuleContext} from './business-rules-context.mjs';
 
 function verifyReturnBoundaries(){
- const context=businessRuleContext({boundedCache:()=>new Map(),esc:value=>String(value??''),upPercent:value=>Number.isFinite(value)?value.toFixed(1)+'%':'—',upMoney:String,stockQuantity:()=> '—',fmt:String,nspComparison:()=>({target:'环比 --',targetTone:'rp-quality-gray'}),ResizeObserver:class{}});
+ const context=businessRuleContext({boundedCache:()=>new Map(),esc:value=>String(value??''),upPercent:value=>Number.isFinite(value)?value.toFixed(1)+'%':'—',upMoney:String,formatStockValue:String,stockQuantity:()=> '—',fmt:String,nspComparison:()=>({target:'环比 --',targetTone:'rp-quality-gray'}),ResizeObserver:class{}});
  for(const file of ['unified-product/01-aggregates.js','numeric-signals/01.js','risk-presentation/01-quality.js','risk-presentation/03-columns.js','key-products/09-detail-table.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),context);
  for(const [kind,target,lower,limit] of [['return',6,1,2],['received',8,.3,.5]]){
   for(const [gap,tone] of [[-1,'green'],[0,'green'],[lower-.0001,'green'],[lower,'yellow'],[limit,'yellow'],[limit+.0001,'red']]){

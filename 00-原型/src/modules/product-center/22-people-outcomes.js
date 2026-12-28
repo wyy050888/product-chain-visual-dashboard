@@ -68,7 +68,7 @@ function pcPeopleOutcomes(people,period,range,chain){
    (chain===null||row.chain===chain)&&pcWithin(row.date,range.start,range.end)));
  }
  const owners=records.map(row=>owner(row.spuId));
- return {goals,launch,delisted:name=>name?owners.filter(person=>person===name).length:records.length};
+ return {goals,launch,owner,delisted:name=>name?owners.filter(person=>person===name).length:records.length};
 }
 
 function pcRefreshOutcomes(){

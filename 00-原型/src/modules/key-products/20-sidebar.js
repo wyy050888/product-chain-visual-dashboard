@@ -3,7 +3,7 @@ function kpmPriceDistributionRows(rows){
  // 卡片只筛选明细；价格带忽略等级、异动和自身价格条件。
  return kpmFilterRows(rows,false,false,{...kpmFilters,price:'all'});
 }
-// 价格带沿用近30天成交均价；经营指标取所选期间，利润率按汇总GSV加权。
+// 价格带使用统计截止日的主销渠道指导价；经营指标取所选期间，利润率按汇总GSV加权。
 function kpmPriceBandFacts(rows){
  const sum=key=>rows.length&&rows.every(p=>Number.isFinite(p.facts[key]))?rows.reduce((total,p)=>total+p.facts[key],0):null;
  const gsv=sum('gsvCents'),profit=sum('profitCents');

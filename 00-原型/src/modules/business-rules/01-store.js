@@ -40,8 +40,10 @@ function brcRead(){
   // 退货恶化使用增长率门槛，呆滞预警和已呆滞按固定库龄分段。
   for(const key of brcFixedConditionKeys)values[key]=brcDefaults[key];
   const defaults=brcDefaultConditions(values),conditions=brcExpandLegacyFallbacks(Object.fromEntries(Object.entries(defaults).map(([key,c])=>[key,data.version>=2&&data.conditions?.[key]&&!brcFixedConditionKeys.has(key)&&!(upgradeReturns&&returnKeys.has(key))&&!key.startsWith('grades.')&&!(upgradeShopReturns&&key==='shops.returnExcess')?brcNormalizeCondition(data.conditions[key]):c])));
-  // 旧版只有数值，保留自定义及时率的下限语义。
-  if(!data.conditions?.['new.deliveryRate']&&values['new.deliveryRate']!==100)conditions['new.deliveryRate'].op='gte';
+  // 旧配置只沿用目标值，达标方向由指标定义决定。
+  for(const key of ['new.deliveryRate','new.costRate','new.successRate','new.returnAchievementRate']){
+   conditions[key]={...defaults[key],a:conditions[key]?.a??values[key]};
+  }
   if(!data.successTargetRevision)conditions['new.successRate']=defaults['new.successRate'];
   brcNormalizeGradeAxes(conditions,defaults);
   const projected=brcProjectValues(values,conditions);

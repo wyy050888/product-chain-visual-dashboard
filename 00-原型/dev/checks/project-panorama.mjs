@@ -79,10 +79,10 @@ export async function projectPanorama(page){
  assert(initial.scope.every(p=>['红灯','黄灯','绿灯'].includes(p.status)),'项目采用当前有效灯色，不由延期强制覆盖人工修正');
  assert.equal(await page.locator('#pp-filter-projectState,[data-pp-filter="projectState"]').count(),0);
  assert.deepEqual((await snapshot()).state.projectState,['进行中']);
- assert.equal(await page.locator('.pp-table thead th').nth(2).innerText(),'计划上市日期');
+ assert.equal(await page.locator('.pp-table thead th').nth(2).innerText(),'计划上线日期');
  assert.equal(await page.locator('.pp-table td[data-label="项目状态"]').count(),0);
  assert.equal(await page.locator('.pp-table>thead th').count(),12,'按当前已移除两列后的表头验证');
- assert.equal(await page.locator('[aria-controls="pp-actual-panel"],.pp-table [data-label="实际上市日期"]').count(),0);
+ assert.equal(await page.locator('[aria-controls="pp-actual-panel"],.pp-table [data-label="实际上线日期"]').count(),0);
  assert.equal(await page.locator('[data-pp-row]').count(),10);
  assert.equal(await page.locator('.pp-table>thead th').last().innerText(),'操作');
  await page.locator('[data-pp-view]').first().click();
@@ -262,7 +262,7 @@ export async function projectPanorama(page){
  await search.fill('没有匹配的综合查询');assert.equal((await snapshot()).filtered.length,0);
  await page.locator('[data-pp-reset]').click();assert.equal(await search.inputValue(),'');
  assert.equal((await snapshot()).filtered.length,detailScope.length);
- await page.getByRole('button',{name:'计划上市日期筛选',exact:true}).click();
+ await page.getByRole('button',{name:'计划上线日期筛选',exact:true}).click();
  await page.locator('[data-pp-plan-mode="quarter"]').click();await page.locator('[data-pp-plan-value="3"]').click();
  current=await snapshot();assert.equal(current.state.plan.value,3);
  assert(current.filtered.every(p=>p.plan>=current.state.plan.year+'-07-01'&&p.plan<=current.state.plan.year+'-09-30'));
@@ -280,7 +280,7 @@ export async function projectPanorama(page){
   assert.deepEqual(current.filtered.map(p=>p.id).sort((a,b)=>a-b),detailScope.filter(matches).map(p=>p.id).sort((a,b)=>a-b));
   assert(current.filtered.length>0);assert.equal(current.state.plan,null);
  }
- await page.getByRole('button',{name:'计划上市日期筛选',exact:true}).click();
+ await page.getByRole('button',{name:'计划上线日期筛选',exact:true}).click();
  await page.locator('#pp-plan-panel [data-pp-plan-mode="quarter"]').click();
  await page.locator('#pp-plan-panel [data-pp-plan-value="3"]').click();
  current=await snapshot();const savedPlan=current.state.plan;
@@ -296,7 +296,7 @@ export async function projectPanorama(page){
  await page.locator('[data-pp-search]').fill('XM-010');assert.equal((await snapshot()).filtered.length,0);
  const sample=initial.scope.find(p=>p.sourceKey==='XM-010');
  await page.locator('[data-pp-search]').fill(sample.name);
- assert.equal(await page.locator('.pp-product small').first().innerText(),sample.type);
+ assert.equal(await page.locator('.pp-product small').first().innerText(),sample.type.replace(/^(自研|自选)开发$/,'$1'));
  const trigger=page.locator('[data-pp-ledger]').first(),popover=page.locator('#pp-ledger-popover');
  await trigger.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center',inline:'center'}));
  await page.mouse.move(0,0);

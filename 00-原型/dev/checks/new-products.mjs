@@ -7,7 +7,14 @@ import {verifyNewProductChannelLinkage} from './new-products-channel-linkage.mjs
 import {verifyNewProductChannelLayout} from './new-products-channel-layout.mjs';
 import assert from 'node:assert/strict';
 async function verifyNewProductIteration(page,snapshot){
- await page.locator('[data-nsp-filter="status"]').selectOption('迭代');
+ const status=page.locator('[data-nsp-filter="status"]');
+ assert.equal(await status.locator('option[value="下市"]').innerText(),'下市');
+ assert.equal(await status.locator('option[value="下架"]').count(),0);
+ await status.selectOption('下市');
+ const delisted=await snapshot();
+ assert(delisted.visible.every(p=>p.salesStates.includes('下市')));
+ assert.equal(await page.locator('#newtable tbody tr:has([data-sales-status="下市"])').count(),delisted.visible.length);
+ await status.selectOption('迭代');
  const iteration=await snapshot();
  assert(iteration.visible.length,'存在迭代型号的简称');
  assert(iteration.visible.every(p=>p.salesStates.includes('迭代')));
@@ -63,8 +70,8 @@ export async function newProducts(page){
  assert(first.visible.every((p,i)=>!i||first.visible[i-1].days>=p.days),'默认上市天数降序');
  assert.equal(await page.locator('#newtable th:has([data-nsp-sort="days"])').getAttribute('aria-sort'),'descending');
  const successCard=page.locator('[data-nsp-assessment-mode="quarter"]');
- assert.match(await successCard.innerText(),/Q4新品销售成功率[\s\S]*目标 ≥50%/);
- assert.equal(await page.locator('[data-nsp-assessment-mode="year"] .nsp-success-target').innerText(),'目标 ≥50%');
+ assert.match(await successCard.innerText(),/新品销售成功率[\s\S]*目标 50%/);
+ assert.equal(await successCard.locator('.nsp-period').innerText(),'Q4');
  assert(first.success.carried>0,'上期未成功新品纳入本期分母');
  assert(first.success.success<=first.success.total);
  assert.equal(first.success.total,first.rows.filter(p=>p.successAssessment.included).length);
@@ -180,8 +187,9 @@ export async function newProducts(page){
  assert.equal(await page.locator('#newtop .nsp-distribution').count(),0);
  const detailsHeaders=['SPU系列','产品简称','指导价','GSV','销量','利润率','总退','已收退','未收退','我司可售库存','销售状态','上市天数','上市日期','操作'];
  assert.deepEqual(await page.locator('#newtable th').allTextContents(),detailsHeaders);
- const typeTags=page.locator('#newtable tbody td:first-child .nsp-spu-name-row [data-project-type]');
- assert.deepEqual(await typeTags.allTextContents(),first.visible.slice(0,10).map(p=>p.developmentType==='-'?'—':p.developmentType),'项目类型位于 SPU 名称组右侧，每个系列只展示一次');
+ const typeTags=await page.locator('#newtable tbody td:first-child .nsp-spu-name-row').evaluateAll(rows=>
+  rows.map(row=>Array.from(row.querySelectorAll('[data-project-type]'),el=>el.textContent)));
+ assert.deepEqual(typeTags,first.visible.slice(0,10).map(p=>p.developmentType==='-'?[]:[p.developmentType]),'每个系列最多显示一个项目类型，未归类时不显示占位符');
  assert(await page.locator('#newtable table').evaluate(t=>[...t.tBodies[0].rows].every(r=>r.cells.length===t.tHead.rows[0].cells.length)),'表头与明细行列数一致');
  assert(first.rows.filter(p=>!p.successAssessment.included).every(p=>p.successQuarters.includes('2026-Q3')),'往期已成功产品保留成功季度');
  const launchCells=await page.locator('#newtable tbody tr').evaluateAll(rows=>rows.map(row=>({days:row.cells[11].textContent,date:row.cells[12].childNodes[0].textContent,delay:row.cells[12].querySelector('small')?.textContent||''})));
@@ -191,7 +199,7 @@ export async function newProducts(page){
   assert.equal(cell.delay,delay>0?'延期'+delay+'天':'','仅延期显示第二行');
  }
  assert.equal(await page.locator('[data-nsp-filter="channel"]').getAttribute('aria-label'),'新品主销渠道');
- const mainIcons=await page.locator('#newtable tbody tr').evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll('td:first-child .nsp-spu-names + [data-nsp-primary-channel]:has(+ [data-project-type]) img'),img=>img.alt)));
+ const mainIcons=await page.locator('#newtable tbody tr').evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll('td:first-child .nsp-spu-names + [data-nsp-primary-channel] img'),img=>img.alt)));
  assert.deepEqual(mainIcons,first.visible.slice(0,10).map(p=>p.platformFacts.filter(f=>f.gsvCents>0).sort((a,b)=>b.gsvCents-a.gsvCents).slice(0,1).map(f=>f.platform)));
  assert.equal(await page.locator('#newtable tbody tr').count(),10);
  assert.equal(await page.locator('#newtable .net-sales-help').count(),1);assert.equal(await page.locator('#newtable [aria-label=查看未达标项指标口径]').count(),0);
@@ -209,7 +217,7 @@ export async function newProducts(page){
  const channelHelp=page.locator('#newtable th:first-child').getByRole('button',{name:'查看SPU系列指标口径',exact:true});
  await channelHelp.scrollIntoViewIfNeeded();await page.mouse.move(0,0);await channelHelp.hover();
  await page.waitForFunction(()=>!document.querySelector('#metric-tooltip').hidden);
- assert.equal(await page.locator('#metric-tooltip').innerText(),'GSV最高的渠道为主销渠道');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'主销渠道为统计周期内累计 GSV 最高且大于 0 的渠道。');
  await page.mouse.move(0,0);
  assert.equal(await page.locator('#newcount .list-pagination').getAttribute('data-list-size'),'10');
  const seen=[];
@@ -219,11 +227,11 @@ export async function newProducts(page){
  }
  assert.equal(new Set(seen).size,first.visible.length);assert.equal(seen.length,first.visible.length);
  assert.equal(await page.locator('[data-nsp-metric-filter]').count(),0,'移除上线情况筛选');
- const ontimeCard=page.locator('[data-nsp-delivery-mode="quarter"]'),beforeTimeliness=await snapshot();
- await ontimeCard.locator('.num').click();
+ const spuCard=page.locator('[data-nsp-operating="spu"]'),beforeTimeliness=await snapshot();
+ await spuCard.locator('.num').click();
  let linked=await snapshot();
- assert(await page.locator('#overlay').isHidden(),'上线及时率卡片不再打开抽屉');
- assert.equal(await ontimeCard.getAttribute('role'),null);assert.equal(await ontimeCard.getAttribute('aria-pressed'),null);
+ assert(await page.locator('#overlay').isHidden(),'新品上市数卡片不打开抽屉');
+ assert.equal(await spuCard.getAttribute('role'),null);assert.equal(await spuCard.getAttribute('aria-pressed'),null);
  assert.equal(linked.metric,beforeTimeliness.metric,'卡片仅展示数据，不改变明细筛选');
  assert.deepEqual(linked.visible.map(p=>p.spuId),beforeTimeliness.visible.map(p=>p.spuId));
  assert.equal(linked.timeliness.rows.filter(p=>p.onTime).length,linked.timeliness.ontime);
@@ -308,7 +316,7 @@ export async function newProducts(page){
  await page.locator('#time-new [data-time-mode="year"]').click();
  const annualData=await snapshot(),annual=annualData.success;
  assert.equal(annual.label,'26年');assert.equal(annual.total,first.rows.length,'年度按产品简称去重');
- assert.match(await page.locator('[data-nsp-assessment-mode="year"]').innerText(),/26年新品销售成功率/);
+ assert.match(await page.locator('[data-nsp-assessment-mode="year"]').innerText(),/^新品销售成功率/);
  assert.deepEqual((await page.locator('#newtable th').allTextContents()).slice(3,7),['GSV','销量','利润率','年度是否成功']);
  assert.equal(await page.locator('#newtable th').nth(7).innerText(),'总退');
  assert.equal(await page.locator('#newtable th').count(),detailsHeaders.length+1);

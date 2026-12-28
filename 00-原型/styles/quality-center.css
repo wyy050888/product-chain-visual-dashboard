@@ -275,6 +275,7 @@
 .qc-cost-product{display:flex;align-items:center;gap:8px}
 .qc-cost-product>img{flex:none;object-fit:contain;border:1px solid #e2e9f5;border-radius:5px;background:white}
 .qc-cost-product>div{min-width:0}
+.qc-cost-product-name+.rp-platform-mark{margin-inline-start:5px;vertical-align:middle}
 .qc-cost-table :is(th,td):nth-child(n+3):nth-last-child(n+5){font-variant-numeric:tabular-nums;text-align:right}
 .qc-cost-table tr>:is(:nth-child(14),:nth-child(15)):not(:last-child){white-space:normal;overflow-wrap:anywhere;text-align:left}
 .qc-cost-table .qc-gain-mark{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:color-mix(in srgb,currentColor 10%,white);font:600 14px/1 system-ui}

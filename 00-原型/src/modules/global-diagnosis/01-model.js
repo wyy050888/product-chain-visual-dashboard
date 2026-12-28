@@ -9,7 +9,7 @@ const gdDeviationStandards={
  solution:'• 需要解决的问题已明确，但尚未形成可执行方案。\n• 方案需包含关键条件、实施安排及确认结论。'
 };
 const gdDayRange={start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF};
-const gdState={part:'coordination',tabs:{coordination:'project',resource:'omission',tasks:'all'},period:drawerPeriodFromRange(gdDayRange),taskPeriod:null,taskDueRange:{start:'',end:''},filters:{},pages:{}};
+const gdState={part:'coordination',tabs:{coordination:'project',resource:'omission',tasks:'all'},period:drawerPeriodFromRange(gdDayRange),reportWeek:null,taskPeriod:null,taskDueRange:{start:'',end:''},filters:{},pages:{}};
 function gdRange(){return uiNaturalPeriodRange(gdState.period,DATA_CUTOFF)}
 // 期间只控制总诊断；日区间单独记忆，切换自然周期不覆盖其他九模块。
 function gdApplyPeriod(period){
@@ -21,7 +21,10 @@ function gdApplyPeriod(period){
  gdRefreshFilters(true);return true;
 }
 function gdChangePeriod(field,value){
- if(field==='mode'&&value==='day')return gdApplyPeriod(drawerPeriodFromRange(gdState.part==='tasks'?gdTaskDayRange:gdDayRange));
+ if(field==='mode'&&value==='day'){
+  const days=gdState.part==='tasks'?gdTaskDayRange:gdDayRange;
+  return gdApplyPeriod(drawerPeriodFromRange(days));
+ }
  const prior=gdState.part==='tasks'?gdTaskCurrentPeriod():gdState.period,range=uiNaturalPeriodRange(prior,DATA_CUTOFF),next={...prior};
  if(field==='mode'){
   if(!['month','quarter','year'].includes(value))return false;

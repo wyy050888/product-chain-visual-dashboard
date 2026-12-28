@@ -61,7 +61,7 @@ function rdPatentData(start,cutoff,scope){
  const conversion=byType(subset=>({
   filed:subset.length,sold:subset.filter(r=>r.sale).length,firstSales:subset.filter(r=>r.firstInPeriod).length
  }));
- const details=history.filter(r=>scope.includes(r.category)).sort((a,b)=>b.submitted.localeCompare(a.submitted));
+ const details=history.filter(r=>scope.includes(r.category));
  return {layout,conversion,details,drill:scope};
 }
 
@@ -145,24 +145,29 @@ function rdPatentDetails(host,rows,period,drill){
   }
   paint();
  }
- const headers=['专利名称','申报日期','法律状态','授权日期','关联产品 / 项目','应用日期','转化状态','转化销售日期'];
+ const defaultSort={key:'submitted',direction:'desc'},sort={...defaultSort};
+ const dateHeader=(key,label)=>rpSortHeader(key,label,sort,undefined,{key});
  function paint(page=1){
-  const filtered=results.filter(row=>matches(row));
+  const headers=['专利名称',dateHeader('submitted','申报日期'),'法律状态',dateHeader('granted','授权日期'),
+   '关联产品 / 项目',dateHeader('applied','应用日期'),'转化状态',dateHeader('sale','转化销售日期')];
+  const filtered=rpSortRows(results.filter(row=>matches(row)),sort,(row,key)=>Date.parse(row[key]));
   const size=listPageSize('rd-patent-list',10);
   const values=filtered.slice((page-1)*size,page*size).map(r=>[
    `<span class="rd-patent-name">${esc(r.name)}</span><span class="tag" data-rd-kind="${kinds[r.kind]}">${kinds[r.kind]}</span>`,
    r.submitted,
    `<span class="rd-legal-status" data-rd-state="${esc(r.status)}"><i class="dot" aria-hidden="true"></i>${esc(r.status)}</span>`,
-   r.granted||'—',
+   r.granted||'<span class="rd-ip-empty-date">暂未授权</span>',
    `${esc(r.product)}<span class="rd-project-tail">&nbsp;<span class="nsp-assessment-project-type" data-project-type="${esc(r.type)}">${esc(r.type)}</span></span>`,
-   r.applied||'—',
+   r.applied||'<span class="rd-ip-empty-date">暂未应用</span>',
    `<span class="${r.sale?'rd-converted':'rd-unapplied'}">${esc(r.usage)}</span>`,
    r.sale?`<span class="rd-sale-date">${r.sale}</span>`:'—'
   ]);
   list.innerHTML=values.length?`<div class="tablewrap">${table(headers,values)}</div>`+listPager(filtered.length,page,size):'<div class="empty">暂无符合条件的专利</div>';
+  rpApplySortAria(list,sort);
   bindListPager(list,paint,'rd-patent-list');
  }
  function selectMetric(button){
+  if(!button)Object.assign(sort,defaultSort);
   selected.clear();
   search.value='';
   if(menu.matches(':popover-open'))menu.hidePopover();
@@ -181,6 +186,15 @@ function rdPatentDetails(host,rows,period,drill){
  search.addEventListener('input',refresh);
  host.onclick=event=>{
   if(event.target.closest('[data-rd-reset]'))return selectMetric();
+  const keyToSort=event.target.closest('[data-rp-sort]')?.dataset.rpSort;
+  if(keyToSort){
+   const scrollLeft=list.querySelector('.tablewrap').scrollLeft;
+   rpSortCycle(sort,keyToSort,{key:keyToSort});
+   paint();
+   list.querySelector('.tablewrap').scrollLeft=scrollLeft;
+   list.querySelector('[data-rp-sort="'+keyToSort+'"]').focus({preventScroll:true});
+   return;
+  }
   const button=event.target.closest('[data-rd-patent-filter]');
   if(!button)return;
   const key=button.dataset.rdPatentFilter;

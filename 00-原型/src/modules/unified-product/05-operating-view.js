@@ -9,7 +9,7 @@ function upOperatingView(m,state,showGrade) {
   const metrics=upGrid(upOperatingMetrics(m,state).filter(f=>f.key!=='sales'&&f.key!=='feeRate').map(f=>`<div class="up-metric" data-up-metric="${f.key}">
     <small data-up-basic="true">${esc(f.name)}</small><div class="up-operating-value"><strong class="${f.tone||''}">${numberSignalMain(f)}</strong><span class="up-operating-comparison ${f.targetTone}">${rpTargetText(f)}</span></div></div>`));
   return `<div class="up-operating-overview"><div class="up-operating-kpis">${metrics}</div>${upSalesTrend(m.current.points,{title:false})}</div>
-    <section class="up-channel-section" aria-label="产品分平台业绩"><header class="up-channel-heading"><h3>产品分平台业绩</h3>${upChannelContributionNote(channelRows,m.company)}</header><div class="up-channel-comparison">
+    <section class="up-channel-section" aria-label="产品分平台业绩"><header class="up-channel-heading"><h3>产品分平台业绩${primaryChannelHelp()}</h3>${upChannelContributionNote(channelRows,m.company)}</header><div class="up-channel-comparison">
     <div class="up-platform-performance" aria-label="各平台业绩表格"><div class="up-table">${upChannelTable(channelRows,state)}</div></div>
     ${upChannelContributionView(channelRows,state,m.company)}</div></section>${showGrade&&state.platform==='all'?upGradeTrendView(m.product,state):''}`;
 }

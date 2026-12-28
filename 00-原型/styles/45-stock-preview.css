@@ -5,6 +5,9 @@
  #riskrail .riskcard .rp-stock-values-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 #riskrail .rp-stock-columns>span {white-space:nowrap}
+#riskrail .rp-stock-entry[data-rp-kind="3"] .rp-identity b.rp-platform-name {display:block;white-space:normal;text-wrap:balance}
+#riskrail .rp-stock-entry[data-rp-kind="3"] .rp-platform-name>span:first-child {white-space:normal;overflow-wrap:anywhere}
+#riskrail .rp-stock-entry[data-rp-kind="3"] .rp-platform-name>.rp-platform-mark {margin-inline-start:5px}
 /* 与产品榜单共用260px身份列和128px指标列，按实际列数自然形成表宽。 */
 #dialogbody #rf-list-table.rp-stock-table table {min-width:100%!important}
 #dialogbody #rf-list-table.rp-stock-table :is(th,td) {width:128px;min-width:0!important}
@@ -13,6 +16,7 @@
 #dialogbody #rf-list-table.rp-stock-table th:has([data-rp-sort="dailyNet15"]) {width:160px}
 #dialogbody #rf-list-table.rp-stock-table :is(th,td):last-child {width:96px;min-width:96px!important}
 #dialogbody #rf-list-table.rp-stock-table.rp-stock-grouped table {min-width:1320px!important}
+#dialogbody #rf-list-table.rp-stock-table[data-rp-kind="3"] :is(th,td):nth-child(n+2) {padding-inline:8px}
 
 /* 单位使用正常字重，数值保留原有强调。 */
 #riskrail .rp-stock-entry .rp-stock-unit {font-weight:400}

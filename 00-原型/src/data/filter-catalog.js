@@ -2,10 +2,12 @@
 const filterCatalog=(()=>{
  const platformNames=Object.freeze({douyin:'抖音',kuaishou:'快手',wechat:'视频号',tmall:'天猫',jd:'京东',pdd:'拼多多'});
  const platforms=Object.freeze(Object.values(platformNames));
+ // 主销渠道业务枚举独立于样例台账，未接入的平台不参与样例数据分摊。
+ const primarySalesChannels=Object.freeze([...platforms,'百度','淘工厂']);
  const chainAliases=Object.freeze({环境:'环境',环境类:'环境',环境链:'环境',清洁:'清洁',清洁类:'清洁',清洁链:'清洁',厨电:'厨电',厨电类:'厨电',厨房类:'厨电',厨房链:'厨电','个护&健康':'个护&健康','个护 & 健康链':'个护&健康',个护类:'个护&健康',健康类:'个护&健康'});
  const departmentAliases=Object.freeze({产品部:'产品中心',品质部:'品质中心',研发部:'研发中心'});
  return Object.freeze({
-  platformNames,platforms,
+  platformNames,platforms,primarySalesChannels,
   // 项目风险与共用待办共享范围；降本等模块保留各自业务范围。
   primaryDepartments:Object.freeze(['产品中心','项目部','品质中心','研发中心','采购部']),
   normalizeDepartment(value){

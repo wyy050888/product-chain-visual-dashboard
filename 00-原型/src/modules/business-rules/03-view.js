@@ -55,6 +55,6 @@ function brcRegisterTargetSection(group,{id,title,controls,markup,onShow}){
  pane.hidden=field.hidden=true;
  brcPage.querySelector('.sm-target-head').append(field);
  brcPage.querySelector('.brc-panel').append(pane);
- brcTargetSections.set(group,{id,title,keys:[],pane,controls:field,onShow});
+ brcTargetSections.set(group+'/'+id,{group,id,title,keys:[],pane,controls:field,onShow});
  return {pane,field};
 }

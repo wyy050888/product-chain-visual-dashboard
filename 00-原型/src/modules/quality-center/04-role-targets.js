@@ -1,6 +1,6 @@
 // 以所选统计周期的截止年份读取岗位标准，空值恢复原型默认值。
 const qcRoleGoals=[
- ['pqm','first','首批品质成功率',100],['pqm','day90','上市90天退货率达成率',70],
+ ['pqm','first','首批品质成功率',100],['pqm','day90','新品目标退货率达成率',70],
  ['pqm','newOrdinary','新品普通整改闭环率',100],['pqm','newSpecial','新品专项整改闭环率',100],
  ['pqe','oldOrdinary','老品普通整改闭环率',100],['pqe','oldSpecial','老品专项整改闭环率',100],
  ...qcSqeSuppliers.flatMap(({sheet,label,redLine,final})=>[
@@ -28,7 +28,7 @@ function qcRoleTargetTable(year){
   const countGoal=unit==='家';
   const count=qcRoleGoals.filter(item=>item[0]===role).length;
   const heading=qcRoleGoals[index-1]?.[0]===role?'':`<th scope="rowgroup" rowspan="${count}">${role.toUpperCase()}</th>`;
-  const input=annualSelect(year,key,role.toUpperCase()+label)+ptInput(role.toUpperCase()+label+'（'+unit+'）',values[key],`data-qc-role-goal="${key}"${countGoal?'':' max="100"'}`,countGoal?0:2);
+  const input=ptInput(role.toUpperCase()+label+'（'+unit+'）',values[key],`data-qc-role-goal="${key}"${countGoal?'':' max="100"'}`,countGoal?0:2);
   return `<tr>${heading}<td>${label}</td><td>${input}<span class="qc-goal-unit">${unit}</span></td></tr>`;
  }).join('');
  return ptTable('岗位达标标准',['岗位','指标','目标'],rows)+
@@ -39,7 +39,7 @@ function qcApplyRoleTargets(groups,role,range){
  const rules=qcRoleStandards(range[1].slice(0,4));
  return groups.map(group=>{
   if(!group.goalKey)return group;
-  const updated={...group,targetPercent:rules[group.goalKey],targetOp:annualOp(range[1].slice(0,4),group.goalKey)};
+  const updated={...group,targetPercent:rules[group.goalKey],targetOp:'gte'};
   if(group.auditSupplier)updated.sectionHelp=qcSqeAuditHelp(group.auditSupplier,rules,range[1].slice(0,4));
   return updated;
  });

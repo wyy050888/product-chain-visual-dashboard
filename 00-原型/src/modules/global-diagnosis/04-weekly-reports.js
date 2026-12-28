@@ -3,6 +3,27 @@ const gdWeeklyReportScopes=[
  ['project','项目部'],['procurement','采购部'],['shipping','发货部'],['planning','计划管理部'],['order-management','订单管理部']
 ];
 
+// 统计周以周一为唯一键，未选择时保留全部历史周报。
+function gdVisibleReportWeeks(){
+ const weeks=gdWeeklyReportRows();
+ return gdState.reportWeek?weeks.filter(row=>row.monday===gdState.reportWeek):weeks;
+}
+
+function gdMountReportWeek(host,selected){
+ const trigger=dateRangeWeekTrigger('gd-weekly-date-popover','选择部门诊断统计周','data-gd-weekly-week',selected?.label||'全部统计周');
+ const clear=selected?'<button type="button" data-gd-weekly-clear aria-label="清空统计周"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>':'';
+ host.innerHTML='<span class="gd-week-field">'+trigger+clear+'</span>';
+ function selectWeek(monday){
+  gdState.reportWeek=monday;
+  gdState.pages.execution=1;
+  gdRender({reuseData:true});
+  host.querySelector('[data-gd-weekly-week]')?.focus({preventScroll:true});
+ }
+ const button=host.querySelector('[data-gd-weekly-week]');
+ button.onclick=()=>openDateWeekPicker(button,selected?dateRangeWeek(selected.monday):{},selectWeek,{min:aiCoverageStart,max:dashboardSyncDate});
+ if(selected)host.querySelector('[data-gd-weekly-clear]').onclick=()=>selectWeek(null);
+}
+
 function gdWeeklyReportRows(){
  const [latest]=dateRangePreset('week',DATA_CUTOFF);
  const [first]=dateRangePreset('week',aiCoverageStart);

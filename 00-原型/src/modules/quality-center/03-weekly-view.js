@@ -38,7 +38,9 @@ function qcWeeklyTable(layout,values){
    const address=column+row;
    if(covered.has(address))return '';
    const span=spans.get(address),source=span?.source??address;
-   const value=fields[source]??'',format=layout.formats[source];
+   const format=layout.formats[source];
+   const emptyRate=layout===qcWeeklyLayouts.sqe&&format==='percent'&&Number(fields[(column==='D'?'B':'E')+row])===0;
+   const value=emptyRate?'—':fields[source]??'';
    return `<${tag} data-qc-cell="${source}"${span?` colspan="${span.cols}" rowspan="${span.rows}"`:''}${format==='date'||format==='percent'?' class="qc-weekly-number"':''}>${esc(String(value))}</${tag}>`;
   });
   const kind=section?'section':header?'header':'detail';
@@ -85,7 +87,9 @@ function qcWeeklyTabs(kind,items,selected,controls,label){
 function qcMountPeopleWeekly(section,setPeriod){
  const panel=section.querySelector('#qc-people-weekly'),weekTrigger=section.querySelector('[data-qc-weekly-week]');
  const permission=qcPeopleWeeklyPermission();
- const roles=qcPeopleRoles(permission).filter(([key])=>key!=='sqe');
+ const order=['pqm','pqe','sqe','lab','system'];
+ const roles=qcPeopleRoles(permission).filter(([key])=>Object.hasOwn(qcWeeklyLayouts,key))
+  .sort(([a],[b])=>order.indexOf(a)-order.indexOf(b));
  if(!roles.length)return ()=>{panel.innerHTML='<div class="qc-weekly-empty">当前范围暂无可查看的岗位周报</div>'};
  const peopleByRole=new Map(roles.map(([key])=>[key,qcMetricRoster(key,{permission}).flatMap(([,people])=>people.map(person=>person.name))]));
  let role=roles.find(([key])=>peopleByRole.get(key).length)?.[0]||roles[0][0],week='';

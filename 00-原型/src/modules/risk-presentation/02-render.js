@@ -95,13 +95,13 @@ function rpCardRuleSummary(kind){
    sort:['亏损金额从低到高，亏损越大越靠前，例如－10万排在－5万前','亏损金额相同，净利润率从低到高排序']
   },
   6:{
-   note:'按SPU、平台分别判定，满足以下条件即可入榜。',
+   note:primaryChannelRule+'每个 SPU 只入榜一次，按本期主销渠道与该渠道上期比较。',
    pool:[brcResultText('quality-worsening')],
    detail:'① 周对比：以基准日为T，本期为T−22～T−16，上期为T−29～T−23。\n② 月对比：当月21日起，本期为1日至T−16，上期为上月完整自然月；历史月份按完整自然月对比。',
    sort:['按总退、已收退环比增长率的最大值从高到低排序','涨幅相同，按该SPU本期全平台GSV从高到低排序']
   },
   8:{
-   note:'按SPU、平台分别判定，偏差＝实际退货率－目标退货率。',
+   note:primaryChannelRule+'每个 SPU 只入榜一次。偏差＝该渠道实际退货率－目标退货率。',
    pool:[`销量＞${rpDeviationMinSales}件，且满足以下任一条件
   • 总退偏差${brcDescribe('lights.return.red','个百分点')}
   • 已收退偏差${brcDescribe('lights.received.red','个百分点')}`],

@@ -6,7 +6,7 @@ function kpmTools(){return `<div class="kpm-tools" role="group" aria-label="${mo
  ${kpmPriceMarkup(kpmFilters,'main')}</div>`}
 function kpmHeader(key,label){
  const active=kpmSort.key===key,action=!active?'降序':kpmSort.direction==='desc'?'升序':key===kpmDefaultSort.key?'降序':'恢复GSV降序';
- return `<button type="button" class="kpm-sort rp-sort-header" data-kpm-sort="${key}" data-direction="${active?kpmSort.direction:''}" aria-label="${label}：${action}" title="点击${action}">${label}<span class="rp-sort-arrows" aria-hidden="true"></span></button>${key==='guidePrice'?nspKpiHelp('指导价','此处为抖音渠道指导价'):netSalesHelp(key==='units'?'netSales':key)}`;
+ return `<button type="button" class="kpm-sort rp-sort-header" data-kpm-sort="${key}" data-direction="${active?kpmSort.direction:''}" aria-label="${label}：${action}" title="点击${action}">${label}<span class="rp-sort-arrows" aria-hidden="true"></span></button>${key==='guidePrice'?nspKpiHelp('指导价',primaryChannelRule+'取主销渠道原始销量最高的 SKU 在筛选截止日的指导价。'):netSalesHelp(key==='units'?'netSales':key)}`;
 }
 // 部门工作台仍使用独立的旧矩阵；克隆时移除总看板专用控件，防止筛选串用。
 function kpmRestoreLegacy(section){

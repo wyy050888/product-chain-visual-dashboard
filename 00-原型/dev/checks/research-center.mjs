@@ -224,9 +224,9 @@ async function checkElectronics(panel,mode){
  assert.deepEqual(await targetText('.rd-electronics-innovation dd:first-of-type span'),goals);
  assert.equal(await people.locator('.rd-electronics-cost,.rd-delivery-target,.rd-electronics-performance dd span').count(),0);
  const cost=summary.locator('.rd-electronics-cost');
- assert.equal(await cost.locator('dt').textContent(),'新品目标成本达标率');
+ assert.equal(await cost.locator('dt').textContent(),'新品成本达成率');
  const metric=cost.locator('.pc-launch-strip > [data-pc-metric="costPass"]');
- assert.equal(await metric.locator('dd>span').textContent(),'目标 ≥ 95%');
+ assert.equal(await metric.locator('dd>span').textContent(),'目标 95%');
  assert.equal(await metric.locator('.pc-launch-track b').evaluate(el=>el.style.left),'95%');
  const detail=await metric.getAttribute('title');
  const rate=await cost.locator('strong').textContent();
@@ -316,7 +316,7 @@ export async function researchCenter(page){
   if(design){
    assert.equal(await panel.locator('.qc-role-overview > h3 + .pc-department-groups .pc-launch-strip').count(),1);
    assert.match(await launch.locator('h4').innerText(),/Q[1-4] 新品表现/);
-   assert.deepEqual(await launch.locator('dt').allTextContents(),['新品销售成功率','新品上市及时率','新品目标成本达标率']);
+   assert.deepEqual(await launch.locator('dt').allTextContents(),['新品销售成功率','新品上线及时率','新品成本达成率']);
    assert.equal(await launch.locator('.pc-launch-track b').count(),3);
   }
   if(role==='structure')await checkStructurePerformance(page,panel);
@@ -521,7 +521,7 @@ export async function researchCenter(page){
   assert.equal(await block.locator('.rd-ip-main strong').innerText(),String(actual));
   const [target,gap]=await block.locator('.rd-ip-foot b').allTextContents();
   const value=key==='self-starts'?Number(await block.locator('.rd-ip-applied b').innerText()):actual;
-  assert.deepEqual([target,Number(gap)],['≥ 10 个',value-10]);
+  assert.deepEqual([target,Number(gap)],['10 个',value-10]);
  }
  const details=ip.locator('.rd-ip-details');
  const detailText=await details.innerText();
@@ -594,12 +594,14 @@ export async function researchCenter(page){
  const scope=(key,range)=>ip.locator('[data-rd-scope="'+key+'"][value="'+range+'"]');
  for(const r of patentRows){
   assert.equal(r.转化状态,r.转化销售日期==='—'?'未转化':'已转化');
-  if(r.转化状态==='已转化')assert(r.应用日期!=='—'&&r.转化销售日期>=r.应用日期);
+  assert.match(r.授权日期,/^(暂未授权|\d{2}\/\d{2}\/\d{2})$/);
+  assert.match(r.应用日期,/^(暂未应用|\d{2}\/\d{2}\/\d{2})$/);
+  if(r.转化状态==='已转化')assert(r.应用日期!=='暂未应用'&&r.转化销售日期>=r.应用日期);
  }
  assert.equal(await scope('progress','cumulative').getAttribute('aria-pressed'),'true');
  const checkGrantRates=async(rows,cutoff)=>{
   const rate=list=>{
-   const issued=list.filter(r=>r.授权日期!=='—'&&r.授权日期<=cutoff);
+   const issued=list.filter(r=>r.授权日期!=='暂未授权'&&r.授权日期<=cutoff);
    return list.length?Number((100*issued.length/list.length).toFixed(1))+'%':'—';
   };
   const expected=detailTypes.map(t=>rate(rows.filter(r=>r.专利类型===t)));
@@ -687,6 +689,27 @@ export async function researchCenter(page){
  assert.equal(await details.locator('.rd-ip-title select,.kpm-scope-tabs select').count(),0);
  const resetPatents=details.getByRole('button',{name:'重置',exact:true});
  assert(await resetPatents.isVisible());
+ if(pages){
+  const dates=patentRows.map(r=>r.申报日期);
+  assert.deepEqual(dates,[...dates].sort().reverse());
+  assert.equal(await details.locator('th[aria-sort=descending]').textContent(),'申报日期');
+  assert.equal(await details.locator('thead [data-rp-sort]').count(),4);
+  for(const field of ['申报日期','授权日期','应用日期','转化销售日期']){
+   const column=columns.indexOf(field)+1,head=details.locator('th:nth-child('+column+')');
+   const missing=({授权日期:'暂未授权',应用日期:'暂未应用'})[field]??'—';
+   const known=patentRows.map(r=>r[field]).filter(v=>v!==missing).sort();
+   for(const order of field==='申报日期'?['ascending','descending']:['descending','ascending']){
+    await head.locator('button').click();
+    assert.equal(await head.getAttribute('aria-sort'),order);
+    assert.equal(await pager.getAttribute('data-list-current'),'1');
+    const expected=order==='ascending'?known:[...known].reverse();
+    const cells=details.locator('tbody td:nth-child('+column+')');
+    assert.deepEqual(await cells.allTextContents(),expected.concat(Array(sum-known.length).fill(missing)).slice(0,10));
+   }
+  }
+  await resetPatents.click();
+  assert.equal(await details.locator('th[aria-sort=descending]').textContent(),'申报日期');
+ }
  // 仅专利布局和法律状态分布联动明细。
  const drills=await ip.evaluate(section=>{
   const reports=[];
@@ -820,7 +843,7 @@ export async function researchCenter(page){
   const [count]=await countBadges();
   assert.equal(count,values[0]+values[1]);
   proposalTotal+=await checkAdoption(values[1]);
-  assert.deepEqual(await ip.locator('[data-rd-card$="-starts"] .rd-ip-foot>div:first-child b').allTextContents(),Array(2).fill('≥ 3 个'));
+  assert.deepEqual(await ip.locator('[data-rd-card$="-starts"] .rd-ip-foot>div:first-child b').allTextContents(),Array(2).fill('3 个'));
   const inQuarter=date=>date.startsWith(annualDate)&&date.slice(-5)>=from&&date.slice(-5)<=to;
   const events=patentRows.filter(r=>r.申报日期<=annualDate+to);
   await checkGrantRates(events,annualDate+to);

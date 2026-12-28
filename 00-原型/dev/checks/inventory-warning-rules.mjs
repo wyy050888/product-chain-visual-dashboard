@@ -8,13 +8,13 @@ function verifyWarningPredicates(){
  for(const file of ['01-stock-skus.js','01-shortage.js','01-stagnant.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/'+file,import.meta.url),'utf8'),ctx);
  const values=vm.runInContext('({...brcDefaults})',ctx),defaults=ctx.brcDefaultConditions(values),reset=()=>ctx.brcSaved={conditions:ctx.brcCopyConditions(defaults)},row={warehouse:100,transit:50,factoryAvailable:50,totalUnits:500,dailyNet15:10,coverage15:10,sellableCoverage15:20,totalCoverage15:50};
  const publish=()=>ctx.brcSaved={conditions:ctx.brcCopyConditions(ctx.brcSaved.conditions)};
- reset();assert(!ctx.rpShortageEligible(row));assert(ctx.rpShortageEligible({...row,sellableCoverage15:15}));assert(ctx.rpShortageEligible({...row,totalCoverage15:45}));assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15,state:'下架'}));assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15,dailyNet15:0}));
+ reset();assert(!ctx.rpShortageEligible(row));assert(ctx.rpShortageEligible({...row,sellableCoverage15:15}));assert(ctx.rpShortageEligible({...row,totalCoverage15:45}));assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15,state:'下市'}));assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15,dailyNet15:0}));
  assert(ctx.rpStagnantEligible({...row,warningUnits:1,coverage15:1}));
  assert(ctx.rpStagnantEligible({...row,warningUnits:1,coverage15:null,dailyNet15:0,warehouse:0}));
  assert(!ctx.rpStagnantEligible({...row,warningUnits:0,coverage15:120}));
  ctx.brcSaved.conditions['stock.shortage.sellableDays'].groupOp='all';publish();assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15}),'天数改为且时不能只满足其中一项');assert(ctx.rpShortageEligible({...row,sellableCoverage15:15,totalCoverage15:45}));
- reset();ctx.brcSaved.conditions['stock.shortage.excluded'].a=1;assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15}));assert(ctx.rpShortageEligible({...row,sellableCoverage15:15,state:'下架'}),'状态条件按是/否实际生效');
- reset();ctx.brcSaved.conditions['stock.shortage.excluded'].groupOp='any';assert(ctx.rpShortageEligible({...row,state:'下架'}),'上层或关系不被硬编码前置条件覆盖');assert.equal(ctx.rpShortageType({...row,state:'下架'}),null);assert.equal(ctx.rpShortageTypeLabel({...row,state:'下架'}),'缺货预警条件');assert.equal(ctx.rpShortageTone({...row,state:'下架'}),'rp-quality-yellow');
+ reset();ctx.brcSaved.conditions['stock.shortage.excluded'].a=1;assert(!ctx.rpShortageEligible({...row,sellableCoverage15:15}));assert(ctx.rpShortageEligible({...row,sellableCoverage15:15,state:'下市'}),'状态条件按是/否实际生效');
+ reset();ctx.brcSaved.conditions['stock.shortage.excluded'].groupOp='any';assert(ctx.rpShortageEligible({...row,state:'下市'}),'上层或关系不被硬编码前置条件覆盖');assert.equal(ctx.rpShortageType({...row,state:'下市'}),null);assert.equal(ctx.rpShortageTypeLabel({...row,state:'下市'}),'缺货预警条件');assert.equal(ctx.rpShortageTone({...row,state:'下市'}),'rp-quality-yellow');
  reset();ctx.brcSaved.conditions['stock.shortage.excluded'].op='gte';assert.match(ctx.brcValidate(values,ctx.brcSaved.conditions).message,/状态条件/);
  // 原参数键生成新条件；不清空其他对象已经保存的规则。
  const oldValues={...values,'stock.warning.coverageDays':90,'stock.shortage.sellableDays':12,'stock.shortage.totalDays':33,'finance.deduction':7},oldConditions=ctx.brcCopyConditions(defaults);

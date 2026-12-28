@@ -5,7 +5,7 @@ function nspDistributionMetrics(facts){
  return {gsv,margin:gsv>0&&profit!==null?profit/gsv*100:null};
 }
 function nspDistributionChart(items,byPrice){
- const kind=byPrice?'price':'channel',title=byPrice?'新品价格带分布':'各平台新品 GSV 与利润率';
+ const kind=byPrice?'price':'channel',title=byPrice?'新品价格带分布':'各平台新品销售表现';
  const total=items.reduce((sum,item)=>sum+(item.gsv??0),0);
  const max=Math.max(1,...items.map(item=>item.gsv??0));
  const rows=items.map(({key,name,gsv,margin,count})=>{

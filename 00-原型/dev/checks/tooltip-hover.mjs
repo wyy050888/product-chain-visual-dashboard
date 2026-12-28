@@ -31,6 +31,7 @@ export async function tooltipHover(page){
  const matrixDialog=page.getByRole('dialog',{name:'产品经营矩阵放大'});
  await stayOnTooltip(page,matrixDialog.locator('circle[data-kpm-point]').first(),page.locator('#kpm-point-tooltip'),'关键产品圆点');
  await matrixDialog.locator('[data-kpm-expand]').click();
- await page.getByRole('button',{name:'配置全局规则',exact:true}).click();await page.locator('[data-brc-new-tab="delivery"]').click();await stayOnTooltip(page,page.locator('#brc-new-panel .metric-help').first(),page.locator('#metric-tooltip'),'规则配置说明');
+ await page.getByRole('button',{name:'配置全局规则',exact:true}).click();
+ await page.locator('[data-brc-tab=new]').click();await page.locator('[data-brc-new-tab="delivery"]').click();await stayOnTooltip(page,page.locator('#brc-new-panel .metric-help').first(),page.locator('#metric-tooltip'),'规则配置说明');
  console.log('通过：指标说明仅问号触发，图表数据提示鼠标移入、停留、内部点击/滚动、移出和键盘关闭');
 }

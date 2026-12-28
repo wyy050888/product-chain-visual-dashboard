@@ -43,10 +43,10 @@ export async function projectDates(page){
   assert.equal(await page.locator(`[data-pp-sort="${key}"]`).getAttribute('data-direction'),direction);
  };
  await verify();
- assert.equal(await page.locator('.pp-table th').nth(2).innerText(),'计划上市日期');
+ assert.equal(await page.locator('.pp-table th').nth(2).innerText(),'计划上线日期');
  assert.equal(await page.locator('.pp-table th').nth(2).locator('[data-pp-sort]').count(),1);
  assert.equal(await page.locator('[data-pp-sort="revisedPlan"]').count(),0);
- const first=audit.filtered[0],cell=page.locator('[data-pp-row]').first().locator('td[data-label="计划上市日期"]');
+ const first=audit.filtered[0],cell=page.locator('[data-pp-row]').first().locator('td[data-label="计划上线日期"]');
  const date=s=>s?s.slice(2).replaceAll('-','/'):'—';
  assert.deepEqual(await cell.locator('.pp-plan-dates>span,.pp-plan-dates>small').allTextContents(),[date(first.plan),...(first.revisedPlan?['延期至 '+date(first.revisedPlan)]:[])]);
  for(const key of ['plan','delay','started']){

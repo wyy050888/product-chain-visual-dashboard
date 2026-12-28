@@ -3070,7 +3070,7 @@
         const causes = [...new Set(ledger.map(risk => risk.rootCause || risk.description).filter(Boolean))];
         const preview = causes.slice(0, 2).join("；") || "暂无根因";
         return `<tr data-pb-project-risk-row="${escapeHtml(project.code)}">
-          <td data-label="产品名称"><button type="button" class="pp-product" data-pb-project-risk-view="${escapeHtml(project.code)}">${imageMarkup}<span><b title="${escapeHtml(project.name)}">${escapeHtml(project.name)}</b><small>${escapeHtml(project.projectType)}</small></span></button></td>
+          <td data-label="产品名称"><button type="button" class="pp-product" data-pb-project-risk-view="${escapeHtml(project.code)}">${imageMarkup}<span><b title="${escapeHtml(project.name)}">${escapeHtml(project.name)}</b><small>${projectTypeBadge(project.projectType)}</small></span></button></td>
           <td data-label="项目红绿灯"><span class="pp-traffic pp-traffic-${tone}" role="img" aria-label="${escapeHtml(project.status)}"><i class="pp-traffic-pill" aria-hidden="true"></i></span></td>
           <td data-label="计划完成时间"><span class="pp-cell-lines">${shortDate(project.originalPlan)}</span></td>
           <td data-label="实际完成时间"><span class="pp-cell-lines">${shortDate(project.actualCompleted)}</span></td>
@@ -4804,7 +4804,7 @@
         <div class="pb-supplier-workflow-product">
           <div data-pb-supplier-workflow-image></div>
           <div class="pb-supplier-workflow-product-copy">
-            <div class="pb-supplier-workflow-product-title"><span class="pb-supplier-workflow-type">${row.projectType?.includes("自研") ? "自研" : "自选"}</span><strong>${escapeHtml(row.productName)}</strong></div>
+            <div class="pb-supplier-workflow-product-title">${projectTypeBadge(row.projectType, row.projectType?.replace(/^(自研|自选)开发$/, "$1"))}<strong>${escapeHtml(row.productName)}</strong></div>
             <p><span>立项日期:</span>${escapeHtml(row.planStart)}　<span>计划结束日期:</span>${escapeHtml(row.planEnd)}</p>
             <p class="pb-supplier-workflow-delay-summary" data-pb-supplier-workflow-delayed-tasks><span>延期任务：</span></p>
             <p><span>整体延期:</span><strong class="pb-supplier-workflow-overdue">${row.delayDays === null ? "—" : `${row.delayDays} 天`}</strong></p>
@@ -4821,7 +4821,7 @@
         <div class="pb-supplier-stage-caption"><strong data-pb-supplier-workflow-caption>${procurementSupplierWorkflowStages[currentIndex].name}阶段</strong><span class="pb-supplier-workflow-overdue" data-pb-supplier-workflow-hint>${escapeHtml(row.stageShortfall || "待完成")}</span></div>
         <div class="pb-supplier-stage-table"><table>
           <thead><tr><th>供应商名称</th><th>引入类型</th><th>主营类目</th><th>状态</th><th>总星级</th><th>履约力</th><th>成本力</th><th>品质力</th><th>服务力</th><th>研发力</th><th>操作</th></tr></thead>
-          <tbody><tr><td><div class="pb-table-product"><span class="pb-supplier-stage-avatar" aria-hidden="true">${escapeHtml(row.supplierName?.slice(0,1) || "供")}</span><span class="pb-table-product-copy"><strong>${escapeHtml(row.supplierName)}</strong><small>关联产品：${escapeHtml(row.productName)}</small></span></div></td><td>${escapeHtml(row.projectType)}</td><td>${escapeHtml(row.category)}</td><td><span class="pb-supplier-stage-status">引入中</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><button type="button" class="link" data-pb-supplier-workflow-profile>查看资料</button></td></tr></tbody>
+          <tbody><tr><td><div class="pb-table-product"><span class="pb-supplier-stage-avatar" aria-hidden="true">${escapeHtml(row.supplierName?.slice(0,1) || "供")}</span><span class="pb-table-product-copy"><strong>${escapeHtml(row.supplierName)}</strong><small>关联产品：${escapeHtml(row.productName)}</small></span></div></td><td>${projectTypeBadge(row.projectType)}</td><td>${escapeHtml(row.category)}</td><td><span class="pb-supplier-stage-status">引入中</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><button type="button" class="link" data-pb-supplier-workflow-profile>查看资料</button></td></tr></tbody>
         </table></div>
         <div class="pb-supplier-stage-pagination"><span>共 1 条</span><button type="button" class="selected" aria-current="page">1</button><span>页</span></div>
         <details class="pb-supplier-workflow-profile" data-pb-supplier-workflow-profile-panel><summary>供应商资料</summary><p>供应商：${escapeHtml(row.supplierName)}　责任采购：${escapeHtml(row.buyer)}。</p></details>

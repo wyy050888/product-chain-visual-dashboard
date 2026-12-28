@@ -1,6 +1,6 @@
 // 项目数只取整数刻度，优先将纵轴控制在四段以内。
 function qcCostTrendScale(peak,dualAxis){
- // 双轴按四等分对齐项目数和有效率刻度。
+ // 双轴按四等分对齐项目数和闭环率刻度。
  if(dualAxis){
   const unit=peak>20?5:1;
   const step=Math.max(1,Math.ceil(peak/4/unit)*unit);
@@ -13,15 +13,15 @@ function qcCostTrendScale(peak,dualAxis){
  return Array.from({length:top/step+1},(_,index)=>index*step);
 }
 
-const qcCostEffectiveTrendTitle='整改闭环与有效';
+const qcCostClosureTrendTitle='整改完成与闭环';
 const qcCostTrendSources={
  '立项与执行':{summary:'计划数和执行进度分别取自以下两个模块。',items:[
   ['计划立项','取自「产品规划」的普通和专项整改立项目标。未分解到新老品或个人时显示“—”。'],
   ['实际立项、进行中','两项数量均取自运营罗盘的「项目管理」模块。']
  ]},
- [qcCostEffectiveTrendTitle]:{summary:`按整改完成日期统计${qcAccountSource.emphasis}中的闭环项目。`,...qcAccountSource}
+ [qcCostClosureTrendTitle]:{summary:`按整改完成日期统计${qcAccountSource.emphasis}中的项目，其中整改有效的计入闭环数。`,...qcAccountSource}
 };
-// 无闭环时没有有效率，折线在该处断开。
+// 无完成项目时没有闭环率，折线在该处断开。
 function qcCostTrendLine(levels,key){
  let command='M',path='';
  levels.forEach((level,i)=>{
@@ -36,7 +36,7 @@ function qcCostTrendLine(levels,key){
 function qcCostTrendChart(title,series,points,selected){
  if(!points.length)return '';
  const bars=series.slice(0,2);
- const line=series[2]??{key:'rate',label:'整改有效率'};
+ const line=series[2]??{key:'rate',label:'整改闭环率'};
  const rate=line.key==='rate';
  const ticks=qcCostTrendScale(Math.max(...points.flatMap(({values})=>series.map(({key})=>values[key]))),rate);
  const maximum=ticks.at(-1);
@@ -48,7 +48,7 @@ function qcCostTrendChart(title,series,points,selected){
  const axis=rate?[0,25,50,75,100].map(tick=>`<span class="qc-trend-percent" style="bottom:${tick}%">${tick}%</span>`).join(''):'';
  const legend=[...bars,line].map(({key,label})=>{
   const mark=`<i class="${key===line.key?'qc-line-key':'qc-bar-key'}" data-qc-trend-series="${key}" aria-hidden="true"></i>${label}`;
-  if(key==='rate')return `<span title="整改有效率 = 整改有效数 ÷ 整改闭环数 × 100%">${mark}</span>`;
+  if(key==='rate')return `<span title="整改闭环率 = 整改闭环数 ÷ 整改完成数 × 100%">${mark}</span>`;
   return `<button type="button" data-qc-cost-metric="${key}" aria-pressed="${selected===key}" aria-label="查看${label}明细">${mark}</button>`;
  }).join('');
  const columnsHtml=points.map((point,index)=>{
@@ -72,7 +72,7 @@ function qcCostTrendChart(title,series,points,selected){
  const help=qcRuleHelpButton('查看'+title+'数据来源',qcCostTrendSources[title],'','数据来源');
  return `<article class="qc-cost-chart"><div class="qc-trend-heading"><div class="qc-trend-title"><h3>${title}</h3>${help}</div><small>${range}</small></div>
   <div class="qc-trend-legend" role="group" aria-label="${title}指标">${legend}</div>
-  <div class="qc-trend-unit">项目数（项）${rate?'<span>有效率</span>':''}</div>
+  <div class="qc-trend-unit">项目数（项）${rate?'<span>闭环率</span>':''}</div>
   <div class="qc-trend-plot${rate?' qc-trend-dual':''}">${grid}${axis}
    <div class="qc-trend-points">${columnsHtml}</div>${qcCostTrendLine(levels,line.key)}</div></article>`;
 }

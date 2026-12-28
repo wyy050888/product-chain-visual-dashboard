@@ -11,6 +11,13 @@ export function verifyPlatformModels(){
  const context=vm.createContext({window:{}});
  vm.runInContext(read('src/data/filter-catalog.js')+'\n'+read('src/modules/sales-channels/01-model.js')+'\n'+read('src/modules/unified-product/05-operating-view.js'),context);
  assert.deepEqual(Array.from(context.window.FilterCatalog.platforms),platforms);
+ assert.deepEqual(Array.from(context.window.FilterCatalog.primarySalesChannels),[...platforms,'百度','淘工厂']);
+ const aggregates=read('src/modules/unified-product/01-aggregates.js');
+ vm.runInContext(aggregates.slice(aggregates.indexOf('function upMainSalesChannel('),aggregates.indexOf('function upMonthFacts(')),context);
+ for(const platform of ['百度','淘工厂']){
+  const facts=[{platform:'抖音',gsvCents:100},{platform,gsvCents:200}];
+  assert.equal(context.upMainSalesChannel(facts).platform,platform);
+ }
  assert.equal(context.window.FilterCatalog.salesChannels,context.window.FilterCatalog.platforms,'保留旧调用名但不保留第二套枚举');
  const rows=context.upOperatingChannelRows([{platform:'抖音',sales:7}], [{channel:'抖音',sales:999},{channel:'百度&CID',sales:999}]);
  assert.deepEqual(Array.from(rows,r=>r.channel),platforms);
@@ -18,8 +25,11 @@ export function verifyPlatformModels(){
  assert(rows.slice(1).every(row=>!Object.hasOwn(row,'sales')),'缺失平台保留缺失，不造0');
  const terms=read('src/modules/page-presentation/03-terminology.js');
  vm.runInContext(terms.slice(0,terms.indexOf('function formatDisplayedTerms')),context);
+ assert.equal(context.presentationTermText('渠道销售偏差'),'平台销售偏差');
  assert.equal(context.presentationTermText('销售渠道 / 全渠道 / 分渠道 / 渠道供价 / 淘客渠道 / 上线日期'),'销售渠道 / 全平台 / 分平台 / 平台供价 / 淘客渠道 / 上市日期');
- assert.equal(context.presentationTermText('查看项目上线日期指标口径 / 计划上线日期'),'查看项目上线日期指标口径 / 计划上市日期');
+ assert.equal(context.presentationTermText('新品上线及时率 / 上线及时率目标'),'新品上线及时率 / 上线及时率目标');
+ const projectDates='查看项目上线日期指标口径 / 计划上线日期筛选 / 延期上线日期 / 实际上线日期';
+ assert.equal(context.presentationTermText(projectDates+' / 上线日期'),projectDates+' / 上市日期');
  // 旧组织与新平台可有相同序号，但不能因此继承旧任务或闭环状态。
  Object.assign(context,{periodFor:()=>({}),bounds:()=>({cutoff:'2026-10-24'})});
  vm.runInContext(read('src/modules/product-workspace/01.js').split('\n').filter(line=>/^function dp(SameSource|Closed|TaskFor)\(/.test(line)).join('\n'),context);
@@ -63,10 +73,20 @@ export async function platformTerminology(page){
  await page.waitForFunction(()=>!document.querySelector('#metric-tooltip').hidden);
  await page.waitForTimeout(300);
  assert(await page.locator('#metric-tooltip').isVisible(),'表格滚动后悬浮提示保持可见');
- assert.equal(await page.locator('#metric-tooltip').innerText(),'GSV最高的渠道为主销渠道');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'主销渠道为统计周期内累计 GSV 最高且大于 0 的渠道。');
+ await page.keyboard.press('Escape');
+ const channelIcon=page.locator('#newtable [data-primary-channel-help]').first();
+ await channelIcon.hover();
+ await page.waitForSelector('#metric-tooltip:visible');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'主销渠道·'+await channelIcon.getAttribute('alt'));
  await page.keyboard.press('Escape');
  await openNewProductSpu(page.locator('#newtable [data-nsp-view]').first());
  const table=page.locator('.up-platform-performance table');
+ const channelHelp=page.locator('.up-channel-heading [aria-label="查看主销渠道判定规则"]');
+ await channelHelp.hover();
+ await page.waitForSelector('#metric-tooltip:visible');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'主销渠道为统计周期内累计 GSV 最高且大于 0 的渠道。');
+ await page.keyboard.press('Escape');
  assert.deepEqual((await table.locator('tbody tr td:first-child').allTextContents()).sort(),[...platforms].sort());
  assert.match(await table.locator('th').first().innerText(),/^平台/);
  await verifyChannelContribution(page);
@@ -89,6 +109,12 @@ export async function platformTerminology(page){
  const department=await page.evaluate(()=>departmentSnapshot());
  assert.deepEqual(department.channels.map(row=>row.name),platforms);
  for(const key of ['sku','sale','target','annual','ytd','gross'])assert(Math.abs(department.channels.reduce((sum,row)=>sum+row[key],0)-department.sales.reduce((sum,row)=>sum+row[key],0))<1e-8,'部门六平台与品链汇总守恒 '+key);
- assert((await page.locator('#riskrail>article h3').allTextContents()).some(text=>text.includes('平台销售偏差')));
+ for(const kind of [6,8]){
+  const values=await page.locator(`#riskrail [data-rp-card-platform="${kind}"] option`).evaluateAll(nodes=>nodes.map(node=>node.value));
+  assert.deepEqual(values,['all',...platforms],'退货榜按已接入的主销渠道筛选');
+ }
+ const marks=await page.locator('#riskrail .rp-return-name img').evaluateAll(icons=>icons.map(icon=>[icon.alt,icon.dataset.metricRule]));
+ assert(marks.length>0,'退货榜展示主销渠道图标');
+ for(const [name,tip] of marks)assert.equal(tip,'主销渠道·'+name);
  await verifyVisibleTerms(page);
 }

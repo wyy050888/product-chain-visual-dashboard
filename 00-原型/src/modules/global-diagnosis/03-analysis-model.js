@@ -90,7 +90,7 @@ function gdSectionRows(data,part=gdState.part,tab=gdState.tabs[part],filter=gdTa
  const effectiveFilter=part==='execution'&&tab==='missing'?{...filter,reportType:'all'}:filter;
  return rows.filter(r=>gdAnalysisMatches(r,effectiveFilter));
 }
-function gdCardCounts(data,weeks=gdWeeklyReportRows()){
+function gdCardCounts(data,weeks=gdVisibleReportWeeks()){
  const work=gdTabs.coordination.map(([key,label])=>[label,gdSectionRows(data,'coordination',key,gdTableFilters('coordination',key)).length]);
  const deviations=gdTabs.resource.map(([key,label])=>[label,gdSectionRows(data,'resource',key,gdTableFilters('resource',key)).length]);
  const latestReportWeek=weeks.find(week=>Object.keys(week.reports).length>0);

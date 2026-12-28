@@ -12,7 +12,7 @@ function ppRiskEventsTable(currentRows){
  const departmentPicker=department?`<div class="pp-dept-options" role="group" aria-label="新增与闭环风险责任部门">${['全部',...ppDepartments].map(name=>
   `<button type="button" data-pp-event-department="${esc(name)}" aria-pressed="${department===name}">${esc(name)}</button>`
  ).join('')}</div>`:'';
- const rows=groups.map(group=>`<tr data-pp-event-group="${esc(group.key)}"><th scope="row">${esc(group.key)}</th>${ppEventCountCell('new',group.new)}${ppEventCountCell('closed',group.closed)}</tr>`).join('');
+ const rows=groups.map(group=>`<tr data-pp-event-group="${esc(group.key)}"><th scope="row">${esc(dimension==='type'?ppTypeLabel(group.key):group.key)}</th>${ppEventCountCell('new',group.new)}${ppEventCountCell('closed',group.closed)}</tr>`).join('');
  return `<article class="pp-card pp-events"><div class="pp-card-head"><h3 id="pp-event-title">新增与闭环风险</h3>${departmentPicker||datePicker}</div>
   ${ppChartDimensionTabs('data-pp-event-dimension',datePicker)}
   <div class="pp-event-table-wrap tablewrap"><table aria-labelledby="pp-event-title"><thead><tr><th scope="col">${dimension==='type'?'项目类型':'链群'}</th><th scope="col">新增</th><th scope="col">闭环</th></tr></thead><tbody>${rows}</tbody></table></div>

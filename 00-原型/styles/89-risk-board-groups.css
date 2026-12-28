@@ -48,12 +48,16 @@ main.page>#risk>.sectionhead,main.page #department-view>#risk>.sectionhead{margi
 #riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-quality-metric>small{grid-row:2;display:flex;align-items:center;gap:3px;margin-top:0;line-height:16px}
 /* 首页亏损明细与完整榜单共用表格字号、行内节奏；仅保留风险指标自身颜色。 */
 #riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-loss-columns>span{font-size:var(--table-body-size)!important}
-#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry-main .rp-identity b{font-size:var(--type-primary-data);font-weight:500;line-height:22px}
-#riskrail .rp-loss-wide .rp-entry:nth-of-type(n) .rp-entry-main>header>.rank{height:auto;padding:0;flex:0 0 24px;font-size:var(--table-body-size)!important;font-weight:400;color:var(--color-primary-data)}
+#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry-main .rp-identity b,
+#riskrail .rp-return-name b{font-size:var(--type-primary-data);font-weight:500;line-height:22px}
+#riskrail .rp-loss-wide .rp-entry:nth-of-type(n) .rp-entry-main>header>.rank,
+#riskrail .rp-return-identity>.rank{height:auto;padding:0;flex:0 0 24px;font-size:var(--table-body-size)!important;font-weight:400;color:var(--color-primary-data)}
 #riskrail .rp-loss-wide .rank::before{display:none}
 #riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry{background:#fff;border-bottom-color:#edf1f6}
-#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry:nth-of-type(even){background:#fafcff}
-#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry:hover,#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry:focus-within{background:#f3f8ff}
+#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry:nth-of-type(even),
+#riskrail .rp-return-grid tr:nth-child(even) td{background:#fafcff}
+#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-entry:is(:hover,:focus-within),
+#riskrail .rp-return-grid tr:is(:hover,:focus-within) td{background:#f3f8ff}
 @media(max-width:480px){
  #riskrail .rp-group-heading{gap:12px;min-height:52px;margin-bottom:8px}
  #riskrail :is(.rp-board-group,.rp-loss-wide) .rp-group-heading>h3.rp-group-title{min-width:164px;padding:8px 20px;font-size:17px;letter-spacing:1px}

@@ -21,7 +21,7 @@ function qcPlanBreakdown(plan){
 function qcInitiationRows(rows){
  return ptTable('整改立项项目',['产品名称','链群','整改类型','实际立项日','品质','操作'],rows.map(row=>
   `<tr><th scope="row">${esc(row.product?.name||row.spuCode||'—')}</th>
-   <td>${esc(row.category)}</td><td>${esc(row.correctionType)}</td><td>${esc(row.started||'—')}</td>
+   <td>${esc(row.category)}</td><td>${projectTypeBadge("品质整改",row.correctionType)}</td><td>${esc(row.started||'—')}</td>
    <td>${esc(row.owner||'—')}</td><td><button type="button" class="link" data-qc-product="${esc(row.id)}">查看</button></td></tr>`
  ).join('')||'<tr><td colspan="6" class="cec-empty">暂无项目</td></tr>');
 }

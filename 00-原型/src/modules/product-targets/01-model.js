@@ -77,7 +77,7 @@ function ptRefresh(key){
   kpmRender();document.dispatchEvent(new Event('pb:turnover-targets-updated'));return;
  }
  if(key.startsWith('business/'))kpmRender();
- else if(!key.startsWith('draft/'))pcRefreshOutcomes();
+ if(!key.startsWith('draft/'))pcRefreshOutcomes();
 }
 window.addEventListener('storage',e=>{
  if(e.key===null){kpmRender();pcRefreshOutcomes()}

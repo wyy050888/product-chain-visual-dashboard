@@ -1,13 +1,9 @@
 // 同一份指标定义驱动图例、双轴、提示及明细。空值断线，零值正常绘制。
 const kpmTrendMetrics={
- spu:['动销 SPU 数','个',0,'月均 SPU 数'],sku:['动销 SKU 数','个',0,'月均 SKU 数'],fresh:['新品上市数','个',0],
- gsv:['GSV','w',1],eff:['单品品效','w',2],price:['平均客单价','元',2],margin:['利润率','%',1],share:['新品 GSV 占比','%',1]
+ spu:['SPU 数','个',0],sku:['SKU 数','个',0],fresh:['新品上市数','个',0],
+ gsv:['GSV','w',1],eff:['单品品效','w',2],price:['平均单价','元',2],margin:['利润率','%',1],share:['新品 GSV 占比','%',1]
 };
 const kpmTrendSeries=['gsv','margin','share'];
-function salesTrendMetricName(metrics,key,monthlyAverage){
- if(monthlyAverage&&metrics[key][3])return metrics[key][3];
- return metrics[key][0];
-}
 function salesTrendValue(metrics,point,key,withUnit=false){
  const value=point.values[key],[,unit,digits]=metrics[key];
  if(!Number.isFinite(value))return '—';
@@ -54,11 +50,11 @@ function kpmTrendLine(key,points,x,axis,mark){
   ${dots.join('')}</g>`;
 }
 
-function kpmDrawSalesPlot(host,points,state,{monthlyAverage,openSpu}){
+function kpmDrawSalesPlot(host,points,state,{openSpu}){
  const width=host.clientWidth,height=340,bottom=height-10,top=38;
  if(!width)return;
  const metrics=kpmTrendMetrics,keys=kpmTrendSeries.filter(k=>!state.hidden.includes(k));
- const title=key=>salesTrendMetricName(metrics,key,monthlyAverage);
+ const title=key=>metrics[key][0];
  const caption=key=>title(key)+(['元','w'].includes(metrics[key][1])?' ('+metrics[key][1]+')':'');
  const a=kpmTrendAxis(metrics,points,['gsv'],top,bottom);
  const b=kpmTrendAxis(metrics,points,['margin','share'],top,bottom);

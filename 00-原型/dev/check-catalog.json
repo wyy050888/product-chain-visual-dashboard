@@ -336,6 +336,7 @@
     "file": "./checks/key-product-statistics.mjs",
     "export": "keyProductStatistics"
   },
+  "primaryChannelPrices": {"file":"./checks/primary-channel-prices.mjs","export":"primaryChannelPrices"},
   "newProductPrices": {
     "file": "./checks/new-products-price.mjs",
     "export": "newProductPrices"
@@ -502,6 +503,14 @@
   "multiFilters": {
     "file": "./checks/multi-filters.mjs",
     "export": "multiFilters"
+  },
+  "newProductCardHelp": {
+    "file": "./checks/new-product-card-help.mjs",
+    "export": "newProductCardHelp"
+  },
+  "newSalesGoals": {
+    "file": "./checks/new-sales-goals.mjs",
+    "export": "newSalesGoals"
   },
   "newProductCost": {
     "file": "./checks/new-product-cost.mjs",

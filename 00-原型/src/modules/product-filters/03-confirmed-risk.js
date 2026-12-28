@@ -89,7 +89,11 @@ irRules=function(){return '库存仅按全公司统计，不按平台筛选。�
 // 所选期间平台净销量先满足门槛，再判断退货增长；处罚不独立触发入榜。
 rrRows=function(){
  const w=upWindow();
- const rows=rrAll().filter(r=>pfIncludes(rrState.platform,r.channel)).map(r=>{
+ const main=new Map();
+ const rows=rrAll().filter(r=>{
+  if(!main.has(r.spuId))main.set(r.spuId,rpMainReturnFacts(upIdentity(r),w)?.platform);
+  return main.get(r.spuId)===r.channel&&pfIncludes(rrState.platform,r.channel);
+ }).map(r=>{
   const m=qrbMonthly(upProduct(upIdentity(r)),r.channel,w.end,w.start);
   const fineEvents=m.events.filter(e=>e.type==='罚款'),penaltyCount=m.events.length,penaltyMetrics={qualityPenaltyCount:penaltyCount,qualityFine:m.fine};
   const fineHit=fineEvents.some(e=>brcMatch('shops.fine',Number(e.amount),penaltyMetrics));

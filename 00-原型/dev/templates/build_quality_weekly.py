@@ -100,7 +100,7 @@ def sanitize(source, target, role):
                     date_styles[style_index] = str(len(xfs))
                     xfs.append(xf)
                 cell.set('s', date_styles[style_index])
-        if num_format in (9, 10, 176) and addr not in fixed | followers and row <= end_row:
+        elif num_format in (9, 10, 176) and addr not in fixed | followers and row <= end_row:
             formats[addr] = 'percent'
 
         old = cell.findtext(NS + 'v') or ''
@@ -175,9 +175,14 @@ def javascript_layout(layouts):
     def js(value):
         return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
-    lines = ['// 由 dev/templates/build_quality_weekly.py 从四份工作簿生成；坐标从 1 开始。', 'const qcWeeklyLayouts = {']
+    lines = ['// 由 dev/templates/build_quality_weekly.py 从岗位工作簿生成；坐标从 1 开始。', 'const qcWeeklyLayouts = {']
     for role, layout in layouts.items():
         lines.append(f'  {role}: {{')
+        # 提示行允许直接填写，未改动时不算填报。
+        if ROLES[role].get('prompts'):
+            fields = layout['cells'].copy()
+            prompts = {addr: fields.pop(addr) for addr in ROLES[role]['prompts']}
+            layout = dict(layout, cells=fields, prompts=prompts)
         for key, value in layout.items():
             if key in ('cells', 'formulas', 'formats'):
                 grouped = defaultdict(list)

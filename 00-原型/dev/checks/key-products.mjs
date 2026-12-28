@@ -103,7 +103,7 @@ export async function keyProducts(page){
  // 部门已使用独立入口，跨页行为由pageEntries/productCenter专项覆盖。
  // 切换期间后重新筛选有销售的 SPU，最新库存快照保持一致。
  await root.locator('[data-time-mode="year"]').click();await verifyKeyProductChart(page);await root.locator('[data-time-year]').selectOption('2025');data=await snapshot();await verifyKeyProductChart(page);
- assert(data.rows.every(p=>p.facts.sales>0),'未销售的 SPU 不参与筛选计数和明细');assert.equal(await root.locator('[data-kpm-grade="unrated"]').count(),0);
+ assert(data.rows.every(p=>p.facts.netSales>0),'去退后销量不大于 0 的 SPU 不参与筛选计数和明细');assert.equal(await root.locator('[data-kpm-grade="unrated"]').count(),0);
  for(const p of data.rows)assert.deepEqual(p.stock,first.rows.find(a=>a.spuId===p.spuId).stock,'期间切换不改变公司最新库存');
  assert.equal(data.visible.length,data.rows.length,'有销售的 SPU 不因未分级而被排除');
  assert.equal(await root.locator('[data-kpm-scope-filter="season"][data-kpm-scope-value="all"] span').innerText(),String(data.rows.length));

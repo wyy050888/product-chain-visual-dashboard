@@ -18,7 +18,7 @@ export async function verifyProjectChartDimensions(page){
   const current=await page.evaluate(()=>({main:projectPanoramaAudit()}));
   assert.equal(current.main.state.distribution,dimension);
   const labels=await page.locator('.pp-distribution .pp-bar-label').allTextContents();
-  assert.deepEqual([...labels].sort(),[...new Set(before.main.scope.map(row=>row[dimension]))].sort(),'图表显示当前维度分组');
+  assert.deepEqual([...labels].sort(),[...new Set(before.main.scope.map(row=>row[dimension].replace(/^(自研|自选)开发$/,'$1')))].sort(),'图表显示当前维度分组');
   assert.deepEqual(await page.locator('.pp-distribution .pp-bar-label').allTextContents(),labels);
   assert.deepEqual(await page.locator('.pp-departments .pp-bar-label').allTextContents(),labels);
   assert.equal(current.main.state.riskDepartment,'产品中心','保留责任部门');

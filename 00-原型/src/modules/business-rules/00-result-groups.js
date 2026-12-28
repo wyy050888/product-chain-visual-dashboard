@@ -31,7 +31,7 @@ function brcResultMatch(id,metrics,source=brcConditions()){let cache=brcResultMa
 function brcResultText(id,source=brcConditions()){
  const group=brcResultGroup(id),metrics=new Map(group.keys.flatMap(key=>brcMetricConfig(key).choices.map(metric=>[metric.id,metric])));
  // 默认排除状态用业务文案展示，保留布尔条件本身及其他配置的描述。
- const text=c=>c.conditions?brcJoinConditionText(c,text):c.metric==='excluded'&&c.op==='eq'&&c.a===0?'非清仓品、非下架品':(metrics.get(c.metric)?.label||'—')+brcMetricConditionText(metrics.get(c.metric),c);
+ const text=c=>c.conditions?brcJoinConditionText(c,text):c.metric==='excluded'&&c.op==='eq'&&c.a===0?'非清仓品、非下市品':(metrics.get(c.metric)?.label||'—')+brcMetricConditionText(metrics.get(c.metric),c);
  return text(brcResultCondition(id,source));
 }
 function brcResultKeyActive(id,key){return brcResultMembers(id).includes(key)}

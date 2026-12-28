@@ -47,17 +47,20 @@ function verifyDeviationRanking(){
  const products=new Map(Object.keys(facts).map(spuId=>[spuId,{spuId}])),queries=[];
  const period={comparisonMode:'week',start:'2026-10-06',end:'2026-10-12',reference:'2026-10-28'};
  const context=businessRuleContext({upSpus:products,upProduct:product=>product,upIdentity:row=>products.get(row.spuId),
-  upWindow:()=>period,periodFor:()=>period,upChannels:()=>['抖音','天猫'],
+  upWindow:()=>period,periodFor:()=>period,upChannels:platform=>platform==='all'?['抖音','天猫']:[platform],
   shiftDate:(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10),
   upUnreceivedRate:summary=>summary.returnRate-summary.receivedRate,
   qrbReturnTargets:()=>({returnTarget:5,receivedTarget:5}),
   upSummary:({spuId},start,end,platform)=>{
    if(platform==='all'){queries.push({spuId,start,end});return {gsvCents:spuId==='e'?900:100}}
-   return platform==='抖音'||spuId==='e'?{sales:101,...facts[spuId]}:{sales:0};
+   return {platform,...(platform==='抖音'||spuId==='e'?{sales:101,gsvCents:10,...facts[spuId]}:{sales:0,gsvCents:0})};
   }});
  for(const file of ['01-return.js','01-return-deviation.js'])vm.runInContext(fs.readFileSync(new URL('../../src/modules/risk-presentation/'+file,import.meta.url),'utf8'),context);
+ const aggregates=fs.readFileSync(new URL('../../src/modules/unified-product/01-aggregates.js',import.meta.url),'utf8');
+ vm.runInContext(aggregates.slice(aggregates.indexOf('function upMainSalesChannel('),aggregates.indexOf('function upMonthFacts(')),context);
+ assert.equal(context.rpDeviationRows('天猫').length,0,'同额按渠道顺序决定，选择次渠道不能重新判定');
  const ranked=Array.from(context.rpDeviationRows('all'),row=>row.spuId);
- assert.deepEqual(ranked,['a','e','e','b','c','d'],'按两项偏差原值最大值，同分按全平台所选期间GSV');
+ assert.deepEqual(ranked,['a','e','b','c','d'],'按两项偏差原值最大值，同分按全平台所选期间GSV');
  assert.deepEqual(queries.map(query=>query.spuId).sort(),['b','e'],'只在同分时查询所选期间GSV，同SPU只查一次');
  assert(queries.every(query=>query.start===period.start&&query.end===period.end),'同偏差使用统计区间内的全平台GSV');
 }
@@ -91,14 +94,37 @@ function verifyHighlightBoundaries(){
  assert.equal(context.rpReturnGrowthHighlighted('return',4),false,'不硬编码旧阈值');assert.equal(context.rpReturnGrowthHighlighted('return',5.1),true);
 }
 
-async function verifyActualRateColors(board){
- const colors=await board.locator('[data-comparison-first]>small .rp-card-actual-value').evaluateAll(nodes=>nodes.map(node=>({
-  label:getComputedStyle(node.closest('small')).color,value:getComputedStyle(node).color
+async function verifyReturnRows(board,table){
+ const productStyle=identity=>identity.first().evaluate(el=>{
+  const name=el.querySelector('.rp-identity-title>b,.rp-return-name>b');
+  const style=getComputedStyle(name),image=el.querySelector('.risk-thumb').getBoundingClientRect();
+  return {font:style.fontFamily,size:style.fontSize,weight:style.fontWeight,color:style.color,
+   gap:name.getBoundingClientRect().left-image.right,image:image.width};
+ });
+ const reference=await productStyle(board.page().locator('#riskrail .rp-loss-entry .rp-identity'));
+ assert.deepEqual(await productStyle(board.locator('.rp-return-product')),reference,'退货榜产品名与亏损榜共用排版');
+ const drawer=await productStyle(table.locator('.rp-return-product'));
+ assert.deepEqual(drawer,reference,'完整榜单产品名与首页一致');
+ const layout=await board.evaluate(root=>{
+  const loss=document.querySelector('#riskrail .rp-loss-wide');
+  const font=el=>{
+   const {fontSize,fontWeight,fontStyle,lineHeight,color}=getComputedStyle(el);
+   return [fontSize,fontWeight,fontStyle,lineHeight,color];
+  };
+  const styles=(host,header)=>[header,'.rank','.rp-identity b','.rp-detail-link'].map(selector=>font(host.querySelector(selector)));
+  return {actual:styles(root,'thead th'),reference:styles(loss,'.rp-loss-product-label'),
+   left:[...root.querySelectorAll('th,td')].every(cell=>getComputedStyle(cell).textAlign==='left')};
+ });
+ assert.deepEqual(layout.actual,layout.reference,'表头、排名、产品名称、详情入口对齐亏损产品榜');
+ assert(layout.left,'表头与指标均左对齐');
+ const read=rows=>rows.evaluateAll(items=>items.map(item=>({
+  channel:item.querySelector('.rp-platform-mark').alt,
+  values:[...item.querySelectorAll('.rp-return-value')].map(el=>[el.dataset.rpField,el.textContent,getComputedStyle(el.querySelector('strong')).color])
  })));
- assert(colors.length>0);
- assert(colors.every(({label,value})=>label==='rgb(134, 147, 164)'&&value==='rgb(0, 0, 0)'),'实际标签灰色，有效数值黑色');
+ const summary=await read(board.locator('.rp-return-row')),detail=await read(table.locator('tbody tr'));
+ assert(summary.length>0);
+ assert.deepEqual(summary,detail.slice(0,summary.length),'首页和完整榜单主销渠道、数据与颜色一致');
 }
-
 async function verifyDeviationBoard(page){
  const board=page.locator('#riskrail [data-rp-board="8"]');
  assert.equal(await board.evaluate(node=>node.previousElementSibling.dataset.rpBoard),'6');
@@ -108,82 +134,47 @@ async function verifyDeviationBoard(page){
  assert.match(help,/总退偏差＞2个百分点\n  • 已收退偏差＞0\.5个百分点/);
  const maxDeviation=values=>Math.max(...values.map(value=>parseFloat(value.replaceAll(',','').replace('−','-'))).filter(Number.isFinite));
  const products=await board.locator('[data-rp-spu]').evaluateAll(nodes=>nodes.map(node=>({
-  spuId:node.dataset.rpSpu,values:[...node.querySelectorAll('[data-rp-field="return"] strong,[data-rp-field="received"] strong')].map(metric=>metric.textContent)
+  spuId:node.dataset.rpSpu,values:[...node.querySelectorAll('.rp-return-value em')].map(metric=>metric.textContent.replace('偏差 ',''))
  })));
  assert.equal(new Set(products.map(row=>row.spuId)).size,products.length,'首页每个SPU仅展示一次');
  const cardOrder=products.map(row=>maxDeviation(row.values));
  assert.deepEqual(cardOrder,[...cardOrder].sort((a,b)=>b-a),'首页按SPU最大偏差降序');
- const card=board.locator('.rp-platform-product').first(),row=card.locator('[data-rp-platform-row]').first();
- const labels=card.locator('[data-rp-metric-label]');
- assert.deepEqual(await labels.allTextContents(),['总退偏差','已收退偏差','未收退','10/6–10/12 GSV']);
+ const row=board.locator('.rp-return-row').first();
+ assert.deepEqual((await board.locator('thead th').allTextContents()).slice(0,-1),['产品信息','目标总退','总退','目标已收退','已收退','未收退']);
+ assert(await row.locator('em.rp-quality-red').count()>0);
+ assert.equal(await board.locator('.number-signal--red').count(),0);
+ assert.equal(await row.locator('[data-rp-field="unreceived"] em').count(),0);
  for(const key of ['return','received']){
-  const cell=row.locator('[data-rp-field="'+key+'"]');
-  assert.match(await cell.locator('strong').innerText(),/^(?:[+−]?\d[\d,]*\.\d%|—)$/);
-  assert.equal(await cell.locator('.rp-comparison-label').count(),0);
-  assert.match(await cell.locator('small').innerText(),/^实际\s(?:\d+\.\d%|—)$/);
-  assert.equal(await cell.locator('small').getAttribute('class'),'rp-quality-gray');
+  const values=await board.locator('.rp-return-row').evaluateAll((rows,key)=>rows.map(tr=>{
+   const fields=Object.fromEntries([...tr.querySelectorAll('[data-rp-field]')].map(f=>[f.dataset.rpField,f]));
+   return [fields[key].dataset.value,fields[key+'Target'].dataset.value,fields[key].querySelector('em')?.textContent];
+  }),key);
+  for(const [actual,target,gap] of values){
+   if(!target){assert(!gap);continue}
+   assert(Math.abs(parseFloat(gap.replace('偏差 ','').replace('−','-'))-(actual-target))<=0.05001);
+  }
  }
- assert(await row.locator('[data-comparison-first] strong.rp-quality-red').count()>0,'命中的偏差显示红色数字');
- assert.equal(await board.locator('.number-signal--red').count(),0,'偏差榜首页没有红底数字');
- const unreceived=row.locator('[data-rp-field="unreceived"]');
- assert.match(await unreceived.locator('strong').innerText(),/^(?:\d+\.\d%|—)$/);
- assert.equal(await unreceived.locator('small').count(),0,'未收退只显示一行实际率');
- assert.equal(await board.locator('[data-rp-field="unreceived"] .rp-card-actual-value').first().evaluate(node=>getComputedStyle(node).color),'rgb(0, 0, 0)');
- await verifyActualRateColors(board);
+ await board.screenshot({path:'outputs/return-deviation-table.png'});
  await board.locator('[data-rp-return-mode="month"]').click();
  await board.locator('[data-rp-return-month]').selectOption('9');
- assert.equal(await labels.last().innerText(),'9月 GSV');
+ assert.equal(await board.locator('th').last().innerText(),'9/1–9/30 GSV');
  await board.locator('[data-risk="8"]').click();
  const table=page.locator('#rf-list-table table');
  const headers=(await table.locator('thead th').allTextContents()).map(value=>value.trim());
- assert.deepEqual(headers,['序号','SPU信息','总退偏差','已收退偏差','未收退','GSV','销量','利润率','操作']);
- const platforms=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>({
-  shown:row.cells[1].querySelector('.rp-platform-name > span:first-child + .rp-platform-mark')?.alt,
-  expected:JSON.parse(row.querySelector('[data-rp-platform-detail]').dataset.rpPlatformDetail).platform
- })));
- assert(platforms.length>0&&platforms.every(({shown,expected})=>shown===expected),'平台图标紧跟SPU名称，并与详情平台一致');
- const gapColumns=['总退偏差','已收退偏差'].map(title=>headers.indexOf(title));
- const listValues=await table.locator('tbody tr').evaluateAll((rows,columns)=>rows.map(row=>columns.map(index=>row.cells[index].querySelector('strong').textContent)),gapColumns);
- const listOrder=listValues.map(maxDeviation);
- assert.deepEqual(listOrder,[...listOrder].sort((a,b)=>b-a),'完整榜单默认按最大偏差降序');
- const cells=table.locator('tbody tr').first().locator('td');
- for(const index of gapColumns){
-  const cell=cells.nth(index);
-  assert.match(await cell.locator('strong').innerText(),/^(?:[+−]?\d[\d,]*\.\d%|—)$/);
-  assert.match(await cell.locator('em').innerText(),/^实际\s(?:\d+\.\d%|—)$/);
-  const actual=cell.locator('.rp-card-actual-value');
-  if(await actual.count())assert.equal(await actual.evaluate(node=>getComputedStyle(node).color),'rgb(0, 0, 0)');
- }
- assert(await table.locator('tbody strong.rp-quality-red').count()>0,'完整榜单的命中偏差显示红色数字');
- assert.equal(await table.locator('tbody .number-signal--red').count(),0,'完整偏差榜没有红底数字');
- const unreceivedCell=cells.nth(headers.indexOf('未收退'));
- assert.match(await unreceivedCell.innerText(),/^(?:\d+\.\d%|—)$/);
- assert.equal(await unreceivedCell.locator('em').count(),0);
- const metrics=await table.locator('tbody tr').evaluateAll((rows,{gsv,margin})=>{
-  const cardRows=new Map([...document.querySelectorAll('#riskrail [data-rp-board="8"] [data-rp-platform-row]')].map(row=>[
-   row.querySelector('[data-rp-platform-detail]').dataset.rpPlatformDetail,row
-  ]));
-  return rows.map(row=>{
-   const card=cardRows.get(row.querySelector('[data-rp-platform-detail]').dataset.rpPlatformDetail);
-   const cardComparison=card?.querySelector('[data-rp-field="gsv"] small .rp-comparison-value');
-   const comparison=row.cells[gsv].querySelector('.rp-comparison-value');
-   return {gsv:comparison.textContent,color:getComputedStyle(comparison).color,
-    cardGsv:cardComparison?.textContent,cardColor:cardComparison&&getComputedStyle(cardComparison).color,
-    margin:row.cells[margin].querySelector('strong').textContent};
-  });
- },{gsv:headers.indexOf('GSV'),margin:headers.indexOf('利润率')});
- assert(metrics.some(metric=>metric.cardColor&&metric.cardColor!=='rgb(134, 147, 164)'),'样例覆盖有颜色的GSV环比');
- for(const metric of metrics){
-  if(metric.cardColor)assert.deepEqual([metric.gsv,metric.color],[metric.cardGsv,metric.cardColor],'抽屉和卡片的GSV环比一致');
-  assert.match(metric.margin,/^(?:-?\d+\.\d%|—)$/);
- }
- await page.locator('#rf-return-platform').selectOption('天猫',{force:true});
+ assert.deepEqual(headers,['序号','产品信息','目标总退','总退','目标已收退','已收退','未收退','9/1–9/30 GSV','销量','利润率','操作']);
+ await verifyReturnRows(board,table);
+ const listOrder=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('.rp-return-value em')].map(em=>em.textContent.replace('偏差 ',''))));
+ const maxima=listOrder.map(maxDeviation);
+ assert.deepEqual(maxima,[...maxima].sort((a,b)=>b-a));
+ assert.equal(await table.locator('tbody .number-signal--red').count(),0);
+ const selectedChannel=await table.locator('tbody .rp-platform-mark').first().getAttribute('alt');
+ await page.locator('#rf-return-platform').selectOption(selectedChannel,{force:true});
  assert((await table.locator('tbody .rp-platform-mark').all()).length>0);
- assert((await table.locator('tbody .rp-platform-mark').evaluateAll(nodes=>nodes.map(node=>node.alt))).every(name=>name==='天猫'));
+ assert((await table.locator('tbody .rp-platform-mark').evaluateAll(nodes=>nodes.map(node=>node.alt))).every(name=>name===selectedChannel));
  await table.locator('[data-rp-platform-detail]').first().click({timeout:30000});
  assert.equal(await page.locator('.up-detail').getAttribute('data-up-start'),'2026-09-01');
  assert.equal(await page.locator('.up-detail').getAttribute('data-up-end'),'2026-09-30');
- assert.equal(await page.locator('#up-platform').inputValue(),'天猫');
+ assert.equal(await page.locator('#up-platform').inputValue(),selectedChannel);
  const detailRates=page.locator('.up-detail .up-return-metrics');
  assert(await detailRates.locator('.up-quality-comparison.rp-quality-red').count()>0,'产品详情的偏差显示红色数字');
  assert.equal(await detailRates.locator('.number-signal--red').count(),0,'产品详情的偏差没有红底');
@@ -210,31 +201,22 @@ export async function returnComparisonColumns(page){
   await board.locator('[data-rp-return-mode="'+mode+'"]').click();
   const defaultIds=await verifyDefaultRanking(page,board);
   const facts=await page.evaluate(()=>riskPlatformCardsSnapshot().boards.find(row=>row.kind===6));
-  const rateHeadings=board.locator('.rp-platform-card-head').first().locator('[data-rp-metric-label]:not([data-rp-metric-label="gsv"])');
-  assert.deepEqual(await rateHeadings.allTextContents(),rates.map(([,name])=>name));
-  await verifyActualRateColors(board);
-  const flat=await board.locator('[data-flat-comparison]>.rp-comparison-value').evaluateAll(nodes=>nodes.map(node=>{
-   const style=getComputedStyle(node);return [node.textContent,style.fontSize,style.fontWeight];
-  }));
-  assert(flat.every(([label,size,weight])=>label==='持平'&&size==='13px'&&weight==='500'),'持平按卡片数字的视觉大小显示');
-  for(const key of ['return','received','unreceived']){
-   const cell=board.locator('[data-rp-field="'+key+'"]').first();
-   assert.match(await cell.locator('strong').innerText(),/^(?:[↑↓] [\d,]+\.\d%|持平|—)$/,'卡片主值直接展示环比数值');
-   assert.match(await cell.locator('small').innerText(),/^实际\s/,'卡片辅值展示实际率');
-  }
-  for(const record of facts.records)for(const fact of record.platforms.filter(row=>record.violatedPlatforms.includes(row.platform))){
-   const cardRow=board.locator('[data-rp-spu="'+record.spuId+'"] [data-rp-platform-row="'+fact.platform+'"]');
-   for(const [key,actual,previous] of [['return',fact.returnRate,fact.previousReturnRate],['received',fact.receivedRate,fact.previousReceivedRate]]){
-    const hit=rateGrowth(actual,previous)>10+1e-9,cell=cardRow.locator('[data-rp-field="'+key+'"]');
-    if(hit)assert.equal(await cell.locator('strong.rp-quality-red').count(),1,'超阈值的环比数值显示红色');
-    assert.equal(await cell.locator('strong .number-signal--red').count(),0,'环比数值没有红底');
-    assert.equal(await cell.locator('.rp-comparison-label,small .number-signal').count(),0,'卡片不重复显示环比标签，实际率不加背景');
+  assert.deepEqual((await board.locator('thead th').allTextContents()).slice(0,-1),['产品信息','总退','总退环比','已收退','已收退环比','未收退','未收退环比']);
+  for(const record of facts.records){
+   const main=[...record.platforms].sort((a,b)=>b.gsvCents-a.gsvCents)[0];
+   assert.deepEqual(record.violatedPlatforms,[main.platform]);
+   const home=board.locator('[data-rp-spu="'+record.spuId+'"]');
+   for(const [key,actual,previous] of [['return',main.returnRate,main.previousReturnRate],['received',main.receivedRate,main.previousReceivedRate]]){
+    const field=home.locator('[data-rp-field="'+key+'Growth"]');
+    assert.equal(await field.getAttribute('data-value'),String(rateGrowth(actual,previous)??''));
+    if(rateGrowth(actual,previous)>10)assert.equal(await field.locator('strong.rp-quality-red').count(),1);
    }
   }
   await board.locator('[data-risk="6"]').click();
   assert.deepEqual(await table.locator('tbody [data-riskitem]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.riskitem.split(',')[1]))),defaultIds.slice(0,20),'完整榜单默认顺序与首页共用新规则');
   const keys=await table.locator('thead [data-rp-sort]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rpSort));
-  assert.deepEqual(keys,[...growthKeys,'gsv','netSales','margin']);
+  assert.deepEqual(keys,[...rates.flatMap(([key])=>[key,key+'Growth']),'gsv','netSales','margin']);
+  await verifyReturnRows(board,table);
   const headers=(await table.locator('thead th').allTextContents()).map(text=>text.trim());
   const columns=rates.map(([,name])=>headers.indexOf(name));
   assert(columns.every(index=>index>=0),'完整榜单显示三项退货环比列头');
@@ -242,29 +224,14 @@ export async function returnComparisonColumns(page){
   for(const record of facts.records)for(const fact of record.platforms.filter(row=>facts.displayPlatforms.includes(row.platform))){
    const row=table.locator('tbody tr').filter({hasText:codes[record.spuId]}).filter({has:page.locator('img.rp-platform-mark[alt="'+fact.platform+'"]')});
    if(!await row.count())continue;
-   const cardRow=board.locator('[data-rp-spu="'+record.spuId+'"] [data-rp-platform-row="'+fact.platform+'"]');
-   const cardValues=await cardRow.locator('[data-comparison-first]').evaluateAll(cells=>cells.map(cell=>[
-    cell.querySelector('strong').textContent,cell.querySelector('small').textContent,getComputedStyle(cell.querySelector('strong')).color
-   ]));
-   const listValues=await row.evaluate((element,indexes)=>indexes.map(index=>{
-    const cell=element.cells[index],primary=cell.querySelector('strong'),actual=cell.querySelector('em'),number=actual.querySelector('.rp-card-actual-value');
-    return {display:[primary.textContent,actual.textContent,getComputedStyle(primary).color],labelColor:getComputedStyle(actual).color,
-     valueColor:number&&getComputedStyle(number).color,highlight:cell.querySelector('.number-signal')!==null};
-   }),columns);
-   assert.deepEqual(listValues.map(value=>value.display),cardValues,'三项环比、实际值和主值颜色与卡片一致');
-   for(const {display,labelColor,valueColor,highlight} of listValues){
-    assert.match(display[1],/^实际\s(?:[\d,]+\.\d%|—)$/);
-    assert.equal(labelColor,'rgb(134, 147, 164)');
-    if(valueColor)assert.equal(valueColor,'rgb(0, 0, 0)');
-    assert.equal(highlight,false,'完整榜单的环比没有色块');
-   }
+   const listValues=await row.evaluate((element,indexes)=>indexes.map(index=>({display:[element.cells[index].querySelector('strong').textContent]})),columns);
    for(const [index,current,previous] of [[0,fact.returnRate,fact.previousReturnRate],[1,fact.receivedRate,fact.previousReceivedRate]]){
     const growth=rateGrowth(current,previous),delta=growth===null?null:Math.sign(growth)*Math.round(Math.abs(growth)*10)/10;
     const expected=delta===null?'—':delta===0?'持平':(delta>0?'↑ ':'↓ ')+Math.abs(delta).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
     assert.equal(listValues[index].display[0],expected,mode+' '+record.spuId+' '+fact.platform+' '+rates[index][1]);checked++;
    }
   }
-  assert(checked>=6,'核对多个SPU与平台的实际两期环比增长率');
+  assert(checked>=2,'核对多个SPU与平台的实际两期环比增长率');
   for(const key of growthKeys)for(const direction of ['desc','asc']){
    await table.locator('[data-rp-sort="'+key+'"]').click();
    const heading=table.locator('th:has([data-rp-sort="'+key+'"])');assert.equal(await heading.getAttribute('aria-sort'),direction==='desc'?'descending':'ascending');

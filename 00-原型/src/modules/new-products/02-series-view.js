@@ -1,23 +1,22 @@
 function nspSeriesHeader(){
- return 'SPU系列'+nspKpiHelp('SPU系列','GSV最高的渠道为主销渠道');
+ return 'SPU系列'+nspKpiHelp('SPU系列',primaryChannelRule);
 }
 
 function nspSpuCell(product,{leading=''}={}){
  const names=product.members.map(member=>member.name);
  const channel=product.primarySales?.channel;
- const icon=channel?`<span class="nsp-primary-channel" data-nsp-primary-channel="${esc(channel)}">${rpPlatformMark(channel)}</span>`:'';
- const projectType=esc(product.developmentType==='-'?'—':product.developmentType);
- const typeTag='<span class="nsp-assessment-project-type" data-project-type="'+projectType+'">'+projectType+'</span>';
+ const icon=channel?`<span class="nsp-primary-channel" data-nsp-primary-channel="${esc(channel)}">${rpPlatformMark(channel,{primary:true})}</span>`:'';
+ const projectType=esc(product.developmentType?.trim()||'');
+ const typeTag=projectType&&!/^[-—–]+$/.test(projectType)
+  ?`<span class="nsp-assessment-project-type" data-project-type="${projectType}">${projectType}</span>`:'';
  const namesMarkup=names.slice(0,3).map(name=>'<li>'+esc(name)+'</li>').join('');
  return '<div class="prodname nsp-spu-cell" title="'+esc(names.join('\n'))+'">'+leading+riskThumbnail(names[0])+
   '<div class="nsp-spu-name-row"><ul class="nsp-spu-names">'+namesMarkup+
   (names.length>3?'<li class="nsp-spu-more">另有 '+(names.length-3)+' 个 SPU</li>':'')+'</ul>'+icon+typeTag+'</div></div>';
 }
 
-function nspGuidePriceText({guidePriceCents,guidePriceMaxCents}){
- if(!Number.isFinite(guidePriceCents))return '—';
- const low=fmt(guidePriceCents/100,2);
- return (guidePriceCents===guidePriceMaxCents?low:low+'–'+fmt(guidePriceMaxCents/100,2))+'元';
+function nspGuidePriceText({guidePriceCents}){
+ return Number.isFinite(guidePriceCents)?fmt(guidePriceCents/100,2)+'元':'—';
 }
 
 function nspSpuPicker(product,assessment=false){

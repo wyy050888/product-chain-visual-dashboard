@@ -50,7 +50,7 @@ const rmQualityOverviewModules=[
  rmGroup('risk','风险预警',rmQualityRankings),rmAiModules,rmQualityPeopleModule,
  rmCommonModules.find(item=>item.id==='new'),
  {...rmProjectProgressModule,children:rmProjectProgressModule.children.map(item=>({...item,defaultDepartments:[qcDepartment]}))},
- rmModule('cost-benefit','品质整改项目成本收益台账'),
+ rmModule('cost-benefit','品质经营'),
  rmCommonModules.find(item=>item.id==='lifecycle'),rmCommonModules.find(item=>item.id==='key-products'),
  {...rmCostModule,defaultDepartments:['quality']}
 ];

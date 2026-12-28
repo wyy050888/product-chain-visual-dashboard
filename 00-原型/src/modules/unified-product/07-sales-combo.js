@@ -114,7 +114,7 @@ function salesComboChart({mode,points,scale,title,series,newProducts}){
    <div class="nsp-trend-legend">${legend}</div>
    <div class="nsp-trend-frame${crossYear?' is-cross-year':''}" aria-hidden="true">
     ${ticks}
-    ${newProducts?`<div class="nsp-axis-caption">${caption}<b>新品上市数</b><b>新品动销数</b></div>`:''}
+    ${newProducts?`<div class="nsp-axis-caption">${caption}<b>新品上市数</b><b>动销新品数</b></div>`:''}
     <div class="nsp-trend-window">
      <div class="nsp-trend-plot">
       <div data-trend-key="gsv">${bars}</div>${lines}
@@ -142,7 +142,7 @@ function bindSalesCombo(root,{points,scale,series}){
   body.style.setProperty('--cursor',(i+.5)*100/points.length+'%');
   if(columns[i]){
    columns[i].classList.add('is-current');
-   text.push('新品上市数 '+p.fresh+'个','新品动销数 '+p.count+'个');
+   text.push('新品上市数 '+p.fresh+'个','动销新品数 '+p.count+'个');
   }
   series.forEach((s,k)=>{
    const value=p[s.key],formatted=salesComboText(value,s);

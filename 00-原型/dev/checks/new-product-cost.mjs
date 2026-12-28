@@ -49,19 +49,25 @@ export async function newProductCost(page){
  await page.reload({waitUntil:'domcontentloaded'});
  await page.setViewportSize({width:1920,height:1080});
  await page.locator('a[href="#new"]').click();
- const cards=page.locator('#newtop .nsp-project-kpis .newmetric'),card=page.locator('#newtop .nsp-cost-kpi');
+ const cards=page.locator('#newtop .nsp-kpis .newmetric'),card=page.locator('#newtop .nsp-cost-kpi');
  await card.waitFor();
- const colors=await cards.evaluateAll(els=>els.map(el=>getComputedStyle(el,'::before').backgroundColor));
- assert.deepEqual(colors,['purple','purple','blue','purple','purple','blue'].map(c=>c==='blue'?'rgb(109, 152, 214)':'rgb(139, 130, 214)'));
+ assert.equal(await cards.count(),12);
+ const surfaces=await cards.evaluateAll(els=>els.map(el=>{
+  const style=getComputedStyle(el);
+  return [style.backgroundImage,style.borderColor];
+ }));
+ assert.match(surfaces[0][0],/linear-gradient/);
+ for(const surface of surfaces)assert.deepEqual(surface,surfaces[0],'新品指标卡统一渐变底色和边框');
+ assert.equal(await cards.locator('.nsp-period:visible').count(),0,'季度视图不重复展示季度标签');
  await card.locator('.metric-help').hover();
  const tip=page.locator('#metric-tooltip');
  await tip.waitFor({state:'visible'});
  assert.match(await tip.innerText(),/工厂供价/);
- assert.deepEqual(await tip.locator('dt').allTextContents(),['统计周期','项目范围']);
+ assert.deepEqual(await tip.locator('dt').allTextContents(),['项目范围','达成条件']);
  assert.match(await tip.locator('.nsp-tip-formula').innerText(),/达成项目数 ÷ 纳入项目总数/);
  assert.equal(await tip.locator('.nsp-tip-note').count(),0);
- assert.match(await card.innerText(),/Q4新品目标成本达标率/);
- assert.equal(await card.locator('.nsp-success-target').innerText(),'目标 ≥95%');
+ assert.match(await card.innerText(),/^新品成本达成率/);
+ assert.equal(await card.locator('.nsp-success-target').innerText(),'目标 95%');
  assert.equal(await card.locator('.num').textContent(),'75.0%');
  const link=card.locator('[data-nsp-cost-open]');
  assert.equal(await link.innerText(),'查看季度明细');
@@ -80,7 +86,7 @@ export async function newProductCost(page){
  await drawer.waitFor();
  assert.equal(await page.locator('#drawer-tabs').isVisible(),false);
  assert.equal(await drawer.locator('.nsp-cost-note').count(),0);
- assert.match(await page.locator('#dialogtitle').innerText(),/Q4新品目标成本达标率明细/);
+ assert.match(await page.locator('#dialogtitle').innerText(),/Q4新品成本达成率明细/);
  assert.doesNotMatch(await page.locator('#dialog').innerText(),/示例|样例|模拟数据/);
  assert.deepEqual(await drawer.locator('th').allTextContents(),['产品名称','采购','封样报价时间','产品版本','目标工厂供价','最终工厂供价','差额','操作']);
  const views=drawer.getByRole('button',{name:'查看',exact:true});
@@ -120,6 +126,10 @@ export async function newProductCost(page){
  assert.notEqual(colorsOver[0],await drawer.locator('.nsp-cost-unset').evaluate(n=>getComputedStyle(n).color));
  assert.equal(await drawer.locator('[data-cost-follow-up] .nsp-cost-buyer').innerText(),'袁野');
  assert.deepEqual(await drawer.locator('[data-cost-filter] > span').allTextContents(),['8','6','2','1']);
+ assert(await drawer.locator('[data-cost-filter="followUp"] > span').evaluate(count=>{
+  const help=count.closest('.nsp-cost-option').querySelector('.metric-help');
+  return count.getBoundingClientRect().right<help.getBoundingClientRect().left;
+ }),'缺少报价的数量与问号应分开显示');
  assert.equal(await drawer.locator('[data-over]').count(),1);
  assert.match(await drawer.locator('[data-cost-follow-up]').innerText(),/Q75/);
  const counts=await drawer.locator('[data-cost-filter] > span').allTextContents();
@@ -149,12 +159,12 @@ export async function newProductCost(page){
  const year=card.locator('[data-nsp-cost-open="year"]');
  await year.waitFor();
  assert.equal(await year.innerText(),'查看年度明细');
- assert.match(await card.innerText(),/26年新品目标成本达标率/);
- assert.equal(await card.locator('.nsp-success-target').innerText(),'目标 ≥95%');
+ assert.match(await card.innerText(),/^新品成本达成率/);
+ assert.equal(await card.locator('.nsp-success-target').innerText(),'目标 95%');
  assert.equal(await card.locator('.num').textContent(),'81.3%');
  await year.press('Enter');
  await drawer.waitFor();
- assert.match(await page.locator('#dialogtitle').innerText(),/26年新品目标成本达标率明细/);
+ assert.match(await page.locator('#dialogtitle').innerText(),/26年新品成本达成率明细/);
  assert.equal(await page.locator('#drawer-tabs').isVisible(),false);
  assert.equal(await status.count(),16);
  assert.equal(await views.count(),16);

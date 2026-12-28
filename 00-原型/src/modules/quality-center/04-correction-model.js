@@ -9,15 +9,6 @@ const qcCorrectionSamplePrices={
  'KJ-LJ-XHS-KTS-0403':[47.60,99],'KJ-QJ-CZXCQ-2628':[41.20,109],'KJ-QJ-JYSCX-KXCQ57':[135.20,299],'KJ-QJ-XCQ-1911JC':[103.50,149],
  'KJ-SH-JXGTJ-6029':[37.70,89],'KJ-SH-WXSBCMY-KCMY2218T':[126.40,259]
 };
-// 销售渠道按演示整改项目配置，正式数据取对应项目的销售渠道。
-const qcCorrectionSampleChannels={
- n01:'京东',n02:'天猫',n03:'拼多多',n04:'兴趣电商',n05:['兴趣电商','天猫'],n06:'兴趣电商',
- n07:'天猫',n08:'京东',n09:'兴趣电商',n10:'线下渠道',n11:'拼多多',n12:'兴趣电商',n13:'天猫',
- n14:'京东',n15:'TK',n16:'天猫',n17:'兴趣电商',n18:'亚马逊&其他跨境',n19:'京东',n20:'拼多多',
- o01:'天猫',o02:'京东',o03:'天猫',o04:'兴趣电商',o05:'京东',o06:'拼多多',
- o07:'线下渠道',o08:'天猫',o09:'天猫',o10:'兴趣电商',o11:'京东',o12:'拼多多',o13:'天猫',
- o14:'京东',o15:'线下渠道',o16:'亚马逊&其他跨境',o17:'天猫',o18:'兴趣电商',o19:'TK',o20:'天猫'
-};
 // 样例台账独立于项目进度台账，每条样例显式标注项目整改类型。金额以元、退货率以百分数记。
 // 演示项目的未收退率，按改前、改后排列，与同期总退率使用相同分母和百分数单位。
 const qcUnreceivedSamples={
@@ -77,12 +68,12 @@ const qcCorrectionSamples=[
  const unitCostAfter=Number.isFinite(unitCostBefore)?(Math.round(unitCostBefore*100)+Math.round(unitCost*100))/100:null;
  return {
   id,owner,closureDue:'2026-'+due,correctionType,type:correctionType.startsWith('新品')?'new':'old',category,spuCode,cause,plan,planned:'2026-'+planned,started:started&&'2026-'+started,closed:closed&&'2026-'+closed,
-  unreceivedRates:qcUnreceivedSamples[id],salesChannels:qcCorrectionSampleChannels[id],price,platformRate:0.02,
+  unreceivedRates:qcUnreceivedSamples[id],price,platformRate:0.02,
   factoryCost:qcFactoryPaid.has(id)?unitCost:0,unitCost,unitCostBefore,unitCostAfter,quantity,testCost,actualCost,before,expected,volume,returnLoss,trend
  };
 });
 
-const qcCorrectionStatuses=[['planned','计划立项'],['started','实际立项'],['active','进行中'],['closed','整改闭环'],['effective','整改有效']];
+const qcCorrectionStatuses=[['planned','计划立项'],['started','实际立项'],['active','进行中'],['closed','整改完成'],['effective','整改闭环']];
 
 function qcCorrectionVisible(row){
  return qcIncludesChain('cost-benefit',row.category);

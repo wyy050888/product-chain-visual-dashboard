@@ -1,0 +1,39 @@
+/* 退货榜每个 SPU 只占一行。窄屏保留产品信息，指标区横向滚动。 */
+#riskrail .rp-return-card>.rp-items {display:block;overflow-x:auto;min-width:0;padding:0;border:1px solid #e5ebf4;border-radius:6px;scrollbar-width:thin}
+#riskrail .rp-return-grid {width:100%;min-width:1180px;table-layout:fixed;border-spacing:0;border-collapse:separate;font-size:var(--table-body-size);font-variant-numeric:tabular-nums}
+#riskrail .rp-return-grid :is(th,td) {padding:12px 10px;text-align:left;white-space:nowrap;line-height:20px;border:0}
+#riskrail .rp-return-grid td {height:80px;border-bottom:1px solid #edf1f6;background:#fff}
+#riskrail .rp-return-grid tr:last-child td {border-bottom:0}
+#riskrail .rp-return-grid tr.rp-return-row {cursor:pointer}
+#riskrail .rp-return-grid :is(th,td):first-child {padding-left:14px;width:24%;position:sticky;left:0;z-index:1}
+#riskrail .rp-return-grid :is(th,td):last-child {width:12%;padding-right:14px}
+#riskrail .rp-return-identity {display:flex;align-items:center;gap:8px}
+#riskrail .rp-return-identity>.rank {display:grid;place-items:center;margin:0;font-style:normal;line-height:1.6}
+#riskrail .rp-return-grid .rp-return-product .risk-thumb {border-radius:5px;border-color:#e9edf3}
+:is(#riskrail,#dialogbody) .rp-return-name {display:flex;align-items:center;gap:5px;min-width:0}
+#riskrail .rp-return-name b {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#riskrail .rp-return-name .rp-detail-link {--table-body-size:var(--type-data);margin-left:5px;font-weight:400;color:#7b8ea6}
+#dialogbody .rp-return-name b {min-width:0;white-space:normal}
+:is(#riskrail,#dialogbody) .rp-return-name .rp-platform-mark {flex:none;width:16px;height:16px}
+:is(#riskrail,#dialogbody) .rp-return-value {display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap}
+:is(#riskrail,#dialogbody) .rp-return-value strong {font-weight:var(--weight-heading);color:var(--color-primary-data);line-height:21px}
+:is(#riskrail,#dialogbody) .rp-return-value em {--table-body-size:var(--table-secondary-size);font-weight:400;font-style:normal;line-height:18px}
+:is(#riskrail,#dialogbody) .rp-return-value .rp-comparison-label {color:#8693a4}
+/* 首页与亏损榜共用主辅数字规格，单行指标保持垂直居中。 */
+#riskrail .rp-return-value {gap:6px}
+#riskrail .rp-return-value strong {--table-body-size:var(--type-card);display:flex;align-items:center;height:22px;line-height:20px}
+#riskrail .rp-return-value em {display:flex;align-items:center;gap:3px;height:18px;line-height:16px}
+#dialogbody .rp-list-table .rp-return-value {gap:2px}
+:is(#riskrail,#dialogbody) .rp-return-value .rp-quality-red {color:var(--red)}
+:is(#riskrail,#dialogbody) .rp-return-value .rp-quality-green {color:var(--green)}
+:is(#riskrail,#dialogbody) .rp-return-value .rp-quality-yellow {color:#c87800}
+:is(#riskrail,#dialogbody) .rp-return-value .rp-quality-gray {color:#8693a4}
+@media(max-width:1740px){
+ #riskrail .rp-return-grid :is(th,td):first-child {width:410px}
+}
+@media(max-width:1350px){
+ #riskrail .rp-return-grid :is(th,td):first-child {box-shadow:1px 0 #e3ebf7}
+}
+@media(max-width:640px){
+ #riskrail .rp-return-grid :is(th,td):first-child {position:static}
+}

@@ -43,7 +43,7 @@ function ppLightDistribution(c){
  return `<div class="pp-light-distribution" role="img" aria-label="${esc(summary)}" data-total="${c.total}">${segments}</div>`;
 }
 function ppTypeTabs(rows){
- const state={...ppState,type:[]},candidates=ppDetailRows(ppScope(rows,state),state),options=[['all','全部'],...Object.keys(ppStages).map(value=>[value,value])];
+ const state={...ppState,type:[]},candidates=ppDetailRows(ppScope(rows,state),state),options=[['all','全部'],...Object.keys(ppStages).map(value=>[value,ppTypeLabel(value)])];
  return '<span class="pp-scope-label">项目类型</span>'+ppScopeTabMarkup(options,ppState.type,'data-pp-type-tab',value=>value==='all'?candidates.length:candidates.filter(p=>p.type===value).length);
 }
 function ppCorrectionTabs(rows){

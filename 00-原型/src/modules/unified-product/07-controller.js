@@ -19,7 +19,7 @@ function upOpenDetail(context) {
   const qualityState={...state,tab:'quality',platform:qualityPlatform};
   openModal('产品详情',`<article class="up-detail" data-up-spu="${esc(state.spuId)}" data-up-tab="${state.tab}">
     <header class="up-hero" data-product-summary>${productThumbnail(base.name,base.image)}<div><div class="up-product-heading"><h2>${esc(base.name)}</h2><button type="button" class="link up-project-link" data-up-project>查看项目</button></div>
-      <div class="up-identity-row"><dl data-up-identity></dl><div class="up-guide-price"><span>指导价：</span><strong data-up-guide-price>${Number.isFinite(base.guidePriceCents)?(base.guidePriceCents/100).toFixed(2):'—'}</strong>${Number.isFinite(base.guidePriceCents)?'<small>元</small>':''}</div></div></div>
+      <div class="up-identity-row"><dl data-up-identity></dl><div class="up-guide-price"><span>指导价：</span><strong data-up-guide-price></strong><small>元</small></div></div></div>
       <section class="up-ai-summary" aria-label="产品AI总结"></section></header>
     <div class="up-toolbar"><label>平台<select id="up-platform">${inheritedPlatforms?`<option value="selected">所选平台：${esc(inheritedPlatforms.join('、'))}</option>`:''}<option value="all">全平台</option>${qrPlatforms.map(p=>`<option ${p===state.platform?'selected':''}>${p}</option>`).join('')}</select></label></div>
     <section data-up-panel="operating"></section><section data-up-panel="quality"></section><section data-up-panel="stock"></section>
@@ -30,6 +30,10 @@ function upOpenDetail(context) {
   function paint() {
     Object.assign(qualityState,{start:state.start,end:state.end,period:state.period});
     const [model,qualityModel]=pfWithCompanyStockBatch(()=>[upDetailModel(state),upDetailModel(qualityState)]);
+    const guide=root.querySelector('[data-up-guide-price]');
+    const cents=upSpuChannelPrice(product,state,state.platform).guidePriceCents;
+    guide.textContent=Number.isFinite(cents)?(cents/100).toFixed(2):'—';
+    guide.nextElementSibling.hidden=!Number.isFinite(cents);
     const cutoff=matrix?state.end:DATA_CUTOFF,isNew=upUsesNewProductAssessment(base,cutoff,state.module);
     const showGrade=matrix||!isNew,showNew=state.module!=='new'&&isNew&&base.actualLaunch<=cutoff;
     const attributeTags=rpQualityProductFields(base,identity).find(field=>field.key==='productType').tags

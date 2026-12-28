@@ -1,6 +1,6 @@
 // 固定演示计划：同一个SPU的计划/上线日期不随筛选周期漂移。
 // 新品曾误用老品days；统一台账直接读取此表，列表与详情共用上线边界。
-const newSalesStatuses=['在售','整改','迭代','滞销','缺货','清仓','下架'];
+const newSalesStatuses=['在售','整改','迭代','滞销','缺货','清仓','下市'];
 // 来源为固定演示值，分别按系列 ID 和各项目台账的 ID 关联，不按筛选后的顺序分配。
 const nspOriginSamples=new Map([
  ['SPU-SOURCE-003','运营提需'],['SPU-SOURCE-007','采购自推'],['new-series-heater-voice','产品提需'],
@@ -38,7 +38,7 @@ const newLaunchSamples=new Map(sampleSpus.filter(p=>p.cohort==='new').map((p,i)=
  '2026-09-03','2026-09-06','2026-09-10','2026-09-14','2026-09-18','2026-09-22','2026-09-26','2026-09-29',
  '2026-08-02','2026-08-06','2026-08-10','2026-08-14','2026-08-18','2026-08-22','2026-08-26','2026-08-30'];
  const actualLaunch=dates[i],plannedLaunch=shiftDate(actualLaunch,[0,1,-2,0,2,-3][i%6]);
- const salesState=({2:'整改',3:'滞销',4:'清仓',5:'缺货',6:'下架',7:'迭代'})[i%8]||'在售';
+ const salesState=({2:'整改',3:'滞销',4:'清仓',5:'缺货',6:'下市',7:'迭代'})[i%8]||'在售';
  const platformStarts=Object.fromEntries(newSalesPlatformSamples[i].map((platform,n)=>[platform,shiftDate(actualLaunch,n===0?0:1+(i*3+n*7)%20)]));
  return [p.spuId,{actualLaunch,plannedLaunch,salesState,platformStarts}];
 }));

@@ -22,11 +22,8 @@ function kpmTable(rows){
  if(!rows.length)return '<div class="kpm-empty">暂无符合条件的产品，请调整搜索或筛选</div>';
  const headers=['SPU信息','等级变动',kpmHeader('guidePrice','指导价'),kpmHeader('sales','GSV'),kpmHeader('units','销量'),kpmHeader('profit','利润率'),
   kpmHeader('returns','总退'),kpmHeader('received','已收退'),kpmHeader('unreceived','未收退'),kpmHeader('warehouse','我司可售库存'),kpmHeader('total','总库存'),kpmHeader('days','上线时长'),'操作'];
- const period=periodFor('matrix'),{start,end}=upMainSalesRange(upWindow(period),period.mode==='year');
- const platforms=upChannels(kpmBusinessPlatforms());
  return table(headers,rows.map(p=>{
-  const identity=upIdentity(p),main=upMainSalesChannel(platforms.map(platform=>upSummary(identity,start,end,platform)));
-  const logo=main?`<span class="kpm-primary-channel" data-kpm-primary-channel="${esc(main.platform)}">${rpPlatformMark(main.platform)}</span>`:'';
+  const logo=p.primaryChannel?`<span class="kpm-primary-channel" data-kpm-primary-channel="${esc(p.primaryChannel)}">${rpPlatformMark(p.primaryChannel,{primary:true})}</span>`:'';
   // 标签组和前面的不换行空格一起跟随名称末尾。
   const type=esc(p.projectType||'—');
   const tag=`<span class="nsp-assessment-project-type" data-project-type="${type}">${type}</span>`;

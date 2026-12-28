@@ -51,7 +51,9 @@
 #riskrail .rp-metric-text{display:block;align-self:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--table-body-size);font-weight:var(--weight-regular);line-height:1.6;color:var(--color-primary-data)}
 #riskrail .rp-quality-entry .rp-identity .rp-identity-subtitle{display:block}
 /* 指标名称弱化为灰色辅助文字，仅保留淡底线，沿用原网格坐标。 */
-#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-loss-columns{background:#f8f9fb;color:#7f8fa5;border:0;border-radius:4px;box-shadow:none;font-weight:400}
+#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-loss-columns,
+#riskrail .rp-return-grid th{background:#f8f9fb;color:#7f8fa5;font-weight:400}
+#riskrail :is(.rp-loss-wide,.rp-wide-fields) .rp-loss-columns{border:0;border-radius:4px;box-shadow:none}
 /* 店铺只属于单一平台：身份、评分、四项经营指标分层，指标数值仍上下两行。 */
 #riskrail .rp-shop-board .rp-shop-entry .rp-entry-main>header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;margin:0 0 10px;min-height:0}
 #riskrail .rp-shop-board .rp-shop-entry .rp-shop-identity{flex:1;flex-basis:calc(100% - 40px);min-width:0}

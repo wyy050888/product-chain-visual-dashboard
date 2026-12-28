@@ -51,7 +51,7 @@ export async function verifyNewProductSeries(page){
  const channelHelp=assessment.locator('th:first-child .metric-help');
  await channelHelp.hover();
  await page.waitForFunction(()=>!document.querySelector('#metric-tooltip').hidden);
- assert.equal(await page.locator('#metric-tooltip').innerText(),'GSV最高的渠道为主销渠道');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'主销渠道为统计周期内累计 GSV 最高且大于 0 的渠道。');
  await page.mouse.move(0,0);
  assert(await assessment.locator('tbody tr').first().locator('td:first-child [data-project-type]').isVisible(),'项目类型随 SPU 系列展示');
  assert.equal((await page.evaluate(()=>dashboardNewProductAssessmentSnapshot())).rows.filter(row=>row.seriesId===series.seriesId).length,1);

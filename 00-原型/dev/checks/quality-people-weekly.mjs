@@ -5,6 +5,10 @@ import {editImportWorkbookCells,inspectImportWorkbook} from './import-template-w
 const cases=[
  ['pqm',{D31:'试产复核',E31:'检查首批样品',I31:'完成检查',K31:'已完成',F4:4,G11:0,G13:1},'D31'],
  ['pqe',{C39:'复核整改记录',E39:'完成复核',I39:'已完成',D8:2,D9:3,C13:'测试老品',I24:'仅备注',E29:0},'C39'],
+ ['sqe',{B6:2,C6:1,E6:1,F6:1,H6:0,B7:0,E7:0,A9:'本周审核结论：通过一家',
+  B14:'整机',C14:'测试工厂',F14:'现场审核通过',I14:'通过',A27:'本周来料合计 3 批',
+  B29:'测试工厂',C29:'电机',D29:3,E29:3,F29:3,G29:0,B38:'首批来料确认',I38:'2026-12-04',
+  C47:'样件未到',C55:'安排复审',A60:'主管周核查栏：已核对'},'B38'],
  ['lab',{A5:'测试样机',B5:2,C5:2,D5:1,E5:0,B6:0,F22:'补充抽检说明'},'A5'],
  ['system',{C45:'文件修订',E45:'修订流程',I45:'完成受控',L45:'已完成',E17:3},'C45']
 ];
@@ -46,12 +50,25 @@ export async function qualityPeopleWeekly(page){
  for(const [role,edits,address] of cases){
   await panel.locator('[data-qc-weekly-role="'+role+'"]').click();
   assert(await persons.count()>0);
+  if(role==='sqe'){
+   assert.equal(await persons.first().innerText(),'裴龙飞');
+   assert(await downloadButton.isDisabled());
+   const source=await workbook(role);
+   await upload(source);
+   await dialog.locator('.ui-import-feedback.is-error').waitFor();
+   await dialog.getByRole('button',{name:'查看失败明细'}).click();
+   const history=page.locator('#ui-import-history');
+   assert.match(await history.innerText(),/没有本周填报数据/);
+   await history.locator('[data-ui-history-close]').first().click();
+   await upload(editImportWorkbookCells(source,edits),false);
+   await dialog.waitFor({state:'hidden'});
+  }
   assert((await value(address).innerText()).trim(),'默认人员应展示本岗位的周报内容');
   await downloadReport(address);
   const table=panel.locator('.qc-weekly-table');
   assert.equal(await questionHelp.count(),0,`${role} 周报面板不显示问号提示`);
   const detailRow=row=>table.locator('[data-qc-row="'+row+'"]');
-  const firstSection={pqm:'1.1 新品项目四阶段节点进度',pqe:'一、指标与项目总览',lab:'一、本周检验与测试情况',system:'一、内部审核'}[role];
+  const firstSection={pqm:'1.1 新品项目四阶段节点进度',pqe:'一、指标与项目总览',sqe:'一、供应商审核情况汇总',lab:'一、本周检验与测试情况',system:'一、内部审核'}[role];
   assert.equal((await table.locator('tr').first().innerText()).replace(/\s+/g,''),firstSection.replace(/\s+/g,''));
   const columns=await table.locator('col').count();
   assert(await table.locator('.qc-weekly-note').evaluateAll((rows,count)=>rows.every(row=>
@@ -85,6 +102,17 @@ export async function qualityPeopleWeekly(page){
   await upload(await downloadReport(address));
   await dialog.waitFor({state:'hidden'});
   assert.equal(await questionHelp.count(),0,`${role} 重新导入后不显示问号提示`);
+  if(role==='sqe'){
+   for(const [key,text] of Object.entries({...edits,I38:'26/12/04',D6:'50%',G7:'—',D8:'50%',G8:'100%'})){
+    assert.equal(await value(key).innerText(),String(text),key);
+   }
+   assert.equal(await detailRow(15).count(),0);
+   await upload(editImportWorkbookCells(buffer,{I14:'待定',E29:-1}));
+   await dialog.locator('.ui-import-feedback.is-error').waitFor();
+   await dialog.locator('[data-ui-import-close]').first().click();
+   await page.locator('[data-upload-cancel-confirm] [data-leave]').click();
+   assert.equal(await value('B38').innerText(),edits.B38);
+  }
   if(role==='pqm'){
    assert.equal(await detailRow(7).count(),0);
    assert.equal(await detailRow(12).count(),0);

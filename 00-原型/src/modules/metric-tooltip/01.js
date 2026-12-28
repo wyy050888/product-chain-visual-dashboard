@@ -2,6 +2,8 @@
 // 指标说明仅由问号触发；名称补全和图表数据点继续使用各自入口。
 const brandShareArcSelector='.ip-brand-share-arc';
 const metricHelpSelector='.metric-help,[data-metric-text-label],.rp-shop-core[data-rp-core-names],.kpm-stat-groups>li[data-metric-rule],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
+// 渠道图标仅触发悬浮提示，点击仍由产品所在行处理。
+const metricHoverSelector=metricHelpSelector+',[data-primary-channel-help]';
 const metricTooltip = document.createElement('div');
 metricTooltip.id = 'metric-tooltip';
 metricTooltip.className = 'metric-tooltip';
@@ -44,30 +46,6 @@ function renderBrandShareTooltip(host,name,color,values){
   append(data,'b',value);
   if(unit)append(data,'small',unit);
  }
-}
-// 新品考核卡片：公式、统计口径、判定条件分别排版。
-function renderNewKpiTooltip(help){
- const append=(parent,tag,text,cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;parent.append(n);return n};
- const header=append(metricTooltip,'div','','nsp-tip-heading');append(header,'h4',help.dataset.nspKpi.replace('上线及时率','上市及时率'));
- if(help.dataset.nspKpi===nspCostTitle){
-  append(metricTooltip,'div',help.dataset.metricRule,'nsp-tip-formula');
-  const list=append(metricTooltip,'dl','','nsp-tip-definitions');
-  for(const [key,value] of [
-   ['统计周期','按实际上市日期，从季初或年初累计至所选截止日。'],
-   ['项目范围','仅自研、自选项目，排除已取消、已暂停项目。']
-  ]){append(list,'dt',key);append(list,'dd',value)}
-  const criteria=append(metricTooltip,'section','','nsp-tip-criteria');
-  append(criteria,'h5','达成条件');
-  append(criteria,'strong','每个版本的最终工厂供价 ≤ 对应目标工厂供价');
-  append(criteria,'p','任一版本超目标或缺价，整个项目计为未达成。');
-  return;
- }
- append(metricTooltip,'div','实际上市项目数 ÷ 应上市项目数 × 100%','nsp-tip-formula');
- const list=append(metricTooltip,'dl','','nsp-tip-definitions');
- const period=help.dataset.nspAnnual==='true'?'本年度':'本季度';
- for(const [k,v] of [['分子','截至截止日已完成大货交付，且实际完成不晚于允许期限的项目'],['分母','大货交付计划日期落在'+period+'的应上市项目']]){append(list,'dt',k);append(list,'dd',v)}
- const criteria=append(metricTooltip,'section','','nsp-tip-criteria');append(criteria,'h5','按期完成条件');append(criteria,'strong','实际完成时间 ≤ 计划完成时间＋'+brcNumber('new.deliveryDays')+'天');
- append(metricTooltip,'p','未完成或超期不计入分子。','nsp-tip-note');
 }
 function renderMetricEmphasis(target,text,emphasis,href){
  const position=emphasis?text.indexOf(emphasis):-1;
@@ -134,7 +112,10 @@ function renderMetricTooltipContent(help){
  if(help.dataset.scpMaterialHelp){scpRenderMaterialHelp(metricTooltip,Number(help.dataset.scpRuleYear)||+DATA_CUTOFF.slice(0,4));return}
  if(help.dataset.scpSourcingHelp||help.dataset.scpCategoryHelp){scpRenderSourcingHelp(metricTooltip,Boolean(help.dataset.scpCategoryHelp),Number(help.dataset.scpRuleYear)||+DATA_CUTOFF.slice(0,4));return}
  if(help.dataset.ipRule){renderInventoryMetricTooltip(metricTooltip,help.dataset.ipRule);return}
- if(help.hasAttribute('data-nsp-assessment-help')){nspRenderAssessmentHelp(metricTooltip,nspSuccessPeriod());return}
+ if(help.hasAttribute('data-nsp-assessment-help')){
+  const period=help.closest('#pc-people-metrics')?pcPeoplePeriod():periodFor('new');
+  nspRenderAssessmentHelp(metricTooltip,nspSuccessPeriod(period));return
+ }
  if(help.dataset.nspStatus){nspRenderStatusTooltip(metricTooltip,help.dataset.nspStatus==='annual');return}
  if(help.dataset.nspKpi){renderNewKpiTooltip(help);return}
  if(help.classList.contains('pp-analysis-help')){renderProjectAnalysisTooltip(metricTooltip);return}
@@ -180,7 +161,7 @@ function renderMetricTooltipContent(help){
 }
 function showMetricTooltip(help) {
   metricHover.keep();
-  if (!help?.matches(metricHelpSelector)||(!help.dataset.metricRule&&!help.dataset.metricTextLabel&&!metricHasRuleCard(help))) return;
+  if (!help?.matches(metricHoverSelector)||(!help.dataset.metricRule&&!help.dataset.metricTextLabel&&!metricHasRuleCard(help))) return;
   if(help.dataset.metricTextLabel&&help.scrollWidth<=help.clientWidth){hideMetricTooltip();return}
   const assessmentHelp=help.hasAttribute('data-nsp-assessment-help');
   if(assessmentHelp&&activeMetricHelp===help&&!metricTooltip.hidden)return;
@@ -298,7 +279,7 @@ function handleMetricHelp(event) {
   showMetricTooltip(help);
 }
 document.addEventListener('pointerover', event => {
-  const help = event.target.closest?.(metricHelpSelector);
+  const help = event.target.closest?.(metricHoverSelector);
   if (help) showMetricTooltip(help);
   else if (metricTooltip.contains(event.target)) metricHover.keep();
 });

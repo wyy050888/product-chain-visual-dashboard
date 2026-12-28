@@ -7,10 +7,19 @@ function rpMetricMarkup(f,primary=false){
  const display=f.key==='worsening'?f.value.replace('个SPU','个'):f.value;
  return `<div class="rp-item ${primary?'rp-primary':'rp-secondary'}${quiet?' rp-normal':''}${f.tone==='red'||f.tone==='orange'?' rp-alert':''}" data-rp-field="${f.key}" aria-label="${esc(f.name)}"><small>${netSalesLabel(f.key==='score'?f.name:labels[f.key]||f.name,f.key)}</small><div class="rp-item-value">${rpValue({...f,value:display,target:f.target})}</div></div>`;
 }
-// 共用官方Logo映射；未知平台不生成替代图标。
-function rpPlatformMark(platform){const icon=drawerPlatformLogos[platform];return icon?`<img class="rp-platform-mark" src="assets/platform-logos/${icon}.png" width="16" height="16" alt="${esc(platform)}" title="${esc(platform)}">`:'—'}
+// 已知主销渠道缺少官方图标时显示名称，未知平台仍显示空值。
+function rpPlatformMark(platform,{primary=false}={}){
+ const icon=drawerPlatformLogos[platform];
+ if(!icon)return filterCatalog.primarySalesChannels.includes(platform)?esc(platform):'—';
+ const tip=primary?`title="" data-primary-channel-help data-preserve-terms data-metric-rule="主销渠道·${esc(platform)}"`:`title="${esc(platform)}"`;
+ return `<img class="rp-platform-mark" src="assets/platform-logos/${icon}.png" width="16" height="16" alt="${esc(platform)}" ${tip}>`;
+}
 // 合并SPU保留实际违规平台；筛选数组不能直接当作单个平台查Logo。
 function rpIdentityPlatforms(k,r){
+ if(k===3){
+  const channel=rpShortageMainChannel(r);
+  return filterCatalog.primarySalesChannels.includes(channel)?[channel]:[];
+ }
  const selected=pfSelected(r.platform||r.channel),actual=k===0&&Array.isArray(r.violatedPlatforms)?r.violatedPlatforms:selected;
  return drawerPlatformOrder.filter(name=>actual.includes(name)&&(!selected.length||selected.includes(name)));
 }
@@ -24,14 +33,17 @@ function rpIdentityMarkup(k,r,view='card',withPlatform=true){
  const thumbnail=showNew?productThumbnail(p.name,p.image,true):riskThumbnail(sku?p?.name||r.name:r.name);
  const sub=sku?(list?'SKU码：'+(r.skuCode||r.skuId):''):k===1?`ID：${r.shopId}${list?'':' · '+rpShopType(r)}`:list?`SPU码：${p?.spuCode||'—'}`:`型号 ${model}`;
  const full=sku||k===1||list?sub:`SPU码：${p?.spuCode||'—'} · 型号 ${model}`;
- const showPlatform=withPlatform&&(list?[0,6,8].includes(k):[0,6].includes(k)&&rpCardPlatform(k)==='all');
+ const showPlatform=withPlatform&&(k===3||(list?[0,6,8].includes(k):[0,6].includes(k)&&rpCardPlatform(k)==='all'));
  const platforms=showPlatform?rpIdentityPlatforms(k,r):[];
- const marks=platforms.map(rpPlatformMark).join(''),icon=platforms.length>1?`<span class="rp-identity-platforms" role="group" aria-label="涉及平台：${esc(platforms.join('、'))}">${marks}</span>`:marks;
+ const marks=platforms.map(platform=>rpPlatformMark(platform,{primary:[3,6,8].includes(k)})).join(''),icon=platforms.length>1?`<span class="rp-identity-platforms" role="group" aria-label="涉及平台：${esc(platforms.join('、'))}">${marks}</span>`:marks;
  const grade=list&&rpRankingSupportsGrade(k)?rpRankingGradeMarkup(r):'',inline=Boolean(icon||grade);
  const name=`<b class="${inline?'rp-platform-name':''}" title="${esc(r.name)}">${inline?'<span>'+esc(r.name)+'</span>':esc(r.name)}${icon}${grade}</b>`;
- const title=detail?`<div class="rp-identity-title">${name}<button type="button" class="link rp-detail-link ui-icon-label" ${rpDetailAttr(k,r)} aria-label="查看${esc(r.name)}详情"><span>详情</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div>`:name;
+ const title=detail?`<div class="rp-identity-title">${name}${rpProductDetailLink(r.name,rpDetailAttr(k,r))}</div>`:name;
  const shortage=list&&sku&&k===3?`<span class="tag rp-shortage-tag ${rpShortageType(r)===1?'red':'orange'}">${esc(rpShortageTypeLabel(r))}</span>`:'';
  return `<div class="rp-identity${sku?' rp-sku-identity':''}"${sku?' data-sku-code="'+esc(r.skuCode||r.skuId)+'"':''}>${thumbnail}<div>${title}${sub?'<small title="'+esc(full)+'">'+esc(sub)+'</small>':''}${shortage}</div></div>`;
+}
+function rpProductDetailLink(name,attrs){
+ return `<button type="button" class="link rp-detail-link ui-icon-label" ${attrs} aria-label="查看${esc(name)}详情"><span>详情</span><span class="ui-chevron-right" aria-hidden="true"></span></button>`;
 }
 function rpDetailAttr(k,r){
  if(k===0)return `data-qr-detail="${r.key}"`;
@@ -43,20 +55,19 @@ function rpCardEntry(k,r,i){
  if(k===0)return rpQualityCardEntry(r,i);
  if(k===1)return rpShopCardEntry(r,i);
  if(k===2)return rpLossCardEntry(r,i);
- if(k===6)return rpReturnCardEntry(r,i);
  if(k===3||k===4)return rpStockCardEntry(k,r,i);
  const keys=k===1?['score','frozen','fine','gsv','penalty','worsening']:rpCardKeys[k];
  const fields=rpFields(k,r,keys).filter(f=>f.key!=='causes'),primaryCount=k===0?4:3;
  return `<article class="rp-entry" style="--rp-primary-columns:${primaryCount}" data-rp-row="${k}:${r.id}" data-rp-kind="${k}"><div class="rp-entry-main"><header><span class="rank ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</span>${rpIdentityMarkup(k,r)}</header><div class="rp-key-metrics">${fields.slice(0,primaryCount).map(f=>rpMetricMarkup(f,true)).join('')}</div></div><div class="rp-entry-bottom"><div class="rp-support-metrics">${fields.slice(primaryCount).map(f=>rpMetricMarkup(f)).join('')}</div></div></article>`;
 }
 function rpCard(k,rows){
- const platforms=rpQualityPlatformKinds.includes(k),max=platforms?rpPlatformCardProducts(rows):rows.slice(0,6);
- const columns=platforms?'':k===1?rpShopCardColumns():k===2?rpLossCardColumns():[3,4].includes(k)?rpStockCardColumns(k):'';
- const entries=max.map((r,i)=>platforms?rpPlatformProductCard(k,r,i,rows):rpCardEntry(k,r,i)).join('');
+ const returns=k===6||k===8,max=k===0?rpPlatformCardProducts(rows):rows.slice(0,6);
+ const columns=k===1?rpShopCardColumns():k===2?rpLossCardColumns():[3,4].includes(k)?rpStockCardColumns(k):'';
+ const entries=returns?rpReturnTable(k,max):max.map((r,i)=>k===0?rpPlatformProductCard(r,i):rpCardEntry(k,r,i)).join('');
  const title=`<h3><i class="riskbadge"></i>${rpRankingName(k)}</h3>`;
- const header=k===0?rpQualitySummaryMarkup(rpCardRows(k,'all'))+title:title+rpBoardControlSlot(k);
- const date=[6,8].includes(k)?`<div class="qr-card-date">${rpBoardRangeMarkup(k)}</div>`:'';
- return `<div class="rhead">${header}<button class="link ui-icon-label" data-risk="${k}"><span>查看全部 ${rows.length}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div>${date}${rpPlatformMenu(k,rows)}<div class="rp-items">${columns}${entries||'<div class="empty">当前筛选下暂无风险记录</div>'}</div>`;
+ const heading=returns?`<div class="rp-return-heading">${title}<div class="qr-card-date rp-quality-date">${rpBoardRangeMarkup(k)}</div></div>`:title;
+ const header=k===0?rpQualitySummaryMarkup(rpCardRows(k,'all'))+title:heading+rpBoardControlSlot(k);
+ return `<div class="rhead">${header}<button class="link ui-icon-label" data-risk="${k}"><span>查看全部 ${rows.length}</span><span class="ui-chevron-right" aria-hidden="true"></span></button></div>${rpPlatformMenu(k,rows)}<div class="rp-items">${columns}${entries||'<div class="empty">当前筛选下暂无风险记录</div>'}</div>`;
 }
 qrCard=function(){return rpCard(0,rpCardRows(0))};
 rfCard=function(k){return rpCard(k,rpCardRows(k))};
@@ -71,6 +82,7 @@ groupRiskCardMetricHelp=function(root){
   addMetricHelp(title,rule);
   const help=title.querySelector('.metric-help');
   help.classList.add('card-metric-help');
+  if([3,6,8].includes(Number(card.dataset.rpBoard)))help.setAttribute('data-preserve-terms','');
   if(card.dataset.rpRuleEmphasis)help.dataset.metricEmphasis=card.dataset.rpRuleEmphasis;
   help.setAttribute('aria-label','查看'+metricLabelText(title)+'入榜条件与排序规则');
  }
@@ -78,7 +90,7 @@ groupRiskCardMetricHelp=function(root){
 
 // 首页六榜整条记录复用“详情”按钮，沿用同一平台、期间与默认标签，避免重复路由。
 $('#riskrail').addEventListener('click',event=>{
- const row=event.target.closest('.rp-entry');if(!row||event.defaultPrevented)return;
+ const row=event.target.closest('.rp-entry,.rp-return-row');if(!row||event.defaultPrevented)return;
  // 保留图片预览、帮助图标及已有控件的独立交互。
  if(event.target.closest('a,button,input,select,textarea,summary,[role="button"],[contenteditable="true"],[data-metric-rule]'))return;
  const selection=window.getSelection();

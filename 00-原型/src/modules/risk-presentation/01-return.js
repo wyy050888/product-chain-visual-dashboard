@@ -1,7 +1,11 @@
 // 退货恶化榜复用经营台账和品质处罚事件。
 const rpReturnRateKeys=['return','received','unreceived'];
-const rpReturnCardKeys=[...rpReturnRateKeys,'gsv'];
-const rpReturnListKeys=[...rpReturnRateKeys.map(key=>key+'Growth'),'gsv','netSales','margin','productType'];
+const rpReturnCardKeys=[...rpReturnRateKeys.flatMap(key=>[key,key+'Growth']),'gsv'];
+const rpReturnListKeys=[...rpReturnCardKeys,'netSales','margin','productType'];
+// 统一按本期全平台选主销渠道。没有正 GSV 时不入榜，筛选平台不能改变归属。
+function rpMainReturnFacts(product,{start,end}){
+ return upMainSalesChannel(upChannels('all').map(platform=>upSummary(product,start,end,platform)));
+}
 // 两项环比增长率取最大值，同涨幅按SPU所选期间全平台GSV排序。
 function rpReturnRankGrowth(record){
  const growths=[periodRateGrowth(record.returnRate,record.previousRate),periodRateGrowth(record.receivedRate,record.previousReceivedRate)].filter(Number.isFinite);
@@ -64,4 +68,3 @@ function rpReturnFields(record,current,previous){
  add('offShelf','链接下架',count+'次',count,'rp-quality-normal',comparison.target,comparison.targetTone,'所选期间品质原因下架次数，不合并掉权。上期取当前周/月控件显示的对照区间；'+rpCountComparisonRuleText());
  return [...fields,...rpQualityProductFields(record)].map(field=>rpViolationField(field,platform));
 }
-function rpReturnCardEntry(record,index){return rpProductCardEntry(6,record,index,rpReturnCardKeys,'rp-return')}

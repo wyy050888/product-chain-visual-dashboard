@@ -563,6 +563,8 @@
       "src/modules/product-center/20-people-project-metrics.js",
       "src/modules/product-center/21-people-december-samples.js",
       "src/modules/product-center/22-people-outcomes.js",
+      "src/modules/product-center/23-dashboard-model.js",
+      "src/modules/product-center/24-dashboard-cards.js",
       "src/modules/product-center/09-brand-plan.js",
       "src/modules/product-center/10-risk-model.js",
       "src/modules/product-center/11-risk-view.js"
@@ -570,6 +572,7 @@
     "styles": [
       "styles/88-product-center.css",
       "styles/88-product-outcomes.css",
+      "styles/product-metric-dashboard.css",
       "styles/35-risk-reading.css",
       "styles/40-quality-preview.css",
       "styles/44-risk-card-alignment.css",
@@ -725,6 +728,8 @@
       "src/modules/sample-reference/01.js",
       "src/modules/unified-product/01-ledger.js",
       "src/modules/new-products/02-chart-typography.js",
+      "src/modules/new-products/02-achievement.js",
+      "src/modules/product-targets/07-new-sales.js",
       "src/modules/new-products/02-table-viewport.js",
       "src/modules/key-products/09-detail-table.js",
       "src/modules/key-products/33-chart-layout.js",
@@ -1259,6 +1264,7 @@
       "src/modules/new-products/03-assessment-view.js",
       "src/modules/new-products/03-assessment-query.js",
       "src/modules/new-products/03-assessment-sort.js",
+      "src/modules/new-products/04-card-help.js",
       "src/modules/new-products/04-success-help.js"
     ],
     "styles": [
@@ -1272,7 +1278,9 @@
     "checks": [
       "smoke",
       "newProducts",
-      "newProductCost"
+      "newProductCost",
+      "newProductCardHelp",
+      "newSalesGoals"
     ]
   },
   "diagnosisDailyReview": {
@@ -2115,6 +2123,16 @@
       "totalPeopleRatings",
       "smoke"
     ]
+  },
+  "primaryChannelPrices": {
+    "label": "主销渠道售价、供价与价格带",
+    "sources": [
+      "src/data/product-channel-prices.js",
+      "src/modules/unified-product/01-channel-prices.js",
+      "src/modules/new-products/01-series.js",
+      "src/modules/new-products/03-assessment-view.js"
+    ],
+    "checks": ["primaryChannelPrices"]
   },
   "newProductPrices": {
     "label": "新品价格带筛选与分布",
@@ -3520,6 +3538,7 @@
       "dev/templates/weekly_roles.py",
       "assets/templates/quality-weekly/pqm.xlsx",
       "assets/templates/quality-weekly/pqe.xlsx",
+      "assets/templates/quality-weekly/sqe.xlsx",
       "assets/templates/quality-weekly/lab.xlsx",
       "assets/templates/quality-weekly/system.xlsx",
       "src/modules/quality-center/02-system-document-source.js",

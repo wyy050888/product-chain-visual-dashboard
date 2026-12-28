@@ -85,7 +85,8 @@ function qcRatingPerson(person,week){
    }
    return result;
   };
-  return {...person,work:entries(person.group==='pqe'?'完成目标':'工作内容','work'),plans:entries('计划事项','plans'),deviations:[],uploaded:true};
+  const workHeader={pqe:'完成目标',sqe:'承诺事项'}[person.group]||'工作内容';
+  return {...person,work:entries(workHeader,'work'),plans:entries('计划事项','plans'),deviations:[],uploaded:true};
  }
  const [work=[],plan,deviation]=week===qcRatingWeek||week===qcDecember.week?qcRatingFacts[person.name]||[]:[];
  return {...person,work:work.map(([text,done,proof,handoff])=>({text,done,proof,handoff})),

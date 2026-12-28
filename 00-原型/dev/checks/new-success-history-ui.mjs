@@ -30,8 +30,11 @@ export async function newSuccessHistoryUI(page){
  const status=product.successAssessment.success?'成功':'不成功';
  assert.equal(await cells.first().locator('.nsp-spu-cell > :first-child').getAttribute('aria-label'),status);
  const typeTag=cells.first().locator('.nsp-spu-names + [data-nsp-primary-channel] + .nsp-assessment-project-type');
- assert.equal(await typeTag.innerText(),product.developmentType==='-'?'—':product.developmentType);
- assert(await typeTag.evaluate(tag=>{const name=tag.previousElementSibling.getBoundingClientRect(),badge=tag.getBoundingClientRect();return badge.left>=name.right&&badge.left-name.right<=5&&badge.height<=16}));
+ if(product.developmentType==='-')assert.equal(await cells.first().locator('[data-project-type]').count(),0);
+ else{
+  assert.equal(await typeTag.innerText(),product.developmentType);
+  assert(await typeTag.evaluate(tag=>{const name=tag.previousElementSibling.getBoundingClientRect(),badge=tag.getBoundingClientRect();return badge.left>=name.right&&badge.left-name.right<=5&&badge.height<=16}));
+ }
  assert.equal(await cells.nth(2).innerText(),product.actualLaunch.slice(2).replaceAll('-','/'));
  assert.equal(await cells.nth(3).innerText(),((Date.parse(data.assessment.end)-Date.parse(product.actualLaunch))/86400000+1)+'天');
  const quarter=Math.ceil(Number(product.actualLaunch.slice(5,7))/3);
@@ -43,9 +46,10 @@ export async function newSuccessHistoryUI(page){
  assert.equal(await channel.getAttribute('data-nsp-primary-channel'),main.platform);
  assert.equal(await channel.innerText(),'');
  assert.equal(await channel.locator('img').getAttribute('alt'),main.platform);
- const price=(amount,units)=>(amount/units/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'元';
- assert.equal(await cells.nth(7).innerText(),price(main.gmvCents,main.sales));
- assert.equal(await cells.nth(9).innerText(),price(main.costCents,main.sales-main.returned));
+ const price=cents=>Number.isFinite(cents)?(cents/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+'元':'—';
+ assert.equal(await cells.nth(7).innerText(),price(product.guidePriceCents));
+ assert.equal(await cells.nth(9).innerText(),price(product.primarySales.supplyCents));
+ assert.match(await cells.nth(9).locator('span').getAttribute('title'),/原始销量最高的SKU/);
  assert.equal(data.summary.total,initial.success.total);assert.equal(data.summary.success,initial.success.success);
  await page.locator('[data-nsp-assess-matrix="3"][data-nsp-assess-chain="all"][data-nsp-assess-pool="all"]').first().click();data=await audit();assert(exited.every(r=>data.rows.some(v=>v.spuId===r.spuId)),'历史考核名单包含后来已出池产品');
  await page.locator('[data-nsp-assess-result="success"]').click();data=await audit();
@@ -62,6 +66,12 @@ export async function newSuccessHistoryUI(page){
  assert.deepEqual((await snapshot()).period,initial.period,'历史考核不回写主表期间');
  await page.locator('#time-new [data-time-mode="year"]').click();
  const annual=await snapshot();await page.getByRole('button',{name:'查看年度考核'}).click();data=await audit();
+ for(const row of data.rows){
+  const main=row.platformFacts.filter(f=>f.gsvCents>0).sort((a,b)=>b.gsvCents-a.gsvCents)[0];
+  assert.equal(row.primarySales?.channel,main?.platform,'年度主销渠道取整期累计GSV最高的平台');
+  assert.equal(row.priceCents,row.guidePriceCents);
+  assert.equal(row.priceCents,row.primarySales?.priceCents??null);
+ }
  assert.equal(data.period.mode,'year','年度视图中的文字入口进入年度考核');assert.equal(data.period.year,annual.period.year);assert.equal(data.assessment.end,annual.success.end);
  await page.locator('#close').click();await page.locator('[data-nsp-assessment-mode="year"] [data-nsp-assessment="success"]').click();data=await audit();
  assert.equal(data.period.mode,'year','年度卡片数字仍进入独立年度考核');assert.equal(data.summary.total,annual.success.total);assert.equal(data.summary.success,annual.success.success);

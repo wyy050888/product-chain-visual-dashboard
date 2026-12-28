@@ -396,7 +396,7 @@
         render: (row) => assessment.formatRate(row.successAssessment?.facts?.returnRate)
       }
     ];
-    const projectTypeColumn = { label: "项目类型", width: 100, render: (row) => displayText(row.developmentType) };
+    const projectTypeColumn = { label: "项目类型", width: 100, render: (row) => row.developmentType ? projectTypeBadge(row.developmentType) : displayText(row.developmentType) };
     const upliftColumns = [
       ...assessmentProductColumns, ...assessmentSalesColumns, projectTypeColumn
     ];

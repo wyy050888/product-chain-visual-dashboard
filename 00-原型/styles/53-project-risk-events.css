@@ -160,8 +160,10 @@
  #projects.pp-main .pp-summary-grade-count{line-height:26px}
 }
 
-#projects.pp-main .pp-product-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;color:#8598b7}
-#projects.pp-main .pp-product-grade{font-size:var(--type-meta);white-space:nowrap}
+#projects.pp-main .pp-product-title{text-wrap:balance}
+#projects.pp-main .pp-product-title>:is(.project-channel-logos,.pp-product-grade){margin-inline-start:5px;vertical-align:middle}
+#projects.pp-main .pp-product-title>.pp-product-grade{width:16px;min-width:16px;height:16px;min-height:16px;line-height:16px;border-radius:4px;font-size:12px!important}
+#projects.pp-main .pp-product-meta{display:block}
 
 /* 窄屏压缩数量列，表头与数值继续使用同一个列宽。 */
 @media(max-width:600px){#projects.pp-main #pp-overview{--pp-chart-count-width:30px}}

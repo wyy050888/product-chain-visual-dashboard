@@ -64,6 +64,17 @@
 .gd-header-period .risk-date-trigger:hover{border-color:#a8bfdf}
 .gd-header-period .risk-date-trigger[aria-expanded=true]{border-color:#1677ff;box-shadow:0 0 0 3px #1677ff12}
 
+/* 选周和清空共用同一个图标位置，选周后回焦仍显示日历。 */
+.gd-header-period:has(>.gd-week-field){display:flex;justify-content:flex-end;align-items:center}
+.gd-week-field{display:grid;align-items:center}
+.gd-week-field>button{grid-area:1/1}
+.gd-week-field>.week-date-trigger{min-width:120px}
+.gd-week-field>.week-date-trigger>span{flex:1;text-align:center;line-height:20px}
+.gd-week-field>[data-gd-weekly-clear]{justify-self:end;margin-right:8px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:4px;color:#8190a7;background:transparent;cursor:pointer;opacity:0;pointer-events:none}
+.gd-week-field:is(:hover,:has([data-gd-weekly-clear]:focus-visible))>[data-gd-weekly-clear]{opacity:1;pointer-events:auto}
+.gd-week-field:has([data-gd-weekly-clear]):is(:hover,:has([data-gd-weekly-clear]:focus-visible)) .week-date-trigger>svg{visibility:hidden}
+.gd-week-field>[data-gd-weekly-clear]:focus-visible{outline:2px solid #91bfff}
+
 /* 任务闭环按负责部门分Tab，窄屏按需换行。 */
 .gd-workspace .gd-panel [role="tablist"][aria-label="任务闭环"]{flex-wrap:wrap;min-width:0}
 .gd-workspace .gd-panel [role="tablist"][aria-label="任务闭环"] button{white-space:nowrap}

@@ -49,7 +49,7 @@ function brcMetricConfig(key){
  if(key==='stock.warning.units')return {default:'warningUnits',choices:choices([['warningUnits','库龄61–90天的库存',key]])};
  if(key.startsWith('stock.shortage.'))return {
   default:({'stock.shortage.excluded':'excluded','stock.shortage.netSales':'netSales15','stock.shortage.sellableDays':'sellableCoverage15','stock.shortage.totalDays':'totalCoverage15'})[key],
-  choices:choices([['sellableUnits','可售库存','stock.warning.units'],['warehouse','我司可售库存','stock.warning.units'],['netSales15','近15日净销量','stock.shortage.netSales'],['coverage15','我司可售天数','stock.shortage.sellableDays'],['sellableCoverage15','可售天数','stock.shortage.sellableDays'],['totalCoverage15','总可售天数','stock.shortage.totalDays'],...(key.startsWith('stock.shortage.')?[['excluded','是否清仓或下架','stock.shortage.excluded']]:[])])
+  choices:choices([['sellableUnits','可售库存','stock.warning.units'],['warehouse','我司可售库存','stock.warning.units'],['netSales15','近15日净销量','stock.shortage.netSales'],['coverage15','我司可售天数','stock.shortage.sellableDays'],['sellableCoverage15','可售天数','stock.shortage.sellableDays'],['totalCoverage15','总可售天数','stock.shortage.totalDays'],...(key.startsWith('stock.shortage.')?[['excluded','是否清仓或下市','stock.shortage.excluded']]:[])])
  };
  if(brcRefurbCycleKeys.includes(key))return {default:'value',choices:[{id:'value',label:'翻新耗时',unit:'天',min:0,max:365,integer:true}]};
  if(item.band?.startsWith('return.'))return {default:'value',choices:[{id:'value',label:item.band==='return.received'?'已收退偏差':'总退偏差',unit:item.unit,min:item.min,max:item.max,integer:item.integer}]};

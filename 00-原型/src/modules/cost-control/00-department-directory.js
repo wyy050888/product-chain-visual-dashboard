@@ -2,7 +2,7 @@
 // ID沿用语义明确的旧指标；新增类目用独立ID，避免占用历史自定义编号。
 const ccDepartmentDirectory={
  research:[['0','product','工艺降本'],['1','product','设计优化降本',['设计方案降本（含物料降本）']]],
- purchase:[['0','product','产品原材料降本',['产品降本']],['standard-rebate','product','促销返利']],
+ purchase:[['0','product','原料降本',['产品降本','产品原材料降本','产品原料降本']],['standard-rebate','product','促销返利']],
  warehouse:[['0','logistics','运费降本',['运费谈价']],['standard-storage','logistics','仓储费降本',['仓储费用减免']],['3','packaging','包材降本'],['1','fine','物流平台罚款追回（仓储）',['平台罚款']],['4','fine','云仓快递问题处罚（发货/仓储）',['快递罚款','云仓快递问题处罚']]],
  risk:[['standard-factory','risk','工厂罚款（风控）',['工厂罚款']],['standard-employee','risk','员工罚款'],['2','risk','案件回款',['打假诉讼等渠道案件回款金额']],['standard-complaint','risk','投诉回款'],['6','risk','节省开支',['严格管控部门预算减少的成本支出金额']],['4','risk','供应商议价（律所+知识产权机构）',['知识产权及事务所等供应商比价价格优惠金额']],['1','risk','案件节省支出',['重大事务处理成本优化金额']],['0','risk','舞弊处罚/上缴资产',['资产','反舞弊及审计内控降本金额']]],
  shipping:[['0','logistics','运费降本',['运费谈价','快递降价']],['standard-packaging','packaging','包材降本'],['standard-platform','fine','物流平台罚款追回（发货）',['平台罚款']],['standard-courier','fine','云仓快递问题处罚（发货/仓储）',['快递罚款','云仓快递问题处罚']]],

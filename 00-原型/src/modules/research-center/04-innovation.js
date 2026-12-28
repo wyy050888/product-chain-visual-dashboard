@@ -19,7 +19,7 @@ function rdInnovationCards({starts,proposals,layout,drill},period){
  const group=(key,label,items,help='')=>items.length?`<div class="rd-ip-group rd-ip-${key}" style="--size:${items.length}">
   <div class="rd-ip-caption"><h3 class="rd-ip-head">${label}${help}</h3></div>
   <div class="rd-ip-strip" data-metric-help-disabled>${items.join('')}</div></div>`:'';
- const goal=(label,actual,target,gap,op)=>fact(label,target==null?'—':goalPrefix(op)+fmt(target))+fact(gap,ltDeviation(actual,target,op));
+ const goal=(label,actual,target,gap,op)=>fact(label,target==null?'—':fmt(target))+fact(gap,ltDeviation(actual,target,op));
  const projects=[];
  if(proposals){
   const {adopted,total}=proposals;
@@ -31,7 +31,7 @@ function rdInnovationCards({starts,proposals,layout,drill},period){
   const main=`<strong${ltActualTone(actual,self?null:target)}>${fmt(actual)}</strong><span class="lt-card-unit">个</span>`;
   const usage=self?`<span class="rd-ip-applied">其中应用创新研发 <b${ltActualTone(applied,target)}>${fmt(applied)}</b> 个</span>`:'';
   const footer=target==null?'<span class="lt-card-label">未设类目目标</span>':
-   fact(self?'应用目标':'立项目标','≥ '+target+' 个')+fact('差额',ltDeviation(applied??actual,target));
+   fact(self?'应用目标':'立项目标',target+' 个')+fact('差额',ltDeviation(applied??actual,target));
   projects.push(card(key,type+'立项',main+usage,footer));
  }
  const added=periodShortText(period)+'新增',gap=period.mode==='quarter'?'年度差额':'差额';

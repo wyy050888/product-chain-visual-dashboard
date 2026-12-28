@@ -1,11 +1,3 @@
-function nspUnsoldKpi(count){
- return `<div class="newmetric nsp-unsold-kpi">
-  <span>已提货未销售</span>
-  <strong class="num">${count}<span class="unit">个</span></strong>
-  <div class="nsp-kpi-details"><button type="button" class="nsp-kpi-link" data-nsp-unsold aria-haspopup="dialog" aria-label="已提货未销售，查看明细">查看明细</button></div>
- </div>`;
-}
-
 const nspUnsoldProductionDateLabel='项目上线日期';
 
 function nspUnsoldProjectHelp(label){

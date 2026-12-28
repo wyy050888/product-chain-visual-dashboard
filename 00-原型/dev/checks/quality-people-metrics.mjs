@@ -185,7 +185,7 @@ async function verifyAccountTips(panel,cycle){
  const tip=panel.page().locator('#metric-tooltip.metric-rule-card');
  for(const [label,formula] of [
   ['整改总投入','单项总投入 = 单量 ×（原始单件成本 + 改善新增单件成本）'],
-  ['实际盈亏','Σ 所选项目「总盈亏」']
+  ['整改总盈亏','Σ 所选项目「总盈亏」']
  ]){
   const button=panel.getByRole('button',{name:'查看'+label+'指标口径',exact:true});
   await button.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
@@ -561,7 +561,7 @@ export async function qualityPeopleMetrics(page){
  const pqmOverview=section.locator('#qc-role-pqm-summary');
  const launch=pqmOverview.locator('h3 + .pc-department-groups [data-pc-metric-group="launch"]');
  assert.equal((await launch.locator('h4').textContent()).trim(),'新品表现');
- assert.deepEqual(await launch.locator('dt').allTextContents(),['Q4 新品销售成功率','Q4 新品上市及时率','Q4 新品目标成本达标率']);
+ assert.deepEqual(await launch.locator('dt').allTextContents(),['Q4 新品销售成功率','Q4 新品上线及时率','Q4 新品成本达成率']);
  assert.equal(await launch.locator('.pc-launch-track').count(),3);
  assert.deepEqual(await pqmOverview.locator('[data-qc-card-section]').evaluateAll(nodes=>nodes.map(node=>node.dataset.qcCardSection)),['新品开发','新品品质','项目管理']);
  assert.deepEqual(await pqmOverview.locator('.qc-stage-table thead th').allTextContents(),['环节','总任务','已完成','按时完成率']);
@@ -710,7 +710,7 @@ export async function qualityPeopleMetrics(page){
  ]);
  await developmentHelp.press('Escape');
  const singleHeads=pqm.locator('.qc-metrics-table thead tr:first-child th[scope="col"]:not(.qc-fixed-person,.qc-fixed-chain)');
- assert.deepEqual((await singleHeads.allTextContents()).map(text=>text.trim()),['首批品质成功率','上市90天退货率达成率','新品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏','项目红 / 黄灯数','新增红 / 黄灯风险数','闭环红 / 黄灯风险数']);
+ assert.deepEqual((await singleHeads.allTextContents()).map(text=>text.trim()),['首批品质成功率','新品目标退货率达成率','新品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','整改总盈亏','项目红 / 黄灯数','新增红 / 黄灯风险数','闭环红 / 黄灯风险数']);
  await verifyAccountTips(pqm,'新品');
  assert(await singleHeads.evaluateAll(heads=>heads.every(head=>{
   const range=document.createRange();
@@ -728,7 +728,7 @@ export async function qualityPeopleMetrics(page){
  await tooltip.waitFor({state:'visible'});
  assert.match(await tooltip.innerText(),/应复盘新品数/);
  await help.press('Escape');
- const reviewHelp=pqm.getByRole('button',{name:'查看上市90天退货率达成率指标口径',exact:true});
+ const reviewHelp=pqm.getByRole('button',{name:'查看新品目标退货率达成率指标口径',exact:true});
  await reviewHelp.hover();
  await tooltip.waitFor({state:'visible'});
  assert.match(await tooltip.innerText(),/达标新品数 ÷ 应复盘新品数 × 100%.*上市日 T \+ 89 天.*T\+60 至 T\+89.*近30天总退货率 ≤ 目标退货率/s);
@@ -853,7 +853,7 @@ export async function qualityPeopleMetrics(page){
   const tip=page.locator('#metric-tooltip.metric-rule-card');
   await tip.waitFor();
   assert.deepEqual(await tip.locator('li h5').allTextContents(),['红线审核','聚量终审、品牌方终审',kind+'终审']);
-  assert.match(await tip.innerText(),/通过数 ÷（已审数 \+ 待审数）.*目标 ≥ 50%[\s\S]*最终通过数 ÷ 红线符合数.*目标 ≥ 60%/);
+  assert.match(await tip.innerText(),/通过数 ÷（已审数 \+ 待审数）.*目标 50%[\s\S]*最终通过数 ÷ 红线符合数.*目标 60%/);
   assert.equal(await tip.getByRole('link',{name:'《'+kind+'供应商审核清单》'}).getAttribute('href'),'https://www.kdocs.cn/l/chpiY3OJgMdV');
   await help.press('Escape');
  }
@@ -985,7 +985,7 @@ export async function qualityPeopleMetrics(page){
  const oldProduct=pqe.getByRole('region',{name:'老品品质',exact:true});
  const meetings=pqe.getByRole('group',{name:'复盘次数',exact:true});
  assert.deepEqual((await oldProduct.locator('thead tr:last-child th:not(.qc-fixed-person,.qc-fixed-chain)').allTextContents()).map(s=>s.trim()),
-  ['销售量Top50 老品退货率达标率','老品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','实际盈亏']);
+  ['销售量Top50 老品退货率达标率','老品整改立项数','普通整改闭环率','专项整改闭环率','整改总投入','整改总盈亏']);
  await verifyAccountTips(pqe,'老品');
  assert.deepEqual(await metricValues(pqe,'杨绪平','清洁'),['52.5%','1 个','—','50%','780,660.00 元','23,765.02 元','2 / 1','8 / 7','7 / 7']);
  assert.equal((await metricValues(pqe,'王志振'))[0],'90%');

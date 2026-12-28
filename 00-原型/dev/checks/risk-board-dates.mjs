@@ -44,20 +44,20 @@ export async function riskBoardDates(page){
  const firstFact=monthlyFact.records[0].platforms.find(row=>row.platform===returnPlatform);
  assert.equal(Number(await firstReturnRow.locator('[data-rp-field="gsv"]').getAttribute('data-value')),firstFact.gsvCents);
  for(const [key,current,previous] of [['return',firstFact.returnRate,firstFact.previousReturnRate],['received',firstFact.receivedRate,firstFact.previousReceivedRate]]){
-  const cell=firstReturnRow.locator('[data-rp-field="'+key+'"] strong'),growth=Number.isFinite(current)&&previous>0?(current-previous)/previous*100:null;
+  const cell=firstReturnRow.locator('[data-rp-field="'+key+'Growth"] strong'),growth=Number.isFinite(current)&&previous>0?(current-previous)/previous*100:null;
   const delta=growth===null?null:Math.sign(growth)*Math.round(Math.abs(growth)*10)/10;
   const expected=delta===null?'—':delta===0?'持平':(delta>0?'↑ ':'↓ ')+Math.abs(delta).toFixed(1)+'%';
   assert.equal((await cell.innerText()).replace(/\s+/g,' '),expected,'两期退货率的环比增长率 '+key);
   assert(await cell.evaluate((e,tone)=>e.classList.contains('rp-quality-'+tone),delta===null||delta===0?'gray':delta>0?'red':'green'));
  }
- const returnRate=(await firstReturnRow.locator('[data-rp-field="return"] small').innerText()).replace(/^实际 /,'');
+ const returnRate=await firstReturnRow.locator('[data-rp-field="return"] strong').innerText();
  await firstReturnRow.locator('[data-rp-platform-detail]').click();
  assert.equal(await page.locator('.up-detail').getAttribute('data-up-start'),'2026-10-01');assert.equal(await page.locator('.up-detail').getAttribute('data-up-end'),'2026-10-12');
  assert.equal(await page.locator('.up-detail .up-return-metrics .number-signal--red').count(),0,'从退货恶化榜打开的详情使用红字');
  assert.equal(await page.locator('.up-return-metrics [data-up-quality-metric="returned"] strong').innerText(),returnRate,'成熟期间卡片/详情同源');await page.locator('#close').click();
  await board(6).screenshot({path:'outputs/risk-board-return-month-1920.png'});
  await controls(6).locator('[data-rp-return-month]').selectOption('9');state=await audit();assert.equal(state.find(row=>row.kind===6).period.end,'2026-09-30');assert.equal(state.find(row=>row.kind===6).comparison.previousEnd,'2026-08-31');
- assert.equal(await returnGsvLabel(),'9月 GSV');
+ assert.equal(await returnGsvLabel(),'9/1–9/30 GSV');
  await controls(6).locator('[data-rp-return-mode="week"]').click();await controls(6).locator('[data-rp-return-anchor]').click();await page.locator('#rp-return-date-popover [data-range-date="2026-10-27"]:not(:disabled)').click();
  assert.equal((await audit()).find(row=>row.kind===6).period.end,'2026-10-11');
  assert.equal(await returnGsvLabel(),'10/5–10/11 GSV');

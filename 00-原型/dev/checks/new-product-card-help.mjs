@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+
+export async function newProductCardHelp(page){
+ await page.locator('a[href="#new"]').click();
+ const cards=page.locator('#newtop .nsp-kpis .newmetric');
+ const tip=page.locator('#metric-tooltip');
+ const open=async(help,keyboard=false)=>{
+  await page.mouse.move(1,1);
+  await help.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  if(keyboard)await help.focus();else await help.hover();
+  try{await tip.waitFor({state:'visible'})}
+  catch(error){console.error(await help.getAttribute('data-nsp-kpi'),page.viewportSize(),await help.boundingBox());throw error}
+ };
+ await cards.first().waitFor();
+ assert.equal(await cards.count(),12);
+ const plain=page.locator('#newtop .nsp-kpis :is([data-nsp-operating="sales"],[data-nsp-operating="margin"],.nsp-success-kpi)');
+ const checkHelp=async()=>{
+  assert.equal(await plain.count(),3);
+  assert.equal(await plain.locator('.metric-help').count(),0);
+  assert.equal(await cards.locator('.metric-help').count(),9);
+  assert.equal(await cards.locator('[data-nsp-kpi]').count(),9);
+ };
+ await checkHelp();
+ for(const width of [1920,390]){
+  await page.setViewportSize({width,height:980});
+  for(const card of await cards.filter({has:page.locator('[data-nsp-kpi]')}).all()){
+   const help=card.locator('[data-nsp-kpi]'),title=await card.evaluate(node=>node.firstElementChild.firstChild.textContent);
+   await open(help,width===390);
+   assert.equal(await tip.locator('h4').innerText(),title);
+   assert.equal(await tip.locator('.nsp-tip-formula').count(),1);
+   if(title==='新品品效'){
+    assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'新品 GSV ÷ 动销新品数');
+    assert.match(await tip.locator('dd').innerText(),/净销量大于 0.*SPU 去重/);
+   }
+   if(title==='新品平均单价'){
+    assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'新品 GSV ÷ 去退后销量');
+    assert.equal(await tip.locator('.nsp-tip-definitions').count(),0);
+   }else{
+    const labels=await tip.locator('dt').count();
+    assert(labels>=1&&labels<=2&&await tip.locator('dd').count()===labels,title);
+   }
+   assert(await tip.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.left>=0&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1;
+   }),title+' 提示应完整可读 '+width);
+   await page.keyboard.press('Escape');
+   await tip.waitFor({state:'hidden'});
+  }
+ }
+ await page.setViewportSize({width:1920,height:980});
+ await page.locator('#time-new [data-time-mode="year"]').click();
+ await checkHelp();
+ await open(cards.locator('[data-nsp-kpi="新品成本达成率"]'));
+ assert.match(await tip.innerText(),/本年已上市/);
+ await page.keyboard.press('Escape');
+}

@@ -41,6 +41,17 @@ export async function riskPlatformCards(page){
   }
   for(const model of audit.boards){
    if(qualityRange&&model.kind!==0)continue;
+   if(model.kind===6){
+    const rows=board(6).locator('.rp-return-row');
+    assert.deepEqual(await rows.evaluateAll(es=>es.map(e=>[e.dataset.rpSpu,e.dataset.rpPlatformRow])),model.records.map(r=>[r.spuId,r.violatedPlatforms[0]]));
+    for(const record of model.records){
+     const fact=record.platforms.find(p=>p.platform===record.violatedPlatforms[0]);
+     assert.equal(fact.gsvCents,Math.max(...record.platforms.map(p=>p.gsvCents)));
+     const row=rows.locator('xpath=self::*[@data-rp-spu="'+record.spuId+'"]');
+     for(const [key,raw] of [['gsv',fact.gsvCents],['return',fact.returnRate],['received',fact.receivedRate]])assert.equal(Number(await row.locator('[data-rp-field="'+key+'"]').getAttribute('data-value')),raw);
+    }
+    continue;
+   }
    const cards=board(model.kind).locator('.rp-platform-product');assert.equal(await cards.count(),model.records.length);assert(model.records.length<=6);
    const identities=await cards.evaluateAll(es=>es.map(e=>e.dataset.rpSpu));assert.equal(new Set(identities).size,identities.length,'同一SPU不重复占位');
    assert.deepEqual(identities,model.records.map(r=>r.spuId));assert.equal(await cards.locator('.rp-identity-title .rp-platform-mark').count(),0,'产品信息不重复附加单一平台标识');
@@ -115,7 +126,7 @@ export async function riskPlatformCards(page){
   await control.selectOption('京东',{force:true});await page.locator('#close').click();await checkSelection(['抖音','天猫']);
  }
  await board(0).screenshot({path:'outputs/risk-platform-quality-1920.png'});
- assert.equal(await board(0).locator('.rp-platform-product').count(),6);assert.equal(await board(6).locator('.rp-platform-product').count(),6);
+ assert.equal(await board(0).locator('.rp-platform-product').count(),6);assert.equal(await board(6).locator('.rp-return-row').count(),6);
  await checkValues();
  for(const width of [1920,1680,1600,1599,1440,1100,390]){
   await page.setViewportSize({width,height:1080});
@@ -126,17 +137,26 @@ export async function riskPlatformCards(page){
    const layout=await host.evaluate(e=>{
     const head=e.querySelector('.rhead'),header=head.getBoundingClientRect(),style=getComputedStyle(head);
     const rect=selector=>head.querySelector(selector)?.getBoundingClientRect().toJSON();
-    const date=e.querySelector(':scope > .qr-card-date'),items=e.querySelector('.rp-items').getBoundingClientRect();
+    const date=head.querySelector('.rp-return-heading>h3 + .qr-card-date'),items=e.querySelector('.rp-items').getBoundingClientRect();
     return {
      contentLeft:header.left+parseFloat(style.paddingLeft),contentRight:header.right-parseFloat(style.paddingRight),
      title:rect('h3'),period:rect('.rp-quality-summary-header > [data-rp-board-date]'),summary:rect('.rp-quality-summary'),
      stamp:rect('.rp-quality-summary-period'),metrics:rect('.rp-quality-summary-metrics'),
      menu:rect('.rp-platform-menu'),actions:rect('.rp-quality-actions'),itemsTop:items.top,
      toolbars:e.querySelectorAll(':scope > .rp-card-toolbar').length,date:date?.textContent,
-     gap:items.top-(date||head).getBoundingClientRect().bottom
+     dateBox:date?.getBoundingClientRect().toJSON(),gap:items.top-header.bottom
     };
    });
-   assert.equal(layout.toolbars,0,'整行榜不保留额外筛选工具栏');if([6,8].includes(kind)){assert.match(layout.date,/\d{2}\/\d{2}\/\d{2}/,'退货榜展示统计日期');assert(layout.gap>=0&&layout.gap<=16,'日期与产品区紧凑衔接')}else assert.equal(layout.date,undefined,'其他榜不重复展示日期说明');
+   assert.equal(layout.toolbars,0,'整行榜不保留额外筛选工具栏');
+   if([6,8].includes(kind)){
+    assert.match(layout.date,/\d{2}\/\d{2}\/\d{2}/,'退货榜标题后展示统计日期');
+    assert(layout.gap>=0&&layout.gap<=16,'筛选与产品区紧凑衔接');
+    if(width>700){
+     const {dateBox,title,actions}=layout;
+     assert(dateBox.left>title.right&&dateBox.right<actions.left,'日期位于标题和时间控件之间');
+     assert(Math.abs(dateBox.top+dateBox.height/2-title.top-title.height/2)<2,'日期与标题垂直居中');
+    }
+   }else assert.equal(layout.date,undefined,'其他榜不重复展示日期说明');
    if(kind===0){
     assert(Math.abs(layout.period.right-layout.contentRight)<1,'日期控件对齐标题区右侧');
     assert(layout.title.top>=layout.summary.bottom&&layout.menu.top>=layout.title.bottom&&layout.actions.top>=layout.title.bottom,'汇总在榜单标题上方，筛选区在榜单标题下方');
@@ -153,6 +173,12 @@ export async function riskPlatformCards(page){
     if(width>700)assert(Math.abs(layout.title.top+layout.title.height/2-layout.actions.top-layout.actions.height/2)<2,'退货标题与时间操作同排');
    }else if(width>1100){assert(Math.abs(layout.title.top+layout.title.height/2-layout.menu.top-layout.menu.height/2)<2,'标题平台垂直居中');assert(layout.menu.left>=layout.title.right+10&&layout.actions.left>=layout.menu.right+10,'平台与右侧操作不重叠');}
    assert(await host.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'榜单外框不横向溢出 '+width);
+   if(kind===6||kind===8){
+    const grid=host.locator('.rp-return-grid');
+    assert.equal(await grid.count(),1);
+    if(width>=1440)assert(await grid.evaluate(table=>table.parentElement.scrollWidth<=table.parentElement.clientWidth+1&&table.rows[0].cells[0].clientWidth>=320),'桌面产品信息和退货指标列完整可见');
+    continue;
+   }
    const cards=host.locator('.rp-items>.rp-entry'),rects=await cards.evaluateAll(es=>es.map(e=>e.getBoundingClientRect().toJSON()));
    const columns=width>=1680?3:width>1100?2:1;
    assert.equal(new Set(rects.map(r=>Math.round(r.top))).size,Math.ceil(rects.length/columns),'六卡按预期分行 '+width);
@@ -176,7 +202,7 @@ export async function riskPlatformCards(page){
  assert(Number((await board(0).locator('[data-risk]').innerText()).match(/\d+/)[0])<initialSummary.products,'查看全部跟随所选平台');
  await board(0).locator('[data-rp-platform-option="all"]').click();await board(6).locator('[data-rp-platform-option="all"]').click();
  const row=board(6).locator('[data-rp-platform-row]').first(),platform=await row.getAttribute('data-rp-platform-row');
- const actual=(await row.locator('[data-rp-field="return"] small').innerText()).replace(/^实际 /,'');
+ const actual=(await row.locator('[data-rp-field="return"] strong').innerText()).replace(/^实际 /,'');
  await row.locator('[data-rp-platform-detail]').click();
  assert.equal(await page.locator('[data-up-quality-platform="'+platform+'"]').getAttribute('aria-pressed'),'true','点击平台进入对应平台详情');
  assert.equal(await page.locator('.up-return-metrics [data-up-quality-metric="returned"] strong').innerText(),actual,'卡片与详情取数相同');

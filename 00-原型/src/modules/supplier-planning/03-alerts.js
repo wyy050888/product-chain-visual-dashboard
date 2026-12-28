@@ -31,7 +31,7 @@ function scpProjectCard(){
   (chain==='all'||chains[project.chain]===chain)&&(type==='all'||project.type.startsWith(type)));
  const rows=forChain(scpState.projectChain);
  const types=['all',...scpProjectTypes].map(type=>`<button type="button" data-scp-project-type="${type}" aria-pressed="${type===scpState.projectType}">${type==='all'?'全部':type}<b>${forChain(scpState.projectChain,type).length}</b></button>`).join('');
- const body=({project,procurementLead,stats})=>`<tr><td><button type="button" class="scp-project-link" data-project="${project.id}">${titleProduct(project,{subtitle:project.type})}</button></td>
+ const body=({project,procurementLead,stats})=>`<tr><td><button type="button" class="scp-project-link" data-project="${project.id}" data-project-type="${esc(project.type)}">${titleProduct(project,{subtitle:project.type})}</button></td>
   <td class="scp-procurement-lead">${esc(procurementLead||'—')}</td>
   ${scpProjectStages.map(([key,,target])=>`<td>${scpReadiness({kind:'project',id:project.id},key,stats[key],range,goals[scpStageKey(project.type,target)])}</td>`).join('')}</tr>`;
  return `<article class="scp-card scp-project-card">

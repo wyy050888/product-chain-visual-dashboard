@@ -332,7 +332,7 @@
         : "0 天";
     return `<tr>
       <td>${productHtml(task)}</td>
-      <td>${escapeHtml(task.projectType)}</td>
+      <td>${projectTypeBadge(task.projectType)}</td>
       <td>${escapeHtml(task.supplier)}</td>
       <td>${escapeHtml(task.taskStage)}</td>
       <td>${escapeHtml(task.taskType)}</td>
@@ -554,7 +554,7 @@
     subtitle.hidden = false;
     body.innerHTML = `${productHtml(task, true)}
       <div class="pm-quote-detail-grid">
-        <div><span>项目类型</span><strong>${escapeHtml(task.projectType)}</strong></div>
+        <div><span>项目类型</span><strong>${projectTypeBadge(task.projectType)}</strong></div>
         <div><span>供应商</span><strong>${escapeHtml(task.supplier)}</strong></div>
         <div><span>任务阶段</span><strong>${escapeHtml(task.taskStage)}</strong></div>
         <div><span>任务类型</span><strong>${escapeHtml(task.taskType)}</strong></div>

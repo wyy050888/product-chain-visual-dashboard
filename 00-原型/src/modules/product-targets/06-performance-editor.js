@@ -23,11 +23,10 @@ function performanceTable(role,year){
  const columns=annual?['年度目标']:['Q1','Q2','Q3','Q4'];
  const rows=items.map(([key,name,,digits])=>{
   const row=plan[key],title=label+' '+name;
-  const condition=targetOperatorSelect(title,row.op,'data-goal-operator');
   const fields=row.counts.map((value,i)=>`<td>${ptInput(title+' '+columns[i],value,`data-goal-index="${i}" max="99999999"`,digits)}</td>`).join('');
-  return `<tr data-goal-role="${role}" data-goal-key="${key}"><th scope="row">${name}</th><td>${condition}</td>${fields}${annual?'':`<td data-goal-sum>${row.annual}</td>`}</tr>`;
+  return `<tr data-goal-role="${role}" data-goal-key="${key}"><th scope="row">${name}</th>${fields}${annual?'':`<td data-goal-sum>${row.annual}</td>`}</tr>`;
  }).join('');
- return ptTable(label,[label,'条件',...columns,...(annual?[]:['年度合计'])],rows);
+ return ptTable(label,[label,...columns,...(annual?[]:['年度合计'])],rows);
 }
 function renderResearchGoals(){
  const year=goalEditorYear($('#rd-target-year'));
@@ -39,7 +38,7 @@ function renderStructureGoals(){
  structureSettings.pane.querySelector('.pt-message').textContent='';
 }
 function refreshPerformance(role){
- if(role==='structurePlan'){renderAll(['new']);return}
+ if(role==='structurePlan'){renderAll(['new']);pcRefreshOutcomes();return}
  if(role==='grants')qualityEntryView?.refreshPatentTargets?.();
  else rdRefreshLaunch();
 }
@@ -55,12 +54,12 @@ function bindPerformanceEditor(page,field,render){
    input.setAttribute('aria-invalid','true');
    msg.textContent=input.step==='1'?'请输入非负整数':'请输入非负金额，最多两位小数';return;
   }
-  const path='performance/'+role+'/'+year,all=ptRead(path,{}),row=all[key]??={values:[]};
-  if(input.hasAttribute('data-goal-operator'))row.op=input.value;
-  else row.values[input.dataset.goalIndex]=input.value===''?null:input.valueAsNumber;
+  const path='performance/'+role+'/'+year,all=ptRead(path,{});
+  const row=all[key]={values:all[key]?.values??[]};
+  row.values[input.dataset.goalIndex]=input.value===''?null:input.valueAsNumber;
   try{ptWrite(path,all)}catch{msg.textContent='保存失败，请检查浏览器存储空间';return}
   const updated=performancePlan(role,year)[key];
-  if(input.hasAttribute('data-goal-index'))input.value=updated.counts[input.dataset.goalIndex]??'';
+  input.value=updated.counts[input.dataset.goalIndex]??'';
   const total=tr.querySelector('[data-goal-sum]');
   if(total)total.textContent=updated.annual;
   input.removeAttribute('aria-invalid');msg.classList.remove('red');msg.textContent='已自动保存';

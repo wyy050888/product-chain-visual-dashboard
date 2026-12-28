@@ -39,7 +39,7 @@ function qcMetricProgress(total,completed,onTime){
 
 const qcAccountMetrics=[
  ['整改总投入','Σ 所选项目「总投入」\n单项总投入 = 单量 ×（原始单件成本 + 改善新增单件成本）',row=>row.totalInvestment],
- ['实际盈亏','Σ 所选项目「总盈亏」',row=>row.gain]
+ ['整改总盈亏','Σ 所选项目「总盈亏」',row=>row.gain]
 ];
 const qcAccountSource={emphasis:'《整改核算收益清单》',href:'https://www.kdocs.cn/l/coMNYIj785V5'};
 function qcAccountHelp(cycle,label,formula){

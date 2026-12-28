@@ -56,6 +56,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    const pool=rpFilterRows(k,candidates,filters);
    const rows=countPlatforms?rpListPlatformFilter(k,platformButtons,pool):pool;
    const keys=rpColumnKeys(k),hasRisk=false;
+   const returnLabels=new Map([6,8].includes(k)?rpReturnColumns(k).map(({key,label})=>[key,label]):[]);
    const allowed=keys,state=sortState();
    if(state.key&&!allowed.includes(state.key))Object.assign(state,rpRankingDefaultSort(k));
    const fieldsByRow=new Map(),fieldsFor=r=>{if(!fieldsByRow.has(r))fieldsByRow.set(r,rpFieldMap(k,r,filters.qualityOnly,k===0?r.platform:'all',filters.excludeReviewed));return fieldsByRow.get(r)};
@@ -63,20 +64,37 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    setPage(Math.min(Math.max(1,page()),Math.max(1,Math.ceil(data.length/listPageSize('rp-list-'+k,20)))));
    const metricHeader=key=>{
     const metric=k===4?rpStagnantMetricLabels[key]:null;
-    const name=metric?.[0]??rpColumnName(key,rows,k);
+    const name=returnLabels.get(key)??metric?.[0]??rpColumnName(key,rows,k);
     const label=key==='responsibleChannel'?`<span data-preserve-terms>${esc(name)}</span>`:rpSortHeader(key,name,state,k,rpRankingDefaultSort(k));
     if(k===8&&key==='soldUnits')return label+'<span class="metric-help" role="button" tabindex="0" aria-label="查看销量指标口径" data-metric-rule="此处为原始销量，未扣除退货件数。"></span>';
-    return label+(metric?rpStagnantMetricHelp(key):'');
+    return label+(k===3||metric?rpStockMetricHelp(k,key):'');
    };
-   const headers=['序号',k===1?'店铺信息':[3,4].includes(k)?'SKU信息':'SPU信息',...keys.map(metricHeader),...(hasRisk?[[1,3,4].includes(k)?'命中风险':'命中风险 / 优先级']:[]),'操作'];
+   const headers=['序号',returnLabels.size?'产品信息':k===1?'店铺信息':[3,4].includes(k)?'SKU信息':'SPU信息',...keys.map(metricHeader),...(hasRisk?[[1,3,4].includes(k)?'命中风险':'命中风险 / 优先级']:[]),'操作'];
    const offset=(page()-1)*listPageSize('rp-list-'+k,20);
-   host.innerHTML=data.length?table(headers,data.slice(offset,offset+listPageSize('rp-list-'+k,20)).map((r,i)=>{const fields=fieldsFor(r);return[offset+i+1,rpIdentityMarkup(k,r,'ranking'),...keys.map(key=>key==='category'?esc(pfIdentity(r).category||'—'):rpListCell(fields.find(f=>f.key===key),false)),...(hasRisk?[rpRiskCell(k,r)]:[]),`<button type="button" class="link" ${rpDetailAttr(k,r)}>查看详情</button>`]}),'rp-data-table'):`<div class="empty">当前筛选下暂无风险记录</div>`;
+   host.innerHTML=data.length?table(headers,data.slice(offset,offset+listPageSize('rp-list-'+k,20)).map((r,i)=>{
+    const fields=fieldsFor(r),identity=returnLabels.size?rpReturnProduct(k,r,true):rpIdentityMarkup(k,r,'ranking');
+    const cells=keys.map(key=>{
+     if(key==='category')return esc(pfIdentity(r).category||'—');
+     const field=fields.find(f=>f.key===key);
+     return returnLabels.has(key)?rpReturnValue(k,field):rpListCell(field,false);
+    });
+    return [offset+i+1,identity,...cells,...(hasRisk?[rpRiskCell(k,r)]:[]),`<button type="button" class="link" ${rpDetailAttr(k,r)}>查看详情</button>`];
+   }),'rp-data-table'):`<div class="empty">当前筛选下暂无风险记录</div>`;
    const rankingTable=host.querySelector('table');
    if(rankingTable){
-    const wideIdentity=[0,1,2,6,8].includes(k)&&matchMedia('(min-width: 1101px)').matches;
+    const wideIdentity=[0,1,2,3,4,6,8].includes(k)&&matchMedia('(min-width: 1101px)').matches;
     rankingTable.dataset.columnFill='';
-    rankingTable.dataset.columnDefaults=JSON.stringify({0:64,1:wideIdentity?380:280});
+    const defaults={0:64,1:wideIdentity?380:280};
     const minimums=wideIdentity?{0:64,1:360}:{0:64};
+    if(k===3){
+     // 缺货榜优先留足 SKU 名称、编码和平台图标的空间。
+     const widths={sellable:104,sellableCoverage15:92,warehouse:114,factoryAvailable:114,transit:104,total:104,totalCoverage15:104,dailyNet15:156,productType:76};
+     defaults[0]=minimums[0]=52;
+     keys.forEach((key,i)=>{defaults[i+2]=widths[key]});
+     defaults[keys.length+2]=80;
+    }
+    rankingTable.dataset.columnDefaults=JSON.stringify(defaults);
+    if(returnLabels.size)minimums[2+keys.indexOf('gsv')]=168;
     if(k===1){
      for(const {key} of sbWechatIndicators){
       const button=rankingTable.tHead.querySelector('[data-rp-sort="'+key+'"]');

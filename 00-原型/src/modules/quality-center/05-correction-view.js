@@ -37,13 +37,12 @@ function qcCostSummary(rows,period,showTargets,started,plan){
  const amounts=qcCorrectionTargetFields.map(([key,label])=>{
   const missing=rows.length&&rows.every(row=>row[key]==null);
   const actual=missing?null:rows.reduce((sum,row)=>sum+Math.round((row[key]??0)*100),0);
-  const op=annualOp(period.year,key);
   const target=showTargets?qcCorrectionPeriodTarget(period,key):null;
   const gap=target===null||actual===null?null:actual-target;
   return `<div class="qc-summary-amount" data-qc-amount="${key}">
-   <dl><dt>${label}</dt><dd${goalMissed(actual,target,op)?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
-   ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${goalMissed(actual,target,op)?'red':gap?'green':'muted'}">${qcCostWan(gap,true)}</b></div>
-   <div class="qc-summary-foot"><span>目标 ${goalPrefix(op)}</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
+   <dl><dt>${label}</dt><dd${goalMissed(actual,target)?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
+   ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${goalMissed(actual,target)?'red':gap?'green':'muted'}">${qcCostWan(gap,true)}</b></div>
+   <div class="qc-summary-foot"><span>目标</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
  }).join('');
  return `<div class="qc-cost-summary qc-benefit-summary" role="group" aria-label="整改项目统计与收益" data-metric-help-disabled>
   <div class="qc-summary-counts">${quantity}</div>${amounts}</div>`;
@@ -136,11 +135,11 @@ function qcCreateCostSection(){
   const listTitle=isPlan?'计划立项分解':(filterTitle?filterTitle+'明细':'整改收益明细')+'（'+records.length+'个）';
   host.innerHTML=`${qcCostFilters(type,category,categories,[start,end],options,qcCostEffectTabs(detailRows,status),filter)}<div id="qc-cost-pane-${type}" role="tabpanel" aria-labelledby="qc-cost-tab-${type}">
    ${summary()}
-   <div class="qc-cost-charts">${qcCostTrendChart('立项与执行',qcCostSeries.slice(0,3),trend,metric)}${qcCostTrendChart(qcCostEffectiveTrendTitle,qcCostSeries.slice(3),trend,metric)}</div>
+   <div class="qc-cost-charts">${qcCostTrendChart('立项与执行',qcCostSeries.slice(0,3),trend,metric)}${qcCostTrendChart(qcCostClosureTrendTitle,qcCostSeries.slice(3),trend,metric)}</div>
     <div class="qc-cost-list-heading"><h3>${listTitle}</h3>
      ${metric?'<button type="button" class="link" data-qc-cost-clear>清除图例筛选</button>':''}
      ${qcCostListTools(owner)}</div>
-    <div id="qc-cost-details" role="tabpanel" aria-labelledby="qc-cost-status-${qcCostState.status||'all'}"><div class="pc-data-scroll" tabindex="0" role="region" aria-label="${listTitle}">${isPlan?qcPlanBreakdown(plan):projectView?qcInitiationRows(page.rows):qcCostProjectTable(page.rows)}</div>${isPlan?'':page.pager}</div></div>${options.filter(([key])=>key!==type).map(([key])=>`<div id="qc-cost-pane-${key}" role="tabpanel" aria-labelledby="qc-cost-tab-${key}" hidden></div>`).join('')}`;
+    <div id="qc-cost-details" role="tabpanel" aria-labelledby="qc-cost-status-${qcCostState.status||'all'}"><div class="pc-data-scroll" tabindex="0" role="region" aria-label="${listTitle}">${isPlan?qcPlanBreakdown(plan):projectView?qcInitiationRows(page.rows):qcCostProjectTable(page.rows,start,end)}</div>${isPlan?'':page.pager}</div></div>${options.filter(([key])=>key!==type).map(([key])=>`<div id="qc-cost-pane-${key}" role="tabpanel" aria-labelledby="qc-cost-tab-${key}" hidden></div>`).join('')}`;
   if(!isPlan&&!projectView)qcSizeCostTable(host.querySelector('.qc-cost-table'));
   host.querySelector('.qc-cost-filters').scrollLeft=filterScroll;
   host.querySelector('[data-qc-cost-sort="'+qcCostState.sort+'"]')?.closest('th').setAttribute('aria-sort',qcCostState.direction==='asc'?'ascending':'descending');

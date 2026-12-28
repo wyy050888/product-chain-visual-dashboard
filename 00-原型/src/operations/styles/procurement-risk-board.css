@@ -2714,7 +2714,7 @@
   .pb-supplier-workflow-product-copy { min-width: 0; }
   .pb-supplier-workflow-product-title { display: flex;align-items: center;gap: 10px;min-width: 0;margin: 7px 0 12px; }
   .pb-supplier-workflow-product-title strong { min-width: 0;color: var(--color-text-strong, #203650);font-size: var(--type-section, 18px);font-weight: var(--weight-heading, 600);line-height: 26px; }
-  .pb-supplier-workflow-type { flex: none;padding: 3px 8px;border-radius: 4px;background: var(--color-primary-soft, #edf5ff);color: var(--color-primary, #1677ff);font-size: 12px; }
+
   .pb-supplier-workflow-product-copy p { margin: 0 0 6px;color: var(--color-data, #273e5a);font-size: var(--type-body, 14px);line-height: 22px; }
   .pb-supplier-workflow-product-copy p > span { margin-right: 7px;color: #718098; }
   .pb-supplier-workflow-product-copy .pb-supplier-workflow-delay-summary {

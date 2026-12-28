@@ -33,7 +33,7 @@ function pcLaunchStrip(metrics,data,compact){
  return '<dl class="pc-launch-strip" data-metric-help-disabled>'+metrics.map(([key,name,verb])=>{
   const {rate,passed,total}=data[key],target=data.targets[key];
   const rule={salesSuccess:'new.successRate',onTimeLaunch:'new.deliveryRate',costPass:'new.costRate'}[key];
-  const targetText='目标 '+brcRateOperator(rule)+' '+target+'%';
+  const targetText='目标 '+target+'%';
   const status=brcRateResult(rule,rate);
   // 按卡片显示精度计算，避免浮点尾差或出现 -0%。
   const gap=status==='below'?Number((Number(fmt(rate,1))-target).toFixed(2)):0;
@@ -62,6 +62,7 @@ function pcMetricGroupBody(group,rows,data){
 
 function pcMetricIcon(group){
  const paths={
+  structure:'m12 3 10 5-10 5L2 8l10-5M2 12l10 5 10-5M2 16l10 5 10-5',
   department:'M3 21h18M6 21V3h12v18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5',
   launch:'M4 16l6-6 4 4 7-9m-6 0h6v6M3 20h18',
   projects:'M5 7a8.5 8.5 0 0 1 15 3M5 3v4h4M19 17a8.5 8.5 0 0 1-15-3m15 7v-4h-4M9 10l3-2 3 2v4l-3 2-3-2z',
@@ -99,14 +100,14 @@ function pcDepartmentCard(values,chain){
  const title=name?'链群汇总':'部门汇总';
  return `<article class="pc-department-summary" aria-label="${name}${title}">
   <h3>${pcMetricIcon('department')}${name?`<span class="pc-summary-chain">${name}</span>`:''}${title}</h3>
-  ${pcMetricSections(values)}
+  ${pcDashboardSections(values)}
  </article>`;
 }
 
 function pcMetricCard({displayName,chains},values,index){
  return `<article id="pc-metric-person-${index}" class="pc-metric-card" tabindex="-1" aria-label="${esc(displayName)}" data-pc-member-index="${index}" data-pc-metric-person="${esc(displayName)}">
   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(displayName)}<div><h3>${esc(displayName)}</h3><div class="pc-metric-chains">${chains.map(chain=>`<span>${esc(chain)}</span>`).join('')}</div></div></header>
-  ${pcMetricSections(values)}
+  ${pcDashboardSections(values)}
  </article>`;
 }
 

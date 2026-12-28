@@ -18,7 +18,12 @@ function cecValidateDetail(schema,rawValues,registry=cecDetailRegistry()){
  const type=get('降本类型');
  const standard=ccProductCostTypes.includes(type)?{name:type,category:'product'}:
   ccStandardMetrics.find(row=>row.category!=='product'&&cecText(row.name)===type);
- if(type&&!standard)fail('降本类型','请按一二级降本类目填写一个有效的二级类目');
+ if(type&&!standard){
+  const replacement=ccProductCostAliases.get(type);
+  if(replacement)fail('降本类型','请填写“'+replacement+'”');
+  else if(type==='研发降本')fail('降本类型','请按实际事项填写“结构降本”或“工艺降本”');
+  else fail('降本类型','请按一二级降本类目填写一个有效的二级类目');
+ }
  for(const field of schema.headers){
   const value=get(field);if(!value)continue;
   if(/^#(?:REF!|VALUE!|DIV\/0!|N\/A|NAME\?|NUM!|SPILL!|CALC!)/.test(value)){fail(field,'存在公式错误，请修正后导入');continue}

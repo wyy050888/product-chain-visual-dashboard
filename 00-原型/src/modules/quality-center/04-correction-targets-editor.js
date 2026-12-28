@@ -32,11 +32,6 @@ smBindTabs(qcTargetPage,qcTargetPage.querySelector('.sm-page-tabs'),()=>qcTarget
 
 function qcRenderTargetInputs(){
  const year=Number($('#qc-target-year').value);
- for(const input of qcTargetPage.querySelectorAll('[data-qc-annual-target],[data-qc-violation-target]')){
-  const key=input.dataset.qcAnnualTarget??'violation.'+input.dataset.qcViolationTarget;
-  input.parentElement.querySelector('[data-annual-op]')?.remove();
-  input.insertAdjacentHTML('beforebegin',annualSelect(year,key,input.labels[0].textContent));
- }
  $('#qc-role-target-panel').innerHTML=qcRoleTargetTable(year);
  for(const input of qcTargetPage.querySelectorAll('[data-qc-annual-target]')){
   const cents=qcAnnualCorrectionTarget(year,input.dataset.qcAnnualTarget);
@@ -60,12 +55,6 @@ function qcRefreshViolationSummary(){
 }
 qcTargetPage.addEventListener('change',event=>{
  const input=event.target;
- if(input.dataset.annualOp){
-  if(persistAnnualOp(input,$('#qc-target-year').value,$('#qc-target-error'))){
-   qcTargetFeedback('');qcRefreshCorrectionComparison();qcRefreshViolationSummary();qualityEntryView?.qcPaintPeople?.(true);
-  }
-  return;
- }
  if(input.dataset.qcRoleGoal)return qcUpdateRoleTarget(input);
  if(input.id==='qc-target-year'){qcRenderTargetInputs();return}
  const violation=input.hasAttribute('data-qc-violation-target'),metric=violation?input.dataset.qcViolationTarget:input.dataset.qcAnnualTarget;

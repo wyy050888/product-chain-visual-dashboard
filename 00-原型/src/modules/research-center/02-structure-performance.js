@@ -81,7 +81,7 @@ function rdStructureStrip(values,mode,goals){
   const badge=rdGapBadge(actual,target,'',fmt,op);
   const detail=sales?`<span class="rd-achievement"><span>发明 <b class="${missingInvention?'target-missed':''}">${values.inventionSales}</b>${annual?'/1':''}</span><span>实用新型 <b>${values.utilitySales}</b></span></span>`:'';
   return `<div data-rd-performance="${key}"><dt>${label}${key==='reports'?rdProjectTag('自研'):''}${detail}</dt>
-   <dd><strong class="${missed?'target-missed':''}">${actual}</strong>${monthly?'':`<span>/ ${goalPrefix(op)}${target}</span>`} ${unit}${badge}</dd></div>`;
+   <dd><strong class="${missed?'target-missed':''}">${actual}</strong>${monthly?'':`<span>/ ${target}</span>`} ${unit}${badge}</dd></div>`;
  };
  const group=(title,items)=>`<section class="qc-card-section">
   <header><h4>${qcSectionIcon(title)}${title}${qcRuleHelpButton('查看'+title+'指标口径',rdStructureRules[title],title)}</h4>

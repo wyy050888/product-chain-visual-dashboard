@@ -104,7 +104,8 @@ export async function centerTargetSettings(page){
  assert.equal(await project.inputValue(),'100');
  await fill(project,before);
  await autoSaved();
- await fill(project,'0');
+ // 个人原目标可能已经是 0，此时清空才会触发未配平暂存。
+ await fill(project,Number(before)>0?'0':'');
  assert.match(await grid.locator('.pt-message').innerText(),/暂存/);
  await grid.locator('[data-pt-even]').click();
  assert.equal(await iteration.inputValue(),'17');
@@ -120,6 +121,7 @@ export async function centerTargetSettings(page){
  await page.locator('#pt-business-page-tab').click();
  assert.deepEqual(await page.locator('#pt-business-table tbody th').allTextContents(),['公司整体']);
  const goal=page.locator('#pt-business-table input').first();
+ assert.equal(await page.locator('#pt-business-table select').count(),0);
  await fill(goal,'555');
  const changeYear=async year=>{
   await page.locator('#pt-business-year').locator('..').locator('.ui-year-trigger').click();
@@ -145,6 +147,7 @@ export async function centerTargetSettings(page){
  await open('品质中心.html#system-correction-targets');
  await page.locator('#qc-role-tab').click();
  const roleTable=page.locator('#qc-role-target-panel table');
+ assert.equal(await roleTable.locator('select').count(),0);
  assert.deepEqual(await roleTable.locator('thead th').allTextContents(),['岗位','指标','目标']);
  assert(await roleTable.locator('tbody tr').evaluateAll(rows=>rows.length===12&&rows.every(row=>row.querySelectorAll('td').length===2)));
  const sqeFields=page.locator('#qc-role-target-panel tr:has(th[scope=rowgroup]:text-is("SQE")) th').first();

@@ -396,6 +396,7 @@
 
   function feeCell(row, field, format, unit = "") {
     const value = row[field];
+    if (field === "projectType" && value) return projectTypeBadge(value);
     if (format === "fee-light") return renderFeeLight(value);
     if (format === "product-image") {
       const code = row.displayProductCode || row.productCode || "-";

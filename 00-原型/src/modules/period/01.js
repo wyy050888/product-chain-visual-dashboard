@@ -14,8 +14,10 @@ const copyPeriod=p=>({...p});
 function periodFor(id=activeModule||'sales'){
  // 库存固定读取最新样例快照，不受全局回看期间影响。
  if(id==='inventory')return {mode:'month',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7)};
- const p=localPeriods[id]||(['matrix','new'].includes(id)?{mode:'day',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7),start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF}:globalPeriod);
- return p;
+ if(localPeriods[id])return localPeriods[id];
+ if(id==='new')return {mode:'quarter',year:+DATA_CUTOFF.slice(0,4),value:Math.ceil(+DATA_CUTOFF.slice(5,7)/3)};
+ if(id==='matrix')return {mode:'day',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7),start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF};
+ return globalPeriod;
 }
 function word(p=periodFor()){return {recent30:'近30天',month:'月度',quarter:'季度',year:'年度'}[p.mode]}
 // 达成展示使用具体周期；通用口径说明仍使用月度/季度/年度。

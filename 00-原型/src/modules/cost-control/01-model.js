@@ -28,16 +28,14 @@ function ccRows(period,metrics=ccMetrics){return ccDepartments.filter(dept=>metr
 function ccCategoryRows(period,metrics=ccMetrics){return ccCategoryGroups(metrics).map(group=>({id:group.id,name:group.name,values:Object.fromEntries(ccGroups(period).map(({mode})=>[mode,ccTotals(group.metrics,period,mode,false)]))}))}
 // 旧样例按原事项归入新类目。用户保存的历史金额沿用其原有归属。
 const ccProductSampleTypes={
- 'research-0':'研发降本','research-1':'研发降本','quality-0':'研发降本',
- 'product-0':'研发降本','product-1':'研发降本','product-2':'研发降本',
- 'product-3':'产品原料降本','purchase-standard-rebate':'品牌方促销返利'
+ 'research-1':'结构降本','product-1':'结构降本','product-2':'结构降本','product-3':'原料降本'
 };
 function ccProductCostGroups(metrics){
  const direct=new Map(ccProductCostTypes.map(name=>[name,[]]));
  const sample=new Map(ccProductCostTypes.map(name=>[name,[]]));
  const pending=[],sampleIds=new Set();
  for(const metric of metrics){
-  const name=metric.name==='产品原材料降本'?'产品原料降本':metric.name;
+  const name=ccProductCostAliases.get(metric.name)??metric.name;
   if(direct.has(name)){direct.get(name).push(metric);continue}
   pending.push(metric);
   const sampleType=ccProductSampleTypes[metric.id];

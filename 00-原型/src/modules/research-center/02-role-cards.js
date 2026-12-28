@@ -4,7 +4,7 @@ function rdDeliveryTable(block,values,{summary=false}={}){
  const hasTarget=summary&&block.groups.some(g=>g.target!=null);
  const headers=[first.itemHeading,'总任务数',hasTarget?'已完成 / 目标':'已完成','未完成'];
  const row=(title,quantity,done,total,target,op)=>{
-  const goal=target==null?'':`<span class="rd-delivery-target"> / ${goalPrefix(op)}${fmt(target)}</span>`;
+  const goal=target==null?'':`<span class="rd-delivery-target"> / ${fmt(target)}</span>`;
   const tone=goalMissed(done,target,op)?' class="target-missed"':'';
   return `<tr><th scope="row">${title}</th><td>${quantity}</td><td${tone}>${fmt(done)}${goal}</td><td>${fmt(total-done)}</td></tr>`;
  };
@@ -22,7 +22,7 @@ function rdDeliveryTable(block,values,{summary=false}={}){
 }
 
 function rdProjectTag(type){
- return `<span class="rd-project-type" data-type="${esc(type)}">${esc(type)}</span>`;
+ return `<span class="rd-project-type" data-type="${esc(type)}" data-project-type="${esc(type)}">${esc(type)}</span>`;
 }
 
 // 任务按计划结束日归期，合计直接用任务数计算，不平均各环节百分比。
@@ -81,7 +81,7 @@ function rdIdPerformanceIntro(data,range,mode){
  const amount=cents=>ccMoney(cents).replace(/\.?0{1,2}$/,'');
  const metric=(key,label,actual,target,unit,format)=>{
   const tone=goalMissed(actual,target,ops[key])?' class="target-missed"':'';
-  const goal=target==null?'':`<span class="rd-${key}-target">目标 ${goalPrefix(ops[key])}${format(target)}${unit}</span>`;
+  const goal=target==null?'':`<span class="rd-${key}-target">目标 ${format(target)}${unit}</span>`;
   const value=Number.isFinite(actual)?`<strong${tone}>${format(actual)}</strong>${unit}`:'—';
   const path=key==='freeze'?'M14 3H5v18h14V8zM14 3v6h5M8 14l3 3 5-5':'M19 8V3L4 7a2 2 0 0 0-1 2v9a2 2 0 0 0 2 2h16V8H5M21 12h-5a2 2 0 0 0 0 4h5M16 14h.2';
   return `<div class="rd-${key}-count"><h4><svg class="pc-metric-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>${label}</h4>

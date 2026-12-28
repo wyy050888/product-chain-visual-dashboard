@@ -34,7 +34,7 @@ export function buildPrototype({quiet=false}={}){
  const stylesheet=manifest.styles.map(item=>read(item.file)).join('\n');
  const weeklyReports=readWeeklyReports();
  // 本地文件模式同样可以从岗位原模板导出，模板只维护一份。
- const qualityWeeklyTemplates=Object.fromEntries(['pqm','pqe','lab','system'].map(role=>[
+ const qualityWeeklyTemplates=Object.fromEntries(['pqm','pqe','sqe','lab','system'].map(role=>[
   role,fs.readFileSync(path.join(root,'assets/templates/quality-weekly',role+'.xlsx'),'base64')
  ]));
  const weeklyReportBundle='window.dashboardWeeklyReportFiles = '+JSON.stringify(weeklyReports)+';\n';

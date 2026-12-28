@@ -76,8 +76,8 @@ function pcRiskFields(key,row={},drawer=false){
   {...field('产品经理',row.manager),help:ppHelp('产品经理','产品经理取自立项云文档，如需修改，请在文档中更新。')}
  ];
  if(key==='delayed'){
-  const planned=field('原定日期',pcRiskDate(row.planned));
-  const date=field('延期日期',pcRiskDate(row.revised));
+  const planned=field('计划上线日期',pcRiskDate(row.planned));
+  const date=field('延期上线日期',pcRiskDate(row.revised));
   const delay={label:'延期天数',markup:ppDelayText(row)};
   return [
    ...(drawer?[date,planned,delay]:[delay,date,planned]),
@@ -85,12 +85,12 @@ function pcRiskFields(key,row={},drawer=false){
    ...(drawer?[pcRiskTaskField('当前任务',row.blockers)]:[])
   ];
  }
- const revisedDate=field('延期上市日期',drawer||row.revised?pcRiskDate(row.revised):'--');
+ const revisedDate=field('延期上线日期',drawer||row.revised?pcRiskDate(row.revised):'--');
  if(!drawer&&row.revised){
   revisedDate.markup=`${pcRiskText(revisedDate.value)}<small class="pc-risk-material-delay rp-quality-red">延期${esc(row.delay)}天</small>`;
  }
  return [
-  field('计划上市日期',pcRiskDate(row.planned)),
+  field('计划上线日期',pcRiskDate(row.planned)),
   revisedDate,
   ...(drawer?[field('延期天数',row.delay>0?row.delay+' 天':'—')]:[]),
   price,...manager,
@@ -113,9 +113,12 @@ function pcRiskAction(key,preview=false){
 function pcRiskIdentity(key,row,preview=false){
  const projectType=pcProjectRiskTypes.get(row.projectType)??row.type;
  const detail=key==='initiation'?row.brand:preview&&row.manager;
- const sub=[projectType,row.category,detail].filter(Boolean).join(' | ');
+ const badge=projectType?projectTypeBadge(projectType):'';
+ const parts=[row.category,detail].filter(Boolean);
+ const sub=[!preview&&projectType,...parts].filter(Boolean).join(' | ');
+ const subtitle=[!preview&&badge,...parts.map(part=>esc(part))].filter(Boolean).join(' | ');
  const channels=projectSalesChannelMarks(key==='unsold'?row.salesChannel:row.channel);
- return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?pcRiskAction(key,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${esc(sub)}</small>`:''}</div></div>`;
+ return `<div class="rp-identity pc-risk-identity">${riskThumbnail(row.imageFrom||row.name)}<div><div class="rp-identity-title"><b title="${esc(row.name)}">${esc(row.name)}</b>${channels}${preview?badge+pcRiskAction(key,true):''}</div>${sub?`<small class="rp-identity-subtitle" title="${esc(sub)}">${subtitle}</small>`:''}</div></div>`;
 }
 const pcRiskDelayThreshold='≥ 90 天';
 function pcRiskCardNotice(key){
@@ -126,7 +129,7 @@ function pcRiskCardNotice(key){
   delayed:{
    pool:[projectTypes,inProgress,`延期量产日期 − 原计划量产日期 ${pcRiskDelayThreshold}。`],
    exit:'项目状态变为「已完成」「已取消」或「已暂停」，或调整日期后延期不足 90 天。',
-   sort:['延期天数从多到少。','延期天数相同时，按延期上市日期从早到晚。']
+   sort:['延期天数从多到少。','延期天数相同时，按延期上线日期从早到晚。']
   },
   unsold:{
    pool:['截至统计日，首批请购单已交付部分或全部商品。','我司可售库存大于 0。','截至统计日，尚未产生首笔销售订单。'],
@@ -134,7 +137,7 @@ function pcRiskCardNotice(key){
    sort:['我司可售库存从高到低。','库存相同时，按'+nspUnsoldProductionDateLabel+'从早到晚，未填写日期的排在最后。']
   },
   materials:{
-   pool:[projectTypes,inProgress,`距离预计上市还有 0～${pcMaterialsWarningDays} 天，统计日当天上市算 0 天。有延期上市日期时按延期日期计算，否则按计划上市日期计算。`],
+   pool:[projectTypes,inProgress,`距离预计上市还有 0～${pcMaterialsWarningDays} 天，统计日当天上市算 0 天。优先按延期上线日期计算，未填写时按计划上线日期计算。`],
    exit:'「首批订单」或「改善品首批生产」任一任务已完成，项目即出榜。',
    sort:['距离预计上市的天数从少到多。','天数相同时，按延期天数从多到少。']
   },

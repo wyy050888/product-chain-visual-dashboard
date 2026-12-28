@@ -22,11 +22,11 @@ function kpmRowScope(platform=kpmBusinessPlatforms()){
   const observed=upSummary(identity,range.start,range.end,platform),stock=stockBySpu.get(p.spuId)||null;
   const {gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,returnRate,receivedRate}=observed;
   const facts={gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,netSales:units-returned,returnRate,receivedRate};
-  const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit,guidePriceCents:product.guidePriceCents};
+  const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit};
   const assessment=kpmGradeComparison(identity,range.end,platform,kpmGradeMode(periodFor('matrix'))),level=assessment.current.level;
-  const priceStart=shiftDate(range.end,-29),priceFacts=range.start===priceStart?observed:upSummary(identity,priceStart,range.end,platform),priceCents=priceFacts.sales>0?Math.round(priceFacts.gmvCents/priceFacts.sales):null;
-  const earlier=upSummary(identity,previousStart,previousEnd,platform),previous={gsvCents:earlier.gsvCents,sales:earlier.sales,returned:earlier.returned,received:earlier.received,returnRate:earlier.returnRate,receivedRate:earlier.receivedRate,netSales:earlier.sales-earlier.returned,profitRate:earlier.profitRate},targets=upReturnTargets({product:identity},{platform,start:range.start,end:range.end});
-  return [{...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,priceCents,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
+  const primary=upSpuChannelPrice(identity,range,platform);
+  const earlier=upSummary(identity,previousStart,previousEnd,platform),previous={start:previousStart,gsvCents:earlier.gsvCents,sales:earlier.sales,returned:earlier.returned,received:earlier.received,returnRate:earlier.returnRate,receivedRate:earlier.receivedRate,netSales:earlier.sales-earlier.returned,profitRate:earlier.profitRate},targets=upReturnTargets({product:identity},{platform,start:range.start,end:range.end});
+  return [{...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,...primary,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
    state:nspSalesState(p.state,stock),stockRisks:upStockRiskTags(stock)}];
  });
  // 上期有销售、本期无销售的 SPU 仍参与环比基数。

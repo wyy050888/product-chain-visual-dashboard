@@ -231,7 +231,7 @@ export async function qualityDirector(page){
  const charts=cost.locator('.qc-cost-chart');
  const summary=cost.locator('.qc-cost-summary');
  assert.deepEqual(await summary.locator('dt').allInnerTexts(),['整改立项','整改总产出','整改总盈亏']);
- assert.deepEqual(await charts.locator('h3').allTextContents(),['立项与执行','整改闭环与有效']);
+ assert.deepEqual(await charts.locator('h3').allTextContents(),['立项与执行','整改完成与闭环']);
  async function verifyTrend(last,length,counts){
   for(const [index,keys] of [['planned','started','active'],['closed','effective']].entries()){
    const chart=charts.nth(index),points=chart.locator('.qc-trend-point');
@@ -246,7 +246,7 @@ export async function qualityDirector(page){
    }
    assert.equal(await chart.locator('.qc-trend-x').last().textContent(),last);
    if(counts){
-    const labels=index===0?['计划立项','实际立项','进行中']:['整改闭环','整改有效'];
+    const labels=index===0?['计划立项','实际立项','进行中']:['整改完成','整改闭环'];
     const tip=await points.last().getAttribute('aria-label');
     for(const [i,label] of labels.entries()){
      if(label==='计划立项')assert.match(tip,/计划立项 —/,'新老品筛选无独立计划');
@@ -303,7 +303,7 @@ export async function qualityDirector(page){
  const cleaningTypes=correctionSamples.filter(row=>['o01','o06'].includes(row.id)).map(row=>row.correctionType);
  assert.deepEqual((await cost.locator('.qc-cost-table td:first-child small').allTextContents()).sort(),cleaningTypes.sort());
  await cost.locator('[data-qc-cost-metric="effective"]').click();
- assert(await cost.getByRole('heading',{name:/整改有效明细/}).isVisible());
+ assert(await cost.getByRole('heading',{name:/整改闭环明细/}).isVisible());
  assert.deepEqual(await productCells.locator('.qc-cost-product-name').allTextContents(),['康佳家用吸尘器KXCQ57']);
  assert.deepEqual(await gainMarks.allTextContents(),['✓']);
  assert.equal(await productActions.count(),0,'老品名称以普通文本展示');

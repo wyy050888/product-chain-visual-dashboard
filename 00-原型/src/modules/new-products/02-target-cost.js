@@ -1,15 +1,14 @@
-const nspCostTitle='新品目标成本达标率';
-const nspCostRule='达成项目数 ÷ 纳入项目总数 × 100%';
+const nspCostTitle='新品成本达成率';
 
-function nspCostKpi({label,annual,rate,passed,total}){
+function nspCostKpi({annual,rate,passed,total},periodTag){
  const mode=annual?'year':'quarter',detail=annual?'查看年度明细':'查看季度明细';
  return `<div class="newmetric nsp-cost-kpi">
-  <span>${label}${nspCostTitle}${nspKpiHelp(nspCostTitle,nspCostRule)}</span>
-  <strong class="num${brcRateResult('new.costRate',rate)==='below'?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'<span class="unit">%</span>'}</strong>
+  <span>${nspCostTitle}${nspKpiHelp(nspCostTitle)}${periodTag}</span>
+  <strong class="num${brcRateResult('new.costRate',rate)==='below'?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'%'}</strong>
   <div class="nsp-kpi-details">
    <small>达成 <b>${passed}个</b> / 纳入统计 <b>${total}个</b></small>
    <button type="button" data-nsp-cost-open="${mode}" class="nsp-kpi-link" aria-haspopup="dialog">${detail}</button>
-   <span class="nsp-success-target">目标 ${brcRateOperator('new.costRate')}${brcNumber('new.costRate')}%</span>
+   <span class="nsp-success-target">目标 ${brcNumber('new.costRate')}%</span>
   </div>
  </div>`;
 }

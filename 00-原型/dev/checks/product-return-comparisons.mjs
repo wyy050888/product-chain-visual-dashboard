@@ -38,6 +38,7 @@ export async function productReturnComparisons(page){
  }
  await page.locator('#close').click();
  await page.locator('a[href="#new"]').click();
+ await page.locator('#time-new [data-time-mode="day"]').click();
  for(const preset of ['30','7']){
   await page.locator('#product-date-trigger-new').click();
   await page.locator('#product-date-popover [data-range-preset="'+preset+'"]').click();

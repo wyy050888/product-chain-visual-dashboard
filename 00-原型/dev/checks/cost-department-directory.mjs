@@ -47,7 +47,7 @@ export async function costDepartmentDirectory(page){
  const row=(department,category,metric)=>[department,category,metric,'2026',...Array(9).fill(''),'123.45','','',''];
  const validate=rows=>JSON.parse(JSON.stringify(pristine.box.cecValidateImport([headers,...rows])));
  let result=validate([row('采购部','产品降本','产品降本'),row('仓储部','物流降本','运费谈价'),row('用户中心','罚款收入','质量问题千五罚款')]);
- assert.equal(result.errors.length,0);assert.deepEqual(result.entries.map(item=>item.name),['产品原材料降本','运费降本','质量问题千五罚款（用户中心）']);
+ assert.equal(result.errors.length,0);assert.deepEqual(result.entries.map(item=>item.name),['原料降本','运费降本','质量问题千五罚款（用户中心）']);
  for(const rows of [[row('仓储部','物流降本','费用减免')],[row('品质中心','产品降本','商务谈判')],[row('用户中心','产品降本','质量问题千五罚款')],[row('采购部','产品降本','产品降本'),row('采购部','产品降本','产品原材料降本')]])assert(validate(rows).errors.length,'歧义分类、错误归类和同义重复必须拒绝');
  await page.evaluate(()=>location.hash='#system-cost-efficiency');await page.locator('#cec-page').waitFor({state:'visible'});
  const audit=await page.evaluate(()=>costControlAudit({year:2026,mode:'month',value:10}));
@@ -59,9 +59,9 @@ export async function costDepartmentDirectory(page){
  const product=page.locator('#costtable [data-cc-row=product]');
  await product.locator('[data-cc-category]').click();
  const detail=page.locator('.cc-department-table');
- assert.deepEqual(await detail.locator('tbody .cc-row-name').allTextContents(),['产品原料降本','研发降本','谈判降本','产品集采降本','品牌方促销返利']);
+ assert.deepEqual(await detail.locator('tbody .cc-row-name').allTextContents(),['原料降本','结构降本','工艺降本','利润降本','集采降本','促销返利']);
  assert.deepEqual(await detail.locator('tfoot td:first-child').allTextContents(),['合计']);
- assert.notEqual(await detail.locator('tbody tr').nth(1).locator('[data-cc-value=year-actual]').innerText(),'--','旧工艺和设计样例已汇入研发降本');
+ for(const index of [1,2])assert.notEqual(await detail.locator('tbody tr').nth(index).locator('[data-cc-value=year-actual]').innerText(),'--','结构和工艺样例分列');
  const {box}=pristine;
  box.bounds=()=>({end:'2026-10-31'});
  vm.runInContext(read('cost-control/01-model.js'),box);
@@ -69,20 +69,24 @@ export async function costDepartmentDirectory(page){
   const period={year:2026,mode:'month',value:10};
   const metrics=ccCategoryGroups().find(group=>group.id==='product').metrics;
   const {groups,pending}=ccProductCostGroups(metrics);
-  const saved={itemId:'research-0',actualFromStore:true};
-  const research=groups.find(group=>group.name==='研发降本');
+  const saved={itemId:'research-1',actualFromStore:true};
+  const structure=groups.find(group=>group.name==='结构降本');
+  const history=ccProductCostGroups(['研发降本','模具降本','谈判降本','品牌方促销返利','产品集采降本','产品原料降本'].map(name=>({id:name,name})));
+  const mapped=history.groups.map(group=>group.metrics.map(metric=>metric.name));
   const conserved=ccGroups(period).every(({mode})=>
    groups.reduce((sum,group)=>sum+(ccTotals(group.metrics,period,mode,false,group.includeRow).actual??0),0)
     ===ccTotals(metrics,period,mode,false).actual);
-  return {conserved,originalKept:pending.metrics.some(metric=>metric.id===saved.itemId)&&pending.includeRow(saved)&&!research.includeRow(saved)};
+  return {conserved,mapped,unresolved:history.pending.metrics.map(metric=>metric.name),originalKept:pending.metrics.some(metric=>metric.id===saved.itemId)&&pending.includeRow(saved)&&!structure.includeRow(saved)};
  })()`,box);
- assert(reconciliation.conserved,'五个类目月、季、年合计均与原样例金额一致');
+ assert.deepEqual(Array.from(reconciliation.mapped,names=>Array.from(names)),[['产品原料降本'],[],[],['谈判降本'],['产品集采降本'],['品牌方促销返利']]);
+ assert.deepEqual([...reconciliation.unresolved],['研发降本','模具降本'],'备注示例不作为二级类目别名');
+ assert(reconciliation.conserved,'六个类目月、季、年合计均与原样例金额一致');
  assert(reconciliation.originalKept,'旧指标上用户保存的金额沿用原归属');
  const mode='year-actual',amount=scope=>scope.locator('[data-cc-value="'+mode+'"]').innerText();
  assert.equal(await amount(detail.locator('tfoot tr').last()),await amount(product));
  assert.notEqual(await amount(detail.locator('tbody tr').first()),'--');
  await page.locator('#dialogsub [data-cc-mode=year]').click();
- assert.equal(await detail.locator('tbody tr').count(),5);
+ assert.equal(await detail.locator('tbody tr').count(),6);
  assert.equal(await amount(detail.locator('tfoot tr').last()),await amount(product));
  await page.locator('#close').click();
  await page.locator('[data-cc-category="fine"]').click();assert.match(await page.locator('.cc-department-table').innerText(),/质量问题平台罚款追回（用户中心）/);await page.locator('#close').click();

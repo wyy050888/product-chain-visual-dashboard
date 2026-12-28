@@ -123,7 +123,7 @@
     project: [
       { label: "产品名称", width: 300 },
       { label: "项目红绿灯", width: 110, align: "is-center" },
-      { label: "计划上市日期", width: 140, align: "is-center" },
+      { label: "计划上线日期", width: 140, align: "is-center" },
       { label: "延期天数", width: 100, align: "is-number", sortKey: "delayDays" },
       { label: "卡点阶段", width: 150 },
       { label: "责任部门", width: 160 },

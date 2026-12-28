@@ -24,6 +24,12 @@ function ruleStoreModel(){
 export async function businessRules(page){
  ruleStoreModel();
  const entry=page.getByRole('button',{name:'配置全局规则',exact:true});const a=await entry.boundingBox(),b=await page.locator('#dashboard-fullscreen').boundingBox();assert(a&&b&&a.x+a.width<=b.x,'文字入口位于全屏按钮左侧');await entry.click();
+ assert.match(page.url(),/#system-lifecycle-targets$/);
+ assert(await page.locator('#lt-target-page').isVisible());
+ assert.equal(await page.locator('.lt-sidebar [aria-current="page"]').innerText(),'产品链目标');
+ const tabs=page.getByRole('tablist',{name:'产品链目标'});
+ assert.equal(await tabs.getByRole('tab',{selected:true}).innerText(),'产品规划目标');
+ await tabs.getByRole('tab',{name:'新品',exact:true}).click();
  assert.match(page.url(),/#system-business-rules$/);assert.equal(await page.locator('#business-rule-page .sm-page-title').innerText(),'产品链目标');
  assert.equal(await page.locator('.lt-sidebar [aria-current="page"]').innerText(),'产品链目标');
  assert.equal(await page.getByRole('tablist',{name:'产品链目标'}).getByRole('tab',{selected:true}).innerText(),'新品');

@@ -31,7 +31,7 @@ export async function projectRiskDetail(page){
  await page.locator('[data-pp-analysis-department="产品中心"]').click();await page.locator('[data-analysis-department="产品中心"] [data-mode="all"]').click();
  const table=page.locator('#pp-analysis-ledger-results'),audit=()=>page.evaluate(()=>projectAnalysisAudit());
  assert(await page.locator('#overlay').isHidden());assert.equal(await table.locator('th').count(),20);
- assert.deepEqual((await table.locator('th').allTextContents()).map(t=>t.trim()),['产品名称','项目红绿灯','项目状态','计划上市日期','延期天数','项目任务','风险单红绿灯','问题类别','问题描述','根因分析','纠正措施','预防措施','责任链主','发生日期','整改期限','当前状态','闭环验证','实际整改日期','闭环验证日期','操作']);
+ assert.deepEqual((await table.locator('th').allTextContents()).map(t=>t.trim()),['产品名称','项目红绿灯','项目状态','计划上线日期','延期天数','项目任务','风险单红绿灯','问题类别','问题描述','根因分析','纠正措施','预防措施','责任链主','发生日期','整改期限','当前状态','闭环验证','实际整改日期','闭环验证日期','操作']);
  await assertLights(table);
  const verify=async()=>{
   const data=await audit(),key=data.state.sort.key,dir=data.state.sort.direction,rows=data.filteredRecords;

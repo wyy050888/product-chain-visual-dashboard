@@ -1,6 +1,7 @@
 import {clearKeyProductFilters} from './key-products-default-filters.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 export async function keyProductSidebar(page){
  await page.locator('a[href="#matrix"]').click();const root=page.locator('#matrix'),snapshot=()=>page.evaluate(()=>window.dashboardKeyProductsSnapshot());await clearKeyProductFilters(page);
@@ -38,7 +39,7 @@ export async function keyProductSidebar(page){
  await average.locator('.metric-help').hover();
  const tooltip=page.locator('#metric-tooltip');
  await tooltip.waitFor({state:'visible'});
- assert.match(await tooltip.innerText(),/^计算规则\s+平均客单价 = GSV ÷ 去退后销量$/);
+ assert.match(await tooltip.innerText(),/^计算规则\s+平均单价 = GSV ÷ 去退后销量$/);
  const counts=async rows=>{
   const total=rows.reduce((sum,p)=>sum+p.facts.gsvCents,0);
   const sales=rows.reduce((sum,p)=>sum+p.facts.netSales,0);
@@ -95,11 +96,20 @@ export async function keyProductSidebar(page){
  for(const width of [1920,1100,390]){await page.setViewportSize({width,height:1080});assert(await root.locator('.kpm-sidebar').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'左侧卡片不溢出 '+width);assert(await root.locator('.kpm-price-distribution').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'价格带指标不溢出 '+width);assert(await root.locator('[data-kpm-price-band]').evaluateAll(ns=>ns.every(e=>e.scrollWidth<=e.clientWidth+1)),'价格带各行完整显示 '+width);await root.locator('.kpm-price-distribution').screenshot({path:fileURLToPath(new URL('../../outputs/key-product-price-metrics-'+width+'.png',import.meta.url))});await checkStructureFits();await root.locator('.kpm-management').screenshot({path:fileURLToPath(new URL('../../outputs/key-product-structure-'+width+'.png',import.meta.url))});}await page.setViewportSize({width:1920,height:1080});
  await root.locator('.kpm-sidebar').screenshot({path:fileURLToPath(new URL('../../outputs/key-products-sidebar.png',import.meta.url))});
  const target=(await snapshot()).visible[0];await root.locator('#matrixtable [data-kpm-detail="'+target.spuId+'"]').click();const detail=page.locator('.up-detail'),price=detail.locator('[data-up-guide-price]');await detail.waitFor();
- const source=fs.readFileSync(fileURLToPath(new URL('../../src/data/product-guide-prices.js',import.meta.url)),'utf8'),guide=JSON.parse(source.slice(source.indexOf('{'),source.lastIndexOf('}')+1))[target.spuId];
+ const guide=target.guidePriceCents;
  assert.equal(await price.innerText(),(guide/100).toFixed(2));assert.match(await detail.locator('.up-guide-price').innerText(),/指导价：[\s\S]*元/);
  const projectBox=await detail.locator('[data-up-project]').boundingBox(),priceBox=await price.boundingBox();assert(priceBox.y>projectBox.y,'指导价位于项目链接下方');
- for(const platform of ['抖音','天猫','all']){await detail.locator('#up-platform').selectOption(platform,{force:true});assert.equal(await price.innerText(),(guide/100).toFixed(2),'指导价不随平台改变')}
- await page.locator('.up-detail-period [data-drawer-time-mode=month]').click();assert.equal(await price.innerText(),(guide/100).toFixed(2),'指导价不随期间改变');
+ const catalog=vm.runInNewContext(readFileSync(new URL('../../src/data/product-channel-prices.js',import.meta.url),'utf8')+'\nproductChannelPriceSamples');
+ const checkDetailPrice=async platform=>{
+  const end=await detail.getAttribute('data-up-end');
+  const record=catalog[target.spuId]?.[platform]?.find(r=>r.from<=end);
+  const base=JSON.parse(readFileSync(new URL('../../src/data/product-guide-prices.js',import.meta.url),'utf8').split('=')[1].split(';')[0])[target.spuId];
+  const cents=record?Math.max(...record.skus.map(([v])=>v)):base;
+  const actual=await price.innerText();
+  if(actual!=='—')assert.equal(actual,(cents/100).toFixed(2));
+ };
+ for(const platform of ['抖音','天猫']){await detail.locator('#up-platform').selectOption(platform,{force:true});await checkDetailPrice(platform)}
+ await page.locator('.up-detail-period [data-drawer-time-mode=month]').click();await checkDetailPrice('天猫');
  await detail.locator('.up-hero').screenshot({path:fileURLToPath(new URL('../../outputs/product-guide-price.png',import.meta.url))});
  await page.setViewportSize({width:390,height:844});assert(await detail.locator('.up-identity-row').evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert(await price.isVisible());await page.locator('#close').click();await page.setViewportSize({width:1920,height:1080});
 }

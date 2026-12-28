@@ -69,5 +69,12 @@ function qcWeeklyCalculated(layout,inputs){
   if(result===null||!Number.isFinite(result))continue;
   values[address]=layout.formats[address]==='percent'?Number((result*100).toFixed(2))+'%':String(Number(result.toFixed(8)));
  }
+ // SQE 明细行可直接填百分比，留空时按整机、零部件各自的家数计算。
+ if(layout===qcWeeklyLayouts.sqe){
+  for(const row of [6,7])for(const [rate,part,total] of [['D','C','B'],['G','F','E']]){
+   const a=number(values[part+row]),b=number(values[total+row]);
+   if(a!==null&&b>0)values[rate+row]??=Number((100*a/b).toFixed(2))+'%';
+  }
+ }
  return values;
 }

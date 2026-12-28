@@ -51,10 +51,10 @@ function rdElectronicsIntro(rows,range,chain,mode,targets){
   items:[['电子硬件创新立项数','按电子硬件创新项目的立项日期统计。'],
    ['转化销售专利数','按关联产品首次有效销售日期统计，每件实用新型专利只计一次。']]
  },'研发创新');
- const costHelp=qcRuleHelpButton('查看新品目标成本达标率口径',{
+ const costHelp=qcRuleHelpButton('查看新品成本达成率口径',{
   summary:'按岗位可见链群统计，月视图显示截至当月的季度表现。',
-  items:pcMetricGroupRules.launch.items.filter(([key])=>key==='新品目标成本达标率')
- },'新品目标成本达标率');
+  items:pcMetricGroupRules.launch.items.filter(([key])=>key==='新品成本达成率')
+ },'新品成本达成率');
  const missed=(key,value,target)=>goalMissed(value,target,targets?.ops[key])?'target-missed':'';
  const cost=`<section class="qc-card-section pc-metric-group rd-electronics-cost">
   <header><h4>${pcMetricIcon('launch')}${launch.label} 新品表现${costHelp}</h4></header>
@@ -62,7 +62,7 @@ function rdElectronicsIntro(rows,range,chain,mode,targets){
  function intro(values,summary){
   const metric=(key,title,unit)=>{
    const target=summary?targets?.[key]:null;
-   return `<div><dt>${title}</dt><dd><strong class="${missed(key,values[key],target)}">${values[key]}</strong>${target==null?'':`<span>/ ${goalPrefix(targets.ops[key])}${target}</span>`} ${unit}</dd></div>`;
+   return `<div><dt>${title}</dt><dd><strong class="${missed(key,values[key],target)}">${values[key]}</strong>${target==null?'':`<span>/ ${target}</span>`} ${unit}</dd></div>`;
   };
   return `<div class="rd-electronics-performance" data-metric-help-disabled>
    <section class="qc-card-section rd-electronics-innovation"><header><h4>${qcSectionIcon('研发创新')}研发创新${summary?innovationHelp:''}</h4>

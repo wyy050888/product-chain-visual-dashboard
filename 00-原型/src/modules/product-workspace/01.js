@@ -38,7 +38,14 @@ function dpNewGrade(p,period=periodFor()){
  const monthly=p.sales/days*30,goal=dpStore.newTargets[p.chain],salesMet=monthly>=goal,profitMet=p.profit>=dpStore.marginTarget;
  return salesMet?(profitMet?'A':'B'):(profitMet?'C':'D');
 }
-productRows=function(isNew){return dpOriginalProducts(isNew).map(r=>({...r,grade:isNew?dpNewGrade(r):r.grade,state:dpStore.productStates[periodFor().year+':'+(isNew?'new':'matrix')+':'+(r.spuId||r.model)]?.state||r.state}))};
+productRows=function(isNew){
+ const prefix=periodFor().year+':'+(isNew?'new':'matrix')+':';
+ return dpOriginalProducts(isNew).map(r=>{
+  const state=dpStore.productStates[prefix+(r.spuId||r.model)]?.state||r.state;
+  // 兼容改名前保存在本地的销售状态。
+  return {...r,grade:isNew?dpNewGrade(r):r.grade,state:state==='下架'?'下市':state};
+ });
+};
 function dpProjects(){return projects().filter(dpInScope)}
 function dpSalesCells(){return salesCrossData().flatMap((row,c)=>row.map((r,b)=>({...r,chain:c,brandIndex:b}))).filter(dpInScope)}
 function dpSalesRows(dim='chain',brand='all'){

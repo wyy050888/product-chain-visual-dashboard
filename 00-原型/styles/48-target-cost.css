@@ -1,9 +1,8 @@
 .nsp-cost-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .nsp-cost-tools .tabs{margin:0;gap:4px}
 .nsp-cost-tools .ui-search-field{width:min(300px,100%);margin:0}
-.nsp-cost-option{position:relative;display:inline-flex;align-items:center}
-#dialog .nsp-cost-tools [data-cost-filter=followUp]{padding-right:32px}
-.nsp-cost-option .metric-help{position:absolute;right:10px;margin:0}
+.nsp-cost-option{display:inline-flex;align-items:center}
+.nsp-cost-option .metric-help{margin:0;flex:none}
 .nsp-cost-drawer .tablewrap{overflow-x:auto}
 .nsp-cost-drawer table{min-width:960px;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0}
 .nsp-cost-drawer :is(th,td){text-align:left;padding:10px 14px;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}

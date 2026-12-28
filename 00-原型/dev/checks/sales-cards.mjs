@@ -176,8 +176,8 @@ export async function salesCards(page){
   await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
   const {company}=await snapshot();
   assert.equal(company.targetMargin,25);
-  assert.equal(company.marginOp,'lte');
-  assert.equal(company.marginMissed,company.actualMargin>25);
+  assert(Number.isFinite(company.actualMargin));
+  assert.equal(company.marginMissed,company.actualMargin<25,'旧的上限配置不能反转利润率目标方向');
  }finally{
   await page.evaluate(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v),[storageKey,oldSales]);
  }

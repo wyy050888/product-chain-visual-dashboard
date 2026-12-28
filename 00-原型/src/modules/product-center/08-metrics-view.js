@@ -27,6 +27,7 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
  const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period,chain);
  const outcomes=pcPeopleOutcomes(samplePeople,period,range,chain);
+ const dashboard=pcDashboardMetrics(period,range,chain,outcomes.owner);
  const members=samplePeople.map((person,index)=>{
   const metrics=demo.get(person.name)??{
    projects:projects.get(person.name),
@@ -34,13 +35,14 @@ function pcPaintMetricContent(panel,chain,samplePeople){
    operations:pcOperationsTotals(pcPersonnelRecords(pcOperationsSamples,[person],chain,range))
   };
   return {...metrics,
-   launch:outcomes.launch(person.name),risk:metrics.projects,
+   dashboard:dashboard(person.name),launch:outcomes.launch(person.name),risk:metrics.projects,
    projects:{...metrics.projects,delisted:outcomes.delisted(person.name),targets:outcomes.goals[index]},
    planning:pcPlanningPersonValues(person,chain,range,planningTargets)};
  });
  const total=pcDepartmentMetrics(members,chain,period);
  total.projects.delisted=outcomes.delisted();
  total.launch=outcomes.launch();
+ total.dashboard=dashboard();
  host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
  host.onclick=event=>{
   const button=event.target.closest('[data-pc-archive-review]');

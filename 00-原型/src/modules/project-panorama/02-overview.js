@@ -39,7 +39,7 @@ function ppBlockerDepartmentChart(projects){
  }).join('');
  const rows=(byType?ppChartProjectTypes():ppProjectChains()).map(group=>{
   const counts=groups?.get(group);
-  return `<tr><th scope="row">${esc(group)}</th><td class="red">${counts?.['红灯']??0}</td><td class="orange">${counts?.['黄灯']??0}</td></tr>`;
+  return `<tr><th scope="row">${esc(byType?ppTypeLabel(group):group)}</th><td class="red">${counts?.['红灯']??0}</td><td class="orange">${counts?.['黄灯']??0}</td></tr>`;
  }).join('');
  return `<article class="pp-card pp-blocker-departments">
   <div class="pp-card-head">
@@ -67,7 +67,7 @@ function ppOverview(rows,allRows){
   const segments=parts.map(([key,,label])=>`<i class="pp-${key}" style="width:${share(group,group[key])}%" title="${label} ${group[key]} 个"></i>`).join('');
   const counts=parts.map(([key,color,label])=>`<b class="${color}" title="${label}">${group[key]}</b>`).join('');
   const summary=parts.map(([key,,label])=>`${label} ${group[key]}`).join('，');
-  return ppLink(dimension,group.key,...ppDistributionRowParts(group.key,segments,counts,summary,group.total));
+  return ppLink(dimension,group.key,...ppDistributionRowParts(dimension==='type'?ppTypeLabel(group.key):group.key,segments,counts,summary,group.total));
  };
  return ` <article class="pp-card pp-distribution"><div class="pp-card-head"><h3>进行中项目分布</h3></div>
  ${ppChartDimensionTabs('data-pp-distribution')}

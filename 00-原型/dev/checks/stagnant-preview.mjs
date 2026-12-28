@@ -51,6 +51,9 @@ assert.deepEqual(await card.locator('.rp-identity b').allTextContents(),snapshot
  const stockValue=yuan>10000?(yuan/10000).toFixed(2)+'万元':yuan.toFixed(2)+'元';
  assert.equal(await firstStock.locator('small').innerText(),'货值 '+stockValue);
  await card.locator('[data-risk]').click();assert.equal(await page.locator('.rp-list-table th').nth(1).innerText(),'SKU信息');
+ const skuHeader=page.locator('.rp-stock-table table.ui-table-widths th').nth(1);
+ await skuHeader.waitFor();
+ assert(await skuHeader.evaluate(cell=>cell.offsetWidth>=380),'宽屏呆滞榜 SKU 信息列与缺货榜统一');
  const valueSort=page.locator('.rp-list-table [data-rp-sort="staleValue"]');
  assert.equal(await valueSort.getAttribute('data-direction'),'desc');
  await valueSort.click();assert.equal(await valueSort.getAttribute('data-direction'),'asc');

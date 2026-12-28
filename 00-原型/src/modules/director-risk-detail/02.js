@@ -31,7 +31,7 @@ riskDetail=function(k,id){rfPreviousDetail(k,id);if(!wfDirector()||![1,2,3,4,6].
 function rfReturnEvidence(r){
  const f=rfReturnFacts(r);
  $('.risk-detail-metrics').insertAdjacentHTML('afterend',`<details class="rf-return-evidence"><summary>查看目标、两期基数与经营数据</summary>${table(['指标','本期','对照 / 目标'],[
- ['总退货率',fmt(r.returnRate,1)+'%','上期等长周期 '+fmt(r.previousRate,1)+'% · 目标≤'+r.returnTarget+'%'],
+ ['总退货率',fmt(r.returnRate,1)+'%','上期等长周期 '+fmt(r.previousRate,1)+'% · 目标 '+r.returnTarget+'%'],
  ['已收退件数',fmt(r.received)+'件','上期等长周期 '+fmt(r.prevReceived)+'件'],
  ['已收退',fmt(r.receivedRate,1)+'%','上期等长周期 '+fmt(r.previousReceivedRate,1)+'%'],
  ['销量',formatSalesQuantity(r.shipped,'件'),'上期等长周期 '+formatSalesQuantity(r.previousShipped,'件')],
@@ -39,7 +39,7 @@ function rfReturnEvidence(r){
  ['退款金额',pfMoneyYuan((f.refundCents/1000000)*10000),'模拟同价整件退款'],
  ['GSV',pfMoneyYuan((f.gsvCents/1000000)*10000),'上期等长周期 '+pfMoneyYuan((f.previousGsvCents/1000000)*10000)+' · 目标 '+pfMoneyYuan((f.targetCents/1000000)*10000)],
  ['成本费用',pfMoneyYuan((f.costCents/1000000)*10000),'采购、营销及售后等模拟费用'],
- ['利润',pfMoneyYuan((f.profitCents/1000000)*10000),'GSV−成本费用；利润率目标≥10%']
+ ['利润',pfMoneyYuan((f.profitCents/1000000)*10000),'GSV−成本费用；利润率目标 10%']
  ])}<p class="note">本期 ${r.start} — ${r.end}；上期 ${r.prevStart} — ${r.prevEnd}。金额、利润及增长目标为演示口径。</p></details>`);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rf-back]');if(b)rfOpenList(+b.dataset.rfBack,false)});

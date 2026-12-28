@@ -1,3 +1,15 @@
+function nspDeliveryKpi({annual,rate,ontime,planned},periodTag){
+ const missed=brcRateResult('new.deliveryRate',rate)==='below';
+ return `<div class="newmetric nsp-delivery-kpi" data-nsp-delivery-mode="${annual?'year':'quarter'}">
+  <span>新品上线及时率${nspKpiHelp('新品上线及时率')}${periodTag}</span>
+  <strong class="num${missed?' target-missed':''}">${upPercent(rate)}</strong>
+  <div class="nsp-kpi-details">
+   <small>按期完成 <b>${ontime}个</b> / 应上市 <b>${planned}个</b></small>
+   <button type="button" data-nsp-delivery-open class="nsp-kpi-link" aria-haspopup="dialog">查看明细</button>
+   <span class="nsp-success-target">目标 ${brcNumber('new.deliveryRate')}%</span>
+  </div>
+ </div>`;
+}
 function nspOpenDeliveryProjects(summary=nspDeliverySummary()){
  let page=1;
  openModal('新品上线及时率 · 项目明细','<div id="nsp-delivery-table"></div><div id="nsp-delivery-pager"></div>',false);

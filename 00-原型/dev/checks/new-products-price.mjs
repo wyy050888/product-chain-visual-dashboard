@@ -55,7 +55,8 @@ async function verifyPriceBandStyle(page){
   const style=getComputedStyle(el);
   return [style.height,style.borderRadius,style.backgroundColor];
  });
- for(const field of ['.nsp-gsv-track','.nsp-distribution-rate']){
+ // 空价格带使用灰色占位，利润率样式只在相同状态之间比较。
+ for(const field of ['.nsp-gsv-track','.nsp-distribution-rate:not(.missing):not(.negative)']){
   assert.deepEqual(await read('[data-nsp-price] '+field),await read('[data-nsp-channel] '+field),'两图横条和利润率标签样式一致');
  }
 }

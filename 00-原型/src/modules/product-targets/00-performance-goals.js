@@ -1,4 +1,4 @@
-// 数量目标按季度维护，全年逐季汇总。同一指标四个季度共用比较符。
+// 数量目标按季度维护，全年逐季汇总。各季度均按达到目标值判定。
 const performanceGroups={
  structurePlan:['上新产品结构目标',Object.entries({S:4,A:8,B:12,C:8}).map(([k,v])=>[k,k+'级（个）',v])],
  id:['ID设计师',[
@@ -14,10 +14,6 @@ const performanceGroups={
  ]],
  grants:['专利申报目标',[['0','发明专利（件）',4],['1','实用新型专利（件）',8],['2','外观设计专利（件）',24]]]
 };
-function targetSign(op){
- return brcOperators.find(([key])=>key===op)?.[1]??'≥';
-}
-function goalPrefix(op){return !op||op==='gte'?'':targetSign(op)+' '}
 function goalMissed(actual,target,op='gte'){
  if(!Number.isFinite(actual)||!Number.isFinite(target))return false;
  // 只消除浮点尾差，保留未四舍五入的实际值参与判定。
@@ -28,10 +24,10 @@ function performancePlan(role,year){
  const saved=ptRead('performance/'+role+'/'+year,{});
  return Object.fromEntries(performanceGroups[role][1].map(([key,,base])=>{
   const initial=role==='grants'?[+year===2026?base:null]:Array.isArray(base)?base:Array(4).fill(base);
-  const {values=[],op='gte'}=saved[key]||{};
+  const {values=[]}=saved[key]||{};
   const counts=initial.map((fallback,i)=>Number.isFinite(values[i])?values[i]:fallback);
   const annual=counts.every(Number.isFinite)?counts.reduce((a,b)=>a+b,0):null;
-  return [key,{op,counts,annual}];
+  return [key,{op:'gte',counts,annual}];
  }));
 }
 function performanceGoals(role,mode,start){
@@ -45,19 +41,3 @@ function performanceGoals(role,mode,start){
  return {values,ops};
 }
 
-// 单项经营目标沿用原数值存储，按年度附加比较条件。
-function annualOp(year,key){
- return ptRead('operators/'+year,{})[key]??(key.startsWith('violation.')?'lte':'gte');
-}
-function annualSelect(year,key,title){
- return targetOperatorSelect(title,annualOp(year,key),`data-annual-op="${key}"`);
-}
-function persistAnnualOp(input,year,message){
- const path='operators/'+year,key=input.dataset.annualOp;
- try{ptWrite(path,{...ptRead(path,{}),[key]:input.value})}
- catch{
-  input.value=annualOp(year,key);message.classList.add('red');message.hidden=false;
-  message.textContent='条件保存失败，请检查浏览器存储空间';return false;
- }
- message.classList.remove('red');message.textContent='已自动保存';return true;
-}

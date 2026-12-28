@@ -1,0 +1,27 @@
+/* 项目类型的全称、简称和整改子类型共用色板。筛选按钮与销售状态独立。 */
+[data-project-type]:is([data-project-type="自研"],[data-project-type="自研开发"],[data-project-type="自研新品"]){
+ --project-ink:#2b6ecb;--project-fill:#e5f0ff
+}
+[data-project-type]:is([data-project-type="自选"],[data-project-type="自选开发"],[data-project-type="自选新品"],[data-project-type="选品新品"],[data-project-type="选品"]){
+ --project-ink:#6c32a8;--project-fill:#f2e9fb
+}
+[data-project-type]:is([data-project-type="迭代"],[data-project-type="产品迭代"]){
+ --project-ink:#08796f;--project-fill:#dff6f1
+}
+[data-project-type$="整改"]{
+ --project-ink:#a3550b;--project-fill:#fff0dd
+}
+[data-project-type]:is([data-project-type="创新研发"],[data-project-type="研发创新"],[data-project-type="创新开发"],[data-project-type="创新项目"]){
+ --project-ink:#a03472;--project-fill:#fbe8f3
+}
+.scp-project-link[data-project-type] .prodname small,
+span[data-project-type],.nsp-project-shares>[data-project-type]{
+ color:var(--project-ink,#788aa3);background:var(--project-fill,transparent)
+}
+.scp-project-link[data-project-type] .prodname small,
+span[data-project-type]{
+ --table-body-size:var(--table-tag-size,12px);
+ display:inline-flex;align-items:center;flex:none;vertical-align:middle;
+ padding:0 5px;border-radius:3px;font-size:var(--table-body-size);font-weight:500;line-height:18px;white-space:nowrap
+}
+span[data-project-type]:is([data-project-type="-"],[data-project-type="—"],[data-project-type=""]){padding:0}

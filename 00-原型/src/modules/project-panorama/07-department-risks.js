@@ -24,10 +24,11 @@ function ppApplyDepartmentRisk(button){
 }
 function ppDepartmentRiskRow(group,dimension,department,max){
  const attributes=light=>`data-pp-link="departmentRisk" data-type="${dimension}" data-value="${esc(group.key)}" data-pp-risk-light="${light}" aria-pressed="${ppDepartmentRiskActive(dimension,group.key,department,light?[light]:['红灯','黄灯'])}"`;
- const label=light=>esc([department,group.key,light+'风险'].filter(Boolean).join(' · '));
+ const name=dimension==='type'?ppTypeLabel(group.key):group.key;
+ const label=light=>esc([department,name,light+'风险'].filter(Boolean).join(' · '));
  const selected=['红灯','黄灯',''].some(light=>ppDepartmentRiskActive(dimension,group.key,department,light?[light]:['红灯','黄灯']));
  const count=(light,tone,value)=>`<button type="button" class="${tone}${value?' pp-count-action':''}" ${attributes(light)} aria-label="${label(light)} ${value}条" ${value?'':'disabled'}>${value}</button>`;
- return `<div class="pp-link pp-dept-risk-row ${selected?'selected':''}"><button type="button" class="pp-bar-label" ${attributes('')} aria-label="${label('红黄灯')}">${esc(group.key)}</button>
+ return `<div class="pp-link pp-dept-risk-row ${selected?'selected':''}"><button type="button" class="pp-bar-label" ${attributes('')} aria-label="${label('红黄灯')}">${esc(name)}</button>
  <span class="pp-bar-line"><span class="pp-track">${[['红灯','red',group.red],['黄灯','yellow',group.yellow]].map(([light,tone,count])=>`<button type="button" class="pp-risk-segment pp-${tone}" ${attributes(light)} style="width:${count/max*100}%" title="${label(light)} ${count}条" aria-label="${label(light)} ${count}条" ${count?'':'disabled'}></button>`).join('')}</span>
  <span class="pp-risk-counts">${count('红灯','red',group.red)}${ppRiskCountSeparator}${count('黄灯','orange',group.yellow)}</span></span></div>`;
 }

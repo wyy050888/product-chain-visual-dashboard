@@ -76,7 +76,7 @@
 #rd-innovation .rd-ip-progress .rd-ip-matrix table{table-layout:auto;min-width:600px}
 #rd-innovation .rd-ip-progress tr>:nth-child(2){box-shadow:inset -1px 0 #e2eaf6}
 .rd-ip-progress strong{font-size:var(--type-card);color:#255fc1}
-.rd-ip-zero{color:#91a1b6}
+.rd-ip-zero,.rd-ip-empty-date{color:#91a1b6}
 .rd-ip-state{display:inline-block;font-weight:var(--weight-medium)}
 .rd-ip-state[data-rd-state="专利权维持"]{color:#08755f}
 .rd-ip-state[data-rd-state="驳回"]{color:#c44451}

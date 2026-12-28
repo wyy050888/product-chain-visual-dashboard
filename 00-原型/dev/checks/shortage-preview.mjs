@@ -37,8 +37,8 @@ export async function shortagePreview(page){
  await page.locator('#riskrail [data-rp-card-season="3"]').selectOption('all',{force:true});
  shortageModel();
  const snapshot=await page.evaluate(()=>window.shortageRankingSnapshot());assert(snapshot.rows.length>=6);
- assert.match(snapshot.rule,/非清仓品、非下架品/);assert.match(snapshot.rule,/可售天数≤15天/);assert.match(snapshot.rule,/总可售天数≤45天/);assert.doesNotMatch(snapshot.rule,/独立排序|30天|红黄规则/);
- const seen=new Set();for(const row of snapshot.rows){assert(row.skuId&&row.skuCode&&!seen.has(row.skuId));seen.add(row.skuId);assert(row.dailyNet15>0&&(row.sellableCoverage15<=15||row.totalCoverage15<=45));assert(Math.abs((row.warehouse+row.transit+row.factoryAvailable)/row.dailyNet15-row.sellableCoverage15)<1e-8);assert.equal(row.shortageType,row.sellableCoverage15<=15?1:2);assert.equal(row.tone,row.shortageType===1?'rp-quality-red':'rp-quality-yellow');assert(!row.clearance&&!['下架','清仓','清仓品'].includes(row.state));}
+ assert.match(snapshot.rule,/非清仓品、非下市品/);assert.match(snapshot.rule,/可售天数≤15天/);assert.match(snapshot.rule,/总可售天数≤45天/);assert.doesNotMatch(snapshot.rule,/独立排序|30天|红黄规则/);
+ const seen=new Set();for(const row of snapshot.rows){assert(row.skuId&&row.skuCode&&!seen.has(row.skuId));seen.add(row.skuId);assert(row.dailyNet15>0&&(row.sellableCoverage15<=15||row.totalCoverage15<=45));assert(Math.abs((row.warehouse+row.transit+row.factoryAvailable)/row.dailyNet15-row.sellableCoverage15)<1e-8);assert.equal(row.shortageType,row.sellableCoverage15<=15?1:2);assert.equal(row.tone,row.shortageType===1?'rp-quality-red':'rp-quality-yellow');assert(!row.clearance&&!['下市','下架','清仓','清仓品'].includes(row.state));}
  assertRankingOrder(snapshot.rows,shortageTuple);
  const card=page.locator('#riskrail [data-rp-board="3"]');assert.deepEqual(await card.locator('.rp-identity b').allTextContents(),snapshot.rows.slice(0,6).map(r=>r.name));
  assert.deepEqual(await card.locator('.rp-stock-columns span').allTextContents(),['可售库存','可售天数','总库存','总可售天数','近15日均净销量']);
@@ -49,19 +49,50 @@ export async function shortagePreview(page){
  for(const key of ['sellableCoverage15','totalCoverage15'])assert((await first.locator('[data-rp-field='+key+'] strong').getAttribute('class')).includes(snapshot.rows[0].tone),'保留天数原风险文字色');
  assert.equal(await card.locator('.rp-identity small').count(),0,'SKU卡片不展示编码及季品行');
  assert.equal(await card.locator('.rp-shortage-tag').count(),0,'外侧不展示缺货条件标签');
+ const channels=await card.locator('.rp-sku-identity').evaluateAll(rows=>rows.map(row=>row.querySelector('.rp-platform-name > span + img.rp-platform-mark')?.alt));
+ assert(channels.some(Boolean),'缺货卡片在 SKU 名称后展示主销渠道');
+ const dailyHelp=card.locator('[data-rp-field="dailyNet15"] .metric-help');
+ assert.equal(await dailyHelp.count(),await card.locator('.rp-stock-entry').count());
+ await dailyHelp.first().scrollIntoViewIfNeeded();
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ await dailyHelp.first().hover();
+ await page.waitForSelector('#metric-tooltip:visible');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'此处统计所有平台的净销量');
+ await page.keyboard.press('Escape');
  const help=page.locator('#riskrail [data-rp-board="0"] .card-metric-help');await help.hover();assert.doesNotMatch(await page.locator('#metric-tooltip').innerText(),/相关链接按平台、链接ID去重/);await page.mouse.move(0,0);
  await card.locator('[data-risk]').click();assert.equal(await page.locator('.rp-list-table th').nth(1).innerText(),'SKU信息');
- const headers=await page.locator('.rp-list-table th').allTextContents();assert.deepEqual(headers.map(text=>text.trim()),['序号','SKU信息','可售库存','可售天数','我司可售库存','工厂可售库存','在途库存','总库存','总可售天数','近15日均净销量','GSV','销量','利润率','属性','操作']);
+ const listChannels=await page.locator('.rp-list-table .rp-sku-identity').evaluateAll(rows=>rows.map(row=>row.querySelector('.rp-platform-mark')?.alt));
+ assert.deepEqual(listChannels.slice(0,6),channels,'缺货 Top 6 和完整榜单主销渠道一致');
+ const headers=await page.locator('.rp-list-table th').allTextContents();assert.deepEqual(headers.map(text=>text.trim()),['序号','SKU信息','可售库存','可售天数','我司可售库存','工厂可售库存','在途库存','总库存','总可售天数','近15日均净销量','属性','操作']);
+ const stockTable=page.locator('.rp-stock-table table.ui-table-widths');
+ await stockTable.waitFor();
+ const layout=await stockTable.evaluate(table=>{
+  const sku=table.tBodies[0].rows[0].cells[1];
+  const wraps=node=>node.offsetHeight>parseFloat(getComputedStyle(node).lineHeight)+1;
+  return {width:sku.offsetWidth,overflow:table.scrollWidth-table.parentElement.clientWidth,
+   nameWraps:wraps(sku.querySelector('b')),codeWraps:wraps(sku.querySelector('small')),
+   clipped:[...table.querySelectorAll('th,td,.rp-list-value em')].filter(cell=>cell.scrollWidth>cell.clientWidth+1).map(cell=>cell.innerText).slice(0,3)};
+ });
+ assert(layout.width>=380&&layout.overflow<=1,'宽屏缺货榜完整显示 SKU 信息和全部指标');
+ assert(!layout.nameWraps&&!layout.codeWraps,'首条商品名称和编码各占一行');
+ assert.deepEqual(layout.clipped,[]);
+ const dailySort=page.locator('.rp-list-table [data-rp-sort="dailyNet15"]');
+ const headerHelp=page.locator('.rp-list-table th:has([data-rp-sort="dailyNet15"]) .metric-help');
+ await headerHelp.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'nearest',inline:'center'}));
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ await headerHelp.hover();
+ await page.waitForSelector('#metric-tooltip:visible');
+ assert.equal(await page.locator('#metric-tooltip').innerText(),'此处统计所有平台的净销量');
+ await headerHelp.click();
+ assert.equal(await dailySort.getAttribute('data-direction'),'');
+ await dailySort.click();
+ assert.equal(await dailySort.getAttribute('data-direction'),'desc');
+ assert.equal(await headerHelp.count(),1);
  for(const key of ['sellable','warehouse','factoryAvailable','transit','total']){
   const index=await page.locator('.rp-list-table [data-rp-sort='+key+']').evaluate(node=>node.closest('th').cellIndex),cell=page.locator('.rp-list-table tbody tr').first().locator('td').nth(index);
   assert.match(await cell.locator('strong').innerText(),/件$/);assert.match(await cell.innerText(),/货值 /);
  }
- assert.equal(await page.locator('.rp-list-table th:has([data-rp-sort=netSales]) .net-sales-help').count(),1);assert.equal(await page.locator('.rp-list-table th:has([data-rp-sort=margin]) .metric-help').count(),0);
- for(const key of ['gsv','netSales']){const index=await page.locator('.rp-list-table [data-rp-sort='+key+']').evaluate(node=>node.closest('th').cellIndex);assert.notEqual(await page.locator('.rp-list-table tbody tr').first().locator('td').nth(index).locator('strong').innerText(),'—','SKU经营样例已接入 '+key);}
- for(const key of ['gsv','netSales','margin']){
-  const index=await page.locator('.rp-list-table [data-rp-sort='+key+']').evaluate(node=>node.closest('th').cellIndex),cell=page.locator('.rp-list-table tbody tr').first().locator('td').nth(index);
-  assert.match(await cell.locator('em').innerText(),/^环比 /);assert(await cell.evaluate(e=>e.querySelector('em').getBoundingClientRect().top>=e.querySelector('strong').getBoundingClientRect().bottom),'经营指标上值下环比 '+key);
- }
+ assert.equal(await page.locator('.rp-list-table tbody tr').first().locator('td').count(),headers.length,'缺货榜数据列与表头一致');
  const code=snapshot.rows[0].skuCode;await page.getByRole('searchbox',{name:'SKU搜索'}).fill(code);const rows=page.locator('.rp-list-table tbody tr');assert.equal(await rows.count(),1);assert.equal(await rows.first().locator('.rp-sku-identity').getAttribute('data-sku-code'),code);assert.equal(await rows.first().locator('.rp-identity small').innerText(),'SKU码：'+code,'抽屉恢复SKU码，不附带季品');
  await rows.first().getByRole('button',{name:'查看详情',exact:true}).click();assert(await page.locator('[data-up-panel="stock"]').isVisible(),'SKU仍关联正确产品库存详情');
  await page.locator('#close').click();

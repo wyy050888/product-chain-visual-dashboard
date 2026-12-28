@@ -48,6 +48,11 @@ async function verifyAmountFonts(grid){
 export async function qualityCostColumns(page){
  await verifyWorkbookExamples();
  await page.clock.setFixedTime(new Date('2026-12-03T04:00:00Z'));
+ await page.reload();
+ await page.locator('a[href="#matrix"]').click();
+ await page.locator('#matrix [data-time-mode="quarter"]').click();
+ const salesChannels=await page.evaluate(()=>dashboardKeyProductsSnapshot().rows.map(p=>[p.spuCode,p.primaryChannel]));
+ const channels=new Map(salesChannels);
  await page.goto(new URL('品质中心.html',page.url()).href);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  async function verifyCounts(section){
@@ -105,9 +110,20 @@ export async function qualityCostColumns(page){
  assert.equal(await sourceTip.locator('h4').innerText(),'数据来源');
  assert.deepEqual(await sourceTip.locator('li h5').allTextContents(),['计划立项','实际立项、进行中']);
  assert.match(await sourceTip.innerText(),/产品规划[\s\S]*运营罗盘/);
- const closureHelp=section.getByRole('button',{name:'查看整改闭环与有效数据来源'});
+ const closureChart=section.locator('.qc-cost-chart').last();
+ assert.deepEqual(await closureChart.locator('.qc-trend-legend > *').allTextContents(),['整改完成','整改闭环','整改闭环率']);
+ assert.equal(await closureChart.locator('.qc-trend-unit span').innerText(),'闭环率');
+ assert.equal(await closureChart.locator('.qc-trend-legend > span').getAttribute('title'),'整改闭环率 = 整改闭环数 ÷ 整改完成数 × 100%');
+ for(const [label,count] of [['整改完成',8],['整改闭环',5]]){
+  const metric=closureChart.getByRole('button',{name:'查看'+label+'明细',exact:true});
+  await metric.click();
+  assert.equal(await section.locator('.qc-cost-list-heading h3').innerText(),label+'明细（'+count+'个）');
+  assert.equal(await section.locator('.qc-cost-product').count(),count);
+  await metric.click();
+ }
+ const closureHelp=section.getByRole('button',{name:'查看整改完成与闭环数据来源'});
  await closureHelp.focus();
- assert.equal(await sourceTip.locator('.ip-overview-rule-summary').textContent(),'按整改完成日期统计《整改核算收益清单》中的闭环项目。');
+ assert.equal(await sourceTip.locator('.ip-overview-rule-summary').textContent(),'按整改完成日期统计《整改核算收益清单》中的项目，其中整改有效的计入闭环数。');
  const ledger=sourceTip.getByRole('link',{name:'《整改核算收益清单》'});
  assert.equal(await ledger.getAttribute('href'),'https://www.kdocs.cn/l/coMNYIj785V5');
  await ledger.hover();
@@ -117,7 +133,10 @@ export async function qualityCostColumns(page){
  const grid=page.locator('#qc-cost-details table'),host=grid.locator('..');
  const firstProduct=grid.locator('tbody .qc-cost-product-name').first();
  assert.equal(await firstProduct.innerText(),'康佳破壁豆浆机0801S');
- assert.deepEqual(await grid.locator('tbody tr').first().locator('.qc-cost-product-name + .project-channel-logos [role="img"]').evaluateAll(marks=>marks.map(mark=>mark.getAttribute('aria-label'))),['兴趣电商','天猫']);
+ const firstChannel=channels.get('KJ-CF-PBJ-0801S');
+ assert(firstChannel,'产品管理中应有同一 SPU 的主销渠道');
+ assert.deepEqual(await grid.locator('tbody tr').first().locator('.qc-cost-product-name + .rp-platform-mark').evaluateAll(marks=>marks.map(mark=>mark.alt)),[firstChannel]);
+ assert.equal(await grid.locator('.project-channel-logos').count(),0,'不展示项目渠道');
  const columns=await grid.locator('thead th').allTextContents();
  const gainIndex=columns.indexOf('总盈亏');
  assert.deepEqual(columns,['产品名称','整改投入日期','改前已收退','改后已收退','浮动','盈亏线','单量','单品投入','总投入','总产出','单品盈亏','总盈亏','工厂承担比例','品质问题根因','整改方案简述','品质','操作']);
@@ -243,14 +262,14 @@ export async function qualityCostColumns(page){
    const cell=name.closest('td').getBoundingClientRect(),range=document.createRange();
    range.selectNodeContents(name);
    const nameBoxes=[...range.getClientRects()];
-   const marks=[...(name.nextElementSibling?.querySelectorAll('.project-channel-logo')??[])];
-   return marks.length>0&&marks.every(mark=>{
+   const marks=[...name.parentElement.querySelectorAll('.rp-platform-mark')];
+   return marks.length<=1&&marks.every(mark=>{
     const r=mark.getBoundingClientRect();
     return r.height===16&&r.left>=cell.left&&r.right<=cell.right&&nameBoxes.every(box=>
      r.left>=box.right||r.right<=box.left||r.top>=box.bottom||r.bottom<=box.top);
    });
   }));
-  assert(layouts.length>0&&layouts.every(Boolean),'销售渠道图标统一为 16px 高，与产品名分开且留在同一列');
+  assert(layouts.length>0&&layouts.every(Boolean),'主销渠道图标最多一个，统一为 16px 高，与产品名分开且留在同一列');
   for(const fraction of [0,0.5,1]){
    const anchored=await host.evaluate((e,f)=>{
     e.scrollLeft=(e.scrollWidth-e.clientWidth)*f;

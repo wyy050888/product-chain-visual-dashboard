@@ -31,7 +31,7 @@ function qcSizeCostTable(grid){
  grid.style.minWidth=widths.reduce((sum,w)=>sum+w,0)+'px';
 }
 
-function qcCostProjectTable(rows){
+function qcCostProjectTable(rows,start,end){
  const yuan=value=>value==null?'—':qcCorrectionMoney(value)+' 元';
  const percent=(value,digits=1)=>value==null?'—':fmt(value,digits)+'%';
  const body=rows.map(row=>{
@@ -40,8 +40,10 @@ function qcCostProjectTable(rows){
   const mark=gain>0?'✓':gain<0?'×':'';
   const spu=row.product,name=spu?.name||row.spuCode||'—';
   const thumb=spu?.image?`<img ${productMediaAttributes(spu.image)} width="40" height="40" alt="" decoding="async">`:'';
-  const channels=projectSalesChannelMarks(projectSalesChannelValue(row));
-  const product=`<div class="qc-cost-product">${thumb}<div><div class="pp-product-title"><span class="qc-cost-product-name">${esc(name)}</span>${channels}</div><small>${esc(row.correctionType||'整改类型待确认')}</small></div></div>`;
+  // 与产品管理共用主销渠道口径，仅取当前期间的 SPU 业绩。
+  const primary=spu&&upMainSalesChannel(upChannels('all').map(platform=>upSummary(spu,start,end,platform)));
+  const channel=primary?rpPlatformMark(primary.platform,{primary:true}):'';
+  const product=`<div class="qc-cost-product">${thumb}<div><div class="pp-product-title"><span class="qc-cost-product-name">${esc(name)}</span>${channel}</div><small>${projectTypeBadge("品质整改",row.correctionType||"整改类型待确认")}</small></div></div>`;
   const movement=`<b class="${change<0?'green':change>0?'red':'muted'}">${change>0?'+':''}${percent(change,2)}</b>`;
   const limit=percent(row.breakEven,2);
   const result=`<span class="${tone}">${yuan(gain)}${mark?`<i class="qc-gain-mark" aria-label="${gain>0?'盈利':'亏损'}">${mark}</i>`:gain===0?' 持平':''}</span>`;

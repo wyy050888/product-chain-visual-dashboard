@@ -202,10 +202,8 @@
 :is(#qc-metric-id,#qc-metric-structure) .qc-stage-rate{font-weight:500;color:#216ce2}
 .rd-project-type{
  --table-body-size:var(--table-tag-size);
- display:inline-flex;vertical-align:1px;line-height:19px;border-radius:4px;background:#eaf2ff;color:#2660c4;
- padding:0 5px;font-size:var(--table-tag-size);font-weight:400;margin-left:9px
+ margin-left:9px
 }
-.rd-project-type[data-type="创新研发"]{color:#09776e;background:#e0f5ef}
 :is(#qc-metric-id,#qc-metric-structure) .qc-card-metrics dt{font-size:14px}
 :is(#qc-metric-id,#qc-metric-structure) [data-qc-kind="quality-rate"],:is(#qc-metric-id,#qc-metric-structure) .qc-card-risks .qc-card-metrics{
  box-sizing:border-box;min-height:var(--tile-height)

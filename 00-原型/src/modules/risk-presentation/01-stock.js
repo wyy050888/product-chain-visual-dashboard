@@ -1,6 +1,6 @@
 // 库存/呆滞展示只组合统一经营、库存和处罚台账，不改变入榜规则。
 const rpStockCardKeys={3:['sellable','sellableCoverage15','total','totalCoverage15','dailyNet15'],4:['staleUnits','staleValue','responsibleChannel','warehouse','coverage15','dailyNet15']};
-const rpStockListKeys={3:['sellable','sellableCoverage15','warehouse','factoryAvailable','transit','total','totalCoverage15','dailyNet15','gsv','netSales','margin','productType'],4:[...rpStockCardKeys[4],'season','productType']};
+const rpStockListKeys={3:['sellable','sellableCoverage15','warehouse','factoryAvailable','transit','total','totalCoverage15','dailyNet15','productType'],4:[...rpStockCardKeys[4],'season','productType']};
 const rpStockEventCache=boundedCache(1200);
 function rpSkuSellableFields(record,days,tone){
  const units=brcStockSellableUnits(record),value=record.sellableValueCents;
@@ -27,20 +27,11 @@ function rpShortageSkuFields(record){
  const warehouse=inventory('warehouse','我司可售库存',record.warehouse,record.warehouseValueCents);
  const factory=inventory('factoryAvailable','工厂可售库存',record.factoryAvailable,record.factoryAvailableValueCents);
  const transit=inventory('transit','在途库存',record.transit,record.transitValueCents);
- const performance=(key,name,value,before,format)=>{
-  const row=field(key,name,known(value)?format(value):'—',known(value)?value:null,'所选期间SKU经营数据；环比取紧邻等长上期。');
-  row.target=rpQualityChange(value,before);row.targetTone=rpQualityChangeTone(value,before);return row;
- };
- // SKU利润率缺失时保留空态，不读取继承的SPU利润率。
- const rate=known(record.skuProfitRate)?record.skuProfitRate:null,previous=known(record.skuPreviousProfitRate)?record.skuPreviousProfitRate:null;
- const margin=field('margin','利润率',rate===null?'—':upPercent(rate),rate),comparison=rpProfitRateComparison(rate,previous);
- margin.target=comparison.target;margin.targetTone=comparison.targetTone;
  const totalDays=field('totalCoverage15','总可售天数',daysText,days,'总库存÷近15日均净销量',tone);
  return [...rpSkuSellableFields(record,sellable,tone),
   warehouse,factory,transit,total,totalDays,
   field('dailyNet15','近15日均净销量',formatSalesQuantity(Math.round(record.dailyNet15??NaN),'件'),record.dailyNet15,'近15日净销量÷15'),
-  performance('gsv','GSV',record.skuGsvCents,record.skuPreviousGsvCents,value=>rpQualityMoney(value/100)),
-  performance('netSales','销量',record.skuNetSales,record.skuPreviousNetSales,formatSalesQuantity),margin,...rpQualityProductFields(record)];
+  ...rpQualityProductFields(record)];
 }
 function rpStagnantSkuFields(record,tone=rpStagnantTone(record)){
  const known=Number.isFinite,days=rpStagnantCompanyDays(record);

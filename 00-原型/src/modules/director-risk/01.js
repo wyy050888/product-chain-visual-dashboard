@@ -17,12 +17,12 @@ function mkRiskFacts(rows){return rows.map(p=>{
  else if(p.profit<config.profit+2)add('yellow','利润临界',`利润率 ${fmt(p.profit,1)}%，高于分界不足 2%`,'守住利润空间');
  if(p.returnRate>8)add('red','退货偏高',`退货率 ${fmt(p.returnRate,1)}%，超预警线 ${fmt(p.returnRate-8,1)}%`,'排查退货原因');
  else if(p.returnRate>=6)add('yellow','退货临界',`退货率 ${fmt(p.returnRate,1)}%，距红线 ${fmt(8-p.returnRate,1)}%`,'跟踪售后变化');
- if(['整改','下架'].includes(p.state))add('red',p.state+'中','销售状态：'+p.state,'复核整改及恢复条件');
+ if(['整改','下市'].includes(p.state))add('red',p.state==='整改'?'整改中':p.state,'销售状态：'+p.state,'复核整改及恢复条件');
  else if(['滞销','断货','缺货'].includes(p.state))add('yellow',p.state+'风险','销售状态：'+p.state,p.state!=='滞销'?'核对补货计划':'调整库存与动销');
  signals.sort((a,b)=>(a.tone==='red'?0:1)-(b.tone==='red'?0:1));
  return {p,signals,tone:signals.some(s=>s.tone==='red')?'red':signals.length?'yellow':'green',profitGap:p.sales*gap/100};
 }).sort((a,b)=>['red','yellow','green'].indexOf(a.tone)-['red','yellow','green'].indexOf(b.tone)||b.profitGap-a.profitGap||b.p.sales-a.p.sales)}
-function mkRules(){return `<details class="mk-rules"><summary>红黄绿灯口径 · 演示规则</summary><p>红灯：利润率＜${fmt(config.profit,1)}%，或总退货率＞8%，或处于整改 / 下架状态。黄灯：未触发红灯且利润率距分界不足2%，或退货率6%—8%（含边界），或滞销 / 缺货。其余为绿灯；多风险取最高等级，一个产品仅计一次。</p><p>利润分界沿用矩阵配置；退货6% / 8%为演示预警线。利润达标差额＝销售额×利润率缺口，仅作测算，不代表已发生亏损。按当前所选统计期间的经营数据判断。</p></details>`}
+function mkRules(){return `<details class="mk-rules"><summary>红黄绿灯口径 · 演示规则</summary><p>红灯：利润率＜${fmt(config.profit,1)}%，或总退货率＞8%，或处于整改 / 下市状态。黄灯：未触发红灯且利润率距分界不足2%，或退货率6%—8%（含边界），或滞销 / 缺货。其余为绿灯；多风险取最高等级，一个产品仅计一次。</p><p>利润分界沿用矩阵配置；退货6% / 8%为演示预警线。利润达标差额＝销售额×利润率缺口，仅作测算，不代表已发生亏损。按当前所选统计期间的经营数据判断。</p></details>`}
 matrixAnalysisHTML=function(rows){
  if($('#matrix')!==mkDirectorSection)return mkPreviousSummary(rows);
  const facts=mkRiskFacts(rows),red=facts.filter(r=>r.tone==='red'),priorities=facts.filter(r=>r.tone!=='green').slice(0,3),sum=(items,fn)=>items.reduce((s,r)=>s+fn(r),0);

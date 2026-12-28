@@ -114,6 +114,10 @@
       "module": "公共筛选枚举字典"
     },
     {
+      "file": "src/modules/sales-channels/00-primary-help.js",
+      "module": "主销渠道提示"
+    },
+    {
       "file": "src/modules/sales-channels/01-model.js",
       "module": "内部销售渠道与平台维度隔离"
     },
@@ -906,6 +910,14 @@
       "module": "统一SPU产品详情"
     },
     {
+      "file": "src/data/product-channel-prices.js",
+      "module": "渠道供价与SKU指导价样例"
+    },
+    {
+      "file": "src/modules/unified-product/01-channel-prices.js",
+      "module": "主销渠道指导价与渠道供价"
+    },
+    {
       "file": "src/modules/unified-product/01-aggregates.js",
       "module": "统一台账月度前缀聚合"
     },
@@ -1222,6 +1234,10 @@
       "module": "六榜字段与分层展示"
     },
     {
+      "file": "src/modules/risk-presentation/02-return-table.js",
+      "module": "主销渠道退货榜表格"
+    },
+    {
       "file": "src/modules/risk-presentation/02-platform-cards.js",
       "module": "风险产品六平台指标卡"
     },
@@ -1429,6 +1445,10 @@
       "module": "新品 SPU 名单和详情选择"
     },
     {
+      "file": "src/modules/new-products/02-achievement.js",
+      "module": "新品销售达成与目标对比"
+    },
+    {
       "file": "src/modules/new-products/02-sales-overview.js",
       "module": "新品专项管控"
     },
@@ -1477,6 +1497,14 @@
       "module": "新品成功口径结构化提示"
     },
     {
+      "file": "src/modules/new-products/04-card-help.js",
+      "module": "新品专项指标卡口径"
+    },
+    {
+      "file": "src/modules/new-products/04-card-help.js",
+      "module": "新品专项指标卡口径"
+    },
+    {
       "file": "src/modules/ui-controls/03-cell-tooltip.js",
       "module": "表格截断原文悬浮展示"
     },
@@ -1511,6 +1539,10 @@
     {
       "file": "src/modules/project-panorama/02-overview.js",
       "module": "项目红绿灯全景管控"
+    },
+    {
+      "file": "src/modules/project-panorama/00-type-tag.js",
+      "module": "项目类型标签"
     },
     {
       "file": "src/modules/project-panorama/03-table.js",
@@ -2477,6 +2509,14 @@
       "module": "产品中心新品考核与生命周期目标"
     },
     {
+      "file": "src/modules/product-center/23-dashboard-model.js",
+      "module": "产品中心经营与产品结构指标"
+    },
+    {
+      "file": "src/modules/product-center/24-dashboard-cards.js",
+      "module": "产品中心关键指标大盘"
+    },
+    {
       "file": "src/modules/product-center/08-metrics-view.js",
       "module": "产品中心人员管理周期与指标视图"
     },
@@ -2953,6 +2993,10 @@
       "module": "研发及上新结构目标配置"
     },
     {
+      "file": "src/modules/product-targets/07-new-sales.js",
+      "module": "新品销售目标配置"
+    },
+    {
       "file": "src/modules/startup/02-render.js",
       "module": "统一首屏渲染"
     }
@@ -3364,6 +3408,10 @@
       "module": "产品中心新品与生命周期指标布局"
     },
     {
+      "file": "styles/product-metric-dashboard.css",
+      "module": "产品中心关键指标大盘"
+    },
+    {
       "file": "styles/quality-correction-trends.css",
       "module": "品质整改趋势折线图"
     },
@@ -3428,6 +3476,10 @@
       "module": "品质三榜整行与六平台数值对齐"
     },
     {
+      "file": "styles/93-return-table.css",
+      "module": "主销渠道退货榜表格"
+    },
+    {
       "file": "styles/94-global-task-entry.css",
       "module": "任务新增与导入"
     },
@@ -3458,6 +3510,9 @@
     },
     {
       "file": "styles/metric-rule-card.css"
+    },
+    {
+      "file": "styles/project-type-tags.css"
     },
     {
       "file": "styles/scrollbars.css"

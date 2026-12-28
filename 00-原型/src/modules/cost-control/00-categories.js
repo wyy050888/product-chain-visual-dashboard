@@ -6,7 +6,12 @@ const ccCategories=[
 ];
 const ccCategoryByValue=value=>ccCategories.find(category=>category.id===value||category.name===value);
 const ccCategoryName=id=>ccCategoryByValue(id)?.name||'未分类';
-const ccProductCostTypes=['产品原料降本','研发降本','谈判降本','产品集采降本','品牌方促销返利'];
+// 产品降本明细与九部门实际值导入共用；旧称只用于读取历史台账。
+const ccProductCostTypes=['原料降本','结构降本','工艺降本','利润降本','集采降本','促销返利'];
+const ccProductCostAliases=new Map([
+ ['产品原材料降本','原料降本'],['产品原料降本','原料降本'],
+ ['谈判降本','利润降本'],['产品集采降本','集采降本'],['品牌方促销返利','促销返利']
+]);
 // 仅维护原型既有样例的归类；新增指标必须显式选择，不能根据名称猜分类。
 function ccSampleCategory(department,metric){
  if(department==='risk')return 'risk';

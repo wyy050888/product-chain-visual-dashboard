@@ -26,7 +26,7 @@ export function verifyStockCoverage(){
  assert.equal(salesState('在售',71,299),'缺货');
  assert.equal(salesState('缺货',70,300),'在售','仅调货不等于缺货');
  assert.equal(salesState('在售',0,0),'缺货');
- for(const state of ['整改','清仓','下架']){
+ for(const state of ['整改','清仓','下市']){
   assert.equal(salesState(state,600,700),state);
   assert.equal(salesState(state,40,120),state);
  }

@@ -31,7 +31,9 @@ brcPage.addEventListener('keydown',event=>{
  const tab=event.target.closest('[data-brc-section-tab]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
  event.preventDefault();const sections=brcRuleSections(brcActiveGroup),index=sections.findIndex(s=>s.id===tab.dataset.brcSectionTab),next=event.key==='Home'?0:event.key==='End'?sections.length-1:(index+(event.key==='ArrowRight'?1:-1)+sections.length)%sections.length;document.getElementById(brcSectionTabId(brcActiveGroup,sections[next].id)).click();
 });
-const brcEntry=document.createElement('button');brcEntry.type='button';brcEntry.id='configure-global-rules';brcEntry.className='brc-entry';brcEntry.textContent='配置全局规则';brcEntry.onclick=()=>smNavigate(brcRoute);navigationToolbar.insertBefore(brcEntry,navigationActions);
+const brcEntry=document.createElement('button');brcEntry.type='button';brcEntry.id='configure-global-rules';brcEntry.className='brc-entry';brcEntry.textContent='配置全局规则';
+brcEntry.onclick=()=>smNavigate(dpState.view==='director'?ltRouteHash:brcRoute);
+navigationToolbar.insertBefore(brcEntry,navigationActions);
 window.businessRuleConfigSnapshot=()=>({route:brcRoute,activeGroup:brcActiveGroup,activeNewSection:brcActiveNewSection,activeSection:brcCurrentSection(brcActiveGroup)?.id,sections:Object.fromEntries(brcGroups.map(([group])=>[group,brcRuleSections(group).map(({id,title,keys})=>({id,title,keys}))])),newSections:brcNewSections.map(s=>({...s})),revision:brcSaved.revision,successTimeline:brcSaved.successTimeline,successRuleView:{kind:brcSuccessView.kind,selected:{...brcSuccessView.selected}},values:{...brcSaved.values},draft:{...brcDraft},conditions:brcCopyConditions(brcSaved.conditions),draftConditions:brcCopyConditions(brcDraftConditions),items:brcConfigurableItems.map(item=>({...item})),definitions:brcDefinitions.map(rule=>({...rule}))});
 
 // 只读集成审计：调用生产模型，检查配置保存后对象、判定与提示是否同步。

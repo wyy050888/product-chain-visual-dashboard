@@ -221,10 +221,11 @@ export async function productCenter(page){
   await verifyChannelMarks(entries,rows.slice(0,6),field);
   assert.deepEqual(await entries.locator('[aria-label="售价"] .rp-metric-text').allTextContents(),rows.slice(0,6).map(row=>row.prices.join('/')||'—'));
  }
- assert.deepEqual(await delayedRows.first().locator('.rp-quality-mobile-label').allTextContents(),['延期天数','延期日期','原定日期','售价']);
- assert.equal(await delayedRows.first().locator('.rp-identity-subtitle').textContent(),[sample.type,sample.category,sample.manager].join(' | '));
- assert.equal(await delayedRows.first().locator('[aria-label="延期日期"] .rp-metric-text').textContent(),dateText(sample.revised));
- assert.equal(await delayedRows.first().locator('[aria-label="原定日期"] .rp-metric-text').textContent(),dateText(sample.planned));
+ assert.deepEqual(await delayedRows.first().locator('.rp-quality-mobile-label').allTextContents(),['延期天数','延期上线日期','计划上线日期','售价']);
+ assert.equal(await delayedRows.first().locator('.rp-identity-title .project-channel-logos + [data-project-type]').textContent(),sample.type);
+ assert.equal(await delayedRows.first().locator('.rp-identity-subtitle').textContent(),[sample.category,sample.manager].join(' | '));
+ assert.equal(await delayedRows.first().locator('[aria-label="延期上线日期"] .rp-metric-text').textContent(),dateText(sample.revised));
+ assert.equal(await delayedRows.first().locator('[aria-label="计划上线日期"] .rp-metric-text').textContent(),dateText(sample.planned));
  const tooltip=page.locator('#metric-tooltip');
  assert.equal(await delayedRows.first().locator('.pp-delay-days').textContent(),sample.delay+'天');
  const filter=(key,value,group='launch')=>page.locator(`[data-pc-risk-filter="${group}"] [data-pc-risk-scope="${key}"] [data-pc-risk-option="${value}"]`);
@@ -240,7 +241,7 @@ export async function productCenter(page){
  assert.match(await more.innerText(),new RegExp('查看全部 '+matched.length));
  await more.click();
  assert.deepEqual(await page.locator('#dialogbody .rp-list-table tbody .rp-identity b').allTextContents(),matched.slice(0,20).map(row=>row.name));
- const scheduleHeadings=['产品名称','延期日期','原定日期','延期天数','售价','产品经理','当前任务','操作'];
+ const scheduleHeadings=['产品名称','延期上线日期','计划上线日期','延期天数','售价','产品经理','当前任务','操作'];
  assert.deepEqual(await page.locator('#dialogbody .rp-list-table th').allTextContents(),scheduleHeadings);
  assert.deepEqual((await page.locator('#dialogbody .rp-list-table tbody tr').first().locator('td').allTextContents()).slice(1,5),
   [dateText(sample.revised),dateText(sample.planned),sample.delay+'天',sample.prices.join('/')||'—']);
@@ -315,9 +316,10 @@ export async function productCenter(page){
   const board=page.locator(`[data-rp-board="pc-${key}"]`),rows=business[key].rows,first=rows[0];
   const cards=board.locator('.rp-entry');
   const groupType=first.type??{'自研开发':'自研','自选开发':'自选','产品迭代':'迭代'}[first.projectType];
-  assert.equal(await cards.first().locator('.rp-identity-subtitle').textContent(),[groupType,first.category,first.manager].join(' | '));
+  assert.equal(await cards.first().locator('.rp-identity-title .project-channel-logos + [data-project-type]').textContent(),groupType);
+  assert.equal(await cards.first().locator('.rp-identity-subtitle').textContent(),[first.category,first.manager].join(' | '));
   assert.equal(await cards.locator('[aria-label="产品经理"]').count(),0);
-  assert((await cards.locator(':not([aria-label="项目上线日期"],[aria-label="延期上市日期"],[aria-label="售价"]) > .rp-metric-text').allTextContents()).every(text=>text&&!/^(?:—|-+)$/.test(text)));
+  assert((await cards.locator(':not([aria-label="项目上线日期"],[aria-label="延期上线日期"],[aria-label="售价"]) > .rp-metric-text').allTextContents()).every(text=>text&&!/^(?:—|-+)$/.test(text)));
   if(key==='unsold'){
    const stockLabels=await cards.first().locator('.rp-quality-mobile-label').allTextContents();
    assert.deepEqual(stockLabels.slice(0,2),['已提货','我司可售库存']);
@@ -338,7 +340,7 @@ export async function productCenter(page){
    await board.locator('h3 .card-metric-help').hover();
    assert.match(await tooltip.innerText(),/距离预计上市还有 0～30 天/);
    await page.keyboard.press('Escape');
-   const dates=cards.locator('[aria-label="延期上市日期"] .rp-metric-text');
+   const dates=cards.locator('[aria-label="延期上线日期"] .rp-metric-text');
    assert.deepEqual(await dates.evaluateAll(nodes=>nodes.map(node=>node.firstChild.textContent.trim())),rows.slice(0,6).map(row=>row.revised?dateText(row.revised):'--'));
   }
   await filter('projectType',first.projectType).click();
@@ -356,7 +358,7 @@ export async function productCenter(page){
   if(key==='materials'){
    await verifyDrawerFilters(key,['项目类型','链群','销售渠道']);
    await verifyManagerSearch(matched);
-   assert.deepEqual(await page.locator('#dialogbody .rp-list-table th').allTextContents(),['产品名称','计划上市日期','延期上市日期','延期天数','售价','产品经理','当前任务','操作']);
+   assert.deepEqual(await page.locator('#dialogbody .rp-list-table th').allTextContents(),['产品名称','计划上线日期','延期上线日期','延期天数','售价','产品经理','当前任务','操作']);
    assert.equal(await search.getAttribute('placeholder'),'产品名称 / 当前任务 / 产品经理');
    const dates=await page.locator('#dialogbody .rp-list-table tbody tr').evaluateAll(rows=>
     rows.map(row=>Array.from(row.cells).slice(1,4).map(cell=>cell.textContent)));
@@ -414,7 +416,8 @@ export async function productCenter(page){
  assert.equal(await firstInitiation.locator('[aria-label="目标立项日期"] .rp-metric-text').textContent(),'26/11/07');
  assert.equal(await firstInitiation.locator('[aria-label="目标上线日期"] .rp-metric-text').textContent(),'27/02/15');
  assert.equal(await firstInitiation.locator('[aria-label="运营承接人"] .rp-metric-text').textContent(),'周晓');
- assert.equal(await initiation.locator('.rp-identity-subtitle').first().textContent(),'自研 | 厨电 | 苏泊尔、海尔');
+ assert.equal(await firstInitiation.locator('.rp-identity-title .project-channel-logos + [data-project-type]').textContent(),'自研');
+ assert.equal(await firstInitiation.locator('.rp-identity-subtitle').textContent(),'厨电 | 苏泊尔、海尔');
  const verifyCloudLink=async panel=>{
   const link=panel.getByRole('link',{name:'查看立项云文档',exact:true});
   assert.equal(await link.getAttribute('href'),'https://www.kdocs.cn/l/cvEFS5KNGEea');

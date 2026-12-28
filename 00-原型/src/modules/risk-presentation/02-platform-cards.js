@@ -8,13 +8,9 @@ function rpPlatformCardProducts(rows){
  return selected;
 }
 // 各平台单独查询同一期间，不复制所选平台的数据或重新判断入榜。
-function rpPlatformCardFields(kind,record,platform){
- if(kind===8)return rpFields(kind,record,rpDeviationCardKeys,platform);
- if(kind===0){
-  const {start,end}=upWindow(),product=upProduct(upIdentity(record));
-  return rpFields(kind,qrObservation(product,platform,start,end),rpQualityCardKeys,platform);
- }
- return rpFields(kind,record,rpReturnCardKeys,platform);
+function rpPlatformCardFields(record,platform){
+ const {start,end}=upWindow(),product=upProduct(upIdentity(record));
+ return rpFields(0,qrObservation(product,platform,start,end),rpQualityCardKeys,platform);
 }
 function rpPlatformMetricCell(field,comparisonHeading){
  const comparison=field.target?rpTargetText(field,!comparisonHeading):'&nbsp;';
@@ -56,21 +52,17 @@ function rpProductMetricLabel(key,label,help=''){
 function rpProductMetricCard(index,identity,metrics,{classes='',attributes=''}={}){
  return `<article class="rp-entry rp-quality-entry rp-platform-product${classes?' '+classes:''}"${attributes?' '+attributes:''}><div class="rp-entry-main"><header><span class="rank">${String(index+1).padStart(2,'0')}</span>${identity}</header>${metrics}</div></article>`;
 }
-function rpPlatformProductCard(kind,record,index,rankedRows){
- const keys=kind===0?rpQualityCardKeys:kind===8?rpDeviationCardKeys:rpReturnCardKeys;
- const labels={fine:'平台罚款',frozen:'资金冻结',offShelf:'链接下架',drop:'链接掉权',gsv:rpPlatformCardGsvLabel(),return:'总退',received:'已收退',unreceived:'未收退'};
- if(kind===6)for(const key of rpReturnRateKeys)labels[key]+='环比';
- if(kind===8){labels.return+='偏差';labels.received+='偏差';}
- const platformRows=kind===0?null:new Map(rankedRows.filter(row=>row.spuId===record.spuId).map(row=>[row.channel,row]));
- const platforms=rpCardDisplayPlatforms(kind).filter(platform=>platformRows?platformRows.has(platform):record.violatedPlatforms.includes(platform));
- const heading=keys.map(key=>rpProductMetricLabel(key,labels[key]));
+function rpPlatformProductCard(record,index){
+ const labels={fine:'平台罚款',frozen:'资金冻结',offShelf:'链接下架',drop:'链接掉权',gsv:rpPlatformCardGsvLabel()};
+ const platforms=rpCardDisplayPlatforms(0).filter(platform=>record.violatedPlatforms.includes(platform));
+ const heading=rpQualityCardKeys.map(key=>rpProductMetricLabel(key,labels[key]));
  const rows=platforms.map(platform=>{
-  const fields=rpPlatformCardFields(kind,platformRows?platformRows.get(platform):record,platform);
-  return `<div role="group" aria-label="${esc(platform)}" class="rp-platform-card-row" data-rp-platform-row="${esc(platform)}"><div class="rp-platform-card-logo"><button type="button" ${rpPlatformDetailAttr(record.spuId,platform)} aria-label="查看${esc(record.name)} · ${platform}详情">${rpPlatformMark(platform)}</button></div>${fields.map(field=>rpPlatformMetricCell(field,field.cardComparisonFirst?labels[field.key]:null)).join('')}</div>`;
+  const fields=rpPlatformCardFields(record,platform);
+  return `<div role="group" aria-label="${esc(platform)}" class="rp-platform-card-row" data-rp-platform-row="${esc(platform)}"><div class="rp-platform-card-logo"><button type="button" ${rpPlatformDetailAttr(record.spuId,platform)} aria-label="查看${esc(record.name)} · ${platform}详情">${rpPlatformMark(platform)}</button></div>${fields.map(field=>rpPlatformMetricCell(field)).join('')}</div>`;
  }).join('');
- return rpProductMetricCard(index,rpIdentityMarkup(kind,record,'card',false),
+ return rpProductMetricCard(index,rpIdentityMarkup(0,record,'card',false),
   rpProductMetrics(heading,rows,record.name+'平台指标'),
-  {classes:kind===6?'rp-return-entry':'',attributes:`data-rp-kind="${kind}" data-rp-row="${kind}:${record.id}" data-rp-spu="${esc(record.spuId)}"`});
+  {attributes:`data-rp-kind="0" data-rp-row="0:${record.id}" data-rp-spu="${esc(record.spuId)}"`});
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest('#riskrail [data-rp-platform-detail],#dialogbody [data-rp-platform-detail]');if(!button)return;

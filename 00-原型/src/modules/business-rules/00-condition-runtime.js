@@ -3,9 +3,6 @@ function brcConditions(){
  if(typeof brcSaved!=='undefined'&&brcSaved.conditions)return brcSaved.conditions;
  const values=Object.fromEntries(brcDefinitions.map(r=>[r.key,typeof brcNumber==='function'?brcNumber(r.key):r.value]));return brcDefaultConditions(values);
 }
-function brcRateOperator(key){
- return brcOperators.find(([op])=>op===brcConditions()[key].op)[1];
-}
 function brcRateResult(key,rate){
  if(!Number.isFinite(rate))return 'empty';
  const {op,a}=brcConditions()[key];

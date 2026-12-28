@@ -85,7 +85,8 @@ function rmPermissionSetting(board,item,access){
  const role=item.roleBoard&&qcBoardRoles.find(([id])=>'board-'+id===item.roleBoard)?.[1];
  const label=[board.name,role,item.name].filter(Boolean).join(' · ');
  if(item.positionScope){
-  const options=item.positionOptions??((item.permission==='people-weekly'||item.id==='people-weekly')?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions);
+  // 仅品质中心总览的人员周报增加 SQE 选项，独立岗位看板仍沿用原范围。
+  const options=item.positionOptions??(item.permission==='people-weekly'&&item.roleBoard?qcPositionOptions.filter(([key])=>key!=='sqe'):qcPositionOptions);
   const position=`<label class="rm-scope-select"><span class="rm-scope-label">岗位</span>
    <select data-rm-position="${item.id}" aria-label="${esc(label)}岗位">${rmOptions(options,access.positions?.[item.id]??item.defaultPosition??'all')}</select></label>`;
   const chain=rmChainSelect(label,`data-rm-scope="${item.id}"`,access.scopes[item.id]||item.defaultScope||'chain');

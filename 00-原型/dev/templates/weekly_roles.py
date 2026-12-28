@@ -1,4 +1,4 @@
-"""Field definitions of the four supplied quality weekly report workbooks."""
+"""Field definitions of the supplied quality weekly report workbooks."""
 
 from string import ascii_uppercase
 
@@ -14,6 +14,12 @@ def totals(columns, row, first, last):
 
 # Everything outside the fixed rows/addresses below is editable unless formula-backed.
 ROLES = {
+    'sqe': dict(pattern='SQE', bounds=(1, 11, 60), headers=[5, 13, 28, 37, 46, 54],
+                sections=[2, 3, 10, 11, 24, 25, 35, 44, 52], notes=[4, 12, 26, 34, 36, 45, 53],
+                prompts=['A9', 'A27', 'A60'],
+                fixed=addresses('A', 6, 8) + sum((addresses('A', a, b) for a, b in
+                      [(14, 23), (29, 33), (38, 43), (47, 51), (55, 59)]), []),
+                dates=addresses('I', 38, 43) + addresses('K', 47, 51) + addresses('I', 55, 59)),
     'pqm': dict(pattern='PQM', bounds=(2, 16, 50), headers=[3, 21, 30, 38, 47],
                 sections=[1, 19, 28, 36, 45], notes=[2, 20, 26, 29, 37, 46],
                 fixed=addresses('BCD', 4, 17) + ['B18', 'B25'] + addresses('B', 22, 24)
@@ -52,5 +58,5 @@ ROLES = {
 def fixed_addresses(role):
     start, end, _ = role['bounds']
     columns = ascii_uppercase[start - 1:end]
-    return set(role['fixed']).union(
+    return set(role['fixed']).union(role.get('prompts', []),
         *(addresses(columns, row, row) for row in role['headers'] + role['sections'] + role['notes']))

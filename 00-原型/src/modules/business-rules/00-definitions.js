@@ -54,7 +54,7 @@ brcDefine('stock','历史高危库存参数',[
 // 库存预警使用完整条件组；旧天数键沿用，历史数值自动生成对应条件。
 brcDefine('stock','库存预警规则',[
  ['stock.warning.units','库龄61–90天的库存',0,'件','＞',0,1000000000,true],
- ['stock.shortage.excluded','是否清仓或下架',0,'','＝',0,1,true],
+ ['stock.shortage.excluded','是否清仓或下市',0,'','＝',0,1,true],
  ['stock.shortage.netSales','近15日净销量',0,'件','＞',0,1000000000,true],
  ['stock.shortage.sellableDays','可售天数上限（含）',15,'天','≤',1,3650,true],['stock.shortage.totalDays','总可售天数上限（含）',45,'天','≤',1,3650,true]
 ]);
@@ -77,9 +77,10 @@ brcDefine('new','新品销售成功率',[
 ]);
 brcDefine('new','新品上线及时率',[
  ['new.deliveryDays','大货交付允许延后',15,'天','≤',0,365,true],
- ['new.deliveryRate','上市及时率目标',100,'%','＝']
+ ['new.deliveryRate','上线及时率目标',100,'%']
 ]);
-brcDefine('new','新品目标成本达标率',[['new.costRate','成本达标率目标',95,'%']]);
+brcDefine('new','新品成本达成率',[['new.costRate','新品成本达成率目标',95,'%']]);
+brcDefine('new','新品目标退货率达成率',[['new.returnAchievementRate','新品目标退货率达成率目标',70,'%']]);
 brcDefine('new','新品判定',[['new.exitDays','首次成功季度结束后出池',30,'天','≥',0,365,true]]);
 brcDefine('products','净利润率预估',[
  ['finance.deduction','利润率扣减',10,'%','－',0,100]

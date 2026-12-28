@@ -43,11 +43,11 @@ function nspAssessmentDetailCells(product,assessment){
   leading:`<span class="nsp-assessment-status" data-success="${success}" role="img" aria-label="${status}" title="${esc(statusTitle)}"></span>`
  });
  const details=product.primarySales;
- const unitPrice=(cents,rule)=>Number.isFinite(cents)?`<span title="${rule}">${fmt(cents/100,2)}元</span>`:'—';
+ const unitPrice=(cents,rule)=>Number.isFinite(cents)?`<span data-preserve-terms title="${primaryChannelRule}&#10;${esc(rule)}">${fmt(cents/100,2)}元</span>`:'—';
  return [identity,esc(product.shortName),esc(product.actualLaunch||'—'),product.days==null?'—':product.days+'天',
   upMoney(facts.gsvCents),upPercent(facts.profitRate),upPercent(facts.returnRate),
-  unitPrice(details?.priceCents,'主销渠道成交金额 ÷ 成交销量'),nspAssessmentLaunchQuarterTag(product.actualLaunch),
-  unitPrice(details?.supplyCents,'主销渠道销售成本 ÷ 去退后销量'),nspApprovalActions(product,assessment)];
+  unitPrice(details?.priceCents,'统计期内，主销渠道原始销量最高的SKU在筛选截止日的指导价'),nspAssessmentLaunchQuarterTag(product.actualLaunch),
+  unitPrice(details?.supplyCents,'统计期内，主销渠道原始销量最高的SKU在筛选截止日的渠道供价'),nspApprovalActions(product,assessment)];
 }
 const nspAssessmentPreviousProfile=drawerProfile;
 drawerProfile=function(body,title){
