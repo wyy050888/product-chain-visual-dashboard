@@ -21,6 +21,13 @@ const qcUnreceivedSamples={
 };
 const qcFactoryPaid=new Set(['n01','n06','n08','o03','o05','o09']);
 // 样例按整改项目维护负责人和计划闭环日，不能从 SPU 的默认负责人或实际完成日倒推。
+// 同一 SPU 的不同整改项目可有不同等级。
+const qcCorrectionProjectGrades={
+ o01:'A',o02:'S',o03:'A',o04:'S',o05:'A',o06:'A',o07:'S',o08:'A',o09:'A',o10:'S',
+ o11:'A',o12:'S',o13:'A',o14:'A',o15:'S',o16:'A',o17:'S',o18:'A',o19:'A',o20:'S',
+ n01:'S',n02:'A',n03:'A',n04:'S',n05:'A',n06:'S',n07:'A',n08:'S',n09:'A',n10:'A',
+ n11:'S',n12:'A',n13:'S',n14:'A',n15:'A',n16:'S',n17:'S',n18:'A',n19:'S',n20:'A'
+};
 const qcCorrectionSamples=[
  ['n07','新品普通整改','清洁','窦辉身','01-25','KJ-SH-WXSBCMY-KCMY2218T','偏心轴端部间隙偏大，高速拍打时轴头碰到端盖，机身出现周期性敲击声。','调整轴端垫片厚度，分别在空载和贴紧床褥时检查异响。','01-06','01-06','01-24',1.1,1200,350,1670,9,6,8000,30,[9,8,8,7,7,6]],
  ['n08','新品专项整改','环境','张茗淳','02-25','CW-LJ-QNQ-A877','水箱接缝的密封圈装入槽内后局部扭曲，装满水静置时接缝慢慢渗水。','换用与槽宽匹配的密封圈，装配时检查圈面平整度，再做整箱保压检漏。','02-06','02-06','02-24',1.22,1310,370,1968,9.2,6.2,8600,31,[9,8,8,7,7,6]],
@@ -67,7 +74,7 @@ const qcCorrectionSamples=[
  const [unitCostBefore,price]=qcCorrectionSamplePrices[spuCode]??[];
  const unitCostAfter=Number.isFinite(unitCostBefore)?(Math.round(unitCostBefore*100)+Math.round(unitCost*100))/100:null;
  return {
-  id,owner,closureDue:'2026-'+due,correctionType,type:correctionType.startsWith('新品')?'new':'old',category,spuCode,cause,plan,planned:'2026-'+planned,started:started&&'2026-'+started,closed:closed&&'2026-'+closed,
+  id,owner,projectGrade:qcCorrectionProjectGrades[id],closureDue:'2026-'+due,correctionType,type:correctionType.startsWith('新品')?'new':'old',category,spuCode,cause,plan,planned:'2026-'+planned,started:started&&'2026-'+started,closed:closed&&'2026-'+closed,
   unreceivedRates:qcUnreceivedSamples[id],price,platformRate:0.02,
   factoryCost:qcFactoryPaid.has(id)?unitCost:0,unitCost,unitCostBefore,unitCostAfter,quantity,testCost,actualCost,before,expected,volume,returnLoss,trend
  };

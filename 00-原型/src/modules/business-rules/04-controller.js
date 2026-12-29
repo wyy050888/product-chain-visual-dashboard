@@ -15,7 +15,6 @@ function brcRefreshDraftState(){
 brcPage.addEventListener('click',event=>{
  const sectionTab=event.target.closest('[data-brc-section-tab]');if(sectionTab){brcSelectSection(brcActiveGroup,sectionTab.dataset.brcSectionTab);brcError='';brcErrorField='';brcRender();document.getElementById(brcSectionTabId(brcActiveGroup,brcCurrentSection(brcActiveGroup).id)).focus({preventScroll:true});return}
  const items=brcConfigurableItems.filter(i=>i.group===brcActiveGroup);
- if(event.target.closest('[data-brc-defaults]')){brcSyncDraft(items,{values:brcDefaults,conditions:brcDefaultConditions(brcDefaults)});brcError='';brcErrorField='';brcRender();return}
  if(event.target.closest('[data-brc-cancel]')){
   const latest=brcRead();if(latest&&latest.revision!==brcSaved.revision){const clean=brcGroups.filter(([key])=>!brcDirty(key)).map(([key])=>key);brcSyncDraft(brcEditorItems.filter(i=>clean.includes(i.group)),latest);brcSaved=latest;brcApply();}
   brcSyncDraft(items,brcSaved);brcError='';brcErrorField='';brcRender();
@@ -45,7 +44,7 @@ window.businessRuleRuntimeSnapshot=()=>({
  qualityGroupReturn:qrbQualityDecision({orders:100,returnRate:52,contactRate:50},{returnRate:50,contactRate:50}),
  qualityGroupContact:qrbQualityDecision({orders:0,returnRate:50,contactRate:60.5},{returnRate:50,contactRate:50}),
  qualityGroupBoth:qrbQualityDecision({orders:100,returnRate:52,contactRate:60.5},{returnRate:50,contactRate:50}),
- worsening11:pfReturnCauses({netSales:101,returnRate:11.1,previousRate:10,receivedRate:0,previousReceivedRate:0}),
+ worsening11:pfReturnCauses({sales:101,returnRate:11.1,previousRate:10,receivedRate:0,previousReceivedRate:0}),
  shop47:rpShopScoreTone('抖音',4.7),shopHint:rpShopScoreHint('抖音'),
  shopPenalty1Fine6000:sbDecide({channel:'抖音',score:4.7,qualityPenaltyCount:1,qualityFine:6000,frozenAmount:0,returnProducts:[]}).signals.some(item=>item.label.startsWith('店铺评分红灯且当月品质处罚')),
  shopFine6000Count1:sbDecide({channel:'抖音',score:4.7,qualityPenaltyCount:1,qualityFine:6000,frozenAmount:0,returnProducts:[]}).signals.some(item=>item.label.startsWith('品质罚款')),

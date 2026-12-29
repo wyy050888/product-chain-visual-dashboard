@@ -69,6 +69,10 @@ function smBindTabActions(tabs,activate){
 }
 function smShowPage(route){
  const page=smPages.get(route);if(!page)return;
+ if(page.route!==route){
+  route=page.route;
+  history.replaceState(history.state,'',route);
+ }
  while(!$('#overlay').hidden)closeModal();closeChainMenu();
  smActiveRoute=route;document.body.classList.add('lt-system-active');smHost.hidden=false;
  for(const entry of smPages.values())entry.pane.hidden=entry.pane!==page.pane;

@@ -77,7 +77,6 @@ function bindProcurementTargetAutosave(form, { isValid, valueRule, persist, onSa
   const error = form.querySelector('[role="alert"]');
   const isEdited = input => input.validity.badInput || input.value !== input.defaultValue;
   const hasChanges = () => [...form.querySelectorAll(inputSelector)].some(isEdited);
-  let timer = 0;
   let inFlight = null;
 
   function feedback(message = "", problem = "") {
@@ -103,7 +102,6 @@ function bindProcurementTargetAutosave(form, { isValid, valueRule, persist, onSa
   }
 
   function flush() {
-    clearTimeout(timer);
     if (inFlight) return inFlight;
     const { edits, problem } = collectEdits();
     if (!edits.length) {
@@ -144,18 +142,11 @@ function bindProcurementTargetAutosave(form, { isValid, valueRule, persist, onSa
 
   form.addEventListener("input", event => {
     if (!event.target.matches(inputSelector)) return;
-    clearTimeout(timer);
-    const { edits, problem } = collectEdits();
-    feedback(edits.length || inFlight ? "正在保存…" : "", problem);
-    if (edits.length) timer = setTimeout(flush, 240);
+    const { problem } = collectEdits();
+    feedback(inFlight ? "正在保存…" : "", problem);
   });
   form.addEventListener("change", event => {
     if (event.target.matches(inputSelector)) flush();
-  });
-  form.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || !event.target.matches(inputSelector)) return;
-    event.preventDefault();
-    flush();
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -175,11 +166,13 @@ function bindProcurementTargetAutosave(form, { isValid, valueRule, persist, onSa
         if (saved === value || (saved && value && Number(saved) === Number(value))) continue;
         const editing = isEdited(input);
         input.defaultValue = value;
-        if (!editing) input.value = value;
+        if (!editing) {
+          input.value = value;
+          smSyncTargetCell(input);
+        }
       }
     },
     resetFeedback(message, problem) {
-      clearTimeout(timer);
       feedback(message, problem);
     }
   };

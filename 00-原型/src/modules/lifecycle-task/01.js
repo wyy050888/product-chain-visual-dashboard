@@ -26,8 +26,10 @@ function renderLife(){
   const rows=lifeView==='summary'?[summary]:lifeView==='chain'?lifeChainRows(lifeIndex).filter((_,index)=>!combined||ltChainMatches(index)):lifeChannelRows(lifeIndex);
   ltMainCards(period);
   $('#lifetitle').textContent=lifeNames[lifeIndex];
-  const headers=[combined?'链群':'业务维度',word()+'目标',word()+'实际完成',word()+'达成率',...(annual?[]:['年度目标','年度累计完成','年度达成率'])];
-  const cells=row=>ltMainCells(row,annual);
+  const columns=ltComparisonColumns(rows,annual);
+  const headers=[combined?'链群':'业务维度',...(columns.current?[word()+'目标',word()+'实际完成',word()+'达成率']:[word()+'实际完成']),
+   ...(annual?[]:columns.year?['年度目标','年度累计完成','年度达成率']:['年度累计完成'])];
+  const cells=row=>ltMainCells(row,annual,columns);
   let content=table(headers,rows.map(cells));
   if(combined&&ltChainScope()==='all'){
    const summaryRow=`<tr class="life-summary-row" data-life-summary>${cells({...summary,name:'汇总'}).map(v=>`<td>${v}</td>`).join('')}</tr>`;

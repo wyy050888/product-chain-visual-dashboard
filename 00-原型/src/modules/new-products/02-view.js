@@ -62,6 +62,17 @@ function nspToolbar(){
  if(!priceHost.kpmPriceControl)kpmMountPriceFilter(priceHost,nspFilters,()=>{newProductSelection.page=1;nspRefreshResults()});
  priceHost.kpmPriceControl.sync();nspFilterCollapse(host);
 }
+function nspLeadIcon(key){
+ const path={
+  operating:'M3 20h18M4 15l6-6 4 4 7-8m-6 0h6v6',
+  assessment:'M20.5 9a9 9 0 1 1-5.5-5.5M16.8 11a5 5 0 1 1-4-4M12 12l8-8m-3-1v4h4',
+  launch:'M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5'
+ }[key];
+ return `<svg class="nsp-lead-icon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+}
+function nspMetricGroup(key,title,items){
+ return `<section class="nsp-group" data-nsp-group="${key}" aria-label="${title}">${items.join('')}</section>`;
+}
 function nspRenderOverview(rows){
  const poolRows=nspPoolRows(rows);
  const period=periodFor('new'),achievement=nspAchievement(period);
@@ -70,9 +81,9 @@ function nspRenderOverview(rows){
  const {trend,launched,sold}=nspSalesTrend(rows,period);
  const sales=nspOperatingKpis(poolRows,period),kpi=achievement.cards;
  const cards=[
-  sales.sales,sales.margin,kpi.success,sales.share,
-  kpi.cost,kpi.returns,kpi.sa,nspLaunchKpi(launched,sold,period,achievement.plan),
-  sales.efficiency,sales.averagePrice,kpi.delivery,kpi.unsold
+  nspMetricGroup('operating','经营表现',[sales.sales,sales.gsvRate,sales.margin,sales.scale,sales.share]),
+  nspMetricGroup('assessment','新品考核',[kpi.success,kpi.sa,kpi.cost,kpi.returns,kpi.delivery]),
+  nspMetricGroup('launch','上市与动销',[nspLaunchKpi(launched,period),nspSoldKpi(sold),sales.efficiency,sales.averagePrice,kpi.unsold])
  ];
  const markup=`<div class="nsp-overview-section">
    <div class="nsp-kpis nsp-sales-kpis" data-period-mode="${period.mode}">${cards.join('')}</div>
@@ -81,9 +92,17 @@ function nspRenderOverview(rows){
   </div>`;
  dashboardRenderMarkup(host,markup);
  bindSalesCombo(host,trend);
- host.querySelector('[data-nsp-cost-open]').onclick=()=>nspOpenCost(achievement.cost);
- host.querySelector('[data-nsp-delivery-open]').onclick=()=>nspOpenDeliveryProjects(achievement.delivery);
- host.querySelector('[data-nsp-unsold]').onclick=()=>nspOpenUnsold(achievement.unsold);
+ // 主数字和原文字入口共用同一个回调，筛选刷新时一并更新。
+ const bindDetail=(selector,open)=>{
+  const entry=host.querySelector(selector);
+  entry.onclick=open;
+  const number=entry.closest('.newmetric').querySelector('.nsp-detail-number');
+  if(number)number.onclick=open;
+ };
+ bindDetail('[data-nsp-assessment-entry]',()=>nspOpenAssessment(null,'all',period.mode==='year'?'year':'quarter'));
+ bindDetail('[data-nsp-returns-entry]',()=>nspOpenAssessment(null,'all',null,'returns'));
+ bindDetail('[data-nsp-cost-open]',()=>nspOpenCost(achievement.cost));
+ bindDetail('[data-nsp-unsold]',()=>nspOpenUnsold(achievement.unsold));
 }
 function nspRefreshResults(){return withPeriod('new',()=>{
  const rows=nspScopeRows();nspRenderOverview(rows);nspTable(rows);
@@ -95,10 +114,17 @@ function nspKpiHelp(title,rule){
 function nspAssessmentHelpButton(){
  return '<button type="button" class="metric-help nsp-assessment-help" data-nsp-assessment-help data-preserve-terms aria-label="查看新品纳入与成功考核" aria-haspopup="dialog" aria-controls="metric-tooltip" aria-expanded="false"></button>';
 }
+function nspDetailNumber(value,label,attrs='',unit=''){
+ if(value==='—'||value==='--')return value;
+ const number='<span data-drill-value>'+esc(value)+'</span>';
+ const text=unit?'<span>'+number+'<span class="unit">'+esc(unit)+'</span></span>':number;
+ const description=esc('查看'+label+'明细，'+value+unit);
+ return '<button type="button" class="nsp-detail-number" aria-haspopup="dialog" aria-label="'+description+'" '+attrs+'>'+text+'</button>';
+}
 function nspSuccessKpi(summary,periodTag){
  return `<div class="newmetric nsp-success-kpi" data-nsp-metric="sold" data-nsp-assessment-mode="${summary.annual?'year':'quarter'}">
-  <span class="nsp-kpi-title" data-metric-help-disabled>新品销售成功率${periodTag}</span>
-  <strong class="num${brcRateResult('new.successRate',summary.rate)==='below'?' target-missed':''}">${summary.rate===null?'—':fmt(summary.rate,1)+'%'}</strong>
+  <span class="nsp-kpi-title" data-metric-help-disabled>新品销售成功率${nspLeadIcon('assessment')}${periodTag}</span>
+  <strong class="num${brcRateResult('new.successRate',summary.rate)==='below'?' target-missed':''}">${nspDetailNumber(summary.rate===null?'—':upPercent(summary.rate),'新品销售成功率')}</strong>
   <div class="nsp-kpi-details">
    <small><button type="button" data-nsp-assessment="success">成功 <b>${summary.success}个</b></button> / <button type="button" data-nsp-assessment="all">纳入统计 <b>${summary.total}个</b></button></small>
    <button type="button" class="nsp-kpi-link" data-nsp-assessment-entry>查看${summary.annual?'年度':'季度'}考核</button>
@@ -177,8 +203,8 @@ function nspRender(){
  nspToolbar();nspTable(rows);
  $('#newtop').onclick=e=>{
   if(e.target.closest('.metric-help'))return;
-  const entry=e.target.closest('[data-nsp-assessment-entry]'),assessment=e.target.closest('[data-nsp-assessment]'),channel=e.target.closest('[data-nsp-channel]'),price=e.target.closest('[data-nsp-price]');
-  if(entry||assessment){
+  const assessment=e.target.closest('[data-nsp-assessment]'),channel=e.target.closest('[data-nsp-channel]'),price=e.target.closest('[data-nsp-price]');
+  if(assessment){
    const mode=e.target.closest('[data-nsp-assessment-mode]').dataset.nspAssessmentMode;
    nspOpenAssessment(null,assessment?.dataset.nspAssessment||'all',mode);return;
   }

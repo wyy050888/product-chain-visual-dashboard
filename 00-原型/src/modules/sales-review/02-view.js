@@ -12,7 +12,7 @@ function msScaleCell(r,rowspan=1){
  return '<td class="ms-scale-cell" rowspan="'+rowspan+'"><div class="ms-scale-main"><strong class="'+msTone(r.scaleDeviation)+'">'+msPercent(r.scaleRate)+'</strong>'+msRateProgress(r)+'</div><small>'+msDeltaContent('偏差',msDeviation(r.scaleDeviation),msTone(r.scaleDeviation))+'</small></td>';
 }
 function msGsvPair(r){
- return '<div class="ms-gsv-pair"><strong class="ms-gsv-actual'+(r.saleMissed?' target-missed':'')+'">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(msMoney(r.target))+'</strong></div>';
+ return '<div class="ms-gsv-pair"><strong class="ms-gsv-actual'+(r.saleMissed?' target-missed':'')+'">'+esc(msMoney(r.sale))+'</strong><span class="ms-value-divider" aria-hidden="true"> / </span><strong class="ms-gsv-target">'+esc(pfTargetYuan(r.target*10000))+'</strong></div>';
 }
 function msGsvCell(r,rowspan=1){
  return '<td class="ms-gsv-cell" rowspan="'+rowspan+'">'+msGsvPair(r)+'<small>'+msDeltaContent('差额',msMoney(r.gap,true),msTone(r.gsvDeviation))+'</small></td>';

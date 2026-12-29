@@ -47,6 +47,7 @@ export async function businessRules(page){
   assert.deepEqual(await page.locator('[data-brc-section-tab]').allTextContents(),sections.map(part=>part.title),'模块标题 '+group);
   for(const section of sections){
    await page.locator('[data-brc-section-tab="'+section.id+'"]').click();
+   assert.equal(await page.locator('#business-rule-page button').filter({hasText:/恢复默认/}).count(),0,group+' / '+section.title);
    assert.equal(await page.locator('#brc-cards [role=tabpanel]').count(),1,'仅渲染当前模块');
    assert.equal(await page.locator('#brc-cards [role=tabpanel]').getAttribute('data-brc-section'),section.id);
    for(const key of await page.locator('[data-brc-field]').evaluateAll(nodes=>nodes.map(n=>n.dataset.brcField)))keys.add(key);
@@ -81,9 +82,8 @@ export async function businessRules(page){
  assert.equal((await runtime()).supplierRule,baseline.supplierRule,'供应商认定仅作说明，不受配置保存覆盖');
  const values=(await snapshot()).values;await page.reload();await page.locator('#business-rule-page').waitFor({state:'visible'});assert.deepEqual((await snapshot()).values,values,'刷新保留保存配置');assert.equal((await runtime()).net20,baseline.net20);
  await tab('products');await fill('quality.returnDelta',6);assert.equal(await page.locator('[data-brc-section-tab][aria-selected=true] .brc-dirty').count(),1);await revealBusinessRule(page,'quality.worsenReturn');await revealBusinessRule(page,'quality.returnDelta');assert.equal(await page.locator('[data-brc-field="quality.returnDelta"]').inputValue(),'6','同对象模块切换保留草稿');await tab('stock');await tab('products');assert.equal(await page.locator('[data-brc-field="quality.returnDelta"]').inputValue(),'6','切换模块保留草稿');assert.equal((await runtime()).qualityGrowth6,true,'草稿不影响已保存规则');await page.locator('[data-brc-cancel]').click();assert.equal(await page.locator('[data-brc-field="quality.returnDelta"]').inputValue(),'5');
- await page.locator('[data-brc-defaults]').click();assert.equal((await runtime()).net20,baseline.net20,'恢复默认保持历史测算参数');await save();assert.equal((await runtime()).net20,baseline.net20);
- for(const key of ['products','shops','stock','new']){await tab(key);await page.locator('[data-brc-defaults]').click();if(await page.locator('[data-brc-save]').isEnabled())await save()}
- assert.deepEqual((await snapshot()).values,initial.values,'所有模块可恢复默认');
+ assert.deepEqual(await page.locator('.brc-footer button').allTextContents(),['取消更改','保存配置']);
+ assert.deepEqual((await snapshot()).values,values,'取消草稿保留各模块已保存的配置');
  await tab('products');await page.locator('#toast').waitFor({state:'hidden'});
  for(const width of [1920,1100,390]){await page.setViewportSize({width,height:1000});assert.equal(await page.locator('#business-rule-page').evaluate(host=>host.scrollWidth<=host.clientWidth+1),true,'配置页不横向溢出 '+width)}
  await page.screenshot({path:fileURLToPath(new URL('../../outputs/business-rules-mobile.png',import.meta.url))});

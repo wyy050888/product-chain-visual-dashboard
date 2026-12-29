@@ -1,0 +1,63 @@
+/* 同一个人切换链群时，新品表现与下面三块一起切换。 */
+#qc-metric-pqm .qc-pqm-performance{display:block;grid-column:1/-1}
+#qc-metric-pqm .qc-person-groups{padding-top:0}
+.qc-dept-new.qc-pqm-strip{grid-template-columns:repeat(4,minmax(0,1fr));flex:1;min-width:0;background:none;padding-block:0}
+.qc-pqm-strip>div:first-child{border-left:var(--pc-rule)}
+.qc-card-metrics [data-qc-kind="quality-rate"] dd.qc-quality-types{
+ grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:20px;
+ color:var(--qc-muted);border-top:1px solid var(--qc-line);padding-top:5px;font-weight:400
+}
+.qc-quality-types b{font-weight:500;margin-left:5px}
+.qc-pqe-quality{display:grid;align-items:center;gap:16px}
+.qc-pqe-quality .qc-pqm-corrections{margin-top:0}
+.qc-card-section[data-qc-card-section="老品品质"] .qc-pqe-quality .qc-card-metrics{display:block}
+.qc-pqe-quality .qc-grade-metric{padding:0}
+@container qc-quality (min-width:950px){
+ .qc-pqe-quality{grid-template-columns:minmax(308px,1fr) minmax(620px,2fr);gap:20px}
+ .qc-pqe-quality .qc-grade-rates :is(td,th){padding-block:9px}
+}
+.qc-pqm-corrections b{font-weight:500;color:var(--qc-ink)}
+.qc-pqm-corrections{margin-top:12px;overflow:auto;font-variant-numeric:tabular-nums}
+.qc-pqm-corrections table{width:100%;border-spacing:0;white-space:nowrap;color:var(--qc-muted);font-size:13px;line-height:20px}
+.qc-pqm-corrections :is(th,td){font-weight:400;text-align:right;padding:10px 12px}
+.qc-pqm-corrections thead th{padding-block:7px;background:#f4f7fc}
+.qc-pqm-corrections thead th:first-child{border-radius:6px 0 0 6px}
+.qc-pqm-corrections thead th:last-child{border-radius:0 6px 6px 0}
+.qc-pqm-corrections th:first-child{text-align:left;width:40%}
+.qc-pqm-corrections tr>:nth-child(2){text-align:center}
+.qc-pqm-corrections tbody tr+tr>*{border-top:1px solid var(--qc-line)}
+.qc-pqm-corrections tbody td:nth-child(n+3){font-size:16px;font-weight:600;color:var(--qc-ink)}
+.qc-pqm-corrections .qc-metric-summary-unit{font-size:12px;font-weight:400;color:#667c96}
+.qc-pqm-grades,.qc-pqm-line,.qc-pqm-corrections .qc-product-counts{display:flex;align-items:center;gap:12px;justify-content:center}
+.qc-pqm-line{justify-content:space-between}
+.qc-pqm-line>span:nth-child(2){font-size:17px;font-weight:600}
+.qc-pqm-line:has(.qc-metric-result){display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+.qc-pqm-corrections .qc-product-counts{justify-content:start;color:#627895;font-size:12px}
+.qc-pqm-line .qc-metric-result{display:grid;grid-area:1/2/3/3;grid-template-rows:subgrid;text-align:right;align-items:center}
+#qc-management .qc-pqm-line button:is([data-qc-quality-detail],[data-qc-ledger-cycle]){display:inline-flex;align-items:baseline;justify-content:end;padding:0;gap:0;min-height:0;font:inherit;font-size:inherit!important}
+.qc-pqm-line button:is([data-qc-quality-detail],[data-qc-ledger-cycle])::after{content:">";margin-left:4px;font-size:13px;font-weight:400}
+
+@container qc-panel (min-width:1000px){
+ #qc-metric-pqm .qc-person-groups>.qc-card-stages{grid-row:2/span 2}
+ #qc-metric-pqm .qc-card-groups{grid-template-columns:minmax(0,1fr) minmax(570px,1.1fr)}
+}
+@container qc-panel (width < 1120px){
+ .qc-pqm-strip>div{padding-inline:12px}
+ .qc-pqm-strip>div:first-child{padding-left:0;border:0}
+ .qc-pqm-performance [data-pc-metric-group="launch"]{display:block}
+ .qc-pqm-performance [data-pc-metric-group="launch"] .pc-group-title{margin:0 0 12px}
+}
+@container qc-panel (width < 852px){
+ .qc-dept-new.qc-pqm-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qc-pqm-strip>div:nth-child(odd){padding-left:0;border:0}
+}
+@container qc-panel (width < 450px){
+ .qc-dept-new.qc-pqm-strip{grid-template-columns:minmax(0,1fr)}
+ .qc-pqm-strip>div{padding:0;border:0}
+}
+@container qc-quality (width < 720px){
+ .qc-pqm-corrections :is(th,td){padding-inline:6px}
+ .qc-pqm-corrections tbody td:nth-child(n+3){font-size:14px}
+ .qc-pqm-grades{gap:4px}
+ .qc-pqm-corrections th:first-child{min-width:236px}
+}

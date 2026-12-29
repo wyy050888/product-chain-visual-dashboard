@@ -15,6 +15,8 @@
 .page .btn.soft,.dialog .btn.soft { color:#1669d5; background:#edf5ff; border-color:#d4e6ff; }
 .page .link,.dialog .link { border-radius:4px; min-height:28px; padding:3px 5px; color:#1677ff; font-size:13px; }
 .page .link:hover,.dialog .link:hover { color:#095dc8; background:#edf5ff; }
+/* 点击范围包含箭头和单位，下划线只跟随数值。 */
+button:enabled:is(:hover,:focus-visible) [data-drill-value] { text-decoration:underline; text-underline-offset:3px; }
 .page button:disabled,.dialog button:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
 .page .btn:disabled:hover,.dialog .btn:disabled:hover { color:#8592a6; background:#fff; border-color:#dbe3ef; }
 .page .link:disabled { color:#9ba8ba; background:none; }

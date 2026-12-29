@@ -218,7 +218,11 @@ function cN() {
       <span class="pm-funnel-rate${index ? "" : " is-base"}">${rate}</span>
     </button>`;
   }).join("");
-  const targetTable = ze(["选品节点", "本期目标", "实际完成", "完成率"],
+  const period = z();
+  const targetPeriod = period.mode === "year" ? String(period.year).slice(-2) + "年"
+    : period.mode === "quarter" ? "Q" + period.value
+    : period.mode === "week" ? "第" + period.value + "周" : period.value + "月";
+  const targetTable = ze(["选品节点", targetPeriod + "目标", "实际完成", "完成率"],
     selectionFunnelStages.map((stage) => {
       const actual = samplesByStage[stage].length;
       const target = targets.get(stage);

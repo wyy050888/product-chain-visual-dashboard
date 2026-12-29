@@ -72,25 +72,23 @@ const pcMetricGroupRules={
    ['新品销售成功率','成功产品简称数 ÷ 纳入考核的产品简称数。沿用销售成功判定与特批结果。'],
    ['新品上线及时率','按时交付项目数 ÷ 应上市项目数。项目内应交付任务均须在允许延期范围内完成。'],
    ['新品成本达成率','全部版本均达标的项目数 ÷ 已上市自研、自选项目数。缺少报价或目标的项目不计入达标数。'],
-   ['人员归属','销售按产品负责人，上市和成本按项目产品经理。无法唯一归属的记录只计入部门。']
+   ['人员归属','按人员负责的链群统计。负责多个链群时，合并各链群的分子和分母后计算比率。']
   ]
  },
- projects:data=>({
-  summary:'立项数合计为自研、自选、迭代和创新之和，上品数合计为自研和自选之和。立项达成率 = 实际立项数 ÷ 目标立项数 × 100%。',
+ projects:{
+  summary:'立项数合计为自研、自选、迭代和创新之和，上品数合计为自研和自选之和。',
   items:[
-   ['迭代上品数',`实际 ${data.iterationLaunched??'—'} / 目标 ${data.targets.iterationLaunched??'—'}，目标沿用人员计划。`,
-    {warningText:pcTargetResult(data.iterationLaunched,data.targets.iterationLaunched)==='below'?String(data.iterationLaunched):''}],
    ['统计范围','创新立项按项目立项日期和产品经理统计，其余立项、上品取人员台账。下市 SKU 数取产品规划下市记录，未明确负责人的记录仅计入部门。'],
-   ['目标来源','自研和自选的立项、上品目标，以及迭代立项、创新立项和下市目标，均来自「产品规划」。'],
-   ['个人目标','立项、上品按链群月度计划分配，下市目标在链群内按人均分。季度和年度逐月合计。周视图对照所在月目标。']
+   ['目标来源','立项、上品和下市目标在「产品链目标」中按链群维护，季度和年度分别设置。'],
+   ['链群目标','人员取所负责链群的目标之和，部门汇总时每个链群只计算一次。']
   ]
- }),
+ },
  planning:{
   summary:'资料来源　产品中心知识库「产品资料相关」',
   emphasis:'产品资料相关',
   href:'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4pt7LXgkw5Jgk9rpMq',
   items:[
-   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析']
+   ['资料及推广统计','报告、资料、规划按份，销售推广按次\n人员取文件创建人，链群由文件名解析。企划任务目标按所负责的链群汇总。']
   ]
  },
  system:{
@@ -158,11 +156,10 @@ function pcRoster(chain){
    roster.get(name).push(category);
   }
  }
- // 按链群收窄名单前，先判断个人总目标能否唯一归属。
  return [...roster].flatMap(([name,assigned])=>{
   if(chain===null)return [{name,chains:assigned}];
   if(!assigned.includes(chains[chain]))return [];
-  return [{name,chains:[chains[chain]],sharedPlan:assigned.length>1}];
+  return [{name,chains:[chains[chain]]}];
  });
 }
 // 企划演示台账。只在所选期间纳入记录，及时率按分子、分母汇总。
@@ -220,53 +217,34 @@ function pcOperationsTotals(records){
 }
 
 const pcPlanningTargetKeys=pcPlanningReports.map(([key])=>key);
-function pcPlanningTargets(period,chain){
+function pcPlanningTargets(period){
  if(period.mode==='week')return null;
- const roster=ptRoster(),selected=chain===null?null:chains[chain];
- const quarters=period.mode==='year'?[1,2,3,4]:[period.mode==='quarter'?period.value:Math.ceil(period.value/3)];
- const plans=quarters.map(q=>ptPlanningQuarter(period.year,q,roster));
- const targets=new Map(),totals=pcPlanningTargetKeys.map(()=>0);
- // 先按固定人员、链群顺序分摊到月，再取筛选范围。切换链群不改变余数分配。
- function monthly(count,i){
-  if(period.mode!=='month'||!Number.isFinite(count))return count;
-  const before=totals[i];
-  totals[i]+=count;
-  return ltMonthValue(totals[i],period.value)-ltMonthValue(before,period.value);
- }
- for(const {name,chains:assigned} of roster){
-  const values=pcPlanningTargetKeys.map((key,i)=>{
-   const counts=plans.map(({plans,legacy})=>{
-    const parts=assigned.map(c=>monthly(plans[c][name][i],i));
-    // 尚未按链群重填的旧个人目标仅在全部视图计一次。
-    if(assigned.length>1&&!parts.some(Number.isFinite)){
-     const previous=monthly(legacy[name]?.[i],i);
-     return selected===null?previous:null;
-    }
-    return selected===null?ptSum(parts):parts[assigned.indexOf(selected)];
-   });
-   return [key,ptSum(counts)];
-  });
-  targets.set(name,Object.fromEntries(values));
- }
- return targets;
+ const scopes=ptTaskTypes.map(type=>({type,tasks:ptChainTasks(period.year,type)}));
+ return assigned=>{
+  const chains=ltCategories.filter(c=>assigned.includes(c));
+  const goals=({tasks})=>Object.fromEntries(pcPlanningTargetKeys.map((key,i)=>
+   [key,ltAggregate(chains.map(c=>ptQuarterGoal(tasks[c][i],period))).value]));
+  const targets=goals(scopes[0]);
+  const typeTargets=scopes.slice(1).map(scope=>({type:scope.type,values:goals(scope)}));
+  return {targets,typeTargets};
+ };
 }
 function pcPlanningPersonValues(person,chain,range,targets){
  const records=pcPersonnelRecords(pcPlanningSamples,[person],chain,range);
  const sample=pcDecemberPeopleSamples[person.name];
  if(sample&&person.chains.includes(sample.chain)&&pcWithin(pcDecemberSampleDate,range.start,range.end))records.push(sample.planning);
  const result=pcPlanningTotals(records);
- if(targets)result.targets=targets.get(person.name)??Object.fromEntries(pcPlanningTargetKeys.map(key=>[key,null]));
+ if(targets)Object.assign(result,targets(person.chains));
  return result;
 }
-function pcDepartmentMetrics(members,chain,period){
+function pcDepartmentMetrics(members,chain,period,planningTargets){
  const projects=pcProjectPersonalValues({started:[0,0,0],launched:[0,0,0],lights:[0,0],newLights:[0,0],closedLights:[0,0]});
  for(const member of members)pcSumProjectMetrics(projects,member.projects);
- projects.targets=pcDepartmentProjectTargets(members);
+ // 共管链群的人员会共享同一份目标，部门汇总直接按链群取一次。
+ const assigned=pcMetricChains(chain);
+ projects.targets=ptProjectTargets(period,assigned);
  const planning=pcPlanningTotals(members.map(row=>row.planning));
- const targets=members.map(row=>row.planning.targets);
- if(targets.length&&targets.every(Boolean)){
-  planning.targets=pcMetricSums(targets,pcPlanningTargetKeys);
- }
+ if(planningTargets)Object.assign(planning,planningTargets(assigned));
  const archives=members.map(row=>row.system);
  const reviewed=targetSum(archives.map(row=>row.reviewed)),missing=archives.flatMap(row=>row.missing);
  return {

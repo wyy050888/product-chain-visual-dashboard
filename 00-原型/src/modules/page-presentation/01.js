@@ -32,7 +32,7 @@ function decorateMetricLabels(root) {
   const dialogBody=root.closest?.('#dialogbody');
   const rankingDialog=Boolean(dialogBody?.querySelector('.rp-list-table'));
   for (const label of presentationElements(root,presentationLabelSelector)) {
-    if(label.closest('.metric-help,.metric-tooltip,.ui-column-handle,.portal-header,svg'))continue;
+    if(label.closest('.metric-help,.metric-tooltip,.ui-column-handle,.portal-header,svg,.qc-focus,.qc-pqm-strip'))continue;
     const text=metricLabelText(label);
     // 普通利润率全局不保留提示；总退/已收退仅在六榜保留。
     if(label.closest('[data-metric-help-disabled]')||isProfitMetricHelpSuppressed(text)||isReturnMetricHelpSuppressed(text,label)){

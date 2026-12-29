@@ -4,14 +4,14 @@ const brcNewSections=[
  {id:'success',title:'新品销售成功率',keys:['new.quarterGsv','new.yearGsv','new.seasonGsv','new.profit','new.return','new.successRate']},
  {id:'delivery',title:'新品上线及时率',keys:['new.deliveryDays','new.deliveryRate']},
  {id:'cost',title:'新品成本达成率',keys:['new.costRate']},
- {id:'return-achievement',title:'新品目标退货率达成率',keys:['new.returnAchievementRate']}
+ {id:'return-achievement',title:'新品退货目标达成率',keys:['new.returnAchievementRate']}
 ];
 let brcActiveNewSection='identify';
 function brcNewHelp(label,text){return `<span class="metric-help" role="button" tabindex="0" aria-label="${esc(label)}" data-metric-rule="${esc(text)}"></span>`}
 function brcNewField(key,instance='table'){return brcTableField(key,instance)}
 function brcNewParameter(key,before,after='',help=''){
  const item=brcEditorByKey.get(key);
- return `<div class="brc-new-parameter"><label for="brc-${key}">${esc(before)}${help?brcNewHelp(before+'说明',help):''}</label><div class="brc-number-field">${brcNumericInput(item,brcDraft[key])}<span class="brc-unit">${esc(brcEditorUnit(item.unit).label)}</span></div>${after?`<span>${esc(after)}</span>`:''}</div>`;
+ return `<div class="brc-new-parameter"><label for="brc-${key}">${esc(before)}${help?brcNewHelp(before+'说明',help):''}</label><div class="brc-number-field">${brcNumericInput(item,brcDraft[key])}</div>${after?`<span>${esc(after)}</span>`:''}</div>`;
 }
 function brcNewGroup(title,content){return `<section class="brc-clause-group">${title?`<h4>${title}</h4>`:''}<div class="brc-clause-group-body">${content}</div></section>`}
 function brcNewSectionDirty(section){return section.keys.some(key=>brcConfigurableItems.some(item=>item.key===key)&&(brcEditorByKey.get(key).kind==='parameter'?brcDraft[key]!==brcSaved.values[key]:!brcSameCondition(brcDraftConditions[key],brcSaved.conditions[key])))}
@@ -28,7 +28,8 @@ function brcNewSectionContent(id){
  if(id==='identify')return brcNewGroup('出池',brcNewParameter('new.exitDays','销售首次成功季度结束后','出池'));
  if(id==='success')return brcSuccessWorkspace();
  if(id==='cost')return brcNewParameter('new.costRate','新品成本达成率目标');
- if(id==='return-achievement')return brcNewParameter('new.returnAchievementRate','达标新品占比目标','','实际总退货率不超过各自目标的新品 SPU 数 ÷ 纳入统计的新品 SPU 数 × 100%。');
+ if(id==='return-achievement')return brcNewParameter('new.returnAchievementRate','达标新品占比目标','',
+  '达标新品数 ÷ 纳入统计的新品数 × 100%，按产品简称计数。同一简称取考核期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台。该平台实际总退率 ≤ 目标总退率即达标。');
  return brcNewParameter('new.deliveryRate','上线及时率目标','','用于新品专项、产品中心部门汇总和人员卡片。')
   +brcNewParameter('new.deliveryDays','大货交付允许延后','','按大货交付任务的计划日期与实际完成日期比较，项目内当期全部应交付任务均在允许延后天数内完成才算及时。');
 }

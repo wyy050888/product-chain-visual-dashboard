@@ -66,7 +66,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
     const metric=k===4?rpStagnantMetricLabels[key]:null;
     const name=returnLabels.get(key)??metric?.[0]??rpColumnName(key,rows,k);
     const label=key==='responsibleChannel'?`<span data-preserve-terms>${esc(name)}</span>`:rpSortHeader(key,name,state,k,rpRankingDefaultSort(k));
-    if(k===8&&key==='soldUnits')return label+'<span class="metric-help" role="button" tabindex="0" aria-label="查看销量指标口径" data-metric-rule="此处为原始销量，未扣除退货件数。"></span>';
+    if((k===6||k===8)&&key==='soldUnits')return label+'<span class="metric-help" role="button" tabindex="0" aria-label="查看销量指标口径" data-metric-rule="此处为去退前销量"></span>';
     return label+(k===3||metric?rpStockMetricHelp(k,key):'');
    };
    const headers=['序号',returnLabels.size?'产品信息':k===1?'店铺信息':[3,4].includes(k)?'SKU信息':'SPU信息',...keys.map(metricHeader),...(hasRisk?[[1,3,4].includes(k)?'命中风险':'命中风险 / 优先级']:[]),'操作'];
@@ -122,7 +122,7 @@ function rpOpenList(k,reset=false,scopeRows=null,restore=null){
    if(current){current.outerHTML=rpShopAttributeField(filters,rfState.listPlatforms[1]);for(const input of $$('#dialogbody .pf-attribute [data-rp-filter]'))input.addEventListener('change',()=>{filters[input.dataset.rpFilter]=pfControlValue(input);setPage(1);fill()});uiArrangeBusinessFilters($('#dialogbody'));pfMultiMount($('#dialogbody'))}
   }setPage(1);fill()};
   for(const input of $$('#dialogbody [data-rp-filter]'))input.addEventListener(input.type==='search'?'input':'change',()=>{filters[input.dataset.rpFilter]=input.type==='checkbox'?input.checked:pfControlValue(input);setPage(1);fill()});
-  $('#dialogbody [data-rp-reset]').onclick=()=>{Object.assign(filters,rpDefaultFilters());for(const key of Object.keys(sorts))delete sorts[key];for(const input of $$('#dialogbody [data-rp-filter]')){if(input.type==='checkbox')input.checked=filters[input.dataset.rpFilter];else pfControlSet(input,filters[input.dataset.rpFilter])}const platform=$('#'+platformId);if(platform){pfControlSet(platform,rpQualityPlatformKinds.includes(k)?rpQualityDefaultPlatforms:k===1?'抖音':'all');platform.dispatchEvent(new Event('change',{bubbles:true}))}for(const b of document.querySelectorAll('#dialogbody .pf-attribute [data-pf-attribute-choice]'))b.setAttribute('aria-checked',String(b.dataset.pfAttributeChoice==='all'));const v=document.querySelector('#dialogbody .pf-attribute-value');if(v)v.textContent='全部';setPage(1);fill()};
+  $('#dialogbody [data-rp-reset]').onclick=()=>{Object.assign(filters,rpDefaultFilters());for(const key of Object.keys(sorts))delete sorts[key];for(const input of $$('#dialogbody [data-rp-filter]')){if(input.type==='checkbox')input.checked=filters[input.dataset.rpFilter];else pfControlSet(input,filters[input.dataset.rpFilter])}const platform=$('#'+platformId);if(platform){pfControlSet(platform,rpDefaultPlatform(k));platform.dispatchEvent(new Event('change',{bubbles:true}))}for(const b of document.querySelectorAll('#dialogbody .pf-attribute [data-pf-attribute-choice]'))b.setAttribute('aria-checked',String(b.dataset.pfAttributeChoice==='all'));const v=document.querySelector('#dialogbody .pf-attribute-value');if(v)v.textContent='全部';setPage(1);fill()};
   if(quality){
    $('#rp-download-violations').onclick=()=>rpDownloadViolations(filters);
    $('#qrb-list-config').onclick=()=>toast('跳转数智罗盘配置目标退货率');

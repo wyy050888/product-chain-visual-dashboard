@@ -1,5 +1,9 @@
 // 所有经营金额入口复用元/万元阈值；零与缺失分开。
 function usesTenThousandYuan(yuan){return Math.abs(yuan)>10000}
+function pfTargetYuan(yuan){
+ if(!Number.isFinite(yuan))return '--';
+ return usesTenThousandYuan(yuan)?formatTargetAmount(yuan/10000)+'w':formatTargetAmount(yuan)+'元';
+}
 function pfMoneyYuan(value,signed=false,digits=1){
  if(!Number.isFinite(value))return '--';
  const inWan=usesTenThousandYuan(value);

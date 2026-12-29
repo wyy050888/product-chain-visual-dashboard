@@ -1,10 +1,18 @@
 const pcExpandedLifeChains=new Set();
+// 只读取当前可见且展开的品牌，链群未设目标时仍能展示品牌目标。
+function pcExpandedBrandGoals(rows,period){
+ const expanded=pcIsActive()?pcExpandedLifeChains:qcIsActive()&&qcCan('brand')?qcExpandedLifeChains:null;
+ if(!expanded?.size)return [];
+ return rows.flatMap(({name})=>{
+  const category=ltCategories.indexOf(name);
+  if(category<0||!expanded.has(chains.indexOf(name)))return [];
+  return ltBrandsFor(period.year,category).map(brand=>({
+   target:ltBrandTargetFor(lifeIndex,category,brand,period).value,
+   yearTarget:ltBrandTargetFor(lifeIndex,category,brand,period,true).value
+  }));
+ });
+}
 const pcLifeChevron='<span class="ui-dropdown-icon" aria-hidden="true"></span>';
-const pcLifeSelectedTotals=ltSelectedTotals;
-ltSelectedTotals=function(stage,p=periodFor('lifecycle')){
- return pcIsActive()&&stage===ltInnovationStage?ltDashboardTotals(stage,p):pcLifeSelectedTotals(stage,p);
-};
-
 // 同一份完成事实按品牌计数；当前期是年度累计记录的日期子集。
 function pcLifecycleBrandActuals(stage,period,brandsByCategory){
  const plan=ppLifecyclePlans[stage],start=bounds(period).start;
@@ -23,15 +31,17 @@ function pcLifecycleBrandActuals(stage,period,brandsByCategory){
 }
 
 function pcLifecycleTableRow(row,annual,chain,brand){
- const cells=ltMainCells(row,annual);
+ const headers=[...$('#lifetable table').tHead.rows[0].cells].map(cell=>cell.textContent);
+ const cells=ltMainCells(row,annual,{current:headers[1].includes('目标'),year:headers.includes('年度目标')});
  if(brand!==undefined){
   const logo=dashboardBrandLogo(brand,24)||`<span class="pc-life-brand-initial" aria-hidden="true">${esc(brand.charAt(0)||'–')}</span>`;
   cells[0]=`<span class="pc-life-brand-name">${logo}<span>${esc(row.name)}</span></span>`;
  }
- for(const [column,scope] of [[2,'period'],[5,'year']]){
+ for(const [column,scope] of [[headers.findIndex(s=>s.includes('实际完成')),'period'],[headers.indexOf('年度累计完成'),'year']]){
+  if(column<0)continue;
   if(column>=cells.length||brand==='')continue;
   const actual=scope==='year'?row.yearActual:row.actual;
-  cells[column]=`<button type="button" class="life-completed-number" data-life-completed="${scope}" data-life-dimension="${chain===null?'summary':'chain'}" data-life-row="${chain??0}"${brand?` data-life-brand="${esc(brand)}"`:''} aria-label="查看${esc(row.name)}${scope==='year'?'年度累计':'本期'}完成，${fmt(actual)}个">${cells[column]}<span aria-hidden="true"> ›</span></button>`;
+  cells[column]=`<button type="button" class="life-completed-number" data-life-completed="${scope}" data-life-dimension="${chain===null?'summary':'chain'}" data-life-row="${chain??0}"${brand?` data-life-brand="${esc(brand)}"`:''} aria-label="查看${esc(row.name)}${scope==='year'?'年度累计':periodShortText(periodFor('lifecycle'))}完成，${fmt(actual)}个">${cells[column]}<span aria-hidden="true"> ›</span></button>`;
  }
  return cells.map(value=>`<td>${value}</td>`).join('');
 }
@@ -41,14 +51,6 @@ function pcPaintLifecycleBrands(expandedChains,innovationByChain){
  const table=$('#lifetable table'),head=table?.tHead?.rows[0]?.cells[0],body=table?.tBodies[0];
  if(!head||!body)return;
  const period=periodFor('lifecycle'),annual=period.mode==='year';
- if(lifeIndex===ltInnovationStage&&!innovationByChain){
-  const chain=pcChain(),summary=ltDashboardTotals(lifeIndex,period);
-  const name=chain===null?'汇总':chains[chain]+'汇总';
-  $('#lt-chain-tabs').hidden=true;
-  head.textContent='统计范围';
-  body.innerHTML=`<tr class="life-summary-row" data-life-summary>${pcLifecycleTableRow({...summary,name},annual,chain)}</tr>`;
-  return;
- }
  let toggle=head.querySelector('[data-pc-life-brands]');
  if(!toggle){
   head.innerHTML=`<div class="pc-life-column-head"><span>链群</span><button type="button" class="link ui-icon-label pc-life-brands-toggle" data-pc-life-brands aria-controls="lifetable"><span></span>${pcLifeChevron}</button></div>`;
@@ -100,7 +102,9 @@ function pcToggleLifecycleBrands(button,expandedChains=pcExpandedLifeChains,inno
   if(expanded)expandedChains.delete(chain);
   else expandedChains.add(chain);
  }
- pcRenderLifecycleBrands(expandedChains,innovationByChain);
+ renderLife();
+ const selector=button.hasAttribute('data-pc-life-brands')?'[data-pc-life-brands]':'[data-pc-life-chain="'+button.dataset.pcLifeChain+'"]';
+ $('#lifetable '+selector)?.focus({preventScroll:true});
 }
 
 dpView.addEventListener('click',event=>{

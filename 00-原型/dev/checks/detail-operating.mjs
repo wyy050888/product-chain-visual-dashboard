@@ -8,13 +8,14 @@ export async function detailOperating(page){
  await page.clock.setFixedTime(new Date('2026-10-10T04:00:00Z'));await page.reload({waitUntil:'domcontentloaded',timeout:30000});
  const outer=await page.locator('#time-risk').innerText();
  await page.locator('#riskrail [data-risk="0"]').click();
- // 榜单只显示去退后销量，排序使用数值。
- for(const kind of [0,2,3,6]){
+ // 退货两榜用原始销量，其余按各榜销量口径排序。
+ for(const kind of [0,2,3,6,8]){
   await page.locator('[data-drawer-tab="ranking-'+kind+'"]').click();
   assert.equal(await page.locator('[data-rp-sort="sales"]').count(),0);
-  const net=page.locator('[data-rp-sort="netSales"]');
-  const index=await net.evaluate(e=>e.closest('th').cellIndex);
-  await net.click();
+  const key=kind===6||kind===8?'soldUnits':'netSales';
+  const sales=page.locator('[data-rp-sort="'+key+'"]');
+  const index=await sales.evaluate(e=>e.closest('th').cellIndex);
+  await sales.click();
   const values=await page.locator('.rp-list-table tbody tr').evaluateAll((rows,i)=>rows.flatMap(row=>{
    const text=row.cells[i].querySelector('strong')?.textContent.replaceAll(',','')||'';
    const value=parseFloat(text)*(text.endsWith('w')?10000:1);

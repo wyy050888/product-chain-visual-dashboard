@@ -9,9 +9,19 @@ registerProductChainTarget({
  <div id="lt-error" role="alert"></div><div id="lt-table" tabindex="0" aria-label="产品规划目标表，可横向滚动"></div></section>`,
  onShow(){ltEditor.error='';ltRenderPage()}
 });
+// 兼容产品中心原规划页的收藏链接。
+smPages.set('#system-product-allocation',smPages.get(ltRouteHash));
 $('#lifecycle .titlegroup').insertAdjacentHTML('afterend','<button type="button" class="btn" id="lt-open-targets">配置目标</button>');
 $('#lt-open-targets').onclick=()=>{
  ltEditor.year=periodFor('lifecycle').year;
+ if(lifeIndex===ltQualityStage){
+  smNavigate(qcTargetRoute);
+  $('#qc-correction-tab').click();
+  const year=$('#qc-target-year');
+  year.value=String(ltEditor.year);
+  year.dispatchEvent(new Event('change',{bubbles:true}));
+  return;
+ }
  smNavigate(ltRouteHash);
 };
 window.lifecycleTargetsAudit=()=>({pageOpen:smActiveRoute===ltRouteHash,year:ltEditor.year,category:ltEditor.category,saved:ltClone(ltStore),monthly:Array.from({length:12},(_,m)=>{const q=Math.floor(m/3),parts=ltEditor.category===3?ltStore.years[ltEditor.year]?.mergedParts?.[0]?.[q]:null;return ltAggregate((parts||[ltYearValues(ltEditor.year)[ltEditor.category][0][q]]).map(value=>ltMonthValue(value,m+1))).value}),sourceActuals:withPeriod('lifecycle',()=>Array.from({length:8},(_,stage)=>lifeSumRows(lifeChannelRows(stage))).map(d=>[d.actual,d.yearActual])),dashboard:withPeriod('lifecycle',()=>ltPlans.filter((p,i,a)=>a.findIndex(x=>x.stage===p.stage)===i).map(p=>ltDashboardTotals(p.stage)))});

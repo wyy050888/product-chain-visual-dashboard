@@ -216,7 +216,7 @@
 .qc-benefit-summary{--inset:clamp(12px,1.24vw,24px);grid-template-columns:1.56fr 1fr 1fr;gap:14px;margin:14px 0 18px;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
 .qc-benefit-summary>div{display:grid;min-width:0;overflow:hidden;padding:0;border:1px solid rgba(var(--tone),.19);border-radius:10px;background:linear-gradient(110deg,#fff 32%,var(--tint));box-shadow:0 2px 6px #213a5505}
 .qc-summary-counts{--tone:47,111,248;--tint:#eef5ff;grid-template-columns:1.08fr 1fr 1fr}
-.qc-summary-amount[data-qc-amount="totalOutput"]{--tone:0,160,139;--tint:#eaf9f7}
+.qc-summary-amount{--tone:0,160,139;--tint:#eaf9f7}
 .qc-summary-amount[data-qc-amount="gain"]{--tone:123,88,224;--tint:#f3f0ff}
 .qc-summary-amount:has(.qc-summary-gap){grid-template-columns:1.1fr 1fr}
 .qc-benefit-summary :is(dl,.qc-count-split,.qc-summary-gap){display:grid;align-content:center;gap:5px;min-width:0;margin:0;padding:16px var(--inset) 11px}
@@ -254,6 +254,27 @@
  .qc-benefit-summary dt,.qc-count-split,.qc-summary-gap{font-size:14px}
  .qc-summary-amount dd{font-size:22px}
  .qc-summary-gap b{font-size:18px}
+}
+/* 无目标时将标题、实际值排在同一行，保留三张卡的配色和顺序。 */
+.qc-actual-only .qc-summary-counts{grid-template-columns:1.25fr 1fr 1fr}
+.qc-actual-only :is(dl,.qc-count-split){
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:76px;height:100%;padding:14px var(--inset)
+}
+.qc-actual-only dt{gap:10px;justify-content:flex-start;white-space:nowrap}
+.qc-actual-only dt svg{
+ width:36px;height:36px;padding:8px;margin:0;border-radius:10px;
+ background:rgba(var(--tone),.09);color:rgb(var(--tone));opacity:1
+}
+.qc-actual-only dd,.qc-actual-only .qc-count-split b{font-size:clamp(22px,1.5vw,28px);line-height:1.25;text-align:right;letter-spacing:-.4px}
+.qc-actual-only .qc-count-split b{font-size:clamp(20px,1.25vw,24px)}
+.qc-actual-only .qc-count-split::before{inset-block:26%}
+@media(max-width:760px){
+ .qc-actual-only{gap:10px}
+ .qc-actual-only .qc-summary-counts{grid-template-columns:repeat(3,1fr)}
+ .qc-actual-only .qc-summary-counts :is(dl,.qc-count-split){flex-direction:column;justify-content:center;gap:3px;padding:10px 4px}
+ .qc-actual-only .qc-summary-counts svg{display:none}
+ .qc-actual-only .qc-summary-amount dl{min-height:64px;padding:12px 16px}
 }
 .qc-cost-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0 clamp(24px,2vw,36px)}
 .qc-cost-chart{min-width:0;padding:16px;border:1px solid #e2eaf6;border-radius:8px;background:linear-gradient(155deg,#f6f9ff,#fff 42%)}
@@ -460,6 +481,12 @@
 .qc-special-refresh{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:5px 4px;font-size:12px}
 .qc-special-refresh>span{font-size:17px;line-height:1}
 #lt-system #qc-target-page .sm-page-tabs [aria-selected="true"]{color:#1677ff;border-bottom-color:#1677ff}
+/* 宽屏由工作区滚动，表头紧贴 56px 的目标栏。窄屏保留表格横向滚动。 */
+@media(min-width:1000px){
+ #qc-role-target-panel .cec-table-scroll{overflow:visible}
+ #qc-role-target-panel .pt-grid thead th{position:sticky;top:56px;z-index:2;box-shadow:0 1px 0 #e3eaf5}
+ #qc-role-target-panel input{scroll-margin-block-start:44px}
+}
 @media(max-width:700px){
  .qc-special-section-head>.module-header-time{margin-inline-start:auto}
 }

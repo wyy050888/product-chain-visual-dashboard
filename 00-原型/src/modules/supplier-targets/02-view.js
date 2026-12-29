@@ -1,5 +1,8 @@
 const stRoute=procurementTargetPages[0].route;
-function stInput(value,scope,label){return `<input type="number" min="${scope.type==='standards'?1:0}" max="99999" step="1" class="lt-target-input" value="${value??''}" placeholder="未配置" data-st-value="${esc(JSON.stringify({year:stEditor.year,...scope}))}" aria-label="${esc(label)}">`}
+function stInput(value,scope,label){
+ const input=`<input type="number" min="${scope.type==='standards'?1:0}" max="99999" step="1" class="lt-target-input" value="${value??''}" placeholder="请输入整数" data-st-value="${esc(JSON.stringify({year:stEditor.year,...scope}))}" aria-label="${esc(label)}">`;
+ return smTargetCell(input,'家',value);
+}
 function stSummary(values){const total=stTotal(values);return total===null?'<span class="lt-unconfigured">未配置</span>':`<span class="lt-amount">${fmt(total)}</span>`}
 function stRenderFeedback(){$('#st-error').textContent=stEditor.error}
 function stOverviewEditor(){
@@ -17,7 +20,7 @@ function stOverviewEditor(){
  return `<div class="st-tier-toolbar"><div class="period-segment">${buttons('tier',scpTierLabels,tier)}</div>
  <div class="period-segment">${buttons('mode',{month:'月',quarter:'季',year:'年'},mode)}</div></div>
  <div class="st-overview-scroll"><table class="cec-table st-overview" aria-label="${scpTierLabels[tier]}汇总目标">
- <thead><tr><th>指标（家）</th>${columns.map(c=>'<th>'+c.label+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+ <thead><tr><th>指标</th>${columns.map(c=>'<th>'+c.label+'</th>').join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function stPrimaryTargets(values){
  const rows=[...scpProjectTypes.flatMap(type=>scpProjectStages.map(([,label,key])=>['每个项目供应商引入（'+type+'）',label,scpStageKey(type,key)])),

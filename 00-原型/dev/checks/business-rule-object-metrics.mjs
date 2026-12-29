@@ -12,13 +12,27 @@ export async function businessRuleObjectMetrics(page){
   for(const section of sections){
    await page.locator('[data-brc-section-tab="'+section.id+'"]').click();
    const rows=page.locator('[data-brc-row]');
+   // 直接填报的目标没有条件行，按当前页可见字段检查归属和单位。
+   const standalone=page.locator('input[data-brc-field]:visible:not([data-brc-row] *)');
+   for(const field of await standalone.all()){
+    const key=await field.getAttribute('data-brc-field');
+    assert.equal(await field.locator('..').locator('.brc-unit').textContent(),unit(await field.getAttribute('data-brc-unit')),key);
+    seen.add(key);
+   }
+   const successTarget=page.locator('[data-brcs-target]:visible');
+   if(await successTarget.count()){
+    assert.equal(await successTarget.locator('..').locator('.brc-unit').textContent(),'%');
+    seen.add('new.successRate');
+   }
    for(const key of await rows.evaluateAll(nodes=>nodes.map(node=>node.dataset.brcRow)))seen.add(key);
    assert.equal(await page.locator('.brc-fixed-metric,.brc-fixed-operator').count(),0,'不将参数伪装为条件 '+section.title);
    for(const row of await rows.all()){
     for(const clause of await row.locator('.brc-condition-clause').all()){
      assert.deepEqual(await clause.evaluate(el=>[...el.children].slice(0,4).map(n=>n.matches('[data-brc-metric]')?'metric':n.matches('[data-brc-op],[data-brc-term-op]')?'operator':n.matches('.brc-condition-value')?'value':'relation')),['relation','metric','operator','value'],group+' / '+section.title);
      const metric=clause.locator('[data-brc-metric]');assert(await metric.isEnabled());assert(await metric.locator('option').count()>0);
-     const input=clause.locator('[data-brc-bound]');assert.equal((await clause.locator('.brc-unit').textContent()).trim(),unit(await input.getAttribute('data-brc-unit')));
+     const input=clause.locator('[data-brc-bound]');
+     if(await input.evaluate(el=>el.matches('select')))assert.equal(await clause.locator('.brc-unit').count(),0);
+     else assert.equal((await clause.locator('.brc-unit').textContent()).trim(),unit(await input.getAttribute('data-brc-unit')));
     }
    }
    if(await rows.count()){

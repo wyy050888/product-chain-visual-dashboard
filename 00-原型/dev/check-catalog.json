@@ -1,5 +1,12 @@
 {
+  "unifiedPlanningTargets":{"file":"./checks/unified-planning-targets.mjs","export":"unifiedPlanningTargets"},
+  "targetCellEditing":{"file":"./checks/target-cell-editing.mjs","export":"targetCellEditing"},
+  "targetScopeViews":{"file":"./checks/target-scope-views.mjs","export":"targetScopeViews"},
+  "productSplitGoals":{"file":"./checks/product-split-goals.mjs","export":"productSplitGoals"},
+  "planningTaskMatrix":{"file":"./checks/planning-task-matrix.mjs","export":"planningTaskMatrix"},
+  "businessTargetTables":{"file":"./checks/business-target-tables.mjs","export":"businessTargetTables"},
   "centerTargetSettings":{"file":"./checks/center-target-settings.mjs","export":"centerTargetSettings"},
+  "productDashboardGoals":{"file":"./checks/product-dashboard-goals.mjs","export":"productDashboardGoals"},
   "departmentDiagnosisFilters":{"file":"./checks/department-diagnosis-filters.mjs","export":"departmentDiagnosisFilters"},
   "qualityLifecycleTabs":{"file":"./checks/quality-role-lifecycle.mjs","export":"qualityLifecycleTabs"},
   "keyProductTableLayout":{"file":"./checks/key-product-table-layout.mjs","export":"keyProductTableLayout"},
@@ -216,6 +223,8 @@
       "file": "./checks/quality-people-weekly.mjs",
       "export": "qualityPeopleWeekly"
     },
+    "qualitySharedTips": {"file":"./checks/quality-shared-tips.mjs","export":"qualitySharedTips"},
+    "qualityDepartmentSummary": {"file":"./checks/quality-department-summary.mjs","export":"qualityDepartmentSummary"},
     "qualityPeopleMetrics": {
       "file": "./checks/quality-people-metrics.mjs",
       "export": "qualityPeopleMetrics"
@@ -503,6 +512,14 @@
   "multiFilters": {
     "file": "./checks/multi-filters.mjs",
     "export": "multiFilters"
+  },
+  "newGsvShare": {
+    "file": "./checks/new-gsv-share.mjs",
+    "export": "newGsvShare"
+  },
+  "newProductPeriods": {
+    "file": "./checks/new-products-period.mjs",
+    "export": "verifyNewProductPeriods"
   },
   "newProductCardHelp": {
     "file": "./checks/new-product-card-help.mjs",

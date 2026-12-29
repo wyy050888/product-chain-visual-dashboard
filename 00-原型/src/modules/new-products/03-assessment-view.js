@@ -1,7 +1,7 @@
 // 筛选集中在汇总表上方；整体随父抽屉快照恢复，详情返回不重建状态。
 function nspAssessmentHeaderHTML(period){
  const years=dashboardYears(2,period.year).filter(y=>y<=Number(DATA_CUTOFF.slice(0,4)));
- return '<select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
+ return '<span class="period-segment" role="group" aria-label="考核指标"><button type="button" data-nsp-metric="sales">销售成功</button><button type="button" data-nsp-metric="returns">退货达标</button></span><select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
 }
 // 保留年份触发器和周期按钮，期间变化只更新选项与选中状态，避免重复挂载测量。
 function nspRenderAssessmentHeader(host,period){
@@ -27,7 +27,8 @@ function nspRenderAssessmentTable(host,markup,sort){
 }
 function nspAssessmentResultTabs(data){
  const total=data.rows.length,success=data.summary.success;
- return [['all','全部纳入',total],['success','成功',success],['failure','不成功',total-success]].map(([key,label,count])=>({key,label:label+' '+count}));
+ const returns=data.assessment.metric==='returns';
+ return [['all','全部纳入',total],['success',returns?'达标':'成功',success],['failure',returns?'未达标':'不成功',total-success]].map(([key,label,count])=>({key,label:label+' '+count}));
 }
 // 上市季度取实际上市日期，独立于当前考核周期。
 function nspAssessmentLaunchQuarterTag(launch){
@@ -35,7 +36,20 @@ function nspAssessmentLaunchQuarterTag(launch){
  const year=launch.slice(0,4),quarter=Math.ceil(Number(launch.slice(5,7))/3);
  return `<span class="nsp-launch-quarter" data-launch-quarter="${quarter}" data-launch-year="${year}">${year.slice(-2)}/Q${quarter}</span>`;
 }
+function nspReturnDetailCells(product){
+ const {member,main,returnTarget,receivedTarget,passed}=product.returnAssessment;
+ const selected={...product,spuId:member.spuId,members:[member],primarySales:{channel:main.platform}};
+ const actual=(rate,target)=>{
+  const gap=Number.isFinite(rate)&&Number.isFinite(target)?rate-target:null;
+  return upPercent(rate)+'<small class="nsp-return-gap">偏差 '+rpDeviationGapText(gap)+'</small>';
+ };
+ return [nspSpuCell(selected),esc(product.shortName),upMoney(main.gsvCents),
+  upPercent(returnTarget),actual(main.returnRate,returnTarget),upPercent(receivedTarget),
+  actual(main.receivedRate,receivedTarget),upPercent(upUnreceivedRate(main)),
+  passed?'<span class="green">达标</span>':'<span class="red">未达标</span>',nspSpuPicker(selected,true)];
+}
 function nspAssessmentDetailCells(product,assessment){
+ if(product.returnAssessment)return nspReturnDetailCells(product);
  const {success,approval,facts}=product.successAssessment;
  const status=success?(approval?'特批成功':'成功'):'不成功';
  const statusTitle=approval?status+' · '+approval.reason:status;

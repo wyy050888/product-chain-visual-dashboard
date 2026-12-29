@@ -41,7 +41,7 @@ const qcAccountMetrics=[
  ['整改总投入','Σ 所选项目「总投入」\n单项总投入 = 单量 ×（原始单件成本 + 改善新增单件成本）',row=>row.totalInvestment],
  ['整改总盈亏','Σ 所选项目「总盈亏」',row=>row.gain]
 ];
-const qcAccountSource={emphasis:'《整改核算收益清单》',href:'https://www.kdocs.cn/l/coMNYIj785V5'};
+const qcAccountSource={emphasis:'《产品整改收益核算 （PQM&PQE）》',href:'https://alidocs.dingtalk.com/i/nodes/Amq4vjg890Z9O2g5ID5MznbDJ3kdP0wQ'};
 function qcAccountHelp(cycle,label,formula){
  return {
   summary:`${label} = ${formula}\n数据源：${qcAccountSource.emphasis}`,
@@ -57,7 +57,8 @@ function qcCorrectionInitiationMetric(cycle){
  const lifecycle=cycle==='新品'?'90天内新品':'大于90天老品';
  return {section:cycle+'品质',label,columns:[label],summaryTone:'green',help:{
   summary:label+' = 普通整改立项数 + 专项整改立项数',
-  items:[['统计条件',`立项日期 ∈ 筛选日期\n生命周期 = ${lifecycle}\n按项目品质人员统计`]]
+  items:[['统计条件',`立项日期 ∈ 筛选日期\n生命周期 = ${lifecycle}\n按项目品质人员统计`],
+   ['项目等级','S级、A级按整改项目立项时的等级分别统计。']]
  }};
 }
 // 新品和老品共用整改指标，顺序与人员对比表的数据列一致。
@@ -74,7 +75,8 @@ function qcCorrectionMetrics(cycle){
 // 每个项目只归属一名品质人员。立项、应闭环、收益分别按各自日期归期。
 function qcCorrectionValues(person,cycle,range,projects=qcCorrectionSource(range)){
  const rows=projects.filter(row=>row.correctionType.startsWith(cycle)&&row.owner===person.name&&qcPqmVisibleChain(person,row.category));
- const count=rows.filter(row=>qcPqmWithin(row.started,range)).length;
+ const started=rows.filter(row=>qcPqmWithin(row.started,range));
+ const ledger={action:'ledger',cycle,count:started.length};
  const accounts=new Map(rows.filter(row=>qcCorrectionHasResult(row,range))
   .map(row=>[row.id,qcCorrectionFinance(row,...range)]));
  const rates=['普通整改','专项整改'].map(kind=>{
@@ -83,7 +85,16 @@ function qcCorrectionValues(person,cycle,range,projects=qcCorrectionSource(range
    (accounts.get(row.id)??qcCorrectionFinance(row,row.closed,range[1])).effect==='整改有效');
   return qcMetricRatio(closed.length,due.length);
  });
- return [{action:'ledger',cycle,count},...rates,...qcAccountTotals([...accounts.values()])];
+ const totals=qcAccountTotals([...accounts.values()]);
+ ledger.gradeCounts=Object.fromEntries(['S','A'].map(key=>[key,started.filter(row=>row.projectGrade===key).length]));
+ ledger.byKind={};
+ // 收益按核算期拆分，不能用本期立项或应闭环的项目代替。
+ for(const kind of ['普通整改','专项整改']){
+  ledger.byKind[kind]=started.filter(row=>row.correctionType===cycle+kind).length;
+  const amounts=qcAccountTotals(rows.filter(row=>row.correctionType===cycle+kind&&accounts.has(row.id)).map(row=>accounts.get(row.id)));
+  totals.forEach((total,index)=>(total.byKind??={})[kind]=amounts[index].amount);
+ }
+ return [ledger,...rates,...totals];
 }
 function qcCorrectionClosureHelp(cycle,kind){
  const metric=`${cycle}${kind}闭环率`;

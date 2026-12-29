@@ -12,11 +12,24 @@ async function checkSingleChainTab(life){
 }
 
 export async function qualityLifecycleTabs(page){
+ await page.clock.setFixedTime(new Date('2026-12-29T04:00:00Z'));
  await page.goto(new URL('品质中心.html',page.url()).href);
  for(const role of ['pqm','pqe']){
   await page.locator('[data-qc-board-switch]').click();
   await page.locator('[data-qc-board="'+role+'"]').click();
   await checkSingleChainTab(page.locator('#quality-department #lifecycle'));
+ }
+ const life=page.locator('#quality-department #lifecycle');
+ await life.locator('[data-life="5"] h3').click();
+ for(const [mode,label] of [['quarter','Q4'],['month','12月'],['year','26年']]){
+  await life.locator('#time-lifecycle [data-time-mode="'+mode+'"]').click();
+  const chain=life.locator('[data-pc-life-chain]').first();
+  if(await chain.getAttribute('aria-expanded')!=='true')await chain.click();
+  const button=life.locator('[data-life-brand][data-life-completed="period"]').first();
+  assert((await button.getAttribute('aria-label')).includes(label+'完成'));
+  await button.click();
+  assert.equal(await page.locator('#dialogtitle').innerText(),'品质整改立项 · '+label+'完成明细');
+  await page.locator('#close').click();
  }
 }
 

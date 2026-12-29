@@ -12,7 +12,9 @@ const newProductSelection={metric:'all',channel:'all',page:1,key:''};
 function productPager(page,total,kind,size=10){return listPager(total,page,size,{sizeKey:'product-'+kind,attr:'data-page',extra:{'data-product-page':kind}})}
 function newSelectionLabel(metric,channel){return metric==='sold'?'按期上线且产生有效销售的产品':metric==='ontime'?'按期上线的产品':channel!=='all'?channels[+channel]+'渠道产品':'全部新品'}
 function newMetricButton(key,title,n,denominator,active,scope='director'){
- return `<button type="button" class="newmetric new-linked-metric ${active===key?'selected':''}" data-new-metric="${key}" data-scope="${scope}" aria-pressed="${active===key}"><span>${title}</span><strong class="num">${denominator?fmt(n/denominator*100,1):'—'}<span class="unit">${denominator?'%':''}</span></strong><small class="muted">${key==='sold'?'按期上线且有销售':'按期完成'} ${n} / ${key==='sold'?'本期计划':'应上线项目'} ${denominator}</small></button>`;
+ const body=`<span>${title}</span><strong class="num">${denominator?fmt(n/denominator*100,1):'—'}<span class="unit">${denominator?'%':''}</span></strong><small class="muted">${key==='sold'?'按期上线且有销售':'按期完成'} ${n} / ${key==='sold'?periodShortText()+'计划':'应上线项目'} ${denominator}</small>`;
+ if(key==='ontime')return `<div class="newmetric">${body}</div>`;
+ return `<button type="button" class="newmetric new-linked-metric ${active===key?'selected':''}" data-new-metric="${key}" data-scope="${scope}" aria-pressed="${active===key}">${body}</button>`;
 }
 function newChannelChart(rows,selected='all',scope='director'){
  const totals=channels.map(ch=>rows.filter(p=>p.channel===ch).reduce((a,p)=>a+p.sales,0)),max=Math.max(1,...totals);
@@ -58,7 +60,6 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-new-metric],[data-new-channel],[data-new-reset],[data-product-page]');if(!b)return;
  if(b.dataset.productPage){const state=b.dataset.productPage==='new'?newProductSelection:matrixProductPage;state.page=+b.dataset.page;(b.dataset.productPage==='new'?renderNew:renderMatrix)();return}
  const scope=b.dataset.scope||b.dataset.newReset;
- if(b.dataset.newMetric==='ontime'){if(scope==='department')dpWith('new',()=>nspOpenDeliveryProjects(nspDepartmentDeliverySummary()));else withPeriod('new',()=>nspOpenDeliveryProjects());return}
  if(scope==='department'){
   const f=dpState.filters.new??={};f.metric=b.dataset.newMetric||'all';f.channel=b.dataset.newChannel??'all';dpState.pages.new=1;renderDepartment();$('#dp-new .dp-table')?.scrollIntoView({block:'nearest',behavior:'smooth'});
  }else{newProductSelection.metric=b.dataset.newMetric||'all';newProductSelection.channel=b.dataset.newChannel??'all';newProductSelection.page=1;renderNew();$('#newtable').scrollIntoView({block:'nearest',behavior:'smooth'})}

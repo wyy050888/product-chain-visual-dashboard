@@ -4,11 +4,57 @@
 #qc-management .qc-role-toolbar [data-qc-refresh-role]{margin:0}
 #qc-management .qc-role-anchors{padding-block-end:10px;border-bottom:1px solid #e5edf6}
 #qc-management .qc-overview-chains{gap:4px;padding-block:9px;border-bottom:1px solid #e5edf6}
-.qc-overview-chains>span{margin-right:4px;padding:2px 6px;border-radius:4px;background:#f5f7fa;color:#72839a;font-size:12px}
-.qc-overview-chains button{padding:4px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:#60758d;font:inherit;font-size:13px;line-height:20px;cursor:pointer;white-space:nowrap}
-.qc-overview-chains button:hover{color:var(--blue);background:#f5f8ff}
-.qc-overview-chains button[aria-pressed="true"]{color:var(--blue);background:#eff5ff;border-color:#dce9fb;font-weight:600}
+:is(.qc-overview-chains,.qc-filter-bar>.qc-position-group,.qc-filter-bar>.pc-metric-people)>span{margin-right:4px;padding:2px 6px;border-radius:4px;background:#f5f7fa;color:#72839a;font-size:12px}
+:is(.qc-overview-chains,.qc-position-tabs) button{padding:4px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:#60758d;font:inherit;font-size:13px;line-height:20px;cursor:pointer;white-space:nowrap}
+:is(.qc-overview-chains,.qc-position-tabs) button:hover{color:var(--blue);background:#f5f8ff}
+:is(.qc-overview-chains,.qc-position-tabs) button:is([aria-pressed="true"],[aria-selected="true"]){color:var(--blue);background:#eff5ff;border-color:#dce9fb;font-weight:600}
 #qc-management .qc-role-anchors[hidden],#qc-management .qc-role-toolbar[hidden],.qc-card-groups[hidden]{display:none}
+/* 品质中心共用岗位栏。岗位选全部时将人员导航替换为链群。 */
+#qc-management .pc-personnel-header:has(.qc-filter-bar:not([hidden],:empty)){margin-bottom:0}
+#qc-management [data-qc-weekly-toolbar]{padding-inline:var(--dashboard-content-inset,18px)}
+#qc-management .qc-filter-bar{
+ display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px 16px;
+ margin:0;padding-block:8px;border:0;font-size:13px;
+}
+#qc-management .qc-filter-bar:is([hidden],:empty){display:none}
+#qc-management .qc-filter-bar :is(.qc-position-group,.pc-metric-people,.qc-overview-chains){
+ display:flex;align-items:flex-start;gap:4px;min-width:0;max-width:100%;width:auto;
+ margin:0;padding:0;border:0;
+}
+#qc-management .qc-filter-bar :is(.qc-role-anchors,.qc-overview-chains)[hidden]{display:none}
+#qc-management .qc-filter-bar :is(.pc-metric-people,.qc-overview-chains){
+ padding-inline-start:16px;border-inline-start:1px solid #e3eaf4;
+}
+#qc-management .qc-filter-bar>div>span{flex:none;margin-top:4px;line-height:18px}
+#qc-management .qc-filter-bar :is(.qc-position-tabs,.qc-weekly-person-tabs,.pc-metric-person-tabs){
+ display:flex;flex-wrap:wrap;gap:4px;min-width:0;padding:0;background:none;
+}
+#qc-management .qc-filter-bar :is(.qc-weekly-person-tabs button,.pc-metric-person-tabs a){
+ height:30px;padding-inline:9px;border:0;font-size:13px;white-space:nowrap;
+}
+#qc-management .qc-filter-bar :is(.qc-weekly-person-tabs button[aria-selected="true"],.pc-metric-person-tabs a[aria-current="location"]){
+ color:white;background:#2864ed;font-weight:600;box-shadow:none;
+}
+#qc-management .qc-filter-bar :is([data-qc-refresh-role],.qc-weekly-actions){margin-inline-start:auto;flex:none}
+#qc-management .qc-weekly-actions .btn{height:30px;min-height:30px;white-space:nowrap}
+@media(min-width:960px) and (max-width:1199px){
+ #qc-management .qc-filter-bar :is(.qc-position-tabs,.qc-weekly-person-tabs,.pc-metric-person-tabs){gap:2px}
+ #qc-management .qc-filter-bar :is(.qc-position-tabs button,.qc-weekly-person-tabs button,.pc-metric-person-tabs a){padding-inline:5px}
+}
+@media(max-width:959px){
+ #qc-management .qc-filter-bar :is(.pc-metric-people,.qc-overview-chains){
+  order:1;width:100%;padding-inline-start:0;border:0;
+ }
+}
+@media(max-width:700px){
+ #qc-management .qc-filter-bar :is([data-qc-refresh-role],.qc-weekly-actions){order:2}
+}
+@media(max-width:470px){
+ #qc-management .qc-filter-bar :is(.qc-position-tabs,.qc-weekly-person-tabs,.pc-metric-person-tabs){gap:2px}
+ #qc-management .qc-filter-bar :is(.qc-position-tabs button,.qc-weekly-person-tabs button,.pc-metric-person-tabs a,.qc-overview-chains button){
+  padding-inline:clamp(2px,5vw - 17px,6px);font-size:12px
+ }
+}
 /* 汇总与个人共用分区，布局适应卡片实际宽度。 */
 #qc-people-metrics{--qc-ink:#18304f;--qc-muted:#536b88;--qc-line:#e4edf7;--qc-accent:#2869dc}
 #qc-metric-all[role="tabpanel"]>[data-qc-metric-panel]:has([data-qc-role-cards]:not([hidden])){border:0;margin-top:0}

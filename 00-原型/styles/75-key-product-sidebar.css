@@ -4,6 +4,7 @@
 #matrix.kpm-main .kpm-statistics,.metric-tooltip-chart{--kpm-stat-spu:#9fbbeb;--kpm-stat-sku:#8474df}
 #matrix.kpm-main .kpm-statistics{min-width:0;container-type:inline-size}
 #matrix.kpm-main .kpm-statistics-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;margin-bottom:10px}
+#matrix.kpm-main .pt-market-summary>h4{min-height:32px;margin-bottom:10px;color:#203951}
 #matrix.kpm-main .kpm-statistics-layout{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
  align-items:stretch;gap:16px

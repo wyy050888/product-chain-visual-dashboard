@@ -1,4 +1,4 @@
-const qcDetailTitles={first:'首批退货考核明细',day90:'上市90天退货考核明细'};
+const qcDetailTitles={first:'首批退货考核明细',returns:'新品退货目标达成明细'};
 const qcDetailDays=(from,to)=>Math.round((Date.parse(to)-Date.parse(from))/86400000);
 
 function qcDetailProduct(row){
@@ -21,9 +21,17 @@ function qcDetailScope(role){
 }
 
 function qcReturnDetails(detail,range){
- const first=detail==='first',source=qcPqmSources(range),allowed=qcDetailScope('pqm');
- const products=first&&source.firstReviewLaunches||source.launches;
- return qcPqmReviewRows(products.filter(p=>allowed(p,'quality')),range,first,true).map(row=>{
+ const allowed=qcDetailScope('pqm');
+ if(detail==='returns')return qcPqmReturnRows(range).filter(p=>allowed(p,'quality')).map(p=>{
+  const {member,main,returnTarget,passed}=p.returnAssessment;
+  const launch=p.actualLaunch,base=qcDetailProduct({...member,category:p.category});
+  return {...base,channel:main.platform,type:p.developmentType,owner:p.quality,launch,start:p.start,end:p.end,
+   shortName:p.shortName,query:base.query+' '+p.shortName.toLowerCase(),quarter:launch.slice(0,4)+' Q'+Math.ceil(Number(launch.slice(5,7))/3),
+   sold:main.sales,returned:main.returned,rate:main.returnRate,target:returnTarget,diff:main.returnRate-returnTarget,
+   status:passed?'已达标':'未达标'};
+ });
+ const source=qcPqmSources(range),products=source.firstReviewLaunches||source.launches;
+ return qcPqmReviewRows(products.filter(p=>allowed(p,'quality')),range,true).map(row=>{
   const {product,review,sold,returned,pending,passed,asOf,start,end}=row;
   const rate=sold?returned*100/sold:null;
   const launch=product.launch;
@@ -47,7 +55,7 @@ function qcDetailStats(rows){
 function qcDetailFilterGroups(detail,rows,chain){
  const values=key=>[...new Set(rows.map(row=>row[key]).filter(Boolean))];
  const groups=[['type','项目类型',['自研','自选','-']]];
- if(detail==='day90')groups.push(['quarter','上市季度',values('quarter').sort()]);
+ if(detail==='returns')groups.push(['quarter','上市季度',values('quarter').sort()]);
  const chains=values('chain');
  if(chain&&!chains.includes(chain))chains.push(chain);
  groups.push(['chain','链群',chains]);

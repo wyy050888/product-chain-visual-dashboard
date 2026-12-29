@@ -13,7 +13,7 @@ function rrAll(){const {start,end,previousStart:prevStart,previousEnd:prevEnd}=r
   // 排名只需汇总；打开两期趋势时再展开，保留原字段、金额与日期逐日口径。
   const trend=observation=>observation.points.map(d=>({...d,receivedRate:qrRate(d.received,d.sales),salesAmount:d.sales*price/10000}));
   let points,previous;
-  const metrics={netSales:current.sales-current.returned,returnDelta:growth,receivedDelta:receivedRateGrowth};
+  const metrics={sales:current.sales,returnDelta:growth,receivedDelta:receivedRateGrowth};
   const risk=brcResultMatch('quality-worsening',metrics),level=risk?'P2':'正常';
   return {...p,id:3000+p.id*6+ci,productId:p.id,channel,platform:channel,start,end,prevStart,prevEnd,get points(){return points??=trend(current)},get previous(){return previous??=trend(rawPrevious)},shipped:current.sales,returned:current.returned,returnRate,previousShipped:rawPrevious.sales,previousReturned,previousRate,growth,received,prevReceived,receivedRate,previousReceivedRate,returnTarget:10,receivedTarget:null,receivedGrowth,receivedRateGrowth,price,salesAmount:current.sales*price/10000,previousSalesAmount:rawPrevious.sales*price/10000,level,risk,metric:growth??0,value:periodRateGrowthText(growth),desc:`${channel}当前退货率 ${fmt(current.returnRate,1)}%，上期对比区间 ${fmt(previousRate,1)}%；已收退 ${received} 件。`};
  }));rrCached={start,end,prevStart,prevEnd,rows};return rows;

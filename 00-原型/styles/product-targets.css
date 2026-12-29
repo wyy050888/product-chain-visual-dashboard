@@ -1,21 +1,11 @@
 #lt-system .pt-toolbar,#lt-system .pt-actions,#lt-system .pt-footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 #lt-system .pt-toolbar{gap:16px;margin-bottom:18px}
 #lt-system .pt-actions{margin-left:auto}
-#lt-system #pt-chains[hidden]{display:none}
-#lt-system #pt-chains{background:transparent;gap:6px;flex-wrap:wrap;overflow:visible}
-#lt-system #pt-chains button[aria-pressed=true]{background:#edf4ff;box-shadow:none}
-#lt-system .sm-target-options button[aria-pressed=true]{background:white;color:#1677ff;font-weight:500;box-shadow:0 1px 3px #233e6812}
+#lt-system .pt-toolbar [hidden]{display:none}
 #lt-system .pt-grid{min-width:540px;table-layout:fixed;font-variant-numeric:tabular-nums}
-#pt-people-table{overflow:auto;border:1px solid #e5eaf3;scrollbar-width:thin;max-height:clamp(320px,calc(100dvh - 350px),920px)}
+#pt-people-table{overflow:auto;border:1px solid #e5eaf3;scrollbar-width:thin;max-height:clamp(320px,calc(100dvh - 286px),920px)}
 #pt-people-table thead th{position:sticky;top:0;z-index:2}
 #pt-people-table thead tr>:first-child{z-index:3}
-#pt-people-table .pt-person>th:first-child{padding-left:40px;background:#f8fbff;color:#536b8c}
-#pt-people-table .pt-parent td{color:#304c70;font-weight:500;font-variant-numeric:tabular-nums}
-#pt-people-table .pt-parent small{display:block;font-size:12px;color:#a76510}
-#pt-people-table .pt-original-goal{display:block;margin-top:3px;font-size:12px;color:#647993}
-#pt-people-table .pt-parent .red{color:#d53245}
-#pt-people-table .lt-plan-toggle[aria-expanded=true]{color:#1677ff}
-#pt-people-table input:disabled{background:#f5f7fb}
 #pt-people-table .lt-target-input:invalid{border-color:#d53245}
 #lt-system .pt-grid :is(td,th){text-align:right;padding:10px 18px;white-space:nowrap}
 #lt-system .pt-grid th:first-child,#lt-system #qc-role-target-panel .pt-grid :is(td:first-of-type,th:nth-child(2)){text-align:left}
@@ -24,28 +14,88 @@
 #lt-system .pt-grid .lt-target-input{text-align:right;width:min(100%,128px);padding-inline:8px}
 #lt-system .pt-grid .lt-target-input:invalid,#lt-system .pt-grid [aria-invalid=true]{border-color:#eb505d}
 #lt-system .pt-grid .lt-target-input:disabled{background:#f4f7fb}
-#lt-system #qc-role-target-panel .pt-grid{min-width:660px}
-#lt-system .qc-goal-unit{display:inline-block;width:18px;margin-left:6px;text-align:left;color:#60758d}
-#lt-system #qc-role-target-panel .pt-grid th:nth-child(2){width:60%}
+#lt-system #qc-role-target-panel .pt-grid thead th:first-child{width:12%}
+#lt-system #qc-role-target-panel .pt-grid thead th:nth-child(2){width:26%}
+#qc-role-target-panel .qc-elimination-cycles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,20px);max-width:960px;margin-left:auto}
+#qc-role-target-panel .qc-elimination-cycles label{display:grid;grid-template-columns:auto minmax(0,128px);align-items:center;justify-content:end}
+#qc-role-target-panel .qc-elimination-cycles label>span:first-child{margin-right:7px;color:#506884}
+@media(max-width:1360px){
+ #lt-system #qc-role-target-panel .pt-grid thead th:nth-child(2){width:232px}
+ #qc-role-target-panel .qc-elimination-cycles label{grid-template-columns:minmax(0,128px);row-gap:3px}
+ #qc-role-target-panel .qc-elimination-cycles label>span:first-child{text-align:center;margin:0}
+}
 #lt-system .pt-footer{margin-top:18px;justify-content:flex-end}
 #lt-system .pt-message{display:block;font-size:13px;margin:14px 0 0;color:#647993}
 #lt-system .pt-footer .pt-message{margin:0 auto 0 0}
 #lt-system .pt-message.red,#lt-system .pt-grid .red{color:#d53245}
-#lt-system .pt-footer [hidden]{display:none}
+#lt-system .pt-footer:has(.pt-message:empty){display:none}
 @media(max-width:950px){#lt-system .pt-actions{margin-left:0}#lt-system .pt-footer .pt-message{flex-basis:100%}}
 
-#rd-goals,#structure-goals{display:grid;gap:20px;min-width:0}
-:is(#rd-goals,#structure-goals) .pt-grid{min-width:830px}
+#rd-goals,#structure-goals,#new-sales-goals,#pt-business-table{display:grid;gap:20px;min-width:0}
+:is(#rd-goals,#structure-goals,#new-sales-goals) .pt-grid{min-width:830px}
 :is(#rd-goals,#structure-goals) .pt-grid tr>:first-child{width:240px;text-align:left}
-:is(#rd-goals,#structure-goals) .lt-target-input{width:100%;max-width:120px}
-#structure-plan-page{margin-top:20px}
-#new-sales-goals-page{margin-top:20px}
-#new-sales-goals-page .pt-grid{min-width:640px;table-layout:fixed}
-#new-sales-goals-page .pt-grid tr>:first-child{width:20%;text-align:left}
-#new-sales-goals-page .pt-grid tr>:not(:first-child){text-align:center}
-#new-sales-goals-page .lt-target-input{width:144px;max-width:100%;text-align:center}
-#new-sales-goals-page [data-new-total]>*{background:#f6f9fe;font-weight:600;font-variant-numeric:tabular-nums}
-#new-sales-goals-page tfoot [data-new-total]>*{background:#eaf2ff;color:#205eae}
+:is(#rd-goals,#structure-goals,#new-sales-goals) .lt-target-input{width:100%;max-width:120px}
+#structure-plan-page,#new-sales-goals-page{margin-top:20px}
+#lt-system :is(#structure-goals,#new-sales-goals,#pt-people-table,#pt-business-table) .pt-grid :is(th,td){height:50px;padding:6px 12px;text-align:center}
+#lt-system :is(#structure-goals,#new-sales-goals,#pt-people-table,#pt-business-table) .pt-grid thead th{height:45px;background:#f4f7fc;color:#617694;font-size:13px}
+#lt-system #structure-goals .pt-grid th:first-child{text-align:left;padding-left:18px}
+#lt-system :is(#structure-goals,#new-sales-goals,#pt-people-table,#pt-business-table) .pt-grid input{width:min(100%,130px);max-width:130px;text-align:center}
+:is(#new-sales-goals,.pt-task-table) .lt-target-input::placeholder{color:#909eb3}
+#new-sales-cycles{margin-bottom:14px}
+#lt-system #new-sales-goals .pt-grid{min-width:920px}
+#lt-system #new-sales-goals .pt-grid :is(thead th:first-child,th[rowspan]){width:190px;text-align:left;padding-left:18px}
+#lt-system #new-sales-goals .pt-grid thead th:nth-child(2){width:100px}
+#lt-system #new-sales-goals .pt-grid th[rowspan]{background:#f7faff;border-right:1px solid #e3eaf5}
+#lt-system #new-sales-goals .pt-grid tr:has(th[rowspan]):not(:first-child)>*{border-top:1px solid #dbe5f4}
+#lt-system #new-sales-goals .pt-grid tr:has(th[rowspan]) td{background:#f9fbff}
+#new-sales-goals .pt-inapplicable{color:#96a6bc}
+.pt-sales-cell{display:inline-grid;position:relative;vertical-align:middle;width:min(100%,130px);min-width:0;grid-template-columns:minmax(0,1fr);align-items:center;font-variant-numeric:tabular-nums}
+.pt-sales-cell>*{grid-area:1/1;min-width:0}
+#lt-system .pt-sales-cell input.lt-target-input{box-sizing:border-box;width:100%;max-width:100%;padding:4px calc(var(--cell-unit) + 6px) 4px 6px;height:32px;min-height:32px;text-align:left;appearance:textfield;border-radius:4px}
+.pt-sales-cell input::-webkit-inner-spin-button,.pt-sales-cell input::-webkit-outer-spin-button{appearance:none;margin:0}
+.pt-sales-cell input:focus{outline:2px solid #d4e7ff;outline-offset:0}
+.pt-sales-reading,.pt-sales-unit{pointer-events:none}
+.pt-sales-reading{color:#254164;text-align:center;white-space:nowrap}
+.pt-sales-cell input:placeholder-shown+.pt-sales-reading{color:#909eb3}
+.pt-sales-cell input:not(:focus):not([aria-invalid=true]){opacity:0;cursor:text}
+.pt-sales-cell:hover input:not(:placeholder-shown)+.pt-sales-reading{color:#1677ff}
+.pt-sales-unit{display:none;position:absolute;inset:1px 1px 1px auto;width:var(--cell-unit);align-items:center;justify-content:center;border-left:1px solid #dce4ef;border-radius:0 3px 3px 0;background:#f1f6fd;color:#637791;font-size:12px;white-space:nowrap}
+.pt-sales-cell input:is(:focus,[aria-invalid=true])~.pt-sales-unit{display:flex}
+.pt-sales-cell input:is(:focus,[aria-invalid=true])+.pt-sales-reading{visibility:hidden}
 
 #lt-system #qc-role-target-panel .pt-grid{min-width:740px}
 
+/* 年度经营指标和全部产品等级目标共用首列，窄屏只横向滚动表格。 */
+#lt-system #pt-business-table .pt-grid{min-width:560px;border-collapse:separate}
+#lt-system #pt-business-table .cec-table-scroll:last-child .pt-grid{min-width:820px}
+#lt-system #pt-business-table .pt-grid tr>:first-child{width:200px;text-align:left;padding-left:18px;position:sticky;left:0;box-shadow:1px 0 #e3eaf5}
+#lt-system #pt-business-table .pt-grid .pt-sa-total>*{background:#f4f8ff;font-weight:600;color:#304c70}
+#pt-business-table input::placeholder{color:#92a1b8}
+#lt-system :is(#pt-business-table,.pt-task-table,#structure-goals,#new-sales-goals) input::-webkit-inner-spin-button{appearance:none;margin:0}
+#pt-business-page .pt-message:empty,#qc-role-target-panel .pt-message:empty{display:none}
+
+/* 规划与产品链共用季度目标，创新立项可独立设置全年目标。 */
+/* 横向滚动时保留任务与项目类型，链群合计随输入更新。 */
+#lt-system .pt-task-table{--task-width:clamp(112px,12vw,180px);min-width:880px;border-collapse:separate}
+#lt-system #pt-people-table .pt-task-table :is(thead th:first-child,th[rowspan]){width:var(--task-width);text-align:left;box-shadow:1px 0 #e3eaf5}
+#lt-system #pt-people-table .pt-task-table th[rowspan]{background:#f7faff;font-weight:500}
+#lt-system #pt-people-table .pt-task-table :is(thead th:nth-child(2),th[scope=row]){position:sticky;left:var(--task-width);width:clamp(84px,9vw,108px);box-shadow:1px 0 #e3eaf5}
+#pt-people-table .pt-task-table thead th:nth-child(2){z-index:3}
+#pt-people-table .pt-task-table th[scope=row]{z-index:1}
+#pt-people-table .pt-task-table tbody+tbody tr:first-child>*{border-top:1px solid #dbe5f4}
+#pt-people-table .pt-task-table tbody tr:first-child>:is(th[scope=row],td){background:#f9fbff}
+#pt-people-table .pt-task-table [data-pt-task-total]{font-weight:600;color:#304c70}
+
+
+#pt-market-table .pt-grid :is(td,th){text-align:left}
+#pt-market-table input.lt-target-input{text-align:left;max-width:100%;width:175px}
+.pt-sa-line{margin-left:auto;color:#546785;font-weight:400;font-size:13px}
+.pt-market-summary{padding:18px 0;min-width:0;border-bottom:1px solid #e2eaf6}
+.pc-kpi-board .pt-market-summary{padding-inline:var(--pc-gap)}
+.pt-market-summary h4{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;margin:0 0 12px}
+.pt-market-period{margin-inline-start:auto;color:#607699;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt-market-summary dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:0}
+.pt-market-summary dl>div{background:#f5f8ff;padding:13px 16px;border-radius:8px;font-size:13px;color:#475f80}
+.pt-market-summary dd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:7px 0 0}
+.pt-market-summary dd b{font-size:17px;color:#183451;font-weight:600}
+.pt-market-summary dd small{margin-inline-start:auto;text-align:right;color:#607699;font-size:12px}

@@ -18,12 +18,18 @@ function pcMetricItem([key,name,,format],data,group){
  const value=data[key];
  let content=pcMetricValue(key,value,format);
  if(key==='archive'&&Number.isFinite(value)){
-  content=`<button type="button" class="pc-archive-rate" data-pc-archive-review aria-haspopup="dialog" aria-label="查看未关联产品档案的项目，完成率 ${content}">${content}</button>`;
+  content=`<button type="button" class="pc-archive-rate" data-pc-archive-review aria-haspopup="dialog" aria-label="查看未关联产品档案的项目，完成率 ${content}"><span data-drill-value>${content}</span></button>`;
  }
- if(data.targets&&Object.hasOwn(data.targets,key)){
+ if(Number.isFinite(data.targets?.[key])){
   const target=data.targets[key];
   const unit=format&&group!=='planning'?'<small>'+esc(format)+'</small>':'';
   content=`<span class="pc-planning-comparison" data-result="${pcTargetResult(value,target)}" aria-label="实际 ${value??'—'}，目标 ${target??'未配置'}"><span><b>${pcMetricValue(key,value)}</b></span><span><b>${pcMetricValue(key,target)}</b></span>${unit}</span>`;
+ }
+ // 企划台账仅提供总实际，分项目标独立展示，避免用总实际判定自研、自选达成。
+ const parts=data.typeTargets?.filter(({values})=>Number.isFinite(values[key]));
+ if(parts?.length){
+  const goals=parts.map(({type,values})=>`<span>${type}目标 ${fmt(values[key])}份</span>`).join('');
+  content+=`<span class="pc-planning-type-goals">${goals}</span>`;
  }
  const label=group==='risk'?pcRiskShortLabels[key]:esc(name);
  return `<div data-pc-metric="${esc(key)}"><dt>${label}</dt><dd>${content}</dd></div>`;

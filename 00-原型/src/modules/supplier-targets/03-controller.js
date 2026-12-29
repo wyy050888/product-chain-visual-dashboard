@@ -17,7 +17,6 @@ function stApplyInput(input){
  input.setAttribute('aria-invalid',String(!result.ok));input.setCustomValidity(result.ok?'':result.error);stEditor.error=result.ok?'':result.error;stRenderFeedback();
  if(result.ok&&result.changed)renderSuppliers();
 }
-$('#st-target-page').addEventListener('input',event=>{if(event.target.matches('[data-st-value]'))stApplyInput(event.target)});
 $('#st-target-page').addEventListener('change',event=>{
  const input=event.target;
  if(input.id==='st-year'){stEditor.year=Number(input.value);stEditor.error='';stRenderPage()}

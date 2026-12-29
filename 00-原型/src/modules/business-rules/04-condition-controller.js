@@ -5,7 +5,9 @@ function brcRefreshConditionValues(){
   const condition=brcDraftConditions[item.key];
   for(const row of brcPage.querySelectorAll('[data-brc-row="'+item.key+'"]')){
    row.querySelector('output').textContent=brcPredicateText(item.key,brcDraftConditions[item.key]);
-   for(const input of row.querySelectorAll('[data-brc-bound]'))if(input!==document.activeElement)input.value=brcEditorDisplayValue(brcConditionAt(condition,brcConditionPath(input))?.a,input.dataset.brcUnit);
+   for(const input of row.querySelectorAll('[data-brc-bound]'))if(input!==document.activeElement){
+    input.value=brcEditorDisplayValue(brcConditionAt(condition,brcConditionPath(input))?.a,input.dataset.brcUnit);
+   }
   }
  }
 }

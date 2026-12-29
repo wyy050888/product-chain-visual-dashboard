@@ -175,7 +175,7 @@ ppLifecycleCompletedProjects=function(...args){
  const rows=qcBaseLifeProjects(...args),allowed=qcScope('lifecycle');
  return allowed===null?rows:rows.filter(row=>allowed.includes(row.category));
 };
-const qcPreviousLifeRender=renderLife,qcPreviousLifeFilter=ltCanFilterChains,qcPreviousLifeTotals=ltSelectedTotals;
+const qcPreviousLifeRender=renderLife,qcPreviousLifeFilter=ltCanFilterChains;
 const qcPreviousLifeMatches=ltChainMatches,qcPreviousLifeChain=ltChainScope,qcPreviousLifeSummary=ltDashboardTotals;
 ltChainScope=function(){const allowed=qcScope('lifecycle');if(allowed?.length===1)return String(chains.indexOf(allowed[0]));const scope=qcPreviousLifeChain();return scope==='all'||qcIncludesChain('lifecycle',chains[Number(scope)])?scope:'all'};
 ltChainMatches=function(index){return qcIncludesChain('lifecycle',chains[index])&&qcPreviousLifeMatches(index)};
@@ -187,9 +187,6 @@ ltDashboardTotals=function(stage,p=periodFor('lifecycle')){
  return {...lifeSumRows(rows,'汇总'),target:target.value,yearTarget:annual.value,targetMeta:target,yearTargetMeta:annual};
 };
 ltCanFilterChains=function(){return qcIsActive()?ltDashboardActive():qcPreviousLifeFilter()};
-ltSelectedTotals=function(stage,p=periodFor('lifecycle')){
- return qcIsActive()&&stage===ltInnovationStage?ltDashboardTotals(stage,p):qcPreviousLifeTotals(stage,p);
-};
 renderLife=function(...args){
  const result=qcPreviousLifeRender(...args);
  const lifeScope=qcScope('lifecycle');
@@ -215,7 +212,7 @@ function qcOpenLifecycleCompletion(scope,stage,chain='all',brand=''){
    const category=plan?row.category:chains[row.chain];
    return qcIncludesChain('lifecycle',category)&&(!chainName||chain==='all'||category===chainName)&&(!brand||row.brand===brand);
   }).slice().sort((first,second)=>String(plan?second[plan.date]:second.date).localeCompare(String(plan?first[plan.date]:first.date)));
-  const title=lifeNames[stage]+' · '+(scope==='year'?'年度累计完成明细':'本期完成明细');
+  const title=lifeNames[stage]+' · '+(scope==='year'?'年度累计':periodShortText(period))+'完成明细';
   openModal(title,'<div class="tablewrap" id="qc-life-results"></div><div id="qc-life-pager"></div>',true,[chainName,brand].filter(Boolean).join(' · '));
   const result=$('#qc-life-results'),pager=$('#qc-life-pager');
   function paint(page){

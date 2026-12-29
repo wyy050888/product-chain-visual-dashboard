@@ -11,15 +11,18 @@ export async function verifyNewProductChannelLayout(page){
     const link=card.querySelector('.nsp-kpi-link')?.getBoundingClientRect();
     const badge=card.querySelector('.nsp-goal-badge')?.getBoundingClientRect();
     const change=card.querySelector(':scope>small')?.getBoundingClientRect();
-    const target=card.querySelector('.nsp-goal-comparison span,.nsp-success-target')?.getBoundingClientRect();
+    const target=card.querySelector('.nsp-goal-comparison span,.nsp-kpi-details>.nsp-success-target,.nsp-rate-goal')?.getBoundingClientRect();
     const rect=card.getBoundingClientRect(),style=getComputedStyle(card);
+    const detail=card.querySelector('.nsp-kpi-details small')?.getBoundingClientRect();
+    const count=card.closest('[data-nsp-group=launch]');
     const text=document.createRange();
     text.selectNodeContents(card.querySelector('.num'));
     return label.bottom<=value.top&&Math.abs(label.left-value.left)<1
-     &&(!link||label.right<=link.left)&&(!badge||text.getBoundingClientRect().right<=badge.left)
-     &&(!change||(change.top>=value.bottom&&Math.abs(change.left-value.left)<1))
-     &&(!target||(Math.abs(rect.right-target.right-parseFloat(style.paddingRight)-parseFloat(style.borderRightWidth))<1
-      &&Math.abs(rect.bottom-target.bottom-parseFloat(style.paddingBottom)-parseFloat(style.borderBottomWidth))<1))
+     &&(!link||(label.bottom<=link.top?(!detail||detail.right<=link.left):label.right<=link.left))
+     &&(!badge||text.getBoundingClientRect().right<=badge.left)
+     &&(!change||(count?change.left>=text.getBoundingClientRect().right:change.top>=value.bottom&&Math.abs(change.left-value.left)<1))
+     &&(!target||target.right<=rect.right-parseFloat(style.paddingRight)+1&&
+        (target.top>=value.bottom||target.left>=text.getBoundingClientRect().right))
      &&card.scrollWidth<=card.clientWidth+1;
    });
    const frames=[...overview.querySelectorAll('.nsp-charts>section,.nsp-sales-layout>section')].every(panel=>{
@@ -32,12 +35,16 @@ export async function verifyNewProductChannelLayout(page){
     charts:[...measure('.nsp-charts>.nsp-price-distribution'),...measure('.nsp-charts>.kpm-structure-targets')],sales:measure('.nsp-sales-kpis,.nsp-sales-layout>section'),balanced,frames,
     divided:divider(overview.nextElementSibling)};
   });
-  assert.equal(groups.cards.length,12);
-  const sizes=groups.cards.map(rect=>rect.width);
-  assert(Math.max(...sizes)-Math.min(...sizes)<1,width+'px 指标卡等宽');
+  assert.equal(groups.cards.length,15);
+  const sizes=groups.cards.filter((_,i)=>i%5!==0).map(rect=>rect.width);
+  assert(Math.max(...sizes)-Math.min(...sizes)<1,width+'px 各组次要指标等宽');
+  if(width===1920){
+   assert(groups.cards[0].width>sizes[0],'宽屏突出首列指标');
+   assert.deepEqual([0,5,10].map(i=>Math.round(groups.cards[i].height)),[140,140,88],'各行内容高度');
+  }
   if(width>=1280){
-   assert.equal(new Set(groups.cards.map(rect=>rect.top)).size,3,'桌面每行四张卡');
-   assert.equal(new Set(groups.cards.map(rect=>rect.left)).size,4);
+   assert.equal(new Set(groups.cards.map(rect=>rect.top)).size,3,'桌面每行五个指标');
+   assert.equal(new Set(groups.cards.map(rect=>rect.left)).size,5);
   }
   assert(groups.balanced&&groups.frames&&groups.divided,'卡片标题数值分离，图表无溢出，明细独立分区 '+width);
   assert(groups.charts[0].top>groups.sales[2].bottom);
@@ -46,7 +53,7 @@ export async function verifyNewProductChannelLayout(page){
   assert(trend.top>cards.bottom&&Math.abs(trend.width-platforms.width)<1,width+'px 卡片下方两图等宽');
   if(width>=1024)assert(trend.right<=platforms.left&&trend.top===platforms.top&&trend.height===platforms.height,width+'px 新品趋势在左，平台在右');
   else assert(platforms.top>=trend.bottom,width+'px 趋势与平台上下排列');
-  assert(groups.cards.every((card,i)=>i<4||width<1280||Math.abs(card.left-groups.cards[i%4].left)<1&&Math.abs(card.height-groups.cards[0].height)<1),width+'px 桌面三行对齐等高');
+  assert(groups.cards.every((card,i)=>i<5||width<1280||Math.abs(card.left-groups.cards[i%5].left)<1),width+'px 桌面三组指标对齐');
   assert(Math.abs(structure.width-price.width)<1,width+'px 结构与价格带等宽');
   if(width>=1024)assert(price.right<=structure.left&&structure.top===price.top&&Math.abs(structure.height-price.height)<1,width+'px 并排等高');
   else assert(structure.top>=price.bottom,width+'px 上下排列');

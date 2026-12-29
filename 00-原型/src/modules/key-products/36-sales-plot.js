@@ -94,7 +94,7 @@ function kpmDrawSalesPlot(host,points,state,{openSpu}){
    const label=p.caption+(key?title(key)+salesTrendValue(metrics,p,key,true):'');
    const value=key?salesTrendValue(metrics,p,key):p.label;
    const cell=column(i)+(key&&p.values[key]===0?' data-zero':'');
-   return link?`<button type="button" class="kpm-spu-link" ${cell} aria-label="${label}，查看商品明细跳转说明">${value}</button>`
+   return link?`<button type="button" class="kpm-spu-link" ${cell} aria-label="${label}，查看商品明细跳转说明"><span data-drill-value>${value}</span></button>`
     :`<span ${cell}>${value}</span>`;
   }).join('')}</div>`;
  };

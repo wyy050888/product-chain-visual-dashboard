@@ -62,16 +62,20 @@ export async function verifyNewProductOperatingTotals(page,rows){
  const profit=rows.reduce((sum,row)=>sum+row.current.profitCents,0);
  const average=page.locator('#newtop [data-nsp-operating="averagePrice"]');
  const net=rows.reduce((sum,row)=>sum+row.current.sales-row.current.returned,0);
+ const sold=new Set(rows.filter(row=>row.current.sales>row.current.returned).map(row=>row.seriesId)).size;
+ assert.equal(await page.locator('#newtop [data-nsp-operating="sold"] strong').innerText(),sold+'个');
+ assert.equal(await page.locator('#newtop [data-nsp-operating="efficiency"]').getAttribute('data-value'),sold?String(gsv/1e6/sold):'','动销以简称合计净销量为准');
  assert.equal(await average.getAttribute('data-value'),net>0?String(Math.round(gsv/net)):'');
  assert.equal(await average.locator('[data-metric-rule]').getAttribute('data-nsp-kpi'),'新品平均单价');
 
  assert.equal(await sales.getAttribute('data-value'),rows.length?String(gsv):'');
  assert.equal(await margin.getAttribute('data-value'),gsv>0?String(profit/gsv*100):'');
  assert.deepEqual(await page.locator('#newtop .nsp-kpis .newmetric > span:first-child').evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),[
-  '新品GSV','新品利润率','新品销售成功率','新品GSV占比',
-  '新品成本达成率','新品目标退货率达成率','SA目标达成率','新品上市数',
-  '新品品效','新品平均单价','新品上线及时率','已提货未销售'
- ],'切换统计周期后十二张卡片顺序不变');
+  '新品GSV','新品GSV达成率','新品利润率','新品规模达成率','新品GSV占比',
+  '新品销售成功率',await page.locator('#newtop [data-nsp-achievement="sa"] .nsp-success-target').count()?'SA目标达成率':'SA新品数',
+  '新品成本达成率','新品退货目标达成率','新品上线及时率',
+  '新品上市数','动销新品数','新品品效','新品平均单价','已提货未销售'
+ ],'切换统计周期后三组指标顺序不变');
 }
 export async function verifyNewProductOverview(page){
  const s=await page.evaluate(()=>window.dashboardNewProductsSnapshot()),scope=s.filtered,pool=scope.filter(p=>p.inNewPool),root=page.locator('#newtop');

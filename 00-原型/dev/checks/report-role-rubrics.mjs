@@ -32,11 +32,23 @@ function verifyProfileModel(){
  assert.equal(vm.runInContext("gdReportProfile('研发中心','employee','project-manager')",context),null,'项目经理按确认归属项目部');
  assert.equal(vm.runInContext("gdReportProfile('项目部','employee','unknown')",context),null,'未知岗位不得套用第一个员工标准');
  assert.equal(vm.runInContext("gdReportProfile('产品中心','unknown','product-manager')",context),null);
- return catalog;
+ const pqm=catalog['品质中心'].employees.find(row=>row.id==='pqm');
+ assert.match(pqm.rows.find(row=>row[0]==='result')[3],/产品简称.*全平台累计 GSV 最高的 SPU.*主销渠道.*总退率/);
+ assert.doesNotMatch(JSON.stringify(catalog['品质中心']),/上市90天/);
+ assert.match(JSON.stringify(catalog['产品中心']),/新品退货目标达成率/);
+ // 线上审计接口保留空 reports 数组。用实际报告构造器校验岗位、正文和诊断标准的关联。
+ Object.assign(context,{DATA_CUTOFF:'2026-12-29',upSpus:new Map(),gdSourceDate:x=>x,diagnosisNormalizeSource:x=>x,
+  shiftDate:(date,n)=>new Date(Date.parse(date)+86400000*n).toISOString().slice(0,10)});
+ for(const file of ['02-records','03-report-content','03-report-low-score-samples','03-report-deduction-rules','03-report-scoring','03-report-diagnosis']){
+  vm.runInContext(readFileSync(new URL('../../src/modules/global-diagnosis/'+file+'.js',import.meta.url),'utf8'),context);
+ }
+ const reports=JSON.parse(JSON.stringify(context.gdReportSamples({product:{name:'风扇',spuId:'1'},newProduct:{name:'暖风机',spuId:'2'},project:{id:'3',name:'暖风机'}})));
+ return {catalog,reports};
 }
 export async function reportRoleRubrics(page){
- const catalog=verifyProfileModel(),reports=await page.evaluate(()=>globalDiagnosisAudit().reports);
- assert(reports.length>0);
+ const {catalog,reports}=verifyProfileModel();
+ assert.deepEqual(await page.evaluate(()=>globalDiagnosisAudit().reports),[],'下线的历史报告列表保持为空');
+ assert.equal(reports.length,15);
  for(const report of reports){
   const profile=catalog[report.department].employees.find(p=>p.id===report.role);
   assert(profile);

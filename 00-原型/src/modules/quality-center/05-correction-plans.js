@@ -1,22 +1,15 @@
-// 计划是链群的数量目标，没有对应的项目名单。
-function qcInitiationPlan(period,type,category,filter){
- if(type!=='all'||filter.owner)return {available:false,total:null};
- const chain=category==='厨房'?'厨电':category;
- const members=ltCategories.flatMap((label,i)=>{
-  if(!qcIncludesChain('cost-benefit',label)||(chain!=='all'&&label!==chain))return [];
-  const cells=ltCorrectionPlans.map(({kind})=>ltTargetFor(ltQualityStage,[i],period,false,undefined,kind).value);
-  return [{label,cells,total:ltAggregate(cells).value}];
- });
- const values=ltCorrectionPlans.map((_,i)=>ltAggregate(members.map(row=>row.cells[i])).value);
- const grouped=Object.fromEntries(ltCorrectionPlans.map(({kind},i)=>[kind,values[i]]));
- return {available:members.length>0,members,...grouped,total:ltAggregate(values).value};
+// 与产品规划共享整体整改目标，月度按对应季度拆分。
+function qcInitiationPlan(period,type,category,filter={}){
+ if(type!=='all'||filter.owner||category!=='all'||!ltCategories.every(c=>qcIncludesChain('cost-benefit',c)))return {available:false,total:null};
+ const grouped=Object.fromEntries(ltCorrectionPlans.map(item=>[
+  item.kind,ltPlanPeriod(period.year,-1,ltPlans.indexOf(item),period)
+ ]));
+ return {available:true,...grouped,total:ltAggregate(Object.values(grouped)).value};
 }
 function qcPlanBreakdown(plan){
- if(!plan.available)return '<p class="pt-message">计划按链群和普通、专项维护，当前筛选范围没有独立目标。</p>';
- const cells=(name,nums)=>`<tr><th scope="row">${esc(name)}</th>${nums.map(n=>`<td>${n==null?'—':fmt(n)}</td>`).join('')}</tr>`;
- return ptTable('计划立项分解',['链群','普通整改','专项整改','合计'],
-  plan.members.map(row=>cells(row.label,[...row.cells,row.total])).join('')+
-  cells('汇总',[plan.普通,plan.专项,plan.total]));
+ if(!plan.available)return '<p class="pt-message">当前范围没有独立目标。</p>';
+ return ptTable('计划立项分解',['统计范围','普通整改','专项整改','合计'],
+  '<tr><th scope="row">公司整体</th>'+[plan.普通,plan.专项,plan.total].map(n=>`<td>${n==null?'—':fmt(n)}</td>`).join('')+'</tr>');
 }
 function qcInitiationRows(rows){
  return ptTable('整改立项项目',['产品名称','链群','整改类型','实际立项日','品质','操作'],rows.map(row=>

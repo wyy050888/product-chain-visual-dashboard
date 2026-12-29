@@ -487,9 +487,6 @@
         });
       }
 
-      content.querySelectorAll("th").forEach((cell) => {
-        if (cell.textContent.trim() === "本期计划") cell.textContent = "本期目标";
-      });
     } finally {
       applying = false;
     }

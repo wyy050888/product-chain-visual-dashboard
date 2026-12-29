@@ -86,7 +86,7 @@ function pfCompanyStockModel(state){
 }
 irRules=function(){return '库存仅按全公司统计，不按平台筛选。余额读取最新样例快照，周转使用近30日。总库存＝'+upTotalStockFormula+'。货值按对应组成及含税含品牌财务价汇总。高危库存条件组（'+brcResultText('stock-platform')+'）或滞销命中即入榜。多个命中不重复计库存；当前按货值降序，排序优先级冲突待补充。批次库龄和实时业务库存台账尚未接入。'};
 
-// 所选期间平台净销量先满足门槛，再判断退货增长；处罚不独立触发入榜。
+// 入榜和完整榜单共用主销渠道本期原始销量。
 rrRows=function(){
  const w=upWindow();
  const main=new Map();
@@ -99,18 +99,19 @@ rrRows=function(){
   const fineHit=fineEvents.some(e=>brcMatch('shops.fine',Number(e.amount),penaltyMetrics));
   const violation=brcMatch('shops.penalties',m.offShelf,penaltyMetrics)||fineHit||brcMatch('shops.penalties',penaltyCount,penaltyMetrics);
   const returnGap=r.returnRate-m.target,receivedGap=null;
-  const s=upSummary(upIdentity(r),w.start,w.end,r.channel),netSales=Number.isFinite(s.sales)&&Number.isFinite(s.returned)?s.sales-s.returned:null;
-  const risks=pfReturnCauses(copyFactRecord(r,{netSales}));
-  return copyFactRecord(r,{returnTarget:m.target,receivedTarget:null,returnGap,receivedGap,qualityViolation:violation,qualityFine:m.fine,gsvCents:s.gsvCents,netSales:s.sales-s.returned,risks,risk:risks.length>0,level:violation?'P1':'P2'});
+  const s=upSummary(upIdentity(r),w.start,w.end,r.channel);
+  const row=copyFactRecord(r,{sales:s.sales,gsvCents:s.gsvCents});
+  const risks=pfReturnCauses(row);
+  return copyFactRecord(row,{returnTarget:m.target,receivedTarget:null,returnGap,receivedGap,qualityViolation:violation,qualityFine:m.fine,risks,risk:risks.length>0,level:violation?'P1':'P2'});
  }).filter(r=>r.risk);
  return rpRankReturnRows(rows,w);
 };
 
 
 function pfReturnCauses(s,previous={returnRate:s.previousRate,receivedRate:s.previousReceivedRate}){
- const sold=Number.isFinite(s.sales)?s.sales:s.shipped;
- const netSales=Object.hasOwn(s,'netSales')?(Number.isFinite(s.netSales)?s.netSales:null):Number.isFinite(sold)&&Number.isFinite(s.returned)?sold-s.returned:null;
- const metrics={netSales,returnDelta:periodRateGrowth(s.returnRate,previous.returnRate),receivedDelta:periodRateGrowth(s.receivedRate,previous.receivedRate)};
+ const sales=Object.hasOwn(s,'sales')?s.sales:s.shipped;
+ if(!Number.isFinite(sales))return [];
+ const metrics={sales,returnDelta:periodRateGrowth(s.returnRate,previous.returnRate),receivedDelta:periodRateGrowth(s.receivedRate,previous.receivedRate)};
  if(!brcResultMatch('quality-worsening',metrics))return [];
  return [brcResultKeyActive('quality-worsening','quality.worsenReturn')&&brcMatch('quality.worsenReturn',metrics.returnDelta,metrics)?'总退环比恶化':'',brcResultKeyActive('quality-worsening','quality.worsenReceived')&&brcMatch('quality.worsenReceived',metrics.receivedDelta,metrics)?'已收退环比恶化':''].filter(Boolean);
 }

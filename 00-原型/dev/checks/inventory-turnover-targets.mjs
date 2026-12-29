@@ -37,6 +37,8 @@ export async function inventoryTurnoverTargets(page){
   const field=pane.locator('input[name="'+scope+'"]');
   assert.equal(await field.inputValue(),initial);
   await field.fill(value);
+  await field.press('Enter');
+  assert.equal(await field.locator('..').locator('.pt-sales-reading').innerText(),value?value+'次':'未设置');
   await page.waitForFunction(([scope,value])=>document.querySelector('#turnover-target-page input[name="'+scope+'"]').defaultValue===value,[scope,value]);
  }
  assert.equal(await pane.locator('[data-annual-op]').count(),0);

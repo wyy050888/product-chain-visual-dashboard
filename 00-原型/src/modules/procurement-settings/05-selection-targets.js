@@ -113,8 +113,8 @@ function selectionMonthlyTargetValue(period, stage, chain) {
       const name = chains[chain];
       const cells = [...selectionTargetMetrics].map(([stage, label]) => {
         const value = selectionMonthlyTargetValue(period, stage, chain);
-        return `<td><input class="lt-target-input" type="number" min="0" step="1" required inputmode="numeric"
-          value="${value}" data-stage="${stage}" data-chain="${chain}" aria-label="${esc(name + label)}"></td>`;
+        return `<td>${smTargetCell(`<input class="lt-target-input" type="number" min="0" step="1" required inputmode="numeric" placeholder="请输入整数"
+          value="${value}" data-stage="${stage}" data-chain="${chain}" aria-label="${esc(name + label)}">`,'个',value)}</td>`;
       }).join("");
       const scope = `${period.year} 年 ${period.value} 月 · ${name}`;
       return `<tr><th scope="row">${esc(name)}</th>${cells}${procurementTargetHistoryAction(`${periodKey(period)}:${chain}`, scope)}</tr>`;

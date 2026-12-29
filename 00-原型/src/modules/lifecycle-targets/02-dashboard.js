@@ -19,7 +19,7 @@ function ltActualTone(value,target,op){
 function ltCount(value,target){
  if(!Number.isFinite(value))return '—';
  const tone=ltActualTone(value,target);
- return (tone?`<span${tone}>${fmt(value)}</span>`:fmt(value))+ltCountUnit;
+ return `<span data-drill-value${tone}>${fmt(value)}</span>`+ltCountUnit;
 }
 function ltDeviation(actual,target,op){
  if(!Number.isFinite(target))return '—';
@@ -45,6 +45,7 @@ function ltCorrectionCard(data,period){
   return {kind,actual,target:ltTargetFor(ltQualityStage,categories,period,false,undefined,kind)};
  });
  const complete=metrics.map(({kind,actual,target})=>`<span class="lt-card-fact"><span class="lt-card-label">${kind}</span><strong data-lt-card-actual${ltActualTone(actual,target.value)}>${fmt(actual)}</strong></span>`).join(ltCardSlash);
+ if(metrics.every(m=>m.target.value===null))return `<div class="lt-card-completion"><span class="lt-card-split">${complete}</span></div>`;
  const target=metrics.map(({target})=>ltTargetText(target)).join(ltCardSlash);
  const deviation=metrics.map(({actual,target})=>ltDeviation(actual,target.value)).join(ltCardSlash);
  return ltCardMetrics(`<span class="lt-card-split">${complete}</span>`,`<b data-lt-card-target>${target}</b>`,deviation);
@@ -56,10 +57,19 @@ function ltMainCards(period){
   const data=lifeData(stage),target=data.targetMeta?data.targetMeta.value:data.target;
   const complete=`<span class="lt-card-fact"><strong data-lt-card-actual${ltActualTone(data.actual,target)}>${fmt(data.actual)}</strong><small class="lt-card-unit">个</small></span>`;
   const goal=`<b data-lt-card-target>${Number.isFinite(target)?fmt(target):'—'}</b>`;
-  return `<button type="button" class="lifecard${stage===lifeIndex?' active':''}" data-life="${stage}"><h3>${esc(title)}</h3>${stage===ltQualityStage?ltCorrectionCard(data,period):ltCardMetrics(complete,goal,ltDeviation(data.actual,target))}</button>`;
+  return `<button type="button" class="lifecard${stage===lifeIndex?' active':''}" data-life="${stage}"><h3>${esc(title)}</h3>${stage===ltQualityStage?ltCorrectionCard(data,period):!Number.isFinite(target)?`<div class="lt-card-completion">${complete}</div>`:ltCardMetrics(complete,goal,ltDeviation(data.actual,target))}</button>`;
  }).join('');
 }
-function ltMainCells(row,annual){
- const cells=(actual,target)=>[ltCount(target),ltCount(actual,target),ltAchievement(actual,target)];
- return [esc(row.name),...cells(row.actual,row.target),...(annual?[]:cells(row.yearActual,row.yearTarget))];
+// 列结构由当前可见行确定，品牌展开和完成明细共用同一组列。
+function ltComparisonColumns(rows,annual){
+ if(lifeIndex===ltQualityStage)return {current:false,year:false};
+ let brands;
+ const available=key=>rows.some(row=>Number.isFinite(row[key]))||
+  (brands??=pcExpandedBrandGoals(rows,periodFor('lifecycle'))).some(row=>Number.isFinite(row[key]));
+ return {current:available('target'),year:!annual&&available('yearTarget')};
+}
+function ltMainCells(row,annual,columns={current:true,year:true}){
+ if(lifeIndex===ltQualityStage)return [esc(row.name),ltCount(row.actual),...(annual?[]:[ltCount(row.yearActual)])];
+ const cells=(actual,target,show)=>show?[ltCount(target),ltCount(actual,target),ltAchievement(actual,target)]:[ltCount(actual)];
+ return [esc(row.name),...cells(row.actual,row.target,columns.current),...(annual?[]:cells(row.yearActual,row.yearTarget,columns.year))];
 }

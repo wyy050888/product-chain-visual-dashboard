@@ -4,7 +4,7 @@ function nspCostKpi({annual,rate,passed,total},periodTag){
  const mode=annual?'year':'quarter',detail=annual?'查看年度明细':'查看季度明细';
  return `<div class="newmetric nsp-cost-kpi">
   <span>${nspCostTitle}${nspKpiHelp(nspCostTitle)}${periodTag}</span>
-  <strong class="num${brcRateResult('new.costRate',rate)==='below'?' target-missed':''}">${rate===null?'—':fmt(rate,1)+'%'}</strong>
+  <strong class="num${brcRateResult('new.costRate',rate)==='below'?' target-missed':''}">${nspDetailNumber(rate===null?'—':upPercent(rate),nspCostTitle)}</strong>
   <div class="nsp-kpi-details">
    <small>达成 <b>${passed}个</b> / 纳入统计 <b>${total}个</b></small>
    <button type="button" data-nsp-cost-open="${mode}" class="nsp-kpi-link" aria-haspopup="dialog">${detail}</button>
@@ -24,14 +24,14 @@ function nspCostProjectRow(p){
   <td rowspan="${versions.length}">${esc(p.quoteDate||'—')}</td>`;
  const state=`data-cost-state="${p.passed?'passed':'failed'}"${p.followUp?' data-cost-follow-up':''}`;
  return versions.map(({version,target,final,diff},index)=>`<tr ${index?'class="nsp-cost-continuation"':state}${diff>0?' data-over':''}>
-  ${index?'':product}<td>${esc(version)}</td><td class="nsp-cost-money">${money(target)}</td>
+  ${index?'':product}<td>${esc(version)}</td><td class="nsp-cost-money">${target==null?money(null):formatTargetAmount(target/100,true)}</td>
   <td class="nsp-cost-money${diff>0?' target-missed':''}">${money(final)}</td>
   <td class="nsp-cost-money">${diff===null?'—':(diff>0?'+':'')+money(diff)}</td>
   ${index?'':`<td rowspan="${versions.length}" class="nsp-cost-action"><button type="button" class="link" data-cost-project="${esc(p.name)}">查看</button></td>`}
  </tr>`).join('');
 }
 
-function nspOpenCost(data){
+function nspOpenCost(data,scope=nspDrawerFilters()){
  const filters=[['all','全部'],['passed','已达成'],['failed','未达成'],['followUp','缺少报价']];
  const help=nspKpiHelp('缺少报价','已完成封样报价，但未在系统维护最终报价数据');
  const tabs=filters.map(([key,label])=>`<span class="nsp-cost-option">
@@ -66,7 +66,7 @@ function nspOpenCost(data){
   }
   page=1;render();
  };
- const scope=nspDrawerFilters(),period={start:data.start,end:data.cutoff,label:data.label,annual:data.annual};
+ const period={start:data.start,end:data.cutoff,label:data.label,annual:data.annual};
  nspMountDrawerScope(root,scope,()=>{
   data=nspCostSummary(period,scope);
   for(const tab of buttons){

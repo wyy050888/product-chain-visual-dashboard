@@ -1,6 +1,5 @@
 /* 公司三卡，链群横排。各范围各自响应可用宽度。 */
 #sales .ms-sections-host{--ms-rule:#dce6f5;--ms-ink:#1a324e;--ms-sub:#617793;display:grid;gap:20px;min-width:0;color:var(--ms-ink);font-variant-numeric:tabular-nums}
-#sales .ms-sections-host:has(.ms-scope-tables:not([hidden])){row-gap:32px}
 #sales .ms-scope-section{min-width:0;background:#fff;container-type:inline-size}
 #sales .ms-scope-heading,#sales .ms-scope-art,#sales .ms-scope-number{display:flex;align-items:center;gap:9px}
 #sales .ms-scope-heading h3{margin:0;white-space:nowrap;color:var(--ms-ink)}
@@ -25,7 +24,13 @@
 #sales .ms-company [data-ms-group="sku"]{margin-left:auto;display:flex;align-items:center;gap:10px}
 #sales .ms-company [data-ms-group="sku"] .ms-scope-number{margin:0}
 #sales .ms-company .ms-scope-metrics{grid-template-columns:1.28fr 1fr 1fr;gap:16px;align-items:stretch}
-#sales .ms-company .ms-scope-metrics>*{display:grid;align-content:center;min-height:130px;padding:16px clamp(14px,1.25cqw,22px);border-radius:9px;border:1px solid #d5e4ff;background:var(--ms-icon) right 16px center / min(6cqw,106px) auto no-repeat,linear-gradient(108deg,#fff 4%,var(--ms-tint))}
+#sales .ms-company .ms-scope-metrics>*{
+ display:grid;align-content:center;min-height:130px;padding:16px clamp(14px,1.25cqw,22px);border-radius:9px;border:1px solid #d5e4ff;
+ /* 同色渐变覆盖图标 20%，保持卡片底色和文字对比度。 */
+ background:linear-gradient(108deg,#fff3 4%,color-mix(in srgb,var(--ms-tint) 20%,transparent)),
+  var(--ms-icon) right 16px center / min(6cqw,106px) auto no-repeat,
+  linear-gradient(108deg,#fff 4%,var(--ms-tint));
+}
 #sales .ms-company .ms-revenue{--ms-icon:url(../assets/icons/sales-gsv.svg);--ms-tint:#f1f6ff;padding-right:calc(6cqw + 18px)}
 #sales .ms-company [data-ms-group="margin"]{--ms-icon:url(../assets/icons/sales-margin.svg);--ms-tint:#effaf7;border-color:#d5ede8}
 #sales .ms-company [data-ms-group="scaleRate"]{--ms-icon:url(../assets/icons/sales-scale.svg);--ms-tint:#f5f3ff;border-color:#e5e2fc}
@@ -41,7 +46,7 @@
 #sales .ms-breakdown-toggle::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
 #sales .ms-breakdown-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 #sales:not(:has(.ms-sections-host)) .ms-breakdown-toggle,#sales .ms-scope-tables[hidden]{display:none}
-#sales .ms-chain .ms-scope-overview{display:grid;grid-template-columns:15.2% 1fr;background:linear-gradient(#fff 25%,#fbfdff);border:1px solid var(--ms-rule);border-radius:10px;overflow:hidden;box-shadow:0 2px 5px #18347703}
+#sales .ms-chain .ms-scope-overview{display:grid;grid-template-columns:15.2% 1fr;background:linear-gradient(#fff 25%,#fbfdff)}
 #sales .ms-chain .ms-scope-heading{isolation:isolate;position:relative;display:grid;grid-template-columns:auto auto;place-content:center start;gap:3px 14px;padding-left:1.5cqw;background:linear-gradient(102deg,var(--ms-wash),transparent 99%);overflow:hidden}
 #sales .ms-chain-waves{position:absolute;inset:0;width:100%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent 38%,#000 76%,transparent 99%)}
 #sales .ms-chain .ms-scope-heading h3{font-size:19px;font-weight:650;color:#1b344d;line-height:26px}
@@ -52,7 +57,7 @@
 #sales .ms-chain [data-ms-group=sku] :is(.ms-scope-label,strong,span){font-size:12px;color:#607590;letter-spacing:0;font-weight:400}
 #sales .ms-chain [data-ms-group=sku] strong{font-size:13px;font-weight:600;color:#435671}
 #sales .ms-chain .ms-scope-metrics{grid-template-columns:1.05fr repeat(3,1fr);min-height:100px;padding-right:10px}
-/* 为实际值预留统一列宽，避免千分位或 100% 推动右侧目标和进度条。 */
+/* 实际值与目标分列，达成率单独按数值、进度、偏差排成一行。 */
 #sales .ms-chain .ms-scope-metrics .ms-summary-group{display:grid;align-items:center;grid-template-columns:var(--ms-actual-width,90px) minmax(0,130px);gap:1.75cqw;padding:0 1.4cqw 0 2.4cqw}
 #sales .ms-chain [data-ms-group="gsv"]{--ms-actual-width:112px}
 #sales .ms-chain .ms-scope-metrics .ms-summary-group+.ms-summary-group{border-left:1px solid #e7edf6}
@@ -63,28 +68,34 @@
 #sales .ms-chain-reference,#sales .ms-chain-side .ms-scope-delta{display:flex;align-items:center;justify-content:space-between;gap:5px;line-height:19px;font-size:13px}
 #sales .ms-chain-reference strong{font-weight:400;color:#526b89;font-size:14px}
 #sales .ms-chain-side .ms-scope-delta>span:last-child{font-size:14px}
-#sales .ms-chain-side .ms-progress{width:100%;margin-block:7px}
-#sales .ms-chain-side .ms-progress>i{position:relative}
-#sales .ms-chain-side .ms-progress>i::after{content:"";position:absolute;right:0;top:50%;transform:translate(50%,-50%);width:7px;height:7px;border-radius:50%;border:1px solid #fff;background:inherit;box-shadow:0 0 0 1px #152d4510}
+#sales .ms-chain .ms-scope-metrics .ms-summary-group[data-ms-group$="Rate"]{grid-template-columns:max-content minmax(0,1fr);gap:clamp(8px,1cqw,18px);padding-inline:1.6cqw}
+#sales .ms-chain [data-ms-group$="Rate"] .ms-chain-side{display:flex;align-self:end;align-items:center;gap:clamp(8px,1cqw,18px);height:29px}
+#sales .ms-chain [data-ms-group$="Rate"] .ms-chain-reference{flex:1;min-width:26px}
+#sales .ms-chain-side .ms-progress{width:100%;height:6px}
+#sales .ms-chain-side .ms-time-marker{top:-3px;height:12px;width:2px;border-radius:1px;background:#496381;box-shadow:0 0 0 1px #fff}
 
-/* 品牌与平台同步显隐，展开时六行对齐。 */
-#sales .ms-scope-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
-#sales .ms-chain .ms-scope-tables{margin-top:8px}
-#sales .ms-scope-breakdown{min-width:0;border:1px solid var(--ms-rule);border-radius:9px;overflow:hidden}
+/* 公司三卡独立，链群汇总与双表共用外框。 */
+#sales .ms-chain,#sales .ms-company .ms-scope-tables{border:1px solid #d5e3f7;border-radius:10px;overflow:hidden}
+#sales .ms-scope-tables{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;padding:12px 16px 8px}
+#sales .ms-scope-tables::after{content:"";position:absolute;left:50%;top:16px;bottom:14px;width:1px;background:var(--ms-rule);pointer-events:none}
+#sales .ms-company .ms-scope-tables{margin-top:16px}
+#sales .ms-scope-breakdown{min-width:0}
 #sales .ms-scope-breakdown .ms-table-scroll:focus-visible{outline-offset:-2px}
 #sales .ms-scope-table{min-width:630px}
 #sales .ms-scope-table :is(td,th){padding:0 13px;border-bottom-color:#eaf0fa}
-#sales .ms-scope-table thead th{height:40px;background:#f5f8fd;font-size:13px;color:var(--ms-sub)}
-#sales .ms-scope-table thead th:first-child{font-weight:600;color:var(--ms-ink);font-size:15px;width:17%}
+#sales .ms-scope-table tr>:first-child{padding-left:14px}
+#sales .ms-scope-table tr>:last-child{padding-right:14px}
+#sales .ms-scope-table thead th{height:40px;background:#f5f8fd;font-size:13px;color:var(--ms-sub);border-bottom:0}
+#sales .ms-scope-table thead th:first-child{font-weight:600;color:var(--ms-ink);font-size:15px;width:17%;border-radius:6px 0 0 6px}
 #sales .ms-scope-table thead th:nth-child(2){width:23%}
-#sales .ms-scope-table thead th:last-child{width:22%}
+#sales .ms-scope-table thead th:last-child{width:22%;border-radius:0 6px 6px 0}
 #sales .ms-with-share{min-width:712px}
 #sales .ms-with-share thead th:first-child{width:15%}
 #sales .ms-with-share thead th:nth-child(2){width:20%}
 #sales .ms-with-share thead th:nth-child(3){width:11%}
 #sales .ms-with-share thead th:nth-child(4){width:15%}
 #sales .ms-with-share thead th:last-child{width:21%}
-#sales .ms-scope-table tbody tr{height:72px}
+#sales .ms-scope-table tbody tr{height:68px}
 #sales .ms-scope-table tbody tr:hover{background:#f5f9ff}
 #sales :is(.ms-brand-label,.ms-platform-label,.ms-brand-other){display:inline-flex;vertical-align:middle;align-items:center;gap:9px;white-space:nowrap}
 #sales :is(.ms-brand-label,.ms-platform-label)>img{width:24px;height:24px;object-fit:contain;flex:none;border-radius:4px}
@@ -93,11 +104,13 @@
 #sales .ms-row-value strong{font-weight:600}
 #sales .ms-row-value .ms-target{color:var(--ms-sub)}
 #sales .ms-row-value .ms-rate{color:#000}
-#sales .ms-scale-cell .ms-row-value{display:flex;align-items:center;justify-content:flex-end;gap:10px}
-#sales .ms-row-value .ms-progress{flex:0 1 78px;min-width:22px}
+/* 为 100.00% 留出固定宽度，百分比位数变化时进度条仍等宽、左对齐。 */
+#sales .ms-scale-cell .ms-row-value{display:grid;grid-template-columns:minmax(0,1fr) 4em;align-items:center;gap:6px}
+#sales .ms-scale-cell .ms-rate{justify-self:end;text-align:right}
 #sales .ms-scope-table td>small{margin-top:4px;line-height:16px;white-space:nowrap}
 
 @container (max-width:1580px){
+ #sales .ms-scope-tables{gap:20px;padding-inline:10px}
  #sales .ms-with-share{min-width:674px}
  #sales .ms-scope-table :is(th,td){padding-inline:5px}
  #sales .ms-scope-table :is(th,td):first-child{padding-left:10px}
@@ -110,7 +123,7 @@
 }
 @container (max-width:1430px){
  #sales .ms-company .ms-scope-metrics{grid-template-columns:1.56fr 1fr 1fr;gap:10px}
- #sales .ms-company .ms-scope-metrics>*{background-size:5cqw auto,cover;background-position:right 9px center,center}
+ #sales .ms-company .ms-scope-metrics>*{background-size:cover,5cqw auto,cover;background-position:center,right 9px center,center}
  #sales .ms-company .ms-revenue{padding-right:calc(5cqw + 12px);grid-template-columns:minmax(226px,1.28fr) 1fr}
  #sales .ms-company .ms-scope-number .ms-progress{width:3.3cqw}
  #sales .ms-company .ms-scope-delta{font-size:12px}
@@ -119,6 +132,7 @@
  #sales .ms-chain .ms-scope-metrics .ms-scope-number strong{font-size:20px}
 }
 @container (max-width:1370px){
+ #sales .ms-scope-tables{gap:16px;padding-inline:8px}
  #sales .ms-scope-table{min-width:538px}
  #sales .ms-with-share{min-width:555px}
  #sales .ms-scope-table thead th:not(:first-child){font-size:12px!important}
@@ -139,6 +153,7 @@
 }
 @container (max-width:1130px){
  #sales .ms-scope-tables{grid-template-columns:minmax(0,1fr)}
+ #sales .ms-scope-tables::after{display:none}
 }
 @container (max-width:1230px){
  #sales .ms-chain .ms-scope-overview{grid-template-columns:19% 1fr}

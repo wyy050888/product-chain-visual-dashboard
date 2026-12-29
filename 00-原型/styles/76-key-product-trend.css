@@ -48,7 +48,7 @@
 :is(#matrix,#newtop) .kpt-row i{width:9px;height:9px;border-radius:2px;background:var(--dot)}
 :is(#matrix,#newtop) .kpt-row.kpt-bar{--dot:var(--kpt-bar);--kpt-ink:var(--kpt-bar)}
 :is(#matrix,#newtop) .kpt-row.kpt-line{--dot:var(--kpt-line);--kpt-ink:#008979}
-:is(#matrix,#newtop) .kpt-card .kpt-row :is(button,span){font-family:inherit;font-size:14px;font-weight:400;line-height:22px;font-variant-numeric:tabular-nums}
+:is(#matrix,#newtop) .kpt-card .kpt-row>:is(button,span){font-family:inherit;font-size:14px;font-weight:400;line-height:22px;font-variant-numeric:tabular-nums}
 :is(#matrix,#newtop) .kpt-card .kpt-row [data-kpt-point]{color:var(--kpt-ink,inherit);text-align:center;align-content:center}
 :is(#matrix,#newtop) .kpt-card .kpt-row [data-latest]{font-weight:600}
 :is(#matrix,#newtop) .kpt-graph+.kpt-row{--kpt-ink:var(--kpt-text)}

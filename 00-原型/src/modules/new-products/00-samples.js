@@ -14,7 +14,8 @@ const nspOriginSamples=new Map([
 ]);
 // 新品专项的演示档案，生产数据应从产品简称与项目的档案关系读取。
 const nspSeriesSamples=[
- {id:'new-series-heater-voice',shortName:'创维取暖器语音款',projectType:'自选',spuIds:['SPU-SOURCE-012','SPU-SOURCE-017','SPU-SOURCE-025']},
+ // A880 在 Q3 首发。Q4 的 A810B、A890 只追加经营数据，不再新增一款。
+ {id:'new-series-heater-voice',shortName:'创维取暖器语音款',projectType:'自选',spuIds:['SPU-SOURCE-025','SPU-SOURCE-012','SPU-SOURCE-017']},
  {id:'new-series-beauty-device',shortName:'蕉雅美容仪',projectType:'-',spuIds:['SPU-SOURCE-048']}
 ];
 const nspShortNameSamples={
@@ -24,21 +25,22 @@ const nspShortNameSamples={
  36:'康佳车载吸尘器',38:'康佳台扇',39:'创维电动牙刷',41:'创维高塔语音取暖器',
  43:'康佳破壁豆浆机',45:'康佳圆款防滑水暖毯',47:'康佳方款水暖毯'
 };
-// 固定平台组合用于演示单平台、多平台及后续拓展；只作为样例，不表示真实上架记录。
-const newSalesPlatformSamples=[
- ['抖音'],['天猫','京东'],['快手','视频号','拼多多'],['抖音','天猫','京东','拼多多'],
- ['京东'],['抖音','视频号'],['天猫','拼多多'],['快手','京东','拼多多'],
- ['视频号'],['抖音','快手','天猫'],['京东','拼多多'],['抖音','天猫','视频号'],
- ['拼多多'],['快手','天猫'],['抖音','京东','视频号'],['天猫','京东','视频号','拼多多'],
- ['抖音','京东'],['天猫'],['快手','视频号'],['抖音','快手','天猫','京东'],
- ['视频号','拼多多'],['抖音','拼多多'],['快手'],['抖音','视频号','天猫','拼多多']
+// 上市日期和平台绑定到型号的固定主数据行，不随 SPU 清单排序或简称合并而变化。
+const nspLaunchSamples=[
+ [3,'10-01','抖音'],[6,'10-02','天猫','京东'],[7,'10-03','快手','视频号','拼多多'],
+ [9,'10-04','抖音','天猫','京东','拼多多'],[11,'10-05','京东'],[12,'10-05','抖音','视频号'],
+ [14,'10-08','天猫','拼多多'],[17,'10-09','快手','京东','拼多多'],
+ [19,'09-03','视频号'],[21,'09-06','抖音','快手','天猫'],[23,'09-10','京东','拼多多'],
+ [25,'09-14','抖音','天猫','视频号'],[27,'09-18','拼多多'],[29,'09-22','快手','天猫'],
+ [31,'09-26','抖音','京东','视频号'],[34,'09-29','天猫','京东','视频号','拼多多'],
+ [36,'08-02','抖音','京东'],[38,'08-06','天猫'],[39,'08-10','快手','视频号'],
+ [41,'08-14','抖音','快手','天猫','京东'],[43,'08-18','视频号','拼多多'],
+ [45,'08-22','抖音','拼多多'],[47,'08-26','快手'],[48,'08-30','抖音','视频号','天猫','拼多多']
 ];
-const newLaunchSamples=new Map(sampleSpus.filter(p=>p.cohort==='new').map((p,i)=>{
- const dates=['2026-10-01','2026-10-02','2026-10-03','2026-10-04','2026-10-05','2026-10-05','2026-10-08','2026-10-09',
- '2026-09-03','2026-09-06','2026-09-10','2026-09-14','2026-09-18','2026-09-22','2026-09-26','2026-09-29',
- '2026-08-02','2026-08-06','2026-08-10','2026-08-14','2026-08-18','2026-08-22','2026-08-26','2026-08-30'];
- const actualLaunch=dates[i],plannedLaunch=shiftDate(actualLaunch,[0,1,-2,0,2,-3][i%6]);
+const newLaunchSamples=new Map(nspLaunchSamples.map(([sourceRow,date,...platforms],i)=>{
+ const p=sampleSpus.find(item=>item.sourceRow===sourceRow&&item.cohort==='new');
+ const actualLaunch='2026-'+date,plannedLaunch=shiftDate(actualLaunch,[0,1,-2,0,2,-3][i%6]);
  const salesState=({2:'整改',3:'滞销',4:'清仓',5:'缺货',6:'下市',7:'迭代'})[i%8]||'在售';
- const platformStarts=Object.fromEntries(newSalesPlatformSamples[i].map((platform,n)=>[platform,shiftDate(actualLaunch,n===0?0:1+(i*3+n*7)%20)]));
+ const platformStarts=Object.fromEntries(platforms.map((platform,n)=>[platform,shiftDate(actualLaunch,n===0?0:1+(i*3+n*7)%20)]));
  return [p.spuId,{actualLaunch,plannedLaunch,salesState,platformStarts}];
 }));

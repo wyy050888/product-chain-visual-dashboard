@@ -1,18 +1,31 @@
-// 仅按人员大盘的周期、权限和链群取数，不带入其他模块的搜索及临时筛选。
-function pcDashboardMetrics(period,range,chain,owner){
- const {start,end}=range,company=chain===null;
- const scoped=row=>company||row.chain===chain;
+// 产品与品质岗位共用在池范围和期间经营数据，避免带入新品专项的临时筛选。
+function pcDashboardNewRows(period,range,includes){
+ const {end}=range;
  const poolPeriod=period.mode==='year'?period:pcPeoplePeriod('quarter',end);
  const plan=nspStructurePlan(poolPeriod);
  plan.end=end;
  const series=pcWithModulePeriod('new',poolPeriod,()=>nspRows({start:plan.start,cutoff:end}));
- const newBySpu=new Map();
- for(const row of series){
-  if(!company&&pfCategory(row)!==chains[chain])continue;
-  for(const member of row.members){
-   newBySpu.set(member.spuId,{...member,inPool:row.inNewPool,person:owner(member.spuId)});
-  }
- }
+ // 保留每个简称的首发日期和成员，月度业绩与季度考核分别取数。
+ const fresh=series.filter(row=>includes(pfCategory(row))).map(row=>({
+  ...row,category:pfCategory(row),type:row.developmentType,current:nspSeriesPeriodFacts(row,range)
+ }));
+ return {plan,fresh};
+}
+
+// 业务目标按链群和项目类型分别取数。规模达成与销售达成共用封顶和时间进度口径。
+const pcScaleRule='新品规模达成率 =（新品 GSV × 新品利润率）÷（目标 GSV × 目标利润率）× 100%，最高 100%。偏差 = 达成率 − 时间进度。自研和自选分别使用对应的目标。';
+function pcNewBusiness(actual,period,end,categories,type='',goal=nspPeriodGoal(period.mode,end,categories,type)){
+ const sales=actual.sales,margin=actual.margin;
+ const gsv=goal.gsv??goal.sales;
+ const progress=['quarter','year'].includes(period.mode)?msProgress(period):null;
+ const scale=gsv>0&&goal.margin>0&&Number.isFinite(sales)&&Number.isFinite(margin)
+  ?msAchievementRatio(sales*margin,gsv*goal.margin):null;
+ return {...actual,scale,targets:{sales:gsv,margin:goal.margin,scale:scale==null?null:progress}};
+}
+function pcDashboardMetrics(period,range,chain,launch){
+ const {start,end}=range,company=chain===null;
+ const scoped=row=>company||row.chain===chain;
+ const {plan,fresh}=pcDashboardNewRows(period,range,category=>company||category===chains[chain]);
  const products=[],seen=new Set();
  for(const row of productRows(false)){
   const identity=upIdentity(row);
@@ -20,45 +33,47 @@ function pcDashboardMetrics(period,range,chain,owner){
   seen.add(identity.spuId);
   const facts=upSummary(identity,start,end);
   const level=kpmClassifyGrade(facts.gsvCents/1e6,facts.profitRate,facts.sales,period.mode);
-  products.push({person:owner(identity.spuId),facts:{...facts,netSales:facts.sales-facts.returned},level});
+  const type=nspSeriesFor(upProduct(identity),end).developmentType;
+  products.push({category:pfCategory(identity),type,facts:{...facts,netSales:facts.sales-facts.returned},level});
  }
- const fresh=[...newBySpu.values()].map(member=>{
-  const identity=upIdentity(member.spuId),product=upProduct(identity);
-  return {...member,current:upSummary(identity,start,end),listed:kpmIsNewLaunch(product,start,end)&&kpmListedBy(product,end,'all')};
- });
  const innovation=pcProjectMetricRows(range).filter(p=>scoped(p)&&pcProjectCountable(p)&&
   ppProjectType(p.type)==='创新研发'&&pcWithin(p.started,start,end)).map(p=>pcProjectPerson(p.productOwner));
- const innovationGoal=ltTargetFor(ltInnovationStage,pcMetricChains(chain).map(c=>ltCategories.indexOf(c)),period).value;
- const newGoals=nspPeriodGoal(period.mode,end),business=ptBusinessTargets(period.year);
- const monthly=period.mode==='month',month=Number(end.slice(5,7));
- // 按累计目标拆月，保证各级合计与新品专项的月度上市目标一致。
- let cumulative=0;
- const levelTargets=Object.fromEntries(kpmGradeOrder.map(k=>{
-  const before=cumulative;
-  cumulative+=plan.targets[k];
-  return [k,monthly?ltMonthValue(cumulative,month)-ltMonthValue(before,month):plan.targets[k]];
- }));
- // 公司数量目标未拆到个人和链群，不用公司总量判个人达成。
- return name=>{
-  const overall=company&&!name,assigned=row=>!name||row.person===name;
-  const all=products.filter(assigned),mine=fresh.filter(assigned),pool=mine.filter(m=>m.inPool);
+ const monthly=period.mode==='month';
+ // 同一批明细分别计算整体和两类实际值。未分类产品仅纳入整体。
+ const cache=new Map();
+ function actuals(categories,type){
+  const key=JSON.stringify([categories,type]);
+  if(cache.has(key))return cache.get(key);
+  const matches=row=>(!categories||categories.includes(row.category))&&(!type||row.type===type);
+  const all=products.filter(matches),newRows=fresh.filter(matches),pool=newRows.filter(row=>row.inNewPool);
   const sales=nspOperatingTotals(pool),stats=kpmSalesIndicators(all.map(row=>row.facts));
-  const returns=nspReturnAchievement([{members:pool}],plan);
-  const assessed=nspStructureActuals([{members:pool}],plan);
-  const levels=monthly?nspStructureActuals([{members:pool}],{start,end,mode:'month'}):assessed;
-  const structureGoals=overall?levelTargets:{};
-  const sa=assessed.S+assessed.A,saGoal=overall?plan.targets.S+plan.targets.A:null;
-  const countGoal=nspStructureTotal(plan.targets);
-  return {
-   mode:period.mode,year:period.year,
+  const levels=nspStructureActuals(newRows,monthly?{start,end,mode:'month'}:plan);
+  const metrics={
    sales:sales.gsvCents===null?null:sales.gsvCents/1e6,margin:sales.profitRate,
    efficiency:stats.efficiency.wanPerSpu,price:stats.averageCents===null?null:stats.averageCents/100,
-   targets:overall?{sales:newGoals.gsv,margin:newGoals.margin,...business}:{},
-   levels,structureGoals,returns,sa,saGoal,returnGoal:brcNumber('new.returnAchievementRate'),
-   listed:mine.filter(m=>m.listed).length,listedGoal:overall?(monthly?ltMonthValue(countGoal,month):countGoal):null,
-   hits:Object.fromEntries(['S','A'].map(k=>[k,all.filter(p=>p.level===k).length])),
-   innovation:name?innovation.filter(person=>person===name).length:innovation.length,
-   innovationGoal:name?null:innovationGoal
+   launch:launch(categories,type),returns:nspReturnAchievement(pool,plan),
+   levels,sa:levels.S+levels.A,listed:kpmNewLaunchCount(newRows,start,end),
+   hits:Object.fromEntries(kpmGradeOrder.map(k=>[k,all.filter(p=>p.level===k).length]))
+  };
+  cache.set(key,metrics);
+  return metrics;
+ }
+ return person=>{
+  // 名单已按权限和所选链群收窄。部门独立取数，避免多名经理共管时重复累计。
+  const categories=person?.chains,name=person?.name;
+  const {listedGoal,hitGoals,structureGoals,saGoal,goals,self,selected}=ptDashboardGoals(period,chain,person,end);
+  const scope=ltCategories.filter(c=>(company||c===chains[chain])&&(!categories||categories.includes(c)));
+  const part=(type,targets)=>({
+   ...pcNewBusiness(actuals(categories,type),period,end,scope,type,targets.goals),
+   listedGoal:targets.listedGoal,structureGoals:targets.structureGoals,saGoal:targets.saGoal
+  });
+  const all=pcNewBusiness(actuals(categories,''),period,end,scope,'',goals);
+  return {
+   ...all,self:part('自研',self),selected:part('自选',selected),
+   mode:period.mode,year:period.year,value:period.value,targets:{...goals,...all.targets},hitGoals,structureGoals,
+   saGoal,returnGoal:brcNumber('new.returnAchievementRate'),
+   listedGoal,department:company&&!person,individual:!!person,
+   innovation:name?innovation.filter(owner=>owner===name).length:innovation.length
   };
  };
 }

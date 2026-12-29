@@ -30,7 +30,7 @@ brcDefine('products','品质风险触发',[
  ['quality.orders','有效订单下限',100,'单','≥',1,1000000,true],['quality.returnDelta','总退环比增长率',3,'%','＞'],['quality.contactDelta','总进线率环比增长率',20,'%','＞']
 ]);
 brcDefine('products','退货恶化触发',[
- ['quality.worsenSales','销量下限',100,'件','＞',0,1000000000,true],
+ ['quality.worsenSales','原始销量下限',100,'件','＞',0,1000000000,true],
  ['quality.worsenReturn','总退环比增长率',10,'%','＞'],['quality.worsenReceived','已收退环比增长率',10,'%','＞']
 ]);
 // 退货恶化条件只供运行时判定，配置页不提供入口。
@@ -80,7 +80,7 @@ brcDefine('new','新品上线及时率',[
  ['new.deliveryRate','上线及时率目标',100,'%']
 ]);
 brcDefine('new','新品成本达成率',[['new.costRate','新品成本达成率目标',95,'%']]);
-brcDefine('new','新品目标退货率达成率',[['new.returnAchievementRate','新品目标退货率达成率目标',70,'%']]);
+brcDefine('new','新品退货目标达成率',[['new.returnAchievementRate','新品退货目标达成率目标',100,'%']]);
 brcDefine('new','新品判定',[['new.exitDays','首次成功季度结束后出池',30,'天','≥',0,365,true]]);
 brcDefine('products','净利润率预估',[
  ['finance.deduction','利润率扣减',10,'%','－',0,100]

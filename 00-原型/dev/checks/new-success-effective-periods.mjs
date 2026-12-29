@@ -155,6 +155,7 @@ export async function newSuccessEffectivePeriods(page){
   assert.equal((await snap()).successTimeline.year[0].from,'2026');
   await page.locator('[data-brcs-kind="quarter"]').click();
   await page.locator('[data-brcs-create]').click();await modal.locator('[data-brcs-quarter]').selectOption('1');
+  assert.deepEqual(await modal.locator('footer button').allTextContents(),['取消','保存']);
   assert.match(await modal.locator('[data-brcs-warning]').innerText(),/26\/Q1已有规则/);assert(await modal.locator('[data-brcs-save]').isDisabled());
   await modal.locator('[data-brcs-close]').first().click();await page.locator('.brcs-confirm [data-brcs-yes]').click();await modal.waitFor({state:'detached'});
   await page.locator('[data-brcs-edit]').click();assert(await modal.locator('[data-brcs-year]').isDisabled());assert(await modal.locator('[data-brcs-quarter]').isDisabled());

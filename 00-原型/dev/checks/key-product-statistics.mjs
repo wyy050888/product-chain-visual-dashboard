@@ -24,12 +24,17 @@ export function verifyKeyProductStatisticsModel(){
   runInContext(readFileSync(new URL('../../src/modules/'+file+'.js',import.meta.url),'utf8'),context);
  }
  runInContext(readFileSync(new URL('../../src/modules/key-products/07-grade-model.js',import.meta.url),'utf8'),context);
+ const modelPart=(file,start,end)=>{const source=readFileSync(new URL('../../src/modules/'+file+'.js',import.meta.url),'utf8');return source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)+1))};
+ runInContext(modelPart('product-center/07-metrics-model','function pcPeoplePeriod','function pcPeopleRange'),context);
+ runInContext(modelPart('product-targets/07-new-sales','function ptPeriodKey','function ptGradeMatrix'),context);
+ runInContext('const ltConfigured=Number.isFinite;'+modelPart('lifecycle-targets/01-model','function ltMonthValue','function ltScopeKey'),context);
+ runInContext(readFileSync(new URL('../../src/modules/product-targets/08-dashboard-goals.js',import.meta.url),'utf8'),context);
  runInContext(readFileSync(new URL('../../src/modules/new-products/02-sales-overview.js',import.meta.url),'utf8'),context);
  for(const mode of ['day','month','quarter','year']){
   const plan=context.nspStructurePlan({mode,start:'2026-03-18',end:'2026-04-16'});
-  assert.equal(plan.start,mode==='year'?'2026-01-01':'2026-04-01');
+  assert.equal(plan.start,mode==='year'?'2026-01-01':mode==='month'?'2026-03-18':'2026-04-01');
   assert.equal(plan.title,'上新产品结构达成');
-  assert.deepEqual(Object.values(plan.targets),mode==='year'?[16,32,48,32]:[4,8,12,8]);
+  assert.deepEqual(Object.values(plan.targets),mode==='year'?[16,32,48,32]:mode==='month'?[2,3,4,3]:[4,8,12,8]);
  }
  const rows=['A','B','A','C','D'].map(spuId=>({spuId,productType:'新品',level:spuId==='B'?null:'S',facts:{sales:0}}));
  const scope={start:'2026-10-01',end:'2026-10-31'};
@@ -55,14 +60,22 @@ export function verifyKeyProductStatisticsModel(){
  assert.match(context.kpmStatTrend(9,10),/class="red">↓ 10%/);
  assert.match(context.kpmStatTrend(4,4),/持平/);
  assert.match(context.kpmStatTrend(4,0),/—/);
- const originalGrade=context.kpmGradeAssessment;
- context.kpmGradeAssessment=identity=>({level:identity===products.get('B')?null:'S'});
- const members=['A','B','A','D'].map(spuId=>({spuId,actualLaunch:spuId==='D'?'2026-10-08':'2026-10-01'}));
- const actuals=start=>context.nspStructureActuals([{members}],{...scope,start,mode:'quarter'});
- assert.equal(actuals(scope.start).S,2,'不重复统计 SPU，排除未分级');
- assert.equal(actuals('2026-10-08').S,1,'按系列内独立 SPU 上市日统计，含首日');
- assert.equal(actuals('2026-10-09').S,0);
- context.kpmGradeAssessment=originalGrade;
+ Object.assign(context,{
+  nspSeriesSamples:[{id:'ab',shortName:'同款',spuIds:['A','B']}],nspShortNameSamples:{},
+  upIdentity:row=>products.get(row.spuId??row),pfIdentity:()=>({isNew:true}),
+  upSummaryFields:['sales','returned','gsvCents','profitCents'],
+  upSummary:row=>({sales:row.spuId==='D'?0:1,returned:0,gsvCents:60000000,profitCents:10000000}),
+  brcProductGrade:wan=>wan>=100?'A':'B'
+ });
+ runInContext(readFileSync(new URL('../../src/modules/new-products/01-series.js',import.meta.url),'utf8'),context);
+ const series=['B','D'].map(id=>({...context.nspSeriesFor(products.get(id),scope.end),successAssessment:{included:true}}));
+ const actuals=(start,end=scope.end,mode='quarter')=>context.nspStructureActuals(series,{start,end,mode});
+ assert.deepEqual({...actuals(scope.start)},{S:0,A:1,B:0,C:0},'两个 B 级型号汇总后按简称评为一个 A 级，零销量不评级');
+ assert.equal(actuals(scope.start,'2026-10-10').B,1,'未上市的追加型号不贡献 GSV');
+ assert.equal(actuals('2026-10-08').A,1,'首发当天计入');
+ assert.equal(actuals('2026-10-09',scope.end,'month').A,0,'产品中心月表只统计首发，不因追加型号重复计数');
+ assert.equal(context.kpmNewLaunchCount([...products.values()],scope.start,scope.end),2,'上市数按简称统计，未动销的新品也计入');
+ assert.equal(context.kpmNewLaunchCount([products.get('B')],'2026-10-09',scope.end),0,'筛选到后续型号仍取简称首发日期');
  for(const [actual,target,delta,percent,color] of [[492.6,1700,-1207.4,29,'red'],[49696,18500,31196,268.6,'green'],[1700,1700,0,100,'']]){
   const {gap,rate,tone}=context.kpmStatComparison(actual,target);
   assert.deepEqual([gap,Math.round(rate*10)/10,tone],[delta,percent,color]);
@@ -111,6 +124,50 @@ export function verifyKeyProductStatisticsModel(){
  }
  assert.equal(context.kpmDistributionScale([{spu:1,sku:1240}],'spu'),1,'高 SKU 数不压缩 SPU 刻度');
  assert.match(chart,/data-kpm-stat-category="环境类"[\s\S]*?data-kpm-stat-count="spu">0</);
+ verifyLaunchStructure(context);
+}
+
+// 同一简称按销售考核名单逐季判级，上市数仍只在首次上市时计入。
+function verifyLaunchStructure(context){
+ context.boundedCache=()=>new Map();
+ runInContext(readFileSync(new URL('../../src/modules/new-products/01-success.js',import.meta.url),'utf8'),context);
+ runInContext(readFileSync(new URL('../../src/modules/new-products/02-achievement.js',import.meta.url),'utf8'),context);
+ const row={seriesId:'spring',actualLaunch:'2026-03-20'},empty=()=>'';
+ Object.assign(context,{ltCategories:['清洁'],nspGoalScope:()=>({categories:['清洁'],type:''}),nspDetailNumber:String});
+ Object.assign(context,{
+  nspFirstQuarterSuccess:(_,end)=>end<'2026-06-30'?null:{date:'2026-06-30',quarter:'2026-Q2'},
+  nspApprovalFor:()=>null,nspAssessmentFacts:()=>row.current,nspSuccessPass:()=>false,
+  nspAssessmentQuery:p=>({period:p,cutoff:p.end}),nspCardAssessment:p=>({assessment:{...p,annual:p.mode==='year'}}),
+  drawerWithPeriod:(_,read)=>read(),nspFilters:{},nspCategoryRows:()=>[row],nspFilterRows:rows=>rows,
+  nspReturnAchievement:pool=>({total:pool.length,passed:0,rate:0}),
+  nspCostSummary:empty,nspUnsoldSummary:()=>({rows:[]}),nspSelectedOrigin:empty,nspDeliverySummary:empty,
+  nspSuccessKpi:empty,nspCostKpi:empty,nspDeliveryKpi:empty,nspHeadlineIcon:empty,nspKpiHelp:empty,
+  brcNumber:empty,brcRateResult:empty,upPercent:String,
+  brcProductGrade:(wan,_,mode)=>mode==='year'?(wan<720?'C':'B'):(wan>900?'A':'C')
+ });
+ const check=(key,start,end,wan,inNewPool)=>{
+  const annual=key==='2026',mode=annual?'year':'quarter';
+  row.inNewPool=inNewPool;
+  row.current={start,end,sales:1,gsvCents:wan*1e6};
+  row.successAssessment=context.nspSuccessFact(row,{key,start,end,annual});
+  assert.equal(context.kpmNewLaunchCount([row],start,end),Number(annual||key==='2026-Q1'));
+  return context.nspAchievement({mode,start,end,year:2026});
+ };
+ const q1=check('2026-Q1','2026-01-01','2026-03-31',90,true);
+ assert.deepEqual({...q1.levels},{S:0,A:0,B:0,C:1},'3 月 20 日上市，首季评 C');
+ assert.match(q1.cards.sa,/SA新品数 <b>0个/);
+ const q2=check('2026-Q2','2026-04-01','2026-06-30',1000,false);
+ assert.deepEqual({...q2.levels},{S:0,A:1,B:0,C:0},'滚入 Q2 按本季评 A，季末出池仍保留');
+ assert.match(q2.cards.sa,/SA新品数 <b>1个/);
+ assert.match(q2.cards.returns,/纳入统计 <b>0个/);
+ for(const inPool of [false,true]){
+  const q3=check('2026-Q3','2026-07-01','2026-09-30',1200,inPool);
+  assert.equal(context.nspStructureTotal(q3.levels),0,'Q2 已成功，Q3 即使仍在展示池也不再参评');
+  assert.match(q3.cards.sa,/SA新品数 <b>0个/);
+ }
+ const year=check('2026','2026-01-01','2026-12-31',2290,false);
+ assert.deepEqual({...year.levels},{S:0,A:0,B:1,C:0},'年内纳入过的简称仅按年累计 GSV 重评一次');
+ assert.match(year.cards.sa,/SA新品数 <b>0个/);
 }
 
 export async function keyProductStatistics(page){
@@ -137,9 +194,12 @@ export async function keyProductStatistics(page){
  assert.equal(await stats.locator('select,[data-kpt-toggle]').count(),0);
  assert.deepEqual(await table.locator(':scope > span:first-child').allTextContents(),['2026 年','SPU 数','SKU 数','新品上市数','单品品效 (w)','平均单价 (元)','GSV (w)','利润率','新品 GSV 占比']);
  assert.equal(await stats.locator('.kpt-row:visible').count(),6);
- const launches=await page.evaluate(()=>dashboardNewProductsSnapshot().rows.flatMap(row=>row.members).filter(row=>row.actualLaunch.startsWith('2026-08')).length);
- assert(launches>0);
- assert.equal(await table.nth(3).locator('[data-kpt-point="7"]').textContent(),String(launches),'8 月上市的老品不计为新品');
+ const launches=await page.evaluate(()=>dashboardNewProductsSnapshot().rows.map(row=>row.members.map(m=>m.actualLaunch).sort()[0]));
+ for(const month of [8,9,10]){
+  const count=launches.filter(date=>date.startsWith('2026-'+String(month).padStart(2,'0'))).length;
+  assert(count>0);
+  assert.equal(await table.nth(3).locator('[data-kpt-point="'+(month-1)+'"]').textContent(),String(count),month+' 月仅统计简称首次上市');
+ }
  assert.equal(await zones.count(),12);
  const checkLatest=async(index,start)=>{
   assert.equal(await stats.locator('.kpt-zones [data-latest]').getAttribute('data-kpt-point'),String(index));
@@ -230,7 +290,7 @@ export async function keyProductStatistics(page){
  await tooltip.waitFor({state:'visible'});
  const rule=await tooltip.innerText();
  assert.match(rule,/^计算规则\s+单品品效 = GSV ÷ 动销 SPU 数$/);
- assert.deepEqual(await stats.locator('h3,h4').allTextContents(),['产品经营趋势','产品分布','动销产品分布','产品价格带分布']);
+ assert.deepEqual(await stats.locator('h3,h4').allTextContents(),['产品经营趋势','市占率排名26/11/12 — 26/12/11','产品分布','动销产品分布','产品价格带分布']);
  assert.equal(await root.locator('.kpm-structure-heading + .matrixplot .kpm-grade-summary').count(),1);
  assert.equal(await root.locator('.kpm-structure-heading [data-kpm-guide-open]').count(),1);
  assert.equal(await efficiency.locator('.metric-help').count(),1);
@@ -264,7 +324,8 @@ export async function keyProductStatistics(page){
   await page.keyboard.press('Escape');
   await tooltip.waitFor({state:'hidden'});
  }
- const reconcile=async(filtered=false)=>{
+ const comparisonsByYear=new Map();
+ const reconcile=async(filtered=false,annual=false)=>{
   const total=await numbers();
   assert(await stats.locator('.kpm-stat-chart').evaluate(chart=>['spu','sku'].every(key=>{
    const top=chart.querySelector('.kpm-stat-tick:last-child [data-kpm-axis="'+key+'"]');
@@ -294,16 +355,23 @@ export async function keyProductStatistics(page){
   });
   assert.equal(total[0],count);
   assert.equal(await efficiency.locator('[data-kpm-spu-efficiency]').textContent(),expected);
-  if(!filtered){
+  if(filtered)assert.equal(await stats.locator('.pt-market-summary').count(),0);
+  const compare=!filtered;
+  if(compare){
    assert.deepEqual(await stats.locator('.kpm-stat-comparison>span:first-child,.kpm-gap-value').evaluateAll(nodes=>nodes.map(node=>node.firstChild.textContent.trim())),
     [year+'年目标','差额',year+'年目标','差额']);
    assert.equal(await stats.locator('.kpm-stat-comparison>span:last-child>.kpm-attainment-tag+.kpm-gap-value').count(),2);
    assert.equal(await efficiency.locator('[data-kpm-efficiency-target]').textContent(),'1,700w');
    assert.equal(await stats.locator('[data-kpm-price-target]').textContent(),'185元');
-   assert.deepEqual(await stats.locator('[data-kpm-efficiency-gap],[data-kpm-price-gap]').allTextContents(),gaps,'差额使用与达成率相同的实际值和目标');
+   const current={
+    gaps:await stats.locator('[data-kpm-efficiency-gap],[data-kpm-price-gap]').allTextContents(),
+    rates:await stats.locator('[data-kpm-attainment]').allTextContents()
+   };
+   if(annual)assert.deepEqual(current,{gaps,rates},'品效和均价按全年动销实际值核算达成率、差额');
+   if(!comparisonsByYear.has(year))comparisonsByYear.set(year,current);
+   assert.deepEqual(current,comparisonsByYear.get(year),'同年切换统计周期，达成率、差额与年视图一致');
   }
-  assert.deepEqual(await stats.locator('[data-kpm-attainment]').allTextContents(),filtered?[]:rates,'达成率使用所选周期实际值与年度目标');
-  assert.equal(await stats.locator('.kpm-stat-comparison').count(),filtered?0:2);
+  assert.equal(await stats.locator('.kpm-stat-comparison').count(),compare?2:0);
   assert.equal(await stats.locator('.kpm-statistics-totals>div>.kpm-stat-trend').count(),4);
   const active=await stats.locator('[data-kpt-tab][aria-pressed=true]').textContent();
   await switchTo(active==='分品牌'?'分类目':'分品牌');
@@ -342,7 +410,7 @@ export async function keyProductStatistics(page){
  await switchTo('分品牌');
  const brand=await brandRows.evaluateAll(rows=>rows.find(row=>parseInt(row.querySelector('[data-kpm-stat-count="spu"]').textContent,10)>0).dataset.kpmStatBrand);
  await root.locator('[data-kpm-filter="brand"]').selectOption(brand,{force:true});
- assert((await reconcile())[0]<=company[0]);await switchTo('分品牌');assert.equal(await brandRows.count(),5);
+ assert((await reconcile(true))[0]<=company[0]);await switchTo('分品牌');assert.equal(await brandRows.count(),5);
  const otherBrands=stats.locator(`[data-kpm-stat-brand]:not([data-kpm-stat-brand="${brand}"])`);
  assert((await otherBrands.locator('[data-kpm-stat-count]').allTextContents()).every(text=>text==='0'));
  await root.locator('[data-kpm-filter="brand"]').selectOption('all',{force:true});
@@ -350,7 +418,7 @@ export async function keyProductStatistics(page){
  for(const key of ['300-500','all']){
   await priceFilter.locator('[data-kpm-price-trigger]').click();
   await priceFilter.locator('[data-kpm-price-preset="'+key+'"]').click();
-  await reconcile();
+  await reconcile(key!=='all');
  }
  await root.locator('[data-time-mode="month"]').click();
  await root.locator('[data-time-year]').selectOption('2025');await root.locator('[data-time-value]').selectOption('1');
@@ -359,14 +427,20 @@ export async function keyProductStatistics(page){
  assert.match(await zones.first().getAttribute('aria-label'),/2024年2月/);
  assert.equal(await stats.locator('.kpm-statistics-totals').getAttribute('aria-label'),'2025年1月');
  assert((await reconcile())[0]<company[0],'历史期间按当期有业绩的产品重新统计');
+ await root.locator('[data-time-mode="year"]').click();
+ await root.locator('[data-time-year]').selectOption('2025');
+ await reconcile(false,true);
+ await root.locator('[data-time-mode="month"]').click();
  await root.locator('[data-time-year]').selectOption('2026');
+ await root.locator('[data-time-value]').selectOption('3');
+ await reconcile();
  await root.locator('[data-time-value]').selectOption('12');
  await reconcile();
  const checkCard=async width=>{
   const metrics=stats.locator('.kpm-spu-efficiency,.kpm-price-average');
   assert.equal(await totals.locator('.kpm-stat-previous').count(),0);
   assert.equal(await totals.locator('.kpm-stat-trend:visible').count(),4);
-  assert.equal(await metrics.locator('.kpm-gap-value:visible').count(),2,'差额无需悬浮即可查看');
+  assert.equal(await metrics.locator('.kpm-gap-value:visible').count(),2,'品效和均价显示与年目标的差额');
   if(width>=1440)assert(await metrics.evaluateAll(cards=>cards.every(card=>{
    const box=selector=>card.querySelector(selector).getBoundingClientRect();
    const trend=box('.kpm-stat-trend'),target=box('.kpm-stat-comparison>span'),rate=box('.kpm-attainment-tag'),gap=box('.kpm-gap-value');
@@ -404,8 +478,8 @@ export async function keyProductStatistics(page){
  assert((await page.locator('#toast').innerText()).includes('时间筛选：26/01/01 至 26/03/31'));
  await checkLatest(7,'2026-10-01');
  assert.match(await zones.first().getAttribute('aria-label'),/2025年Q1/);
- const checkPeriodTotals=async()=>{
-  const totals=await reconcile();
+ const checkPeriodTotals=async(annual=false)=>{
+  const totals=await reconcile(false,annual);
   for(const [i,key] of ['spu','sku'].entries()){
    const label=key.toUpperCase()+' 数';
    assert.equal(await table.nth(i+1).locator(':scope > span:first-child').textContent(),label);
@@ -424,7 +498,7 @@ export async function keyProductStatistics(page){
  assert((await page.locator('#toast').innerText()).includes('时间筛选：26/01/01 至 26/12/11'));
  assert.deepEqual(await table.first().locator('[data-kpt-point]').allTextContents(),['2025年','2026年']);
  await table.first().locator('[data-latest]').click();
- await checkPeriodTotals();
+ await checkPeriodTotals(true);
  await page.setViewportSize({width:1450,height:918});
  await checkCard(1450);
  await root.locator('[data-time-mode="day"]').click();

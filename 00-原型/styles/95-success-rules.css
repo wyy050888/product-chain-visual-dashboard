@@ -23,7 +23,7 @@
 #brcs-editor>form{display:flex;flex-direction:column;min-height:0;max-height:90dvh;margin:0}
 #brcs-editor form>header,#brcs-editor form>footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;flex:none;background:#fff}
 #brcs-editor form>header{border-bottom:1px solid #e5ebf5}
-#brcs-editor form>footer{border-top:1px solid #e5ebf5}
+#brcs-editor form>footer{justify-content:flex-end;border-top:1px solid #e5ebf5}
 #brcs-editor form>footer>div{display:flex;gap:12px}
 .brcs-editor-body{min-height:0;overflow:auto;padding:20px 24px}
 .brcs-effective{display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:#345371}

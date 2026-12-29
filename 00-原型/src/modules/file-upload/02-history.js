@@ -35,7 +35,7 @@ function uiImportHistoryRows(module){
   if([...records.values()].some(item=>item.module===module&&item.file===row.file&&Math.abs(new Date(item.at)-new Date(row.at))<2000))continue;
   const changes=row.changes.map(change=>{
    const plan=ltPlans[change.plan]??ltCorrectionPlans[change.plan-ltPreviousCorrectionStart];
-   const item=[ltCategories[change.category],change.brand,plan?.name,'Q'+(change.quarter+1)].filter(Boolean).join(' / ');
+   const item=[ltCategories[change.category]||'公司整体',change.type,change.brand,plan?.name,change.quarter===null?'年度':'Q'+(change.quarter+1)].filter(Boolean).join(' / ');
    return {item,before:change.before,after:change.after};
   });
   records.set('lt:'+row.id,{id:'lt:'+row.id,module,file:row.file,at:row.at,actor:row.actor,status:row.status,rows:row.rows,errors:row.errors,changes});

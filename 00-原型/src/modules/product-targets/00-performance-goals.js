@@ -27,7 +27,7 @@ function performancePlan(role,year){
   const {values=[]}=saved[key]||{};
   const counts=initial.map((fallback,i)=>Number.isFinite(values[i])?values[i]:fallback);
   const annual=counts.every(Number.isFinite)?counts.reduce((a,b)=>a+b,0):null;
-  return [key,{op:'gte',counts,annual}];
+  return [key,{op:'gte',counts,annual:key==='saving'&&annual!=null?Math.round(annual*100)/100:annual}];
  }));
 }
 function performanceGoals(role,mode,start){

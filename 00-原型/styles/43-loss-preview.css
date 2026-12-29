@@ -4,5 +4,5 @@
 #riskrail :is(.rp-loss-columns,.rp-return-columns)>span {white-space:nowrap}
 #riskrail :is(.rp-loss-columns,.rp-return-columns) .metric-help {margin-left:4px}
 #dialogbody #rf-list-table.rp-loss-table table {min-width:1886px!important}
-/* 两个独立环比列增加256px，保留横向滚动，避免属性列被固定趋势列遮住。 */
-#dialogbody #rf-list-table.rp-return-table table {min-width:1758px!important}
+/* 退货恶化榜保留三项退货环比，销量仅显示本期值。 */
+#dialogbody #rf-list-table.rp-return-table table {min-width:1630px!important}

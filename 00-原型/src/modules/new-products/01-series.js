@@ -27,6 +27,13 @@ function nspSumSeriesFacts(summaries){
   returnRate:sales?totals.returned/sales*100:null,receivedRate:sales?totals.received/sales*100:null};
 }
 
+// 回看历史时只合并当时已上市的型号；同一统计期直接复用简称台账。
+function nspSeriesPeriodFacts(row,{start,end}){
+ if(row.current?.start===start&&row.current.end===end)return row.current;
+ const members=row.members.filter(m=>m.actualLaunch&&m.actualLaunch<=end);
+ return nspSumSeriesFacts(members.map(m=>upSummary(upIdentity(m),start,end,'all')));
+}
+
 function nspMergeSeriesRows(members){
  const [first]=members,salesStates=[...new Set(members.map(member=>member.state))];
  if(members.length===1)return {...first,salesStates};

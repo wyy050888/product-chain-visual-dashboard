@@ -3,21 +3,20 @@ function qcQualityRateButton(group,value,person,attribute){
  const owner=person.name==='汇总'?'':person.name;
  return `<button type="button" ${attribute} class="${qcTargetTone(value,group.targetPercent,group.targetOp)}" data-qc-quality-detail="${group.detail}"
   data-cycle="${group.cycle||''}" data-kind="${group.kind||''}" data-owner="${esc(owner)}" data-chain="${esc(person.chain||'')}"
-  aria-label="查看${esc(person.name)}${group.cycle||''}${esc(group.label)}明细" ${group.detail==='closure'?'title="在新页面打开品质经营中心"':'aria-haspopup="dialog"'}>${qcMetricPercent(value)}</button>`;
+  aria-label="查看${esc(person.name)}${group.cycle||''}${esc(group.label)}明细" ${group.detail==='closure'?'title="在新页面打开品质经营中心"':'aria-haspopup="dialog"'}><span data-drill-value>${qcMetricPercent(value)}</span></button>`;
 }
 
 function qcDetailColumns(detail){
- const day90=detail==='day90',period=day90?'近30天':'首批';
- const fields=
-  [['owner','品质'],['launch','上市日期'],...(day90?[['age','上市天数']]:[]),['review','复盘日期'],
-   ['sold',period+'销量'],['returned',period+'退货量'],['rate',period+'总退货率'],['target','目标退货率'],['diff','偏差'],['status','考核结果']];
+ const fields=detail==='returns'?
+  [['owner','品质'],['shortName','产品简称'],['channel','主销渠道'],['sold','销量'],['returned','退货量'],['rate','总退'],['target','目标总退'],['diff','偏差'],['status','考核结果']]:
+  [['owner','品质'],['launch','上市日期'],['review','复盘日期'],['sold','首批销量'],['returned','首批退货量'],['rate','首批总退货率'],['target','目标退货率'],['diff','偏差'],['status','考核结果']];
  return [['name','产品信息'],...fields,['action','操作']];
 }
 
 function qcDetailCell(row,key,i){
  const value=row[key];
  if(key==='name'){
-  const channel=['抖音','快手','视频号'].includes(row.channel)?'兴趣电商':row.channel;
+  const channel=!row.shortName&&['抖音','快手','视频号'].includes(row.channel)?'兴趣电商':row.channel;
   const product={...row,channel};
   return `<div class="pp-product">${ppProductContent(product)}</div>`;
  }
@@ -40,6 +39,7 @@ function qcDetailCell(row,key,i){
 
 function qcOpenQualityDetail(entry,range){
  const detail=entry.qcQualityDetail,columns=qcDetailColumns(detail);
+ if(detail==='returns'){const {start,end}=qcPqmReturnPeriod(range);range=[start,end]}
  const staticColumns=['name','owner','status','action'];
  const rows=qcReturnDetails(detail,range);
  const groups=qcDetailFilterGroups(detail,rows,entry.chain);
@@ -70,12 +70,13 @@ function qcOpenQualityDetail(entry,range){
    option.querySelector('span').textContent=optionCounts[key].get(option.value)||0;
   }
   const {total,counts,percent}=qcDetailStats(scope);
+  if(detail==='returns')delete counts['待复盘'];
   root.querySelector('.qcd-summary b').textContent=percent;
   root.querySelector('.qcd-status').innerHTML=`<span class="pp-scope-label">${statusLabel}</span>`+Object.entries({全部:total,...counts}).map(([key,n])=>
    `<button type="button" data-qcd-state="${key}" aria-pressed="${status===key}">${key} <span>${n}</span></button>`).join('');
   const priority=['未达标','已达标'];
   filtered.sort((a,b)=>{
-   if(!sortKey)return priority.indexOf(a.status)-priority.indexOf(b.status)||b.review.localeCompare(a.review);
+   if(!sortKey)return priority.indexOf(a.status)-priority.indexOf(b.status)||(b.review||b.launch).localeCompare(a.review||a.launch);
    const x=a[sortKey],y=b[sortKey];
    if(x==null||y==null)return Number(x==null)-Number(y==null);
    return direction*(typeof x==='number'?x-y:x.localeCompare(y,'zh-CN'));
@@ -97,7 +98,7 @@ function qcOpenQualityDetail(entry,range){
   const {qcdFilter,qcdState,qcdSort,qcdView}=button.dataset;
   if(qcdView!=null){
    const row=shown[qcdView];
-   upOpenDetail({spuId:row.spuId,start:row.start,end:row.end,tab:'quality',module:'new'});
+   upOpenDetail({spuId:row.spuId,start:row.start,end:row.end,platform:detail==='returns'?row.channel:'all',tab:'quality',module:'new'});
    return;
   }
   if(qcdFilter)selected[qcdFilter]=button.value;

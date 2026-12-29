@@ -32,8 +32,11 @@ export async function systemMenuStructure(page){
  }
  await menu.getByRole('link',{name:'产品中心目标',exact:true}).click();
  const productTabs=page.getByRole('tablist',{name:'产品中心目标',exact:true});
- assert.deepEqual(await productTabs.getByRole('tab').allTextContents(),['经营目标','人员目标']);
- await productTabs.getByRole('tab',{name:'人员目标'}).click();
+ assert.deepEqual(await productTabs.getByRole('tab').allTextContents(),['经营指标','企划任务','市占率排名']);
+ await productTabs.getByRole('tab',{name:'企划任务',exact:true}).click();
+ assert.equal(await productTabs.getByRole('tab',{selected:true}).innerText(),'企划任务');
+ assert.equal(await page.locator('#pt-chains,.pt-allocation-table').count(),0);
+ assert(await page.locator('#pt-people-table .pt-task-table').isVisible());
  assert.equal(await menu.locator('[aria-current="page"]').innerText(),'产品中心目标');
  assert.equal(await page.locator('#pt-people-page .sm-page-title').innerText(),'产品中心目标');
  await menu.getByRole('link',{name:'产品链目标',exact:true}).click();
@@ -51,7 +54,7 @@ export async function systemMenuStructure(page){
  assert.equal(new URL(page.url()).hash,'#system-business-rules');
  assert.equal(await menu.locator('[aria-current="page"]').innerText(),'产品链目标');
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'新品');
- assert.deepEqual(await page.locator('.brc-panel .brc-new-tabs [role=tab]').allTextContents(),['新品判定','新品销售成功率','新品上线及时率','新品成本达成率','新品目标退货率达成率','上新产品结构目标','新品销售目标']);
+ assert.deepEqual(await page.locator('.brc-panel .brc-new-tabs [role=tab]').allTextContents(),['新品判定','上新产品结构目标','新品销售目标','新品销售成功率','新品上线及时率','新品成本达成率','新品退货目标达成率']);
  await chainTabs.getByRole('tab',{name:'库存',exact:true}).click();
  assert.equal(new URL(page.url()).hash,'#system-business-rules-stock');
  assert.equal(await chainTabs.getByRole('tab',{selected:true}).innerText(),'库存');
@@ -126,9 +129,15 @@ export async function systemContentScroll(page){
  for(const width of [1920,1024]){
   await page.setViewportSize({width,height:600});await page.evaluate(()=>location.hash='#system-supplier-targets');await page.locator('#st-target-page').waitFor({state:'visible'});
   const content=page.locator('#sm-content'),sidebar=page.locator('#lt-system .lt-sidebar'),header=page.locator('.head.portal-header');
+  assert(await content.evaluate(host=>[...host.children].every(pane=>{
+   const bar=pane.querySelector(':scope > .lt-page-head');
+   return bar&&getComputedStyle(bar).position==='sticky';
+  })),'后台配置页使用统一吸顶栏');
   await content.evaluate(e=>e.scrollTop=0);const before={menu:await sidebar.boundingBox(),head:await header.boundingBox(),menuScroll:await sidebar.evaluate(e=>e.scrollTop)};
   assert(await content.evaluate(e=>e.scrollHeight>e.clientHeight),'工作区具备滚动空间');const box=await content.boundingBox();await page.mouse.move(box.x+box.width-30,box.y+box.height/2);await page.mouse.wheel(0,500);await page.waitForFunction(()=>document.querySelector('#sm-content').scrollTop>0);
   assert.deepEqual(await sidebar.boundingBox(),before.menu);assert.deepEqual(await header.boundingBox(),before.head);assert.equal(await sidebar.evaluate(e=>e.scrollTop),before.menuScroll);assert.equal(await page.evaluate(()=>scrollY),0,'文档不随工作区滚动');
+  const bar=await content.locator('#st-target-page>.lt-page-head').boundingBox();
+  assert(bar.y>=box.y&&bar.y<=box.y+11,'采购部目标滚动后页头保留在主导航下方');
   await page.evaluate(()=>location.hash='#system-lifecycle-targets');await page.locator('#lt-target-page').waitFor({state:'visible'});assert.equal(await content.evaluate(e=>e.scrollTop),0,'切换菜单回右侧顶部');
  }
  await page.evaluate(()=>location.hash='#suppliers');await page.locator('#suppliers').waitFor({state:'visible'});assert.notEqual(await page.evaluate(()=>getComputedStyle(document.body).overflow),'hidden','前台恢复正常滚动');

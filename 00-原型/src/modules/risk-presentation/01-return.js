@@ -1,7 +1,11 @@
 // 退货恶化榜复用经营台账和品质处罚事件。
 const rpReturnRateKeys=['return','received','unreceived'];
 const rpReturnCardKeys=[...rpReturnRateKeys.flatMap(key=>[key,key+'Growth']),'gsv'];
-const rpReturnListKeys=[...rpReturnCardKeys,'netSales','margin','productType'];
+const rpReturnListKeys=[...rpReturnCardKeys,'soldUnits','productType'];
+// 两张退货榜的销量展示和排序共用主销渠道本期原始销量。
+function rpReturnSalesField(current){
+ return {...rpField('soldUnits','销量',formatSalesQuantity(current.sales),'rp-quality-normal','',''),sortValue:current.sales};
+}
 // 统一按本期全平台选主销渠道。没有正 GSV 时不入榜，筛选平台不能改变归属。
 function rpMainReturnFacts(product,{start,end}){
  return upMainSalesChannel(upChannels('all').map(platform=>upSummary(product,start,end,platform)));
@@ -45,10 +49,9 @@ function rpReturnFields(record,current,previous){
  const earlier=rpQualityEvents(copyFactRecord(record,{platform}),previous.start,previous.end,true),fields=[];
  const add=(key,name,value,raw,tone='rp-quality-normal',target='',targetTone='',hint='')=>{const field={...rpField(key,name,value,tone,hint,target),sortValue:raw,targetTone};fields.push(field);return field};
  const compareHint='环比取当前周/月控件显示的上期区间；'+rpComparisonRuleText();
- for(const [key,name,now,before] of [['gsv','GSV',current.gsvCents,previous.gsvCents],['sales','销量',current.sales,previous.sales],['netSales','销量',current.sales-current.returned,previous.sales-previous.returned]])
-  add(key,name,key==='gsv'?rpQualityMoney(now/100):formatSalesQuantity(now),now,'rp-quality-normal',rpQualityChange(now,before),rpQualityChangeTone(now,before),(key==='netSales'?'同期销量减总退件数。':'')+compareHint);
- const margin=rpProfitRateComparison(current.profitRate,previous.profitRate);
- add('margin','利润率',upPercent(current.profitRate),current.profitRate,'rp-quality-normal',margin.target,margin.targetTone,'所选期间利润额÷GSV；'+rpProfitRateComparisonRuleText());
+ const now=current.gsvCents,beforeGsv=previous.gsvCents;
+ add('gsv','GSV',rpQualityMoney(now/100),now,'rp-quality-normal',rpQualityChange(now,beforeGsv),rpQualityChangeTone(now,beforeGsv),compareHint);
+ fields.push(rpReturnSalesField(current));
  for(const [key,name,actual,before] of [
   ['return','总退',current.returnRate,previous.returnRate],
   ['received','已收退',current.receivedRate,previous.receivedRate],

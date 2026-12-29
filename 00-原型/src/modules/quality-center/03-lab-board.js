@@ -2,10 +2,10 @@
 function qcLbMount(sectionMap,director){
  const paints=[];
  const sources={
-  'lab-competitors':{...qcLabTestHelp,sheet:'竞品测试台账'},
-  'lab-samples':{...qcLabTestHelp,sheet:'自研品和自选品测试台账'},
-  'lab-orders':{...qcLabDailyLedger,sheet:'实验室拍单测试记录'},
-  'lab-faults':{...qcLabDailyLedger,sheet:'实验室故障样品拆机分析台账'}
+  'lab-competitors':qcLabTestHelp,
+  'lab-samples':qcLabSampleSource,
+  'lab-orders':qcLabOrderLedger,
+  'lab-faults':qcLabFaultLedger
  };
  for(const [key,title] of qcLbSections.filter(([key])=>key!=='management')){
   const section=document.createElement('section');

@@ -18,7 +18,7 @@ function upDetailModel(state) {
     for(const row of selected.map(platform=>upSummary(p,state.start,state.end,platform))) {
       const prev=upSummary(p,previousStart,previousEnd,row.platform);
       const causes=pfReturnCauses(row,prev);
-      if(causes.length)signals.push({kind:'退货恶化',platform:row.platform,name:causes.join('、'),value:upPercent(row.returnRate),rule:brcResultText('quality-worsening')+'；销量为所选期间去退后销量。本期与所选对照区间相比，等于阈值不触发，缺失数值不判定。'});
+      if(causes.length)signals.push({kind:'退货恶化',platform:row.platform,name:causes.join('、'),value:upPercent(row.returnRate),rule:brcResultText('quality-worsening')+'。本期与所选对照区间相比，等于阈值不触发，缺失数值不判定。'});
     }
     const net=upNetEstimate(current);if(net.profitCents<0) signals.push({kind:'亏损',platform:state.platform==='all'?'全公司':state.platform,name:'亏损金额',value:pfMoneyYuan((-net.profitCents/1000000)*10000),rule:'利润率减'+brcNumber('finance.deduction')+'%后测算净利为负，按亏损绝对金额排序；原型以GSV为同一收入基数，正式分母待映射。'});
     if(highStock?.reasons.length) for(const reason of highStock.reasons) signals.push({kind:'库存',platform:reason.platforms?.join('、')||'全公司',

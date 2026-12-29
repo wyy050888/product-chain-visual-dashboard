@@ -123,9 +123,9 @@ export async function qualityCostColumns(page){
  }
  const closureHelp=section.getByRole('button',{name:'查看整改完成与闭环数据来源'});
  await closureHelp.focus();
- assert.equal(await sourceTip.locator('.ip-overview-rule-summary').textContent(),'按整改完成日期统计《整改核算收益清单》中的项目，其中整改有效的计入闭环数。');
- const ledger=sourceTip.getByRole('link',{name:'《整改核算收益清单》'});
- assert.equal(await ledger.getAttribute('href'),'https://www.kdocs.cn/l/coMNYIj785V5');
+ assert.equal(await sourceTip.locator('.ip-overview-rule-summary').textContent(),'按整改完成日期统计《产品整改收益核算 （PQM&PQE）》中的项目，其中整改有效的计入闭环数。');
+ const ledger=sourceTip.getByRole('link',{name:'《产品整改收益核算 （PQM&PQE）》'});
+ assert.equal(await ledger.getAttribute('href'),'https://alidocs.dingtalk.com/i/nodes/Amq4vjg890Z9O2g5ID5MznbDJ3kdP0wQ');
  await ledger.hover();
  await ledger.click({trial:true});
  await page.keyboard.press('Escape');

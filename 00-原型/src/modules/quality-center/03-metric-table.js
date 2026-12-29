@@ -22,11 +22,12 @@ function qcMetricFixedHeaders(rows,showChain){
 }
 
 function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
- const link=rule.href?` data-rule-href="${esc(rule.href)}"`:'';
+ const link=Array.isArray(rule.href)?` data-rule-links="${esc(JSON.stringify(rule.href))}"`:rule.href?` data-rule-href="${esc(rule.href)}"`:'';
  return ` <button type="button" class="metric-help" aria-label="${esc(name)}" data-preserve-terms data-metric-rule-title="${esc(heading)}" data-qc-rule="${rule.items?esc(JSON.stringify(rule.items)):''}" data-metric-emphasis="${esc(rule.emphasis??emphasis)}" data-metric-rule="${esc(rule.summary??rule)}"${link}></button>`;
 }
 function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
  const ruleButton=(group,label)=>{
+  if(group.detail==='returns')return nspKpiHelp(group.label);
   if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };
@@ -61,12 +62,19 @@ function qcMetricColumnTotal(values){
   const total=qcMetricRatio(sum(v=>v.numerator),sum(v=>v.denominator));
   if(first.byGrade)total.byGrade=Object.fromEntries(Object.keys(first.byGrade).map(grade=>
    [grade,qcMetricColumnTotal(values.map(v=>v.byGrade[grade]))]));
+  if(first.byType)total.byType=Object.fromEntries(Object.keys(first.byType).map(type=>
+   [type,qcMetricColumnTotal(values.map(v=>v.byType[type]))]));
   return total;
  }
  if(first?.completed!==undefined)return {total:sum(v=>v.total),completed:sum(v=>v.completed)};
  if(first?.lights)return {lights:[sum(v=>v.lights[0]),sum(v=>v.lights[1])]};
- if(first?.action==='ledger')return {...first,count:sum(v=>v.count)};
- if(first?.amount!==undefined)return {amount:sum(v=>v.amount)};
+ if(first?.action==='ledger'||first?.amount!==undefined){
+  const result=first.action==='ledger'?{...first,count:sum(v=>v.count)}:{amount:sum(v=>v.amount)};
+  for(const key of ['gradeCounts','byKind']){
+   if(first[key])result[key]=Object.fromEntries(Object.keys(first[key]).map(k=>[k,sum(v=>v[key][k])]));
+  }
+  return result;
+ }
  if(values.every(Number.isFinite))return sum(v=>v);
  // 只有个人百分比或缺失计数时，无法还原岗位汇总。
  return '—';
@@ -99,7 +107,7 @@ function qcMetricValue(value,person,{compactUnits=false,wanAmount=false,targetPe
  }
  if(value?.action==='ledger'){
   const scope=person.chain?`${person.name} · ${person.chain}`:person.name;
-  return `<button type="button" class="link" data-qc-ledger-cycle="${esc(value.cycle)}" data-qc-ledger-person="${esc(person.name)}" data-qc-ledger-chain="${esc(person.chain||'')}" aria-label="查看${esc(scope)}的${esc(value.cycle)}整改立项数跳转说明">${esc(value.count)}${unit('个')}</button>`;
+  return `<button type="button" class="link" data-qc-ledger-cycle="${esc(value.cycle)}" data-qc-ledger-person="${esc(person.name)}" data-qc-ledger-chain="${esc(person.chain||'')}" aria-label="查看${esc(scope)}的${esc(value.cycle)}整改立项数跳转说明"><span><span data-drill-value>${esc(value.count)}</span>${unit('个')}</span></button>`;
  }
  if(value?.completed!==undefined)return [value.total,value.completed].map(esc).join(qcMetricDivider);
  if(typeof value==='string'&&/^-?\d[\d,.]*(?:\s*\/\s*-?\d[\d,.]*)+$/.test(value))return value.split(/\s*\/\s*/).map(esc).join(qcMetricDivider);

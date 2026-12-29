@@ -9,8 +9,11 @@ function upUnreceivedRate({sales,returned,received}){
 function upChannels(platform){return platform==='all'?qrPlatforms:Array.isArray(platform)?qrPlatforms.filter(p=>platform.includes(p)):[platform]}
 
 function upMainSalesChannel(platformFacts){
- // 同值保持台账的平台顺序，GSV 为零或负数不判定主销渠道。
- return platformFacts.reduce((best,facts)=>Number.isFinite(facts.gsvCents)&&facts.gsvCents>(best?.gsvCents??0)?facts:best,null);
+ return upHighestPositiveGsv(platformFacts);
+}
+// 代表 SPU 和主销渠道均只取正 GSV，并列时保留原顺序中的第一项。
+function upHighestPositiveGsv(rows){
+ return rows.reduce((best,facts)=>Number.isFinite(facts.gsvCents)&&facts.gsvCents>(best?.gsvCents??0)?facts:best,null);
 }
 
 function upMonthFacts(p,platform,month,version){

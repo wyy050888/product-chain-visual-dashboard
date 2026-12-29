@@ -13,13 +13,13 @@ export async function newProductCardHelp(page){
   catch(error){console.error(await help.getAttribute('data-nsp-kpi'),page.viewportSize(),await help.boundingBox());throw error}
  };
  await cards.first().waitFor();
- assert.equal(await cards.count(),12);
+ assert.equal(await cards.count(),15);
  const plain=page.locator('#newtop .nsp-kpis :is([data-nsp-operating="sales"],[data-nsp-operating="margin"],.nsp-success-kpi)');
  const checkHelp=async()=>{
   assert.equal(await plain.count(),3);
   assert.equal(await plain.locator('.metric-help').count(),0);
-  assert.equal(await cards.locator('.metric-help').count(),9);
-  assert.equal(await cards.locator('[data-nsp-kpi]').count(),9);
+  assert.equal(await cards.locator('.metric-help').count(),10);
+  assert.equal(await cards.locator('[data-nsp-kpi]').count(),10);
  };
  await checkHelp();
  for(const width of [1920,390]){
@@ -29,9 +29,27 @@ export async function newProductCardHelp(page){
    await open(help,width===390);
    assert.equal(await tip.locator('h4').innerText(),title);
    assert.equal(await tip.locator('.nsp-tip-formula').count(),1);
+   if(title==='新品退货目标达成率'){
+    const text=await tip.innerText();
+    assert.match(text,/产品简称.*全平台累计 GSV 最高的 SPU.*该 SPU.*GSV 最高的平台/s);
+    assert.match(text,/主销平台实际总退率 ≤ 该平台目标总退率/);
+    assert.doesNotMatch(text,/销量最高|加权/);
+   }
+   if(title==='新品GSV占比'){
+    assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'在池新品 GSV ÷ 全部商品 GSV × 100%');
+    assert.deepEqual(await tip.locator('dd').allTextContents(),[
+     '分子、分母均按所选期间和筛选条件统计','各类型在池新品 GSV ÷ 同范围全部商品 GSV'
+    ]);
+   }
    if(title==='新品品效'){
     assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'新品 GSV ÷ 动销新品数');
-    assert.match(await tip.locator('dd').innerText(),/净销量大于 0.*SPU 去重/);
+    assert.match(await tip.locator('dd').innerText(),/合计净销量大于 0.*产品简称去重/);
+   }
+   if(title==='新品上市数')assert.match(await tip.innerText(),/产品简称.*最早上市日期/);
+   if(title==='SA目标达成率'){
+    const text=await tip.innerText();
+    assert.match(text,/本季上市及往季未成功.*首次成功当季计入，下一季起不再计入/s);
+    assert.match(text,/按产品简称汇总.*本季全平台 GSV.*季度门槛重新判级.*只计 S、A 两级/s);
    }
    if(title==='新品平均单价'){
     assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'新品 GSV ÷ 去退后销量');
@@ -51,6 +69,10 @@ export async function newProductCardHelp(page){
  await page.setViewportSize({width:1920,height:980});
  await page.locator('#time-new [data-time-mode="year"]').click();
  await checkHelp();
+ await open(cards.locator('[data-nsp-kpi="SA目标达成率"]'));
+ assert.match(await tip.innerText(),/本年各季度考核名单.*产品简称去重.*年内已出池.*本年全平台 GSV.*年度门槛重新判级/s);
+ await page.keyboard.press('Escape');
+ await tip.waitFor({state:'hidden'});
  await open(cards.locator('[data-nsp-kpi="新品成本达成率"]'));
  assert.match(await tip.innerText(),/本年已上市/);
  await page.keyboard.press('Escape');

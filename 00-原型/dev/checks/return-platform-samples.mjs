@@ -24,7 +24,7 @@ export async function returnPlatformSamples(page){
   }
   return model;
  };
- const initial=await validate();assert.deepEqual(initial.displayPlatforms,['抖音','天猫']);
+ const initial=await validate();assert.deepEqual(initial.displayPlatforms,['抖音','快手','视频号','天猫','京东','拼多多']);
  await board.locator('[data-rp-platform-option="all"]').click();const all=await validate();assert.equal(all.displayPlatforms.length,6);assert(await board.locator('[data-rp-platform-row]').count()<36,'未命中的平台不占卡片行');
  const products=await page.evaluate(()=>dashboardNewProductsSnapshot());
  for(const id of ['003','006','009','043']){

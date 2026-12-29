@@ -137,15 +137,16 @@ function ppQuotePhaseLines(rows,type){
 function ppQuoteLines(p,key){
  if(!ppQuoteApplicable(p,key))return [];
  const rows=p[key];
+ const amount=value=>key==='finalQuotes'?value.toFixed(2):formatTargetAmount(value);
  if(key==='finalQuotes'&&['产品迭代','品质整改'].includes(p.type))return ppQuotePhaseLines(rows,p.type);
  if(Array.isArray(rows))return rows.flatMap(r=>{
   const version=r.version&&r.version!=='无'?r.version+'－':'';
   const fields=key==='targetPrices'?[['price','目标售价']]:[['factory','工厂供价'],['channel','渠道供价'],['company','公司供价']];
-  return fields.filter(([k])=>typeof r[k]==='number'&&Number.isFinite(r[k])).map(([k,label])=>version+label+'：'+r[k].toFixed(2)+'元');
+  return fields.filter(([k])=>typeof r[k]==='number'&&Number.isFinite(r[k])).map(([k,label])=>version+label+'：'+amount(r[k])+'元');
  });
  // 导入表仅有单一金额时如实展示；不补造版本、供价类型或最终报价。
  const legacy=key==='targetCosts'?p.cost:key==='targetPrices'?p.price:null;
- return typeof legacy==='number'&&Number.isFinite(legacy)?[legacy.toFixed(2)+'元']:[];
+ return typeof legacy==='number'&&Number.isFinite(legacy)?[amount(legacy)+'元']:[];
 }
 
 // 计划上线日期按原计划、延期日期中的较晚者排序；单个缺失时采用另一个日期。

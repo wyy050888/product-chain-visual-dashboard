@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 function verifyCostModel(){
  const ctx=vm.createContext({ppProductContent:p=>p.name,ppNormalizeProductGrade:grade=>grade,projectSalesChannelValue:p=>p.salesChannel,fmt:(value,d)=>value.toFixed(d),esc:String,ppDate:v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:null,ppProjectType:t=>({自研:'自研开发',自选:'自选开发'})[t]||t});
+ vm.runInContext(readFileSync(new URL('../../src/modules/core/01.js',import.meta.url),'utf8').split('function formatSalesQuantity')[0],ctx);
  for(const file of ['01-target-cost','02-target-cost']){
   vm.runInContext(readFileSync(new URL('../../src/modules/new-products/'+file+'.js',import.meta.url),'utf8'),ctx);
  }
@@ -51,13 +52,13 @@ export async function newProductCost(page){
  await page.locator('a[href="#new"]').click();
  const cards=page.locator('#newtop .nsp-kpis .newmetric'),card=page.locator('#newtop .nsp-cost-kpi');
  await card.waitFor();
- assert.equal(await cards.count(),12);
- const surfaces=await cards.evaluateAll(els=>els.map(el=>{
-  const style=getComputedStyle(el);
-  return [style.backgroundImage,style.borderColor];
- }));
- assert.match(surfaces[0][0],/linear-gradient/);
- for(const surface of surfaces)assert.deepEqual(surface,surfaces[0],'新品指标卡统一渐变底色和边框');
+ assert.equal(await cards.count(),15);
+ const groups=page.locator('#newtop .nsp-group');
+ assert.deepEqual(await groups.evaluateAll(nodes=>nodes.map(g=>g.querySelectorAll('.newmetric').length)),[5,5,5]);
+ assert(await cards.evaluateAll(els=>els.every(el=>el.matches(':first-child')
+  ?getComputedStyle(el).backgroundImage.includes('linear-gradient')&&getComputedStyle(el,'::after').width==='4px'
+  :getComputedStyle(el).backgroundImage==='none')),'仅首列使用渐变背景和侧边色条');
+ assert.equal(await groups.locator('.nsp-rate-track').count(),0);
  assert.equal(await cards.locator('.nsp-period:visible').count(),0,'季度视图不重复展示季度标签');
  await card.locator('.metric-help').hover();
  const tip=page.locator('#metric-tooltip');
@@ -77,13 +78,18 @@ export async function newProductCost(page){
  await card.hover();
  assert.equal(await card.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
  assert.equal(await link.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
- for(const area of [card,card.locator('.num'),card.locator('small')]){
+ for(const area of [card,card.locator('small')]){
   await area.click();
-  assert.equal(await page.locator('#overlay').isVisible(),false,'点击卡片空白、达标率或统计数不应展开抽屉');
+  assert.equal(await page.locator('#overlay').isVisible(),false,'点击卡片空白、进度条或统计数不应展开抽屉');
  }
- await link.click();
  const drawer=page.locator('#dialog.drawer .nsp-cost-drawer');
+ await card.locator('.nsp-detail-number').click();
  await drawer.waitFor();
+ const fromNumber=await drawer.innerText();
+ await page.locator('#close').click();
+ await link.click();
+ await drawer.waitFor();
+ assert.equal(await drawer.innerText(),fromNumber,'数字与文字入口打开相同成本明细');
  assert.equal(await page.locator('#drawer-tabs').isVisible(),false);
  assert.equal(await drawer.locator('.nsp-cost-note').count(),0);
  assert.match(await page.locator('#dialogtitle').innerText(),/Q4新品成本达成率明细/);

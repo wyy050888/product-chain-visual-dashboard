@@ -37,7 +37,7 @@ function rfReturnEvidence(r){
  ['销量',formatSalesQuantity(r.shipped,'件'),'上期等长周期 '+formatSalesQuantity(r.previousShipped,'件')],
  ['GMV',pfMoneyYuan((f.gmvCents/1000000)*10000),'退款前发货成交金额'],
  ['退款金额',pfMoneyYuan((f.refundCents/1000000)*10000),'模拟同价整件退款'],
- ['GSV',pfMoneyYuan((f.gsvCents/1000000)*10000),'上期等长周期 '+pfMoneyYuan((f.previousGsvCents/1000000)*10000)+' · 目标 '+pfMoneyYuan((f.targetCents/1000000)*10000)],
+ ['GSV',pfMoneyYuan((f.gsvCents/1000000)*10000),'上期等长周期 '+pfMoneyYuan((f.previousGsvCents/1000000)*10000)+' · 目标 '+pfTargetYuan(f.targetCents/100)],
  ['成本费用',pfMoneyYuan((f.costCents/1000000)*10000),'采购、营销及售后等模拟费用'],
  ['利润',pfMoneyYuan((f.profitCents/1000000)*10000),'GSV−成本费用；利润率目标 10%']
  ])}<p class="note">本期 ${r.start} — ${r.end}；上期 ${r.prevStart} — ${r.prevEnd}。金额、利润及增长目标为演示口径。</p></details>`);

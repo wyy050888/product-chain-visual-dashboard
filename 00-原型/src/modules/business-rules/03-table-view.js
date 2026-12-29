@@ -5,7 +5,7 @@ function brcTableConditionField(item,instance='table'){
 function brcTableField(key,instance='table'){
  const item=brcEditorByKey.get(key);
  if(item.kind==='condition')return brcTableConditionField(item,instance);
- return `<div class="brc-table-parameter brc-number-field">${brcNumericInput(item,brcDraft[key],'a',instance)}<span class="brc-unit">${esc(brcEditorUnit(item.unit).label)}</span></div>`;
+ return `<div class="brc-table-parameter brc-number-field">${brcNumericInput(item,brcDraft[key],'a',instance)}</div>`;
 }
 function brcConfigTable(title,headers,rows){
  return `<section class="brc-clause-group"><h4>${title}</h4><div class="brc-config-scroll"><table class="brc-config-table brc-columns-${headers.length}"><thead><tr>${headers.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.map(([label,...cells])=>`<tr><th scope="row">${label}</th>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;

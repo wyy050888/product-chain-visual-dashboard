@@ -15,6 +15,29 @@ const cases=[
 const labAnalysisTitle='④ 市场问题机分析';
 const workbook=role=>readFile(new URL('../../assets/templates/quality-weekly/'+role+'.xlsx',import.meta.url));
 
+async function checkWeeklyDock(toolbar){
+ const result=await toolbar.evaluate(async bar=>{
+  const header=bar.closest('.pc-personnel-header'),title=header.querySelector('.sectionhead');
+  const table=document.querySelector('#qc-weekly-report .qc-weekly-table');
+  const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const start=scrollY,top=table.getBoundingClientRect().top;
+  window.scrollBy({top:360,behavior:'instant'});
+  await settle();
+  const rect=bar.getBoundingClientRect(),head=header.getBoundingClientRect();
+  const visible=[...bar.querySelectorAll('[aria-selected="true"],.qc-weekly-actions button')].every(button=>{
+   const r=button.getBoundingClientRect();
+   return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  });
+  const pinned=Math.abs(head.top-parseFloat(getComputedStyle(header).top))<1&&
+   Math.abs(rect.top-title.getBoundingClientRect().bottom)<1;
+  const moved=top-table.getBoundingClientRect().top;
+  window.scrollTo({top:start,behavior:'instant'});
+  await settle();
+  return {visible,pinned,moved};
+ });
+ assert(result.moved>250&&result.visible&&result.pinned,'周报表格滚动时，岗位、人员与操作按钮紧贴标题并保持可见');
+}
+
 export async function qualityPeopleWeekly(page){
  await page.clock.setFixedTime(new Date('2026-12-01T04:00:00Z'));
  const href=new URL('品质中心.html',page.url()).href;
@@ -24,16 +47,16 @@ export async function qualityPeopleWeekly(page){
   await page.locator('[data-qc-people-view="weekly"]').click();
  };
  await open();
- const panel=page.locator('#qc-people-weekly');
- const roles=panel.locator('[data-qc-weekly-role]'),persons=panel.locator('[data-qc-weekly-person]');
+ const panel=page.locator('#qc-people-weekly'),toolbar=page.locator('[data-qc-weekly-toolbar]');
+ const roles=toolbar.locator('[data-qc-weekly-role]'),persons=toolbar.locator('[data-qc-weekly-person]');
  const questionHelp=panel.locator('.metric-help,[data-metric-rule],[data-metric-text-label],[data-qc-rule]');
  const value=key=>panel.locator('[data-qc-cell="'+key+'"]');
- const downloadButton=panel.getByRole('button',{name:'下载周报',exact:true});
+ const downloadButton=toolbar.getByRole('button',{name:'下载周报',exact:true});
  const downloadReport=async(address)=>{
   const pending=page.waitForEvent('download');
   await downloadButton.click();
   const file=await pending,name=file.suggestedFilename();
-  assert(name.includes(await panel.locator('[data-qc-weekly-person][aria-selected="true"]').innerText()));
+  assert(name.includes(await toolbar.locator('[data-qc-weekly-person][aria-selected="true"]').innerText()));
   assert.match(name,/2026-11-30 至 2026-12-06\.xlsx$/);
   const bytes=await readFile(await file.path()),book=inspectImportWorkbook(bytes);
   assert(book.rows.find(item=>item.row===Number(address.match(/\d+$/)[0])).values.includes(await value(address).innerText()));
@@ -41,14 +64,15 @@ export async function qualityPeopleWeekly(page){
  };
  const dialog=page.locator('dialog[open]').filter({has:page.locator('input[type="file"]')});
  const upload=async(buffer,show=true)=>{
-  if(show)await panel.locator('[data-qc-weekly-upload]').click();
+  if(show)await toolbar.locator('[data-qc-weekly-upload]').click();
   await dialog.locator('input[type="file"]').setInputFiles({name:'本周填报.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer});
   await dialog.getByRole('button',{name:'确认导入',exact:true}).click();
  };
  assert.deepEqual(await roles.evaluateAll(nodes=>nodes.map(node=>node.dataset.qcWeeklyRole)),cases.map(([key])=>key));
+ assert.deepEqual(await roles.allTextContents(),['PQM','PQE','SQE','实验室工程师','体系工程师']);
  assert(await page.locator('[data-qc-weekly-week]').isVisible());
  for(const [role,edits,address] of cases){
-  await panel.locator('[data-qc-weekly-role="'+role+'"]').click();
+  await toolbar.locator('[data-qc-weekly-role="'+role+'"]').click();
   assert(await persons.count()>0);
   if(role==='sqe'){
    assert.equal(await persons.first().innerText(),'裴龙飞');
@@ -74,12 +98,15 @@ export async function qualityPeopleWeekly(page){
   assert(await table.locator('.qc-weekly-note').evaluateAll((rows,count)=>rows.every(row=>
    row.cells.length===1&&row.cells[0].colSpan===count&&row.cells[0].textContent.trim()),columns));
   if(role==='pqm'){
+   await checkWeeklyDock(toolbar);
    const lines=await value('B26').evaluate(cell=>{
     const range=document.createRange();range.selectNodeContents(cell);return range.getClientRects().length;
    });
    assert.equal(lines,1,'宽屏下的整改关闭口径应横向排成一行');
   }
   const buffer=await workbook(role);
+  if(role==='pqm')assert.match(await value('B2').innerText(),/在池产品简称.*全平台累计 GSV 最高的 SPU.*主销平台/);
+  if(role==='system')assert.match(inspectImportWorkbook(buffer).rows.find(row=>row.row===8).values.join(''),/新品退货达标/);
   if(role==='pqe'){
    for(const row of [15,16,17,18,19,20,21,22,23,24,28,29,30,31])assert.equal(await detailRow(row).count(),0);
   }
@@ -91,7 +118,7 @@ export async function qualityPeopleWeekly(page){
    assert.match(await panel.locator('.qc-weekly-bar').first().getAttribute('title'),/^竞品测试 · /);
    for(const row of [6,7,21,22])assert.equal(await table.locator('[data-qc-row="'+row+'"]').count(),0);
   }
-  await panel.locator('[data-qc-weekly-upload]').click();
+  await toolbar.locator('[data-qc-weekly-upload]').click();
   const gettingTemplate=page.waitForEvent('download');
   await dialog.getByRole('button',{name:'下载岗位模板'}).click();
   assert((await readFile(await (await gettingTemplate).path())).equals(buffer));
@@ -99,6 +126,12 @@ export async function qualityPeopleWeekly(page){
   await dialog.waitFor({state:'hidden'});
   await value(address).waitFor();
   assert.equal(await value(address).innerText(),edits[address]);
+  if(role==='pqm'||role==='system'){
+   const prior=role==='pqm'?{B2:'判定口径见第二列；卡点只写一句话，不写过程。节点按期完成的只填数字。'}:{D8:'企标、立项、复盘、90天管控'};
+   await upload(editImportWorkbookCells(buffer,{...edits,...prior}));
+   await dialog.waitFor({state:'hidden'});
+   assert.equal(await value(address).innerText(),edits[address]);
+  }
   await upload(await downloadReport(address));
   await dialog.waitFor({state:'hidden'});
   assert.equal(await questionHelp.count(),0,`${role} 重新导入后不显示问号提示`);
@@ -154,7 +187,7 @@ export async function qualityPeopleWeekly(page){
    assert.equal(await value('B2').count(),0);
   }
  }
- await panel.locator('[data-qc-weekly-role="pqm"]').click();
+ await toolbar.locator('[data-qc-weekly-role="pqm"]').click();
  assert.equal(await value('D31').innerText(),'试产复核');
  await persons.nth(1).click();
  assert(await downloadButton.isDisabled());

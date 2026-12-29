@@ -24,15 +24,15 @@ function rpViolationField(field,platform){
  return rpViolationMetricAllowed(field.key,platform)?field:{...field,value:'--',sortValue:null,tone:'rp-quality-gray',target:'',targetTone:'',hint:''};
 }
 function rpQualityMoney(yuan){return pfMoneyYuan(yuan).replace(/元$/,'')}
-function rpQualitySummaryDetail(actual,year,target){
+function rpQualitySummaryDetail(actual,target,exceeded,periodLabel){
  const separator='<span class="rp-quality-summary-slash" aria-hidden="true"> / </span>';
  const labels=[],values=[];
  if(actual!==null){
   labels.push('<span>次数</span>');
-  values.push(`<span data-rp-summary-count>${actual}</span>`);
+  values.push(`<span data-rp-summary-count${exceeded?' class="target-missed"':''}>${actual}</span>`);
  }
  if(target!==null){
-  labels.push(`<span>${String(year).slice(-2)}年考核</span>`);
+  labels.push(`<span>${esc(periodLabel)}上限</span>`);
   values.push(`<span data-rp-summary-target>${target}</span>`);
  }
  return `<dd class="rp-quality-summary-detail">
@@ -64,18 +64,25 @@ function rpQualitySummaryMarkup(rows){
   {key:'offShelf',label:'链接下架',value:totals.offShelf,format:times},
   {key:'drop',label:'链接掉权',value:totals.dropCount,format:times}
  ];
- const period=periodFor('risk'),targetYear=Number(upWindow(period).end.slice(0,4));
+ const period=periodFor('risk'),end=period.end||upWindow(period).end;
+ // 日区间只切换上限的月份，实际次数仍按所选起止日期统计。
+ const limitPeriod=['day','recent30'].includes(period.mode)
+  ?{mode:'month',year:+end.slice(0,4),value:+end.slice(5,7)}:period;
+ const limitLabel=periodShortText(limitPeriod);
  const periodLabel=periodShortText(period).replace('近30天','近30日').replace('当日','所选期间');
  const heading=`<div class="rp-quality-summary-period"><strong>全平台合计（品质违规）</strong> <span>${esc(periodLabel)}</span></div>`;
  const summaryLabel=`${esc(periodLabel)}全平台品质违规汇总`;
+ const company=pcChain()===null&&qcRiskChainScope(0)===null&&Object.values(rpCardProductFilters(0)).every(value=>!pfSelected(value).length);
  const items=metrics.map(({key,label,value,format,actualCount})=>{
-  const tone=value===0?'muted':['violations','products'].includes(key)?'total':'risk';
+  let tone=value===0?'muted':['violations','products'].includes(key)?'total':'risk';
   const hasTarget=qcViolationTargetFields.some(([metric])=>metric===key);
-  const targetCount=hasTarget?qcAnnualViolationTarget(targetYear,key):null;
-  const target=hasTarget?(targetCount===null?'—':times(targetCount)):null;
+  const targetCount=company&&hasTarget?ltYearPart(qcAnnualViolationTarget(limitPeriod.year,key),limitPeriod):null;
+  const exceeded=goalMissed(actualCount??value,targetCount,'lte');
+  if(hasTarget)tone='normal';
+  const target=targetCount===null?null:times(targetCount);
   const actual=actualCount===undefined?null:times(actualCount);
-  const primary=`<dd class="rp-quality-summary-value"${hasTarget&&actual===null?' data-rp-summary-count':''}>${format(value)}</dd>`;
-  const details=actual===null&&!hasTarget?'':rpQualitySummaryDetail(actual,targetYear,target);
+  const primary=`<dd class="rp-quality-summary-value${exceeded&&actual===null?' target-missed':''}"${hasTarget&&actual===null?' data-rp-summary-count':''}>${format(value)}</dd>`;
+  const details=actual===null&&target===null?'':rpQualitySummaryDetail(actual,target,exceeded,limitLabel);
   return `<div class="rp-quality-summary-metric" data-rp-summary="${key}" data-tone="${tone}"><dt>${label}</dt>${primary}${details}</div>`;
  }).join('');
  return `<div class="rp-quality-summary"><div class="rp-quality-summary-header">${heading}${rpBoardControlSlot(0)}</div><dl class="rp-quality-summary-metrics" aria-label="${summaryLabel}">${items}</dl></div>`;

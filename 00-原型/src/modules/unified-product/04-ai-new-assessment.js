@@ -16,7 +16,9 @@ function upAiNewAssessment(product,end){
  const firstRange=firstSuccess?nspApprovalPeriodRange(firstSuccess.quarter):null;
  const firstFacts=firstRange&&!firstSuccess.approval?nspAssessmentFacts(series,series.actualLaunch>firstRange.start?series.actualLaunch:firstRange.start,firstSuccess.date):null;
  const firstRule=firstRange?brcResultText(group,brcSuccessConditions(false,firstRange.start)):null;
- return {kind:'new',shortName:series.shortName,periodKey:period.key,start:period.start,end,firstSuccess,firstRule,
+ const result=nspPoolStatus(series,end).inNewPool?nspReturnRows([series],period)[0]?.returnAssessment:null;
+ const returnReview=result?{name:result.member.name,platform:result.main.platform,rate:result.main.returnRate,target:result.returnTarget,passed:result.passed}:null;
+ return {kind:'new',returnReview,shortName:series.shortName,periodKey:period.key,start:period.start,end,firstSuccess,firstRule,
   firstFacts:firstFacts?{gsvCents:firstFacts.gsvCents,profitRate:firstFacts.profitRate,returnRate:firstFacts.returnRate}:null,facts,status,
   rule:brcResultText(group,conditions),gaps:[...new Set(gaps)]};
 }
@@ -28,11 +30,13 @@ function upAiNewActualText(facts){
 function upAiNewAssessmentText(a){
  const success=a.firstSuccess,period=success?.quarter||a.periodKey;
  const status=nspSuccessQuarterLabel(period)+'新品考核'+a.status+(success?'（'+success.date+'）':'');
- if(!a.facts||period!==a.periodKey)return status+'。';
+ const check=a.returnReview;
+ const review=check?nspSuccessQuarterLabel(a.periodKey)+'退货考核'+(check.passed?'达标':'未达标')+'。'+check.name+'在'+check.platform+'的总退率为'+upPercent(check.rate)+'，目标为'+upPercent(check.target)+'。':'';
+ if(!a.facts||period!==a.periodKey)return status+'。'+review;
  const actual=upAiNewActualText(a.facts);
  const labels={gsv:'GSV',profitRate:'利润率',returnRate:'总退率'};
  const gaps=!success&&a.gaps.length?'待改善项为'+a.gaps.map(key=>labels[key]).join('、')+'。':'';
- return status+'。'+actual+'。当季成功条件为'+a.rule+'。'+gaps;
+ return status+'。'+actual+'。当季成功条件为'+a.rule+'。'+gaps+review;
 }
 
 function upAiNewVerdict(a){

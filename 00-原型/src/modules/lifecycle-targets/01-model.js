@@ -1,10 +1,22 @@
 const ltStorageKey='lifecycle-quarter-targets-v1';
+// 迭代上品只有链群目标，没有独立的生命周期阶段。使用稳定键，避免改变旧表行号。
+const ltIterationLaunch={id:'iteration-launch',name:'迭代上品'};
+const ltPlanConfig=plan=>plan===ltIterationLaunch.id?ltIterationLaunch:ltPlans[plan];
+const ltBrandPlanIndexes=ltPlans.flatMap(({stage},index)=>stage===ltQualityStage?[]:[index]);
+const ltEditorPlans=ltBrandPlanIndexes.flatMap(i=>ltPlans[i].id==='selected-launch'?[i,ltIterationLaunch.id]:[i]);
+function ltLegacyIterationValue(year,category,q){
+ try{
+  const rows=JSON.parse(localStorage.getItem('product-chain-targets-v1/chain-iteration/'+year)||'{}');
+  const value=rows[ltCategories[category]]?.[q??4];
+  return ltNumeric(value)?value:null;
+ }catch{return null}
+}
 const ltClone=value=>JSON.parse(JSON.stringify(value));
 const ltNumeric=value=>Number.isSafeInteger(value)&&value>=0&&value<=199998;
-const ltTargetLimit=(category,brand='')=>category===3&&!brand?199998:99999;
-const ltValidCell=(value,category=0,brand='')=>ltNumeric(value)&&value<=ltTargetLimit(category,brand);
+const ltTargetLimit=(category,brand='',plan)=>!brand&&(category===3||plan===ltIterationLaunch.id)?199998:99999;
+const ltValidCell=(value,category=0,brand='',plan)=>ltNumeric(value)&&value<=ltTargetLimit(category,brand,plan);
 const ltConfigured=ltNumeric;
-const ltSupportsBrand=(category,brand,plan)=>Boolean(ltCategories[category]&&typeof brand==='string'&&brand.trim()&&ltPlans[plan]&&ltPlans[plan].stage!==ltInnovationStage);
+const ltSupportsBrand=(category,brand,plan)=>Boolean(ltCategories[category]&&typeof brand==='string'&&brand.trim()&&ltPlans[plan]&&ltPlans[plan].stage!==ltQualityStage);
 const ltPreviousCorrectionStart=9;
 const ltPreviousPlanCount=ltPreviousCorrectionStart+ltCorrectionPlans.length;
 const ltPlanRowCount=length=>length===ltPlans.length||length===ltPreviousPlanCount;
@@ -74,6 +86,7 @@ try{
     migrated.innovationAnnual=data.innovationAnnual.map((value,c)=>ltValidCell(value,c)?value:null);
    }else if(year==='2026')ltApplyGoals2026(migrated);
    const brandValues=ltReadBrandTargets(data.brandValues);
+   if(data.periodGoals)migrated.periodGoals=data.periodGoals;
    ltStore.years[year]={...migrated,...(Object.keys(brandValues).length?{brandValues}:{}),revision:Number.isSafeInteger(data.revision)?data.revision:0,updatedAt:typeof data.updatedAt==='string'?data.updatedAt:null};
   }
  }
@@ -90,27 +103,64 @@ function ltTargetRows(year,category,brand=''){
  return year===2026?ltSampleBrandTargets(category,brand):ltPlans.map(()=>Array(4).fill(null));
 }
 // 零目标参与分摊；空目标保留null，不能分摊成三个0。
+function ltYearPart(annual,period){
+ if(!Number.isSafeInteger(annual))return null;
+ if(period.mode==='year')return annual;
+ if(!['quarter','month'].includes(period.mode))return null;
+ const q=period.mode==='quarter'?period.value:Math.ceil(period.value/3);
+ const quarter=Math.floor(annual/4)+Number(q<=annual%4);
+ return period.mode==='quarter'?quarter:ltMonthValue(quarter,period.value);
+}
 function ltMonthValue(value,month){if(!ltConfigured(value))return null;const offset=(month-1)%3;return Math.floor(value/3)+(offset<value%3?1:0)}
 function ltAggregate(values){
  const known=values.filter(ltConfigured);
  const state=known.length&&known.length===values.length?'complete':known.length?'partial':'missing';
  return {value:state==='complete'?known.reduce((a,b)=>a+b,0):null,state,label:state==='complete'?'':state==='partial'?'目标不完整':'未配置'};
 }
-function ltTargetFor(stage,categories,period,annual=false,grid=ltYearValues(period.year),kind=''){
- const saved=ltStore.years[period.year];
- if(stage===ltInnovationStage&&(annual||period.mode==='year')&&grid===saved?.values&&saved.innovationAnnual){
-  const plan=ltPlans.findIndex(item=>item.stage===stage);
-  return ltAggregate(categories.map(c=>saved.innovationAnnual[c]??ltAggregate(grid[c][plan]).value));
+// 自研、自选已由计划区分。保留原键末尾空位，继续读取已保存的目标。
+function ltScopeKey(category,plan,brand=''){
+ return JSON.stringify([category,ltPlanConfig(plan).id,brand,'']);
+}
+function ltPlanValue(year,category,plan,q,brand='',data=ltStore.years[year]){
+ const {stage}=ltPlanConfig(plan);
+ const key=ltScopeKey(category,plan,brand);
+ const saved=data?.periodGoals?.[key];
+ if(Object.hasOwn(saved??{},q??'annual'))return saved[q??'annual'];
+ // 显式清空同样覆盖旧配置，禁止旧目标回填。
+ if(plan===ltIterationLaunch.id)return brand?null:ltLegacyIterationValue(year,category,q);
+ if(stage===ltQualityStage){
+  if(category!==-1||brand)return null;
+  if(q===null)return +year===2026?(ltPlans[plan].kind==='普通'?36:24):null;
+  return ltYearPart(ltPlanValue(year,-1,plan,null,'',data),{mode:'quarter',value:q+1});
  }
+ if(q!==null)return ltTargetRows(year,category,brand)[plan][q];
+ if(stage===ltInnovationStage&&!brand&&data?.innovationAnnual)return data.innovationAnnual[category];
+ if(+year!==2026)return null;
+ const seed=brand?ltSampleBrandTargets(category,brand):ltReference2026.values[category];
+ return ltAggregate(seed[plan]).value;
+}
+function ltPlanPeriod(year,category,plan,period,annual=false,brand=''){
+ const byYear=annual||period.mode==='year',month=period.mode==='month';
+ const q=byYear?null:month?Math.floor((period.value-1)/3):period.value-1;
+ const value=ltPlanValue(year,category,plan,q,brand);
+ return !byYear&&month?ltMonthValue(value,period.value):value;
+}
+function ltTargetFor(stage,categories,period,annual=false,grid=ltYearValues(period.year),kind=''){
+ const plans=ltPlans.flatMap((p,i)=>p.stage===stage&&(!kind||p.kind===kind)?[i]:[]);
+ if(stage===ltQualityStage){
+  if(!ltCategories.every((_,i)=>categories.includes(i)))return ltAggregate([]);
+  return ltAggregate(plans.map(i=>ltPlanPeriod(period.year,-1,i,period,annual)));
+ }
+ if(annual||period.mode==='year')return ltAggregate(categories.flatMap(c=>plans.map(i=>ltPlanPeriod(period.year,c,i,period,annual))));
  return ltPeriodTarget(stage,categories,period,annual,(category,plan,quarter)=>{
   const parts=category===3&&grid===ltYearValues(period.year)?ltStore.years[period.year]?.mergedParts?.[plan]?.[quarter]:null;
   return parts||[grid[category][plan]?.[quarter]];
  },kind);
 }
 function ltBrandTargetFor(stage,category,brand,period,annual=false){
- if(!brand||stage===ltInnovationStage)return ltAggregate([]);
- const rows=ltTargetRows(period.year,category,brand);
- return ltPeriodTarget(stage,[category],period,annual,(_,plan,quarter)=>[rows[plan][quarter]]);
+ if(!brand||stage===ltQualityStage)return ltAggregate([]);
+ const i=ltPlans.findIndex(p=>p.stage===stage);
+ return ltAggregate([ltPlanPeriod(period.year,category,i,period,annual,brand)]);
 }
 function ltPeriodTarget(stage,categories,period,annual,readQuarter,kind=''){
  const start=annual||period.mode==='year'?1:period.mode==='quarter'?(period.value-1)*3+1:period.value;
@@ -131,9 +181,9 @@ const ltEditor={year:+dashboardToday().slice(0,4),category:0,expandedPlans:new S
 // 单个合法值即写入；存储失败时保留上一份已生效配置，不提交其他输入。
 function ltSetTarget(year,category,plan,quarter,value,brand=''){
  if(brand&&!ltSupportsBrand(category,brand,plan))return {ok:false,error:'该计划不支持当前品牌目标'};
- const limit=ltTargetLimit(category,brand);
- if(value!==null&&!ltValidCell(value,category,brand))return {ok:false,error:'目标须为0至'+limit.toLocaleString('en-US')+'的整数'};
- const before=quarter===null?ltStore.years[year]?.innovationAnnual?.[category]??null:ltTargetRows(year,category,brand)[plan][quarter];
+ const limit=ltTargetLimit(category,brand,plan);
+ if(value!==null&&!ltValidCell(value,category,brand,plan))return {ok:false,error:'目标须为0至'+limit.toLocaleString('en-US')+'的整数'};
+ const before=ltPlanValue(year,category,plan,quarter,brand);
  if(before===value)return {ok:true,changed:false};
  try{ltCommitTargetChanges(year,[{category,plan,quarter,before,after:value,...(brand?{brand}:{})}],{kind:'manual'});return {ok:true,changed:true}}
  catch(error){return {ok:false,error:error.message}}

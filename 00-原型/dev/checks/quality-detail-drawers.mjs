@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 
 export async function checkQualityDetails(page,card,expected){
  const drawer=page.locator('#dialogbody .qc-quality-detail');
- const buttons=card.locator('[data-qc-quality-detail]');
+ const focus=await card.locator('.qc-focus').count()>0;
+ const buttons=card.locator('[data-qc-quality-detail]:not([data-type="自选"],[data-type="自研"])');
  assert.equal(await buttons.count(),expected.length);
  for(const [i,[detail,cycle,kind]] of expected.entries()){
   const link=buttons.nth(i);
-  const rate=await link.textContent();
-  const counts=await card.locator('.qc-product-counts').nth(i).locator('b').allTextContents();
+  const rate=await link.locator('[data-drill-value]').textContent();
+  const counts=focus&&detail!=='closure'?(await card.locator('[data-pc-metric="'+detail+'"] .qnote em').innerText()).match(/\d+/g).reverse():await card.locator('.qc-product-counts').nth(i).locator('b').allTextContents();
   if(detail==='closure'){
    const [next]=await Promise.all([page.waitForEvent('popup',{timeout:12000}),link.click()]);
    try{
@@ -69,11 +70,12 @@ export async function checkQualityDetails(page,card,expected){
   assert.equal(await drawer.getAttribute('data-detail'),detail);
   const status=drawer.locator('.qcd-filters > :first-child');
   assert.equal(await status.getAttribute('aria-label'),'考核结果');
-  assert.equal(await status.locator('[data-qcd-state]').count(),4);
+  assert.equal(await status.locator('[data-qcd-state]').count(),detail==='first'?4:3);
   assert.equal(await drawer.locator('.qcd-summary strong b').innerText(),rate);
   assert.equal(await drawer.locator('.qcd-summary [data-qcd-state]').count(),0);
   assert.deepEqual((await drawer.locator('[data-qcd-state] span').allTextContents()).slice(0,2),counts);
   const search=drawer.locator('input[type=search]');
+  const size=Math.min(20,Number(counts[0]));
   const selected=key=>drawer.locator(`[data-qcd-filter="${key}"][aria-pressed=true]`);
   assert.equal(await drawer.locator('.qcd-filters select,.qcd-summary select').count(),0);
   assert.equal(await search.inputValue(),await link.getAttribute('data-owner'));
@@ -81,7 +83,7 @@ export async function checkQualityDetails(page,card,expected){
   for(const group of await drawer.locator('.qcd-filters [role=group]').all()){
    assert.equal(await group.locator('[aria-pressed=true] span').innerText(),counts[0]);
   }
-  assert.equal(await drawer.locator('.pp-product>img').count(),Number(counts[0]));
+  assert.equal(await drawer.locator('.pp-product>img').count(),size);
   if(!await search.inputValue()){
    const owners=drawer.locator('tbody tr td:nth-child(2)');
    const name=await owners.first().innerText();
@@ -89,25 +91,25 @@ export async function checkQualityDetails(page,card,expected){
    assert((await owners.allTextContents()).every(value=>value===name));
    assert.equal(await selected('chain').locator('span').innerText(),String(await owners.count()));
    await search.fill('');
-   assert.equal(await owners.count(),Number(counts[0]));
+   assert.equal(await owners.count(),size);
   }
   {
    const first=detail==='first';
    assert.deepEqual(await drawer.locator('th:not([aria-sort])').allTextContents(),['产品信息','品质','考核结果','操作']);
    assert.equal(await drawer.locator('th:not([aria-sort]) button').count(),0);
-   assert((await drawer.locator('thead').innerText()).includes(first?'首批总退货率':'近30天总退货率'));
+   assert((await drawer.locator('thead').innerText()).includes(first?'首批总退货率':'目标总退'));
    assert.equal(await selected('quarter').count(),first?0:1);
-   const deltas=await drawer.locator('tbody tr').evaluateAll((rows,offset)=>rows.map(row=>{
-    const date=i=>Date.parse('20'+row.cells[i].textContent.replaceAll('/','-'));
-    return (date(offset)-date(2))/86400000;
-   }),first?3:4);
-   assert(deltas.every(n=>n===(first?15:89)));
-   assert.match(await drawer.locator('tbody tr').first().locator('td').nth(-3).innerText(),/^\+?[\d.]+%$/);
-   if(!first){
-    await drawer.locator('[data-qcd-state=待复盘]').click();
-    assert(await drawer.locator('tbody small').count()>0);
-    assert.equal(await drawer.locator('strong b').innerText(),rate);
+   if(first){
+    const deltas=await drawer.locator('tbody tr').evaluateAll(rows=>rows.map(row=>{
+     const date=i=>Date.parse('20'+row.cells[i].textContent.replaceAll('/','-'));
+     return (date(3)-date(2))/86400000;
+    }));
+    assert(deltas.every(n=>n===15));
+   }else{
+    assert.match(await drawer.locator('thead').innerText(),/产品简称.*主销渠道.*总退.*目标总退/s);
+    assert.equal(await drawer.locator('[data-qcd-state=待复盘]').count(),0);
    }
+   assert.match(await drawer.locator('tbody tr').first().locator('td').nth(-3).innerText(),/^[+-]?[\d.]+%$/);
    await drawer.locator('[data-qcd-state=未达标]').click();
    const name=await drawer.locator('.pp-product b').first().textContent();
    await drawer.locator('input[type=search]').fill(name);

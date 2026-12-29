@@ -17,7 +17,7 @@ function qcCostDetailRows(data,start,end){
 function qcCostSummary(rows,period,showTargets,started,plan){
  // 数量按实际立项日期统计，金额继续使用收益明细。
  const quantities=started??rows;
- const showCounts=started&&plan.available;
+ const showCounts=started&&plan.available&&showTargets;
  const counts=ltCorrectionPlans.map(({kind})=>{
   const label=kind+'整改';
   const actual=quantities.filter(row=>row.correctionType.endsWith(label)).length;
@@ -26,25 +26,26 @@ function qcCostSummary(rows,period,showTargets,started,plan){
  });
  const total=ltAggregate(counts.map(item=>item.target)).value;
  counts.unshift({label:started?'整改立项':'整改项目',actual:quantities.length,target:total});
+ const money=qcCorrectionTargetFields.map(([key,label])=>({key,label,target:showTargets?qcCorrectionPeriodTarget(period,key):null}));
+ const actualOnly=!money.some(item=>Number.isFinite(item.target))&&!(showCounts&&counts.some(item=>Number.isFinite(item.target)));
  const quantity=counts.map(({label,actual,target},i)=>{
   const gap=target===null?null:actual-target;
   const tone=showCounts&&gap<0?' class="target-missed"':'';
   const fact=i?`<div class="qc-count-split"><span>${label}</span><b${tone}>${fmt(actual)} <small>个</small></b></div>`
-   :`<dl><dt>${label}</dt><dd${tone}>${fmt(actual)} <small>个</small></dd></dl>`;
-  return `<div>${fact}${showCounts?`<div class="qc-summary-foot"><span>目标 <b data-qc-count-target>${target===null?'—':fmt(target)}</b></span>
+   :`<dl><dt>${actualOnly?qcSectionIcon('项目管理'):''}${label}</dt><dd${tone}>${fmt(actual)} <small>个</small></dd></dl>`;
+  return `<div>${fact}${showCounts&&Number.isFinite(target)?`<div class="qc-summary-foot"><span>目标 <b data-qc-count-target>${target===null?'—':fmt(target)}</b></span>
    <span>差额 <b data-qc-count-gap class="${qcGapTone(gap)}">${gap===null?'—':(gap>0?'+':'')+fmt(gap)}</b></span></div>`:''}</div>`;
  }).join('');
- const amounts=qcCorrectionTargetFields.map(([key,label])=>{
+ const amounts=money.map(({key,label,target})=>{
   const missing=rows.length&&rows.every(row=>row[key]==null);
   const actual=missing?null:rows.reduce((sum,row)=>sum+Math.round((row[key]??0)*100),0);
-  const target=showTargets?qcCorrectionPeriodTarget(period,key):null;
   const gap=target===null||actual===null?null:actual-target;
   return `<div class="qc-summary-amount" data-qc-amount="${key}">
-   <dl><dt>${label}</dt><dd${goalMissed(actual,target)?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
-   ${showTargets?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${goalMissed(actual,target)?'red':gap?'green':'muted'}">${qcCostWan(gap,true)}</b></div>
-   <div class="qc-summary-foot"><span>目标</span><b data-qc-cost-target>${qcCostWan(target)}</b></div>`:''}</div>`;
+   <dl><dt>${actualOnly?qcSectionIcon(label):''}${label}</dt><dd${goalMissed(actual,target,key==='totalInvestment'?'lte':'gte')?' class="target-missed"':''}>${qcCostWan(actual)}</dd></dl>
+   ${Number.isFinite(target)?`<div class="qc-summary-gap"><span>差额</span><b data-qc-cost-gap class="${goalMissed(actual,target,key==='totalInvestment'?'lte':'gte')?'red':gap?'green':'muted'}">${qcCostWan(gap,true)}</b></div>
+   <div class="qc-summary-foot"><span>${key==='totalInvestment'?'上限':'目标'}</span><b data-qc-cost-target>${formatTargetAmount(target/qcCentsPerWan,true)} <small class="qc-money-unit">万元</small></b></div>`:''}</div>`;
  }).join('');
- return `<div class="qc-cost-summary qc-benefit-summary" role="group" aria-label="整改项目统计与收益" data-metric-help-disabled>
+ return `<div class="qc-cost-summary qc-benefit-summary${actualOnly?' qc-actual-only':''}" role="group" aria-label="整改项目统计与收益" data-metric-help-disabled>
   <div class="qc-summary-counts">${quantity}</div>${amounts}</div>`;
 }
 function qcGapTone(gap){return !gap?'muted':gap>0?'green':'red'}
@@ -106,6 +107,7 @@ function qcCreateCostSection(){
  }
  function paint(){
   const today=dashboardSyncDate();qcCostState.date||=today;
+  if(qcCostState.metric==='planned'&&(owner.trim()||!fullScope||type!=='all'||qcCostState.category!=='all'))qcCostState.metric='';
   const {mode,date,metric,status}=qcCostState,category=costScope?.length===1?categories[0]:qcCostState.category;
   const period=pcPeoplePeriod(mode,date);
   const selection=periodKey(period)+'/'+today;

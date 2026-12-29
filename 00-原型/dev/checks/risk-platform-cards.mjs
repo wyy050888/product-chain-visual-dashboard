@@ -81,15 +81,15 @@ export async function riskPlatformCards(page){
   }
  };
  const selectedValues=kind=>board(kind).locator('[data-rp-card-platform]').evaluate(e=>[...e.selectedOptions].map(o=>o.value));
- const checkSelection=async (expected,returnExpected=['抖音','天猫'])=>{
-  for(const kind of [0,6]){assert.deepEqual(await selectedValues(kind),kind===0?expected:returnExpected,'产品两榜独立所选平台');assert.equal(await board(kind).locator('.rp-platform-tags').getAttribute('role'),'group');}
+ const checkSelection=async expected=>{
+  for(const kind of [0,6,8]){assert.deepEqual(await selectedValues(kind),kind===0?expected:['all'],'违规、恶化、偏差三榜独立选择平台');assert.equal(await board(kind).locator('.rp-platform-tags').getAttribute('role'),'group');}
   for(const kind of [0,6])for(const card of await board(kind).locator('.rp-platform-product').all()){
-   const selection=kind===0?expected:returnExpected,visible=selection[0]==='all'?platforms:selection;
+   const selection=kind===0?expected:['all'],visible=selection[0]==='all'?platforms:selection;
    const rows=await card.locator('[data-rp-platform-row][role=group]').evaluateAll(es=>es.map(e=>e.dataset.rpPlatformRow));
    assert(rows.length>0&&rows.every(platform=>visible.includes(platform)),'卡片至少有一个所选命中平台');
   }
  };
- await verifyShopPlatformIsolation(page);await verifyProductPlatformIsolation(page);await checkSelection(['抖音','天猫']);
+ await checkSelection(['抖音','天猫']);await verifyShopPlatformIsolation(page);await verifyProductPlatformIsolation(page);await checkSelection(['抖音','天猫']);
  assert.deepEqual(await board(0).locator('.rp-quality-summary dt').allTextContents(),['总违规次数','总违规产品','平台罚款','资金冻结','链接下架','链接掉权']);
  assert.deepEqual(await board(0).locator('[data-rp-summary-target]').evaluateAll(nodes=>nodes.map(node=>node.closest('[data-rp-summary]').dataset.rpSummary)),['frozen','offShelf']);
  assert.equal(await summaryPeriod(),'全平台合计（品质违规） 近30日');
@@ -120,10 +120,10 @@ export async function riskPlatformCards(page){
  await checkSelection(['抖音','天猫']);assert.deepEqual(await board(0).locator('[data-rp-platform-option]').allTextContents(),counts,'切换不改变各平台数量');
  const keyboard=board(0).locator('[data-rp-platform-option="天猫"]');await keyboard.focus();await keyboard.press('ArrowRight');await checkSelection(['抖音','天猫']);
  await page.keyboard.press(' ');await checkSelection(['抖音','天猫','京东']);await page.keyboard.press('Enter');await checkSelection(['抖音','天猫']);
- for(const kind of [0,6]){
+ for(const kind of [0,6,8]){
   await board(kind).locator('[data-risk]').click();const control=page.locator(kind===0?'#qr-list-platform':'#rf-return-platform');
-  assert.equal(await control.evaluate(e=>e.multiple),true);assert.deepEqual(await control.evaluate(e=>[...e.selectedOptions].map(o=>o.value)),['抖音','天猫'],'完整榜单继承多选');
-  await control.selectOption('京东',{force:true});await page.locator('#close').click();await checkSelection(['抖音','天猫']);
+  assert.equal(await control.evaluate(e=>e.multiple),true);assert.deepEqual(await control.evaluate(e=>[...e.selectedOptions].map(o=>o.value)),kind===0?['抖音','天猫']:['all'],'完整榜单继承对应榜单的平台');
+  await control.selectOption('京东',{force:true});if(kind===8){await page.locator('[data-rp-reset]').click();assert.equal(await control.inputValue(),'all','退货偏差榜重置为全平台')}await page.locator('#close').click();await checkSelection(['抖音','天猫']);
  }
  await board(0).screenshot({path:'outputs/risk-platform-quality-1920.png'});
  assert.equal(await board(0).locator('.rp-platform-product').count(),6);assert.equal(await board(6).locator('.rp-return-row').count(),6);

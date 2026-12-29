@@ -34,7 +34,6 @@ const ppLifecycleRender=renderLife;
 renderLife=function(...args){const previous=ppLifecycleReadCache;ppLifecycleReadCache=new Map();try{return ppLifecycleRender(...args)}finally{ppLifecycleReadCache=previous}};
 function ppLifecycleCompletionToast(scope,stage=lifeIndex,chain='all',brand=''){
  if(!['period','year'].includes(scope))return false;
- if(stage===ltInnovationStage&&pcIsActive())chain=pcChain()??'all';
  const p=periodFor('lifecycle'),annual=scope==='year'||p.mode==='year';
  const period=p.year+'年'+(annual?'':p.mode==='quarter'?'第'+p.value+'季度':p.value+'月');
  const chainCondition=chain!=='all'&&chains[Number(chain)]?'\n链群 = '+chains[Number(chain)]:'';

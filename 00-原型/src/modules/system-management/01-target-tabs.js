@@ -57,6 +57,7 @@ const registerProductChainTarget=smCreateTargetGroup('产品链目标',[
   route:key==='new'?brcRoute:brcRoute+'-'+key,aliases:key==='stock'?[turnoverTargetRoute]:[]}))
 ]);
 const registerProductTarget=smCreateTargetGroup('产品中心目标',[
- {id:'pt-business-page',route:'#system-product-business',label:'经营目标'},
- {id:'pt-people-page',route:'#system-product-people',label:'人员目标'}
+ {id:'pt-business-page',route:'#system-product-business',label:'经营指标'},
+ {id:'pt-people-page',route:'#system-product-people',label:'企划任务'},
+ {id:'pt-market-page',route:'#system-product-market',label:'市占率排名'},
 ]);

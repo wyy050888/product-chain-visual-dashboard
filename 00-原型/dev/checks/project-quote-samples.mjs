@@ -14,6 +14,7 @@ export function verifyQuotePhases(ctx){
 
 // 覆盖五种项目的实际表格展示，并区分不适用、缺失和真实零值。
 export async function verifyProjectQuoteSamples(page,ctx){
+ vm.runInContext(fs.readFileSync(new URL('../../src/modules/core/01.js',import.meta.url),'utf8').split('function formatSalesQuantity')[0],ctx);
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/00-samples.js',import.meta.url),'utf8'),ctx);
  verifyQuotePhases(ctx);
  const cases=[['自研开发',[true,true,true]],['自选开发',[true,true,true]],['品质整改',[false,false,true]],['产品迭代',[false,true,true]],['创新研发',[false,false,true]]];
@@ -38,7 +39,7 @@ export async function verifyProjectQuoteSamples(page,ctx){
        ['基础款－迭代前工厂供价：205.60元','高配款－迭代前工厂供价：222.30元','基础款－迭代后工厂供价：140.00元','高配款－迭代后工厂供价：160.00元']);
       assert.equal(await cell.evaluate(el=>getComputedStyle(el).webkitLineClamp),'none','较长的报价也不能被两行截断');
      }
-    }else if(applicable[i])assert.match(value,/\d+\.\d{2}元/,type+' '+labels[i]+'显示已有值或适用样例');
+    }else if(applicable[i])assert.match(value,i===2?/\d+\.\d{2}元/:/\d+(?:\.\d{0,1}[1-9])?元/,type+' '+labels[i]+'显示已有值或适用样例');
     else assert.equal(value,'--',type+' '+labels[i]+'不适用');
    }
   }
@@ -48,7 +49,7 @@ export async function verifyProjectQuoteSamples(page,ctx){
  assert.equal(adapted.cost,0);assert.equal(adapted.price,0);
  assert.equal(adapted.targetCosts,real.targetCosts);assert.equal(adapted.finalQuotes,real.finalQuotes);
  assert.deepEqual(Array.from(ctx.ppQuoteLines({type:'自研',targetCosts:[]},'targetCosts')),[],'适用但空数组仍缺失，不补造');
- assert.match(ctx.ppQuoteLines({type:'自研',cost:0},'targetCosts')[0],/^0\.00元$/,'真实零金额可展示');
+ assert.equal(ctx.ppQuoteLines({type:'自研',cost:0},'targetCosts')[0],'0元','真实零金额可展示');
  for(const type of ['研发创新','创新开发','创新项目']){
   assert.equal(ctx.ppProjectType(type),'创新研发');
   assert.deepEqual(keys.map(key=>ctx.ppQuoteApplicable({type},key)),[false,false,true]);

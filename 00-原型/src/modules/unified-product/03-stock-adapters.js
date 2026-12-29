@@ -100,7 +100,7 @@ rfFacts=function(k,r) {
     facts[1].hit=s.profitRate!==null&&s.profitRate<10;
     facts[5].rule=facts[5].rule.replaceAll('已验收入库退货','消费者签收后退货');
   }
-  if(k===3) facts[5]=rfMetric('GSV',pfMoneyYuan((s.gsvCents/1000000)*10000),s.gsvCents<s.targetCents,'同期统一净销售额，目标 '+fmt(s.targetCents/1000000,2)+' 万元');
+  if(k===3) facts[5]=rfMetric('GSV',pfMoneyYuan((s.gsvCents/1000000)*10000),s.gsvCents<s.targetCents,'同期统一净销售额，目标 '+formatTargetAmount(s.targetCents/1000000,true)+' 万元');
   if(k===6) facts[2].rule=facts[2].rule.replaceAll('已验收入库退货','消费者签收后退货');
   return facts;
 };

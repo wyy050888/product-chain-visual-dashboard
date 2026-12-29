@@ -61,7 +61,7 @@ function brcMetricConfig(key){
  if(['quality.orders','quality.returnDelta','quality.contactDelta'].includes(key))return {default:key==='quality.orders'?'orders':key==='quality.returnDelta'?'returnDelta':'value',choices:choices([
   ['orders','有效订单','quality.orders'],['returnDelta','总退环比增长率','quality.returnDelta'],[key==='quality.contactDelta'?'value':'contactDelta','总进线率环比增长率','quality.contactDelta']
  ])};
- if(['quality.worsenSales','quality.worsenReturn','quality.worsenReceived'].includes(key))return {default:key==='quality.worsenSales'?'netSales':key==='quality.worsenReturn'?'returnDelta':'receivedDelta',choices:choices([['netSales','销量','quality.worsenSales'],['returnDelta','总退环比增长率','quality.worsenReturn'],['receivedDelta','已收退环比增长率','quality.worsenReceived']])};
+ if(['quality.worsenSales','quality.worsenReturn','quality.worsenReceived'].includes(key))return {default:key==='quality.worsenSales'?'sales':key==='quality.worsenReturn'?'returnDelta':'receivedDelta',choices:choices([['sales','原始销量','quality.worsenSales'],['returnDelta','总退环比增长率','quality.worsenReturn'],['receivedDelta','已收退环比增长率','quality.worsenReceived']])};
  if(['stock.profit','stock.return','stock.received','stock.violations'].includes(key))return {default:({'stock.profit':'profitRate','stock.return':'returnRate','stock.received':'receivedRate','stock.violations':'value'})[key],choices:choices([
   ['profitRate','利润率','stock.profit'],['returnRate','总退','stock.return'],['receivedRate','已收退','stock.received'],[key==='stock.violations'?'value':'violationCount','当月下架与冻结次数','stock.violations']
  ])};

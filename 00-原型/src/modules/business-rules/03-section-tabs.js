@@ -2,9 +2,10 @@
 const brcActiveSections=new Map();
 const brcTargetSections=new Map();
 function brcRuleSections(group){
- const sections=group==='new'?brcNewSections:brcObjectSections(group);
  const targets=[...brcTargetSections.values()].filter(section=>section.group===group);
- return group==='new'?[...sections,...targets]:[...targets,...sections];
+ if(group!=='new')return [...targets,...brcObjectSections(group)];
+ const [identify,...assessments]=brcNewSections;
+ return [identify,...targets,...assessments];
 }
 function brcCurrentSection(group){
  const sections=brcRuleSections(group),id=group==='new'?brcActiveNewSection:brcActiveSections.get(group);

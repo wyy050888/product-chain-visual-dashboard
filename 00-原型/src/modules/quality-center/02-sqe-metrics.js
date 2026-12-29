@@ -5,10 +5,10 @@ const qcSqeSuppliers=[
 const qcSqeAuditCounts=['已审数','通过数','待审数'];
 
 function qcSqeAuditHelp({label:kind,redLine,final},rules,year){
- const sheet=`《${kind}供应商审核清单》`;
+ const sheet=kind==='整机'?'《供应商审核-整机审核表》':'《供应商审核-零部件审核表》';
  return {
   summary:`提需时间 ∈ 筛选日期，按品质审核人、类目归属链群统计\n数据源：${sheet}`,
-  emphasis:sheet,href:'https://www.kdocs.cn/l/chpiY3OJgMdV',
+  emphasis:sheet,href:kind==='整机'?'https://alidocs.dingtalk.com/i/nodes/wva2dxOW4YkqOjK3IL24kZQmVbkz3BRL':'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4ptqOvPdENJgk9rpMq',
   items:[
    ['红线审核',[
     '已审数 = 红线审核结论非空的记录数',

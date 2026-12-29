@@ -1,6 +1,5 @@
 /* 品质指标只让比率本身响应点击，问号仍独立显示口径。 */
 .qc-metric-result [data-qc-quality-detail]{font:inherit;background:none;border:0;padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
-.qc-metric-result [data-qc-quality-detail]:hover{text-decoration:underline;text-underline-offset:4px}
 #dialog.drawer.business-drawer:has(.qc-quality-detail){width:clamp(min(1250px,98vw),94vw,1490px)}
 .qc-quality-detail{display:flex;flex-direction:column;gap:16px;min-width:0;color:#344e70;font-size:14px;container:qcd / inline-size}
 .qcd-filters,.qcd-filters>[role=group],.qcd-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -25,7 +24,8 @@
 }
 .qcd-scroll{overflow:auto;max-height:calc(100dvh - 270px);min-height:150px}
 .qcd-scroll table{width:100%;min-width:1220px;border-spacing:0;border-collapse:separate;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
-[data-detail="day90"] .qcd-scroll table{min-width:1280px}
+[data-detail="returns"] .qcd-scroll table{min-width:1360px}
+[data-detail="returns"] .qcd-scroll tr>:nth-child(3){width:195px;text-align:left}
 .qcd-scroll :is(th,td){padding:10px 6px;white-space:nowrap;text-align:right;border-bottom:1px solid #edf2fa;background:white}
 .qcd-scroll th{position:sticky;top:0;z-index:2;color:#637b9c;font-weight:400;background:#f5f8fc;height:44px}
 .qcd-scroll tbody tr:hover td{background:#f8fbff}
@@ -38,7 +38,7 @@
 .qcd-scroll th:has([data-qcd-sort="diff"]){width:72px}
 .qcd-scroll th:has([data-qcd-sort="rate"]){width:130px}
 .qcd-scroll th:has([data-qcd-sort="returned"]){width:114px}
-[data-detail="day90"] .qcd-scroll th:has([data-qcd-sort="sold"],[data-qcd-sort="target"]){width:98px}
+[data-detail="returns"] .qcd-scroll th:has([data-qcd-sort="sold"],[data-qcd-sort="target"]){width:98px}
 .qcd-scroll th button{color:inherit;font:inherit;padding:0;border:0;background:none;cursor:pointer}
 .qcd-scroll th button:after{content:'↕';font-size:12px;margin-left:3px;color:#9db0ca}
 .qcd-scroll th[aria-sort="ascending"] button:after{content:'↑';color:inherit}
@@ -62,7 +62,7 @@
  .qcd-scroll th:has([data-qcd-sort="diff"]){width:62px}
  .qcd-scroll th:has([data-qcd-sort="rate"]){width:116px}
  .qcd-scroll th:has([data-qcd-sort="returned"]){width:104px}
- [data-detail="day90"] .qcd-scroll th:has([data-qcd-sort="sold"],[data-qcd-sort="target"]){width:88px}
+ [data-detail="returns"] .qcd-scroll th:has([data-qcd-sort="sold"],[data-qcd-sort="target"]){width:88px}
 }
 @media(max-width:800px){
  .qcd-scroll tr>:first-child:not([colspan]){left:auto}

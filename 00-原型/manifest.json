@@ -1449,6 +1449,10 @@
       "module": "新品销售达成与目标对比"
     },
     {
+      "file": "src/modules/unified-product/07-new-gsv-share.js",
+      "module": "新品专项与产品管理的新品GSV占比"
+    },
+    {
       "file": "src/modules/new-products/02-sales-overview.js",
       "module": "新品专项管控"
     },
@@ -1605,6 +1609,10 @@
     {
       "file": "src/modules/system-management/01-shell.js",
       "module": "系统管理共用外壳与路由"
+    },
+    {
+      "file": "src/modules/system-management/01-target-cell.js",
+      "module": "后台表格数值编辑与单位展示"
     },
     {
       "file": "src/modules/system-management/01-target-tabs.js",
@@ -2713,6 +2721,22 @@
       "module": "退货考核与整改闭环抽屉"
     },
     {
+      "file": "src/modules/quality-center/03-quality-kpis.js",
+      "module": "品质中心新品指标"
+    },
+    {
+      "file": "src/modules/quality-center/03-quality-focus.js",
+      "module": "品质中心岗位汇总"
+    },
+    {
+      "file": "src/modules/quality-center/03-department-summary.js",
+      "module": "品质中心部门汇总"
+    },
+    {
+      "file": "src/modules/quality-center/03-pqm-cards.js",
+      "module": "PQM 新品表现和整改分项"
+    },
+    {
       "file": "src/modules/quality-center/03-metric-cards.js",
       "module": "品质中心岗位汇总与人员卡片"
     },
@@ -2995,6 +3019,18 @@
     {
       "file": "src/modules/product-targets/07-new-sales.js",
       "module": "新品销售目标配置"
+    },
+    {
+      "file": "src/modules/product-targets/08-dashboard-goals.js",
+      "module": "产品中心大盘目标取数"
+    },
+    {
+      "file": "src/modules/product-targets/10-market.js",
+      "module": "品牌品类市占排名"
+    },
+    {
+      "file": "src/modules/product-targets/09-innovation.js",
+      "module": "创新立项人员目标"
     },
     {
       "file": "src/modules/startup/02-render.js",
@@ -3434,6 +3470,14 @@
     {
       "file": "styles/quality-detail.css",
       "module": "品质考核明细抽屉"
+    },
+    {
+      "file": "styles/quality-department-summary.css",
+      "module": "品质中心部门汇总布局"
+    },
+    {
+      "file": "styles/quality-pqm-cards.css",
+      "module": "PQM 新品表现与整改布局"
     },
     {
       "file": "styles/quality-metric-projects.css",

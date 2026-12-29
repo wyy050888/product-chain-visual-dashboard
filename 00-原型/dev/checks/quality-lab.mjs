@@ -44,8 +44,8 @@ export async function qualityLab(page){
  assert.equal(await f.locator('.sectionhead h2').textContent(),'市场问题机分析');
  assert.deepEqual(await board.locator('[data-lab-section]').evaluateAll(rows=>rows.map(row=>row.dataset.labSection)),
   ['lab-competitors','lab-samples','lab-orders','lab-faults']);
- const sourceHelp=board.locator('[data-lab-section] .titlegroup .metric-help[data-rule-href]');
- const sources=['《实验室综合管理台账》 · 竞品测试台账','《实验室综合管理台账》 · 自研品和自选品测试台账','《实验室每日工作明细》 · 实验室拍单测试记录','《实验室每日工作明细》 · 实验室故障样品拆机分析台账'];
+ const sourceHelp=board.locator('[data-lab-section] .titlegroup .metric-help:is([data-rule-href],[data-rule-links])');
+ const sources=['《实验室竞品测试记录》','《实验室自研品测试记录》 / 《实验室自选品测试台帐》','《实验室拍单测试记录》','《实验室故障样机分析测试记录》'];
  assert.deepEqual(await sourceHelp.evaluateAll(nodes=>nodes.map(node=>node.dataset.metricRule)),sources);
  assert.equal(await board.locator('[data-lab-section] .sectionhead a').count(),0);
  const refresh=board.locator('[data-lab-section] .titlegroup [data-qc-refresh-source]');
@@ -58,6 +58,16 @@ export async function qualityLab(page){
  await sourceLink.hover();
  assert(await sourceLink.isVisible());
  await page.keyboard.press('Escape');
+ await page.mouse.move(0,0);
+ await sourceHelp.nth(1).evaluate(async el=>{
+  el.scrollIntoView({block:'center',behavior:'instant'});
+  await new Promise(requestAnimationFrame);
+ });
+ await sourceHelp.nth(1).hover();
+ await sourceLink.nth(1).waitFor();
+ assert.deepEqual(await sourceLink.evaluateAll(nodes=>nodes.map(a=>a.href)),['https://alidocs.dingtalk.com/i/nodes/9bN7RYPWdMPDxklec69yxnAYVZd1wyK0','https://alidocs.dingtalk.com/i/nodes/LeBq413JAwOay0zYcLdYyoPXWDOnGvpb']);
+ await page.keyboard.press('Escape');
+ await sourceHelp.first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  const month=s.locator('[data-period-month-value]');
  assert.equal(await s.locator('[data-period-month-year]').inputValue(),'2026');
  assert.equal(await month.inputValue(),'11');

@@ -31,7 +31,6 @@ registerProductChainTarget({id:'business-rule-page',markup:`
    <div id="brc-cards"></div>
    <p id="brc-error" role="alert"></p>
    <footer class="brc-footer">
-    <button type="button" class="link" data-brc-defaults>恢复默认值</button>
     <div><button type="button" class="btn" data-brc-cancel>取消更改</button><button type="submit" class="btn primary" data-brc-save>保存配置</button></div>
    </footer>
   </form>

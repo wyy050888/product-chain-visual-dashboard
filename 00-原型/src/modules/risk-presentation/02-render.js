@@ -102,7 +102,7 @@ function rpCardRuleSummary(kind){
   },
   8:{
    note:primaryChannelRule+'每个 SPU 只入榜一次。偏差＝该渠道实际退货率－目标退货率。',
-   pool:[`销量＞${rpDeviationMinSales}件，且满足以下任一条件
+   pool:[`原始销量＞${rpDeviationMinSales}件，且满足以下任一条件
   • 总退偏差${brcDescribe('lights.return.red','个百分点')}
   • 已收退偏差${brcDescribe('lights.received.red','个百分点')}`],
    detail:'① 按周：以基准日为T，本期为T−22～T−16。\n② 按月：当月21日起，本期为1日至T−16；历史月份取完整自然月。',

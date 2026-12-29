@@ -21,6 +21,7 @@ ROLES = {
                       [(14, 23), (29, 33), (38, 43), (47, 51), (55, 59)]), []),
                 dates=addresses('I', 38, 43) + addresses('K', 47, 51) + addresses('I', 55, 59)),
     'pqm': dict(pattern='PQM', bounds=(2, 16, 50), headers=[3, 21, 30, 38, 47],
+                labels={'B2': '新品退货按在池产品简称统计，选全平台累计 GSV 最高的 SPU，再看该 SPU 主销渠道的总退率是否达标。卡点只写一句话。'},
                 sections=[1, 19, 28, 36, 45], notes=[2, 20, 26, 29, 37, 46],
                 fixed=addresses('BCD', 4, 17) + ['B18', 'B25'] + addresses('B', 22, 24)
                 + addresses('B', 31, 34) + addresses('B', 39, 43) + addresses('B', 48, 50),
@@ -36,6 +37,7 @@ ROLES = {
                           'F36': 'IF(OR(COUNT(C36:D36)<2,SUM(C36:D36)=0),"",C36/(C36+D36))',
                           'J36': 'IF(OR(COUNT(G36:H36)<2,SUM(G36:H36)=0),"",G36/(G36+H36))'}),
     'system': dict(pattern='体系', bounds=(2, 16, 65), headers=[6, 16, 25, 35, 44, 53, 62],
+                   labels={'D8': '企标、立项、复盘、新品退货达标'},
                    sections=[4, 14, 23, 33, 42, 51, 60], notes=[5, 15, 24, 34, 43, 52, 61],
                    fixed=addresses('BCD', 7, 12) + addresses('BC', 17, 20) + addresses('BC', 26, 30)
                    + addresses('BC', 36, 39) + ['B21', 'B31', 'B40'] + addresses('B', 45, 49)

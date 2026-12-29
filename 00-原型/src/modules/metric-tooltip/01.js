@@ -51,7 +51,12 @@ function renderMetricEmphasis(target,text,emphasis,href){
  const position=emphasis?text.indexOf(emphasis):-1;
  if(position<0){target.textContent=text;return}
  target.append(text.slice(0,position));
- if(href){
+ if(Array.isArray(href)){
+  href.forEach(([label,url],index)=>{
+   if(index)target.append(' / ');
+   renderMetricEmphasis(target,label,label,url);
+  });
+ }else if(href){
   const link=metricRuleNode(target,'a',emphasis);
   link.href=href;
   link.target='_blank';
@@ -64,6 +69,11 @@ function renderMetricTooltipContent(help){
  const text=help.dataset.metricRule;
  metricTooltip.replaceChildren();
  metricTooltip.classList.remove('metric-rule-card','metric-tooltip-lines');
+ if(help.dataset.primaryChannelHelp){
+  metricRuleNode(metricTooltip,'strong',text);
+  metricRuleNode(metricTooltip,'div',help.dataset.primaryChannelHelp);
+  return;
+ }
  if(help.dataset.metricTextLabel){
   const body=metricRuleCard(metricTooltip,help.dataset.metricTextLabel);
   metricRuleNode(body,'div',help.textContent,'metric-tooltip-text-body');
@@ -72,7 +82,7 @@ function renderMetricTooltipContent(help){
  if(help.hasAttribute('data-qc-rule')){
   const items=help.dataset.qcRule;
   metricRenderStepsCard(metricTooltip,{
-   heading:help.dataset.metricRuleTitle||'计算规则',summary:text,emphasis:help.dataset.metricEmphasis,href:help.dataset.ruleHref,
+   heading:help.dataset.metricRuleTitle||'计算规则',summary:text,emphasis:help.dataset.metricEmphasis,href:help.dataset.ruleLinks?JSON.parse(help.dataset.ruleLinks):help.dataset.ruleHref,
    items:items?JSON.parse(items):[],highlightFormulas:true,plainItems:Boolean(help.closest('.qc-metric-block,.qc-metrics-table,.pc-metric-group'))
   });
   return;
@@ -113,7 +123,7 @@ function renderMetricTooltipContent(help){
  if(help.dataset.scpSourcingHelp||help.dataset.scpCategoryHelp){scpRenderSourcingHelp(metricTooltip,Boolean(help.dataset.scpCategoryHelp),Number(help.dataset.scpRuleYear)||+DATA_CUTOFF.slice(0,4));return}
  if(help.dataset.ipRule){renderInventoryMetricTooltip(metricTooltip,help.dataset.ipRule);return}
  if(help.hasAttribute('data-nsp-assessment-help')){
-  const period=help.closest('#pc-people-metrics')?pcPeoplePeriod():periodFor('new');
+  const period=help.closest('#qc-management')?pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date):help.closest('#pc-people-metrics')?pcPeoplePeriod():periodFor('new');
   nspRenderAssessmentHelp(metricTooltip,nspSuccessPeriod(period));return
  }
  if(help.dataset.nspStatus){nspRenderStatusTooltip(metricTooltip,help.dataset.nspStatus==='annual');return}

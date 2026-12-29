@@ -33,6 +33,17 @@ export function shortageModel(){
  skuInventoryValues();
  verifyStockRankingModel();
 }
+async function checkShortageChannelTip(page,container){
+ const icon=container.locator('.rp-sku-identity [data-primary-channel-help]').first();
+ const title='主销渠道·'+await icon.getAttribute('alt');
+ await icon.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+ await icon.hover();
+ const tip=page.locator('#metric-tooltip:visible');
+ assert.equal(await tip.innerText(),title+'\n该 SKU 近30日累计 GSV 最高的渠道');
+ assert.equal(await tip.locator('strong').innerText(),title);
+ await page.keyboard.press('Escape');
+}
 export async function shortagePreview(page){
  await page.locator('#riskrail [data-rp-card-season="3"]').selectOption('all',{force:true});
  shortageModel();
@@ -51,6 +62,7 @@ export async function shortagePreview(page){
  assert.equal(await card.locator('.rp-shortage-tag').count(),0,'外侧不展示缺货条件标签');
  const channels=await card.locator('.rp-sku-identity').evaluateAll(rows=>rows.map(row=>row.querySelector('.rp-platform-name > span + img.rp-platform-mark')?.alt));
  assert(channels.some(Boolean),'缺货卡片在 SKU 名称后展示主销渠道');
+ await checkShortageChannelTip(page,card);
  const dailyHelp=card.locator('[data-rp-field="dailyNet15"] .metric-help');
  assert.equal(await dailyHelp.count(),await card.locator('.rp-stock-entry').count());
  await dailyHelp.first().scrollIntoViewIfNeeded();
@@ -63,6 +75,7 @@ export async function shortagePreview(page){
  await card.locator('[data-risk]').click();assert.equal(await page.locator('.rp-list-table th').nth(1).innerText(),'SKU信息');
  const listChannels=await page.locator('.rp-list-table .rp-sku-identity').evaluateAll(rows=>rows.map(row=>row.querySelector('.rp-platform-mark')?.alt));
  assert.deepEqual(listChannels.slice(0,6),channels,'缺货 Top 6 和完整榜单主销渠道一致');
+ await checkShortageChannelTip(page,page.locator('.rp-list-table'));
  const headers=await page.locator('.rp-list-table th').allTextContents();assert.deepEqual(headers.map(text=>text.trim()),['序号','SKU信息','可售库存','可售天数','我司可售库存','工厂可售库存','在途库存','总库存','总可售天数','近15日均净销量','属性','操作']);
  const stockTable=page.locator('.rp-stock-table table.ui-table-widths');
  await stockTable.waitFor();

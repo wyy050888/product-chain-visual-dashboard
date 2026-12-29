@@ -1,32 +1,15 @@
 function ptPlanHeaders(){
- return ['年度','链群','计划','人员',...ptQuarters];
-}
-// 模板和导入共用人员归属。迭代上品按人保存，跨链群人员只需填一行。
-function ptPlanEntries(){
- const entries=[],shared=new Map();
- for(const chain of ltCategories){
-  const grid=ptPeopleGrid(chain);
-  for(const plan of grid.plans){
-   for(const person of plan.rows){
-    const entry={grid,plan,person,chain};
-    if(grid.allocation&&!plan.goals){
-     if(!shared.has(person.name))shared.set(person.name,{...entry,chain:'全链群',chains:[]});
-     shared.get(person.name).chains.push(chain);
-    }else entries.push(entry);
-   }
-  }
- }
- return [...entries,...shared.values()];
+ return ['年度','链群','计划',...ptQuarters,'年度目标','类型'];
 }
 function ptPlanTemplate(grid){
- const year=grid.scope[0];
- const rows=ptPlanEntries().map(({chain,plan,person})=>
-  [year,chain,plan.label,person.displayName,...person.values.map(v=>v??'')]);
- downloadImportTemplate(ptPlanHeaders(),rows,(grid.allocation?'立项与上品-':'企划任务-')+year+'-全链群',{
-  layout:{dataExport:true,frozenColumns:4,widths:[12,18,22,14,12,12,12,12]}
+ const {year}=ptState;
+ const rows=grid.map(({chain,label,values,annual,type})=>
+  [year,chain,label,...values.map(v=>v??''),annual??'',type]);
+ downloadImportTemplate(ptPlanHeaders(),rows,'企划任务-'+year+'年-全链群',{
+  layout:{dataExport:true,frozenColumns:3,widths:[12,18,22,12,12,12,12,16,14]}
  });
 }
-// 先按年度、链群、计划、人员匹配，验证通过后自动保存。
+// 只更新模板中明确填写的数值，整份校验通过后再写入。
 async function ptImportPlan(file,grid){
  try{
   if(!/\.xlsx$/i.test(file.name)||file.size>5*1024*1024)throw Error('请选择 5 MB 以内的 xlsx 文件');
@@ -34,32 +17,27 @@ async function ptImportPlan(file,grid){
   if(grid!==ptGrid)return;
   const headers=ptPlanHeaders();
   if(!header||headers.some((h,i)=>header[i]!==h)||header.length!==headers.length)throw Error('表头不符，请下载当前页签模板');
-  if(!rows.length)throw Error('没有可导入的计划');
-  const entries=ptPlanEntries(),seen=new Set(),affected=new Set();
-  for(const row of rows){
-   const fail=msg=>{throw Error('第 '+row.sourceRow+' 行，'+msg)};
-   const [year,chain,label,name]=row.slice(0,4).map(v=>String(v??'').trim());
-   if(year!==grid.scope[0])fail('年度与当前选择不符');
-   if(!grid.plans.some(p=>p.label===label))fail('计划不存在');
-   // 兼容旧版单链群模板中的迭代上品行。
-   const entry=entries.find(e=>e.plan.label===label&&(e.chain===chain||e.chains?.includes(chain))&&
-    (e.person.displayName===name||e.person.name===name));
-   if(!entry)fail('链群与人员或计划不匹配');
-   if(seen.has(entry))fail('同一目标重复填写');
-   seen.add(entry);
-   affected.add(entry.grid);
-   entry.person.values=ptQuarters.map((quarter,q)=>{
-    const raw=String(row[4+q]??'').trim();
-    if(!raw)return null;
-    if(!/^\d+$/.test(raw)||+raw>199998)fail(quarter+' 须为 0 至 199998 的整数');
-    if(entry.plan.goals&&entry.plan.goals[q]===null)fail(quarter+' 未配置规划目标');
-    return +raw;
+  const seen=new Set(),edits=[];
+  for(const cells of rows){
+   const fail=msg=>{throw Error('第 '+cells.sourceRow+' 行，'+msg)};
+   const [year,chain,label]=cells.slice(0,3).map(v=>String(v??'').trim());
+   if(year!==String(ptState.year))fail('年度与当前选择不符');
+   const type=String(cells[8]??'').trim();
+   const row=grid.find(r=>r.label===label&&r.chain===chain&&(r.type||'')===type);
+   if(!row)fail('链群与计划不匹配');
+   if(seen.has(row))fail('同一目标重复填写');
+   seen.add(row);
+   cells.slice(3,8).forEach((cell,i)=>{
+    const raw=String(cell??'').trim();
+    if(!raw)return;
+    const limit=ptTaskLimit;
+    if(!/^\d+$/.test(raw)||+raw>limit)fail(headers[i+3]+' 须为 0 至 '+limit+' 的整数');
+    edits.push({row,q:i===4?null:i,value:+raw});
    });
   }
-  const batches=[...affected].map(grid=>({grid,...ptGridCheck(grid)}));
-  if(!ptCommitGrids(batches))return;
+  if(!edits.length)throw Error('没有可导入的目标');
+  ptCommitCells(ptState.year,edits);
   ptPaintPeople();
-  const pending=batches.filter(b=>b.pending.size).map(b=>b.grid.scope[1]);
-  ptFeedback('已导入 '+seen.size+' 条，'+(pending.length?pending.join('、')+'未配平的目标已暂存':'已自动保存'),!!pending.length);
+  ptFeedback('已导入 '+new Set(edits.map(e=>e.row)).size+' 条，已自动保存');
  }catch(err){if(grid===ptGrid)ptFeedback(err.message||'无法解析文件',true)}
 }

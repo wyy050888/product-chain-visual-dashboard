@@ -7,7 +7,8 @@ function qcPqeMeetingMinutes(roster,range){
  return qcPqeMinutes(visible,range);
 }
 
-function qcPqeMeetingPanel(roster,range){
+function qcPqeMeetingPanel(roster,range,chain=''){
+ if(chain)roster=roster.filter(([labels])=>labels.includes(chain)).map(([,people])=>[[chain],people]);
  const records=qcPqeMeetingMinutes(roster,range);
  const counts=new Map(roster.flatMap(([,members])=>members.map(({name})=>[name,0])));
  for(const {owner} of records)counts.set(owner,counts.get(owner)+1);
@@ -17,7 +18,7 @@ function qcPqeMeetingPanel(roster,range){
    <span>${esc(label)}</span><b class="rp-platform-count">${count}</b>
   </button>`;
  }).join('');
- return `<section id="qc-pqe-supplier-tasks" aria-labelledby="qc-pqe-tasks-title" data-preserve-terms>
+ return `<section id="qc-pqe-supplier-tasks" data-qc-minutes-chain="${esc(chain)}" aria-labelledby="qc-pqe-tasks-title" data-preserve-terms>
   <header class="qc-metric-block-title"><h3 id="qc-pqe-tasks-title">核心整机供应商质量复盘待办</h3>
    <div class="qc-pqe-meeting-counts" role="group" aria-labelledby="qc-pqe-review-count-label">
     <span id="qc-pqe-review-count-label">复盘次数</span>${qcRuleHelpButton('查看复盘次数指标口径',qcPqeMeetingHelp,'复盘次数')}${summaries}
@@ -37,7 +38,9 @@ function qcPqeTaskItem(item,id){
 }
 
 function qcRenderPqeTasks(panel,range,name='汇总'){
- const records=qcPqeMeetingMinutes(qcMetricRoster('pqe'),range),latest=new Map();
+ const section=panel.querySelector('[data-qc-minutes-chain]');
+ const chain=section?.dataset.qcMinutesChain;
+ const records=qcPqeMeetingMinutes(qcMetricRoster('pqe'),range).filter(row=>!chain||filterCatalog.normalizeChain(row.category)===chain),latest=new Map();
  const buttons=panel.querySelectorAll('[data-qc-minutes-person]');
  if(![...buttons].some(button=>button.dataset.qcMinutesPerson===name))name='汇总';
  for(const record of records){

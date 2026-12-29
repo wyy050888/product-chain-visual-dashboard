@@ -84,7 +84,11 @@ function verifyHighlightBoundaries(){
  }
  const confirmed=fs.readFileSync(new URL('../../src/modules/product-filters/03-confirmed-risk.js',import.meta.url),'utf8');
  vm.runInContext(confirmed.slice(confirmed.indexOf('function pfReturnCauses(')),context);
- const causes=(netSales,returnRate,previousRate,receivedRate,previousReceivedRate)=>Array.from(context.pfReturnCauses({netSales,returnRate,previousRate,receivedRate,previousReceivedRate}));
+ const causes=(sales,returnRate,previousRate,receivedRate,previousReceivedRate)=>Array.from(context.pfReturnCauses({sales,returnRate,previousRate,receivedRate,previousReceivedRate}));
+ const crossing={returnRate:11.01,previousRate:10,receivedRate:5.5,previousReceivedRate:5,returned:2,netSales:99};
+ assert.deepEqual(Array.from(context.pfReturnCauses({...crossing,sales:101})),['总退环比恶化'],'原始销量101件，退回2件后仍符合门槛');
+ assert.deepEqual(Array.from(context.pfReturnCauses({...crossing,shipped:101})),['总退环比恶化'],'无 sales 时沿用原始销量 shipped');
+ assert.deepEqual(Array.from(context.pfReturnCauses({...crossing,netSales:101})),[],'只有去退后销量时不得代替原始销量');
  assert.deepEqual(causes(101,11,10,5.5,5),[],'恰好10%不入榜');
  assert.deepEqual(causes(100,11.01,10,5.51,5),[],'销量恰好100件不入榜');
  assert.deepEqual(causes(101,11.01,10,5.5,5),['总退环比恶化']);
@@ -125,13 +129,42 @@ async function verifyReturnRows(board,table){
  assert(summary.length>0);
  assert.deepEqual(summary,detail.slice(0,summary.length),'首页和完整榜单主销渠道、数据与颜色一致');
 }
+async function verifySalesColumn(table){
+ const header=table.locator('th:has([data-rp-sort="soldUnits"])'),sort=header.locator('button[data-rp-sort]');
+ assert.equal(await header.locator('.metric-help').getAttribute('data-metric-rule'),'此处为去退前销量');
+ assert.equal(await table.locator('th').filter({hasText:'利润率'}).count(),0);
+ const index=await header.evaluate(th=>th.cellIndex);
+ const values=async()=>table.locator('tbody tr').evaluateAll((rows,i)=>rows.map(row=>{
+  const cell=row.cells[i],text=cell.querySelector('strong')?.textContent.trim();
+  if(!text||cell.textContent.trim()!==text||cell.querySelector('em'))return NaN;
+  return parseFloat(text.replaceAll(',',''))*(text.endsWith('w')?10000:1);
+ }),index);
+ const original=await values();
+ assert(original.length>0&&original.every(n=>n>100),'两榜仅展示主销渠道本期原始销量，不附带环比');
+ const host=table.page().locator('#rf-list-table');
+ const scroll=await host.evaluate(el=>{const left=el.scrollLeft;el.scrollLeft=el.scrollWidth;return left});
+ await header.locator('.metric-help').hover();
+ const tooltip=table.page().locator('#metric-tooltip');
+ await tooltip.waitFor({state:'visible',timeout:3000});
+ assert.equal((await tooltip.innerText()).trim(),'此处为去退前销量');
+ for(const direction of ['desc','asc']){
+  await sort.click();
+  assert.equal(await sort.getAttribute('data-direction'),direction);
+  const actual=await values();
+  assert.deepEqual(actual,[...actual].sort((a,b)=>direction==='desc'?b-a:a-b),'按原始销量排序');
+ }
+ await sort.click();
+ assert.deepEqual(await values(),original,'取消销量排序后恢复榜单顺序');
+ await host.evaluate((el,left)=>el.scrollLeft=left,scroll);
+}
+
 async function verifyDeviationBoard(page){
  const board=page.locator('#riskrail [data-rp-board="8"]');
  assert.equal(await board.evaluate(node=>node.previousElementSibling.dataset.rpBoard),'6');
  const help=await board.locator('.rhead .card-metric-help').getAttribute('data-metric-rule');
  assert.match(help,/1\. 按总退、已收退偏差的最大值从高到低排序\n2\. 偏差相同，按该SPU本期全平台GSV从高到低排序/);
  assert.match(help,/① 按周：以基准日为T，本期为T−22～T−16。\n② 按月：当月21日起，本期为1日至T−16；历史月份取完整自然月。/);
- assert.match(help,/总退偏差＞2个百分点\n  • 已收退偏差＞0\.5个百分点/);
+ assert.match(help,/原始销量＞100件，且满足以下任一条件\n  • 总退偏差＞2个百分点\n  • 已收退偏差＞0\.5个百分点/);
  const maxDeviation=values=>Math.max(...values.map(value=>parseFloat(value.replaceAll(',','').replace('−','-'))).filter(Number.isFinite));
  const products=await board.locator('[data-rp-spu]').evaluateAll(nodes=>nodes.map(node=>({
   spuId:node.dataset.rpSpu,values:[...node.querySelectorAll('.rp-return-value em')].map(metric=>metric.textContent.replace('偏差 ',''))
@@ -161,8 +194,9 @@ async function verifyDeviationBoard(page){
  await board.locator('[data-risk="8"]').click();
  const table=page.locator('#rf-list-table table');
  const headers=(await table.locator('thead th').allTextContents()).map(value=>value.trim());
- assert.deepEqual(headers,['序号','产品信息','目标总退','总退','目标已收退','已收退','未收退','9/1–9/30 GSV','销量','利润率','操作']);
+ assert.deepEqual(headers,['序号','产品信息','目标总退','总退','目标已收退','已收退','未收退','9/1–9/30 GSV','销量','操作']);
  await verifyReturnRows(board,table);
+ await verifySalesColumn(table);
  const listOrder=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('.rp-return-value em')].map(em=>em.textContent.replace('偏差 ',''))));
  const maxima=listOrder.map(maxDeviation);
  assert.deepEqual(maxima,[...maxima].sort((a,b)=>b-a));
@@ -215,9 +249,11 @@ export async function returnComparisonColumns(page){
   await board.locator('[data-risk="6"]').click();
   assert.deepEqual(await table.locator('tbody [data-riskitem]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.riskitem.split(',')[1]))),defaultIds.slice(0,20),'完整榜单默认顺序与首页共用新规则');
   const keys=await table.locator('thead [data-rp-sort]').evaluateAll(nodes=>nodes.map(node=>node.dataset.rpSort));
-  assert.deepEqual(keys,[...rates.flatMap(([key])=>[key,key+'Growth']),'gsv','netSales','margin']);
+  assert.deepEqual(keys,[...rates.flatMap(([key])=>[key,key+'Growth']),'gsv','soldUnits']);
   await verifyReturnRows(board,table);
+  await verifySalesColumn(table);
   const headers=(await table.locator('thead th').allTextContents()).map(text=>text.trim());
+  assert.deepEqual(headers.slice(-3),['销量','属性','操作']);
   const columns=rates.map(([,name])=>headers.indexOf(name));
   assert(columns.every(index=>index>=0),'完整榜单显示三项退货环比列头');
   let checked=0;
@@ -248,5 +284,5 @@ export async function returnComparisonColumns(page){
   if(mode==='month')await page.locator('#dialog').screenshot({path:'outputs/return-comparison-columns-1920.png'});
   await page.locator('#close').click();
  }
- console.log('通过：周/月默认排名、三项退货环比与卡片一致、按环比升降序。');
+ console.log('通过：两榜原始销量、提示及排序、无利润率列，周/月默认排名及三项退货环比。');
 }

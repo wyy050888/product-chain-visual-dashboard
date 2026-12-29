@@ -1,6 +1,7 @@
 // 产品违规和退货各自多选平台；店铺独立单选，库存固定公司口径，亏损独立。
 const rpCardPlatformState={value:'all'};
-const rpShopPlatformState={value:'抖音'};
+function rpDefaultPlatform(kind){return kind===0?['抖音','天猫']:kind===1?'抖音':'all'}
+const rpShopPlatformState={value:rpDefaultPlatform(1)};
 let rpDeviationPlatform='all';
 // 违规/退货季品各自单选，库存两榜季品联动单选，其余榜独立多选；筛选后取 TOP 6。
 // 两个实时库存榜仅在初始化时按数据日聚焦当季品，重绘不覆盖手动选择。
@@ -74,7 +75,7 @@ document.addEventListener('keydown',event=>{
  else rpFocusSeasonTag(next);
 });
 
-const rpQualityPlatformKinds=[0,6,8],rpQualityDefaultPlatforms=['抖音','天猫'];
+const rpQualityPlatformKinds=[0,6,8];
 function rpSetQualityPlatform(kind,platform){
  if(!rpQualityPlatformKinds.includes(kind))return false;
  const selected=pfSelected(platform);if(!selected.every(value=>qrPlatforms.includes(value)))return false;
@@ -90,7 +91,7 @@ function rpSetQualityPlatform(kind,platform){
  }
  return true;
 }
-for(const kind of rpQualityPlatformKinds)rpSetQualityPlatform(kind,rpQualityDefaultPlatforms);
+for(const kind of rpQualityPlatformKinds)rpSetQualityPlatform(kind,rpDefaultPlatform(kind));
 brState.platform=rpShopPlatformState.value;rfState.listPlatforms[1]=rpShopPlatformState.value;
 function rpCardPlatform(k){return k===1?rpShopPlatformState.value:k===0?qrState.platform:k===6?rrState.platform:k===8?rpDeviationPlatform:[3,4].includes(k)?'all':rpCardPlatformState.value}
 function rpCardDisplayPlatforms(kind){return qrPlatforms.filter(platform=>pfIncludes(rpCardPlatform(kind),platform))}

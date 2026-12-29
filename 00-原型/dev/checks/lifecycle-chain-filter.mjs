@@ -25,20 +25,19 @@ export async function lifecycleChainFilter(page){
   for(const chain of [0,1,2,3]){
    await tab(chain).click();
    assert.equal((await state()).chainFilter,String(chain));
-   const cards=await page.locator('#lifecards .lifecard').evaluateAll(nodes=>nodes.sort((a,b)=>Number(a.dataset.life)-Number(b.dataset.life)).map(card=>({target:card.querySelector('[data-lt-card-target]').textContent,actual:card.querySelector('[data-lt-card-actual]').textContent})));
+   const cards=await page.locator('#lifecards .lifecard').evaluateAll(nodes=>nodes.sort((a,b)=>Number(a.dataset.life)-Number(b.dataset.life)).map(card=>({target:card.querySelector('[data-lt-card-target]')?.textContent??null,actual:card.querySelector('[data-lt-card-actual]').textContent})));
    for(let stage=0;stage<8;stage++){
     if(stage===5){
      const {records}=await page.evaluate(()=>lifecycleProjectCompletionAudit(5));
      const values=['普通','专项'].map(kind=>records.filter(row=>row.category===names[chain]&&row.correctionType?.endsWith(kind+'整改')).length);
      const quality=page.locator('#lifecards [data-life="5"]');
      assert.deepEqual((await quality.locator('.lt-card-split strong').allTextContents()).map(Number),values);
-     const category=categories.indexOf(names[chain]);
-     const targets=[5,6].map(plan=>expectedTarget(saved.years[2026],category,plan,baseline[stage].period));
-     assert.equal(cards[stage].target,targets.map(target=>target.toLocaleString('zh-CN')).join(' / '));
+     assert.equal(cards[stage].target,null,'品质整改不拆链群目标');
+     assert.equal(await quality.locator('.lt-card-counts').count(),0);
      continue;
     }
     const fact=baseline[stage].chains[chain];assert.equal(+cards[stage].actual.replaceAll(',',''),fact.actual,'八类规划实际数沿用所选链群');
-    assert.equal(cards[stage].target,fact.targetMeta.state==='complete'?fact.target.toLocaleString('zh-CN'):'—');
+    assert.equal(cards[stage].target,fact.targetMeta.state==='complete'?fact.target.toLocaleString('zh-CN'):null);
    }
    assert.equal(await page.locator('#lifetable tbody tr').count(),1,'单链群不重复展示汇总行');
    assert.equal(await page.locator('#lifetable tbody tr td').first().innerText(),names[chain]);
@@ -67,7 +66,7 @@ export async function lifecycleChainFilter(page){
   });
   assert(layout,'链群筛选独立成行，与下方规划卡片左对齐 '+width);
   const cardsFit=await page.locator('#lifecards .lifecard').evaluateAll(cards=>cards.every(card=>
-   card.scrollWidth<=card.clientWidth+2&&card.querySelector('.lt-card-completion').getBoundingClientRect().bottom<=card.querySelector('.lt-card-counts').getBoundingClientRect().top));
+   card.scrollWidth<=card.clientWidth+2&&(!card.querySelector('.lt-card-counts')||card.querySelector('.lt-card-completion').getBoundingClientRect().bottom<=card.querySelector('.lt-card-counts').getBoundingClientRect().top)));
   assert(cardsFit,'完成、目标和偏差在卡片内不重叠 '+width);
  }
  await page.setViewportSize({width:1920,height:1080});await tab('all').click();

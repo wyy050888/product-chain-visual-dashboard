@@ -82,7 +82,7 @@ function qcPqmSources(range){
   tasks:qcDecemberRows(source.tasks,['plannedStart','due','actual'],range),
   projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom']),
    ledger:qcDecemberRows(row.ledger||[],['recordedAt','closedAt'],range)})),
-  // 90 天复盘保留实际上市日和逐日销量，仅首批复盘沿用 12 月演示日期。
+  // 首批复盘沿用 12 月演示日期。
   launches:source.launches,
   firstReviewLaunches:source.launches.map(row=>{
    const product=qcDecemberRecord(row,['launch','review']);
@@ -93,4 +93,22 @@ function qcPqmSources(range){
    }))}))};
   })
  };
+}
+
+// 演示归属绑定产品简称，代表型号、周期和可见人员改变时不重新分配。
+const qcNewOwners=new Map([
+ ['魏涛',[36]],['窦辉身',[9]],['王明洋',[6,11,29,31,39,43,'new-series-beauty-device']],
+ ['程相杰',[3,7,14,19,21,23,'new-series-heater-voice']],['张茗淳',[27,34,38,41,45,47]]
+].flatMap(([name,ids])=>ids.map(id=>[typeof id==='number'?'SPU-SOURCE-'+String(id).padStart(3,'0'):id,name])));
+
+function qcPqmReturnPeriod([,end]){
+ const period=pcPeoplePeriod(qcPeopleState.mode==='year'?'year':'quarter',end);
+ return {period,start:bounds(period).start,end:end<DATA_CUTOFF?end:DATA_CUTOFF};
+}
+function qcPqmReturnRows(range){
+ const {period,start,end}=qcPqmReturnPeriod(range);
+ if(start>end)return [];
+ const series=drawerWithPeriod(period,()=>nspRows({start,cutoff:end}),'new');
+ const pool=series.filter(p=>p.inNewPool&&qcNewOwners.has(p.seriesId));
+ return nspReturnRows(pool,{start,end}).map(row=>({...row,quality:qcNewOwners.get(row.seriesId),start,end}));
 }

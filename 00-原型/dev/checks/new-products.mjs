@@ -183,7 +183,11 @@ export async function newProducts(page){
  await categoryTab('all').click();await assertCategoryCounts(first.visible);
  assert.equal(await page.locator('#new-reset').count(),0);
  assert.equal(await page.locator('#newall').isVisible(),false);
- assert.equal(await page.locator('#newtop .newmetric svg').count(),0);
+ const groups=page.locator('#newtop .nsp-group');
+ assert.deepEqual(await groups.evaluateAll(items=>items.map(g=>g.getAttribute('aria-label'))),['经营表现','新品考核','上市与动销']);
+ assert.equal(await groups.locator('h4').count(),0,'分组名称仅供读屏');
+ assert.equal(await groups.locator('.newmetric:first-child .nsp-lead-icon[aria-hidden=true]').count(),3);
+ assert.equal(await groups.locator('.newmetric:not(:first-child) .nsp-lead-icon').count(),0);
  assert.equal(await page.locator('#newtop .nsp-distribution').count(),0);
  const detailsHeaders=['SPU系列','产品简称','指导价','GSV','销量','利润率','总退','已收退','未收退','我司可售库存','销售状态','上市天数','上市日期','操作'];
  assert.deepEqual(await page.locator('#newtable th').allTextContents(),detailsHeaders);

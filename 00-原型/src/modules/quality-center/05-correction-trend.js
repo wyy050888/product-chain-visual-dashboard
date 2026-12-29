@@ -16,7 +16,7 @@ function qcCostTrendScale(peak,dualAxis){
 const qcCostClosureTrendTitle='整改完成与闭环';
 const qcCostTrendSources={
  '立项与执行':{summary:'计划数和执行进度分别取自以下两个模块。',items:[
-  ['计划立项','取自「产品规划」的普通和专项整改立项目标。未分解到新老品或个人时显示“—”。'],
+  ['计划立项','取产品链整体普通和专项整改年度目标，按季、月均分。'],
   ['实际立项、进行中','两项数量均取自运营罗盘的「项目管理」模块。']
  ]},
  [qcCostClosureTrendTitle]:{summary:`按整改完成日期统计${qcAccountSource.emphasis}中的项目，其中整改有效的计入闭环数。`,...qcAccountSource}
@@ -35,7 +35,8 @@ function qcCostTrendLine(levels,key){
 
 function qcCostTrendChart(title,series,points,selected){
  if(!points.length)return '';
- const bars=series.slice(0,2);
+ const visible=item=>item.key!=='planned'||points.some(p=>Number.isFinite(p.values.planned));
+ const bars=series.slice(0,2).filter(visible);
  const line=series[2]??{key:'rate',label:'整改闭环率'};
  const rate=line.key==='rate';
  const ticks=qcCostTrendScale(Math.max(...points.flatMap(({values})=>series.map(({key})=>values[key]))),rate);
@@ -54,7 +55,7 @@ function qcCostTrendChart(title,series,points,selected){
  const columnsHtml=points.map((point,index)=>{
   const {label,values}=point,date=salesComboDate(point);
   const level=levels[index];
-  const items=series.map(({key,label})=>[key,label,values[key]==null?'—':values[key]+' 项']);
+  const items=series.filter(visible).map(({key,label})=>[key,label,values[key]==null?'—':values[key]+' 项']);
   if(rate)items.push([line.key,line.label,level==null?'—':fmt(level,1)+'%']);
   const accessible=[label,date,...items.map(([,label,value])=>label+' '+value)].join('，');
   const tooltipRows=items.map(([key,label,value])=>

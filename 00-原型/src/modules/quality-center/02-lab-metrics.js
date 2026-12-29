@@ -46,12 +46,18 @@ function qcLabClosedRate(rows){
 }
 
 const qcLabTestHelp={
- summary:'按时完成率 = 按时完成任务数 ÷ 总任务数 × 100%\n数据源：《实验室综合管理台账》',
- emphasis:'《实验室综合管理台账》',href:'https://alidocs.dingtalk.com/i/nodes/9bN7RYPWdMPDxkleckYMpZ4MVZd1wyK0?iframeQuery=entrance%3Ddata%26sheetId%3DIXi6p1P%26viewId%3DLLkDnqA'
+ summary:'按时完成率 = 按时完成任务数 ÷ 总任务数 × 100%\n数据源：《实验室竞品测试记录》',
+ emphasis:'《实验室竞品测试记录》',href:'https://alidocs.dingtalk.com/i/nodes/vNG4YZ7JnPpZyRelIQOEBdr1W2LD0oRE'
 };
 const qcLabTestCount='总任务数 = 测试日期 ∈ 筛选日期的行数';
+const qcLabSampleLinks=[
+ ['《实验室自研品测试记录》','https://alidocs.dingtalk.com/i/nodes/9bN7RYPWdMPDxklec69yxnAYVZd1wyK0'],
+ ['《实验室自选品测试台帐》','https://alidocs.dingtalk.com/i/nodes/LeBq413JAwOay0zYcLdYyoPXWDOnGvpb']
+];
+const qcLabSampleSource={emphasis:qcLabSampleLinks.map(([label])=>label).join(' / '),href:qcLabSampleLinks};
 const qcLabSampleHelp={
- ...qcLabTestHelp,
+ ...qcLabSampleSource,
+ summary:qcLabTestHelp.summary.replace(qcLabTestHelp.emphasis,qcLabSampleSource.emphasis),
  items:[
   [qcLabProgressColumns[0],qcLabTestCount+'，按自研／自选及样机阶段统计\n已测试数 = 总任务中「产品测试状态 = 已完成」的行数'],
   ['按时完成率','按时完成任务数 = 已测试中「测试日期 ≤ 预计完成日期」的行数'],
@@ -66,12 +72,13 @@ const qcLabCompetitorHelp={
  ]
 };
 
-const qcLabDailyLedger={emphasis:'《实验室每日工作明细》',href:'https://www.kdocs.cn/l/crBOKGzVmq1w'};
+const qcLabOrderLedger={emphasis:'《实验室拍单测试记录》',href:'https://alidocs.dingtalk.com/i/nodes/pYLaezmVNeGpmELki5eg9DMPWrMqPxX6'};
+const qcLabFaultLedger={emphasis:'《实验室故障样机分析测试记录》',href:'https://alidocs.dingtalk.com/i/nodes/ndMj49yWjXYdqaP2C9kMyj2MJ3pmz5aA'};
 const qcLabAnalysisMetric='市场问题机分析完成数';
 const qcLabRepeatClosureLabel='重复缺陷闭环率';
 const qcLabShopHelp={
- ...qcLabDailyLedger,
- summary:'数据源：《实验室每日工作明细》',
+ ...qcLabOrderLedger,
+ summary:'数据源：'+qcLabOrderLedger.emphasis,
  items:[
   ['总任务 / 已测试','按时完成率 = 按时完成数 ÷ 总任务数 × 100%\n总任务数 = 计划拍单月份 ∈ 筛选月份的行数\n已测试数 = 总任务中「拍单测试日期不为空」的行数\n按时完成数 = 已测试中「拍单测试日期 ∈ 计划拍单月份」的行数'],
   ['合格率','合格率 = 合格数 ÷ 拍单测试完成数 × 100%\n拍单测试完成数 = 测试日期在筛选期内的记录数\n合格数 = 其中测试结论为「合格」的记录数'],
@@ -116,8 +123,8 @@ const qcLabMetrics={
    sectionHelp:qcLabShopHelp,hideGroupHelp:true,help:qcLabShopHelp
   })),
   {standalone:true,label:'市场问题机分析',columns:['已测试','合格率'],summaryLayout:'cardsByColumn',
-   help:{...qcLabDailyLedger,
-    summary:'数据源：《实验室每日工作明细》· 实验室故障样品拆机分析台账',
+   help:{...qcLabFaultLedger,
+    summary:'数据源：'+qcLabFaultLedger.emphasis,
     items:[['已测试','已测试数 = 不良分析日期 ∈ 筛选日期的行数'],
      ['合格率','已测试中「NGOK异常 = OK」的行数 ÷ 已测试数 × 100%']]}}
  ],

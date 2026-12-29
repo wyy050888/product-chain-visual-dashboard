@@ -23,10 +23,11 @@ function performanceTable(role,year){
  const columns=annual?['年度目标']:['Q1','Q2','Q3','Q4'];
  const rows=items.map(([key,name,,digits])=>{
   const row=plan[key],title=label+' '+name;
-  const fields=row.counts.map((value,i)=>`<td>${ptInput(title+' '+columns[i],value,`data-goal-index="${i}" max="99999999"`,digits)}</td>`).join('');
-  return `<tr data-goal-role="${role}" data-goal-key="${key}"><th scope="row">${name}</th>${fields}${annual?'':`<td data-goal-sum>${row.annual}</td>`}</tr>`;
+  const unit=name.match(/（([^）]+)）$/)?.[1]||'个';
+  const fields=row.counts.map((value,i)=>`<td>${ptInput(title+' '+columns[i],value,`data-goal-index="${i}" max="99999999"`,digits,unit==='万元'?'w':unit)}</td>`).join('');
+  return `<tr data-goal-role="${role}" data-goal-key="${key}"><th scope="row">${name.replace(/（[^）]+）$/,'')}</th>${fields}${annual?'':`<td data-goal-sum>${row.annual}</td>`}</tr>`;
  }).join('');
- return ptTable(label,[label,...columns,...(annual?[]:['年度合计'])],rows);
+ return ptTable(label,[role==='structurePlan'?'公司整体（按产品简称）':label,...columns,...(annual?[]:['年度合计'])],rows);
 }
 function renderResearchGoals(){
  const year=goalEditorYear($('#rd-target-year'));
@@ -34,7 +35,8 @@ function renderResearchGoals(){
  rdGoalPage.querySelector('.pt-message').textContent='';
 }
 function renderStructureGoals(){
- $('#structure-goals').innerHTML=performanceTable('structurePlan',goalEditorYear($('#structure-target-year')));
+ const year=goalEditorYear($('#structure-target-year'));
+ $('#structure-goals').innerHTML=ptGradeMatrix(year);
  structureSettings.pane.querySelector('.pt-message').textContent='';
 }
 function refreshPerformance(role){

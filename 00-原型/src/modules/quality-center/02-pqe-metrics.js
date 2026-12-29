@@ -1,10 +1,10 @@
 function qcPqeHeader(label,summaryTone,help){
- return {label,columns:[label],section:'老品品质',summaryTone,help};
+ return {label,columns:[label],section:'老品品质',goalKey:'topReturn',summaryTone,help};
 }
 const qcPqeSalesLimit=50;
 const qcPqeGroups=[
- qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率达标率`,'blue',{
-  summary:`销售量Top${qcPqeSalesLimit} 老品退货率达标率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
+ qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`,'blue',{
+  summary:`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
   items:[
    ['入选老品',`按 SPU 汇总筛选期内销量。上市超过 90 天且有销量的 SPU，按销量从高到低取前 ${qcPqeSalesLimit} 个，不足时按实际数量统计。`],
    ['等级范围','整体包含全部入选 SPU。S级、A级分别按该等级入选的 SPU 计算达标率。'],
@@ -15,8 +15,8 @@ const qcPqeGroups=[
  ...qcProjectRiskGroups('仅统计老品整改项目')
 ];
 const qcPqeMeetingHelp={
-  summary:'复盘次数 = 按上传人统计有效纪要份数\n数据源：《供应商复盘会议纪要》',
-  emphasis:'《供应商复盘会议纪要》',href:'https://alidocs.dingtalk.com/i/nodes/pGBa2Lm8aGe4PMzNCz4Ll46zVgN7R35y',
+  summary:'复盘次数 = 按上传人统计有效纪要份数\n数据源：《供应链品质会议》',
+  emphasis:'《供应链品质会议》',href:'https://alidocs.dingtalk.com/i/nodes/pGBa2Lm8aGe4PMzNCz4Ll46zVgN7R35y',
   items:[
    ['有效纪要','会议日期 ∈ 筛选日期\n按「工厂名称 + 会议日期 + 周复盘会议纪要」识别核心整机工厂\n每份有效纪要计 1 次'],
    ['会议待办','每家供应商取本期最新一份有效纪要的待办']

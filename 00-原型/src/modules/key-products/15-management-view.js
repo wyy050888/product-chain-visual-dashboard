@@ -2,7 +2,15 @@ function kpmProductCountValue(count,target,op='gte'){
  return `<span class="kpm-product-count${op&&goalMissed(count,target,op)?' target-missed':''}">${fmt(count)}<small class="kpm-product-count-unit">个</small></span>`;
 }
 
+function kpmCompanyGoalsAvailable(){
+ return kpmBusinessScope==='all'&&pcChain()===null&&qcScope('matrix')===null&&Object.keys(kpmFilters).every(key=>!pfSelected(kpmFilters[key]).length);
+}
 function kpmGradeSummaryTables(rows){
+ const period=periodFor('matrix');
+ const goals=kpmCompanyGoalsAvailable()&&['month','quarter','year'].includes(period.mode)?ptGradeGoals(period,'',true):{};
+ const compare=Object.values(goals).some(Number.isFinite);
+ const pair=(n,target)=>Number.isFinite(target)?`<b${goalMissed(n,target)?' class="target-missed"':''}>${fmt(n)}</b> / ${fmt(target)}`:kpmProductCountValue(n);
+
  const structure=kpmManagementStructure(rows),groups=structure.filter(group=>group.level!=='unrated');
  // 两图共用占比刻度，条尾预留金额宽度。
  const peak=Math.max(1,...groups.flatMap(group=>[group.share,group.operating.share]));
@@ -16,13 +24,15 @@ function kpmGradeSummaryTables(rows){
    <th scope="row"><button type="button" data-kpm-summary-select="${kind}" value="${level}" aria-pressed="${selected}"><span class="kpm-grade ${level}">${label}</span></button></th>
    <td><div class="kpm-gsv-track"><i aria-hidden="true" style="--share:${share}%;--ratio:${share/peak}"></i><b>${amount}</b></div></td>
    <td>${upPercent(facts.share)}</td>
-   <td>${kpmProductCountValue(facts.count)}</td><td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
+   <td>${pair(facts.count,operating?null:goals[level])}</td><td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
    <td><span class="kpm-distribution-rate${rateClass}">${upPercent(facts.margin)}</span></td></tr>`;
  };
+ const sa=groups.filter(g=>['S','A'].includes(g.level)).reduce((sum,g)=>sum+g.count,0);
+ const saLine=`<small class="pt-sa-line">S + A　${pair(sa,ltAggregate([goals.S,goals.A]).value)}</small>`;
  const gradeHelp='<span class="metric-help" data-kpm-grade-help role="button" tabindex="0" aria-label="查看产品等级与经营标签规则"></span>';
- const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp}</h3>
+ const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp+saLine}</h3>
   <table aria-label="${heading}" data-up-basic>
-   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV</th><th scope="col">GSV占比</th><th scope="col">SPU 数</th>
+   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV</th><th scope="col">GSV占比</th><th scope="col">${!operating&&compare?'实际 / 目标':'SPU 数'}</th>
    <th scope="col" data-up-basic>${netSalesLabel('销量','netSales')}</th><th scope="col" data-up-basic>利润率</th></tr></thead>
    <tbody>${groups.map(group=>row(group.level,operating?group.operating:group,operating)).join('')}</tbody>
   </table></section>`;

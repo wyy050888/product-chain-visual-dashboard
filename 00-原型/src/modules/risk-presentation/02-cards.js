@@ -8,10 +8,10 @@ function rpMetricMarkup(f,primary=false){
  return `<div class="rp-item ${primary?'rp-primary':'rp-secondary'}${quiet?' rp-normal':''}${f.tone==='red'||f.tone==='orange'?' rp-alert':''}" data-rp-field="${f.key}" aria-label="${esc(f.name)}"><small>${netSalesLabel(f.key==='score'?f.name:labels[f.key]||f.name,f.key)}</small><div class="rp-item-value">${rpValue({...f,value:display,target:f.target})}</div></div>`;
 }
 // 已知主销渠道缺少官方图标时显示名称，未知平台仍显示空值。
-function rpPlatformMark(platform,{primary=false}={}){
+function rpPlatformMark(platform,{primary=false,channelDetail=''}={}){
  const icon=drawerPlatformLogos[platform];
  if(!icon)return filterCatalog.primarySalesChannels.includes(platform)?esc(platform):'—';
- const tip=primary?`title="" data-primary-channel-help data-preserve-terms data-metric-rule="主销渠道·${esc(platform)}"`:`title="${esc(platform)}"`;
+ const tip=primary?`title="" data-primary-channel-help="${esc(channelDetail)}" data-preserve-terms data-metric-rule="主销渠道·${esc(platform)}"`:`title="${esc(platform)}"`;
  return `<img class="rp-platform-mark" src="assets/platform-logos/${icon}.png" width="16" height="16" alt="${esc(platform)}" ${tip}>`;
 }
 // 合并SPU保留实际违规平台；筛选数组不能直接当作单个平台查Logo。
@@ -35,7 +35,8 @@ function rpIdentityMarkup(k,r,view='card',withPlatform=true){
  const full=sku||k===1||list?sub:`SPU码：${p?.spuCode||'—'} · 型号 ${model}`;
  const showPlatform=withPlatform&&(k===3||(list?[0,6,8].includes(k):[0,6].includes(k)&&rpCardPlatform(k)==='all'));
  const platforms=showPlatform?rpIdentityPlatforms(k,r):[];
- const marks=platforms.map(platform=>rpPlatformMark(platform,{primary:[3,6,8].includes(k)})).join(''),icon=platforms.length>1?`<span class="rp-identity-platforms" role="group" aria-label="涉及平台：${esc(platforms.join('、'))}">${marks}</span>`:marks;
+ const channelDetail=k===3?'该 SKU 近30日累计 GSV 最高的渠道':'';
+ const marks=platforms.map(platform=>rpPlatformMark(platform,{primary:[3,6,8].includes(k),channelDetail})).join(''),icon=platforms.length>1?`<span class="rp-identity-platforms" role="group" aria-label="涉及平台：${esc(platforms.join('、'))}">${marks}</span>`:marks;
  const grade=list&&rpRankingSupportsGrade(k)?rpRankingGradeMarkup(r):'',inline=Boolean(icon||grade);
  const name=`<b class="${inline?'rp-platform-name':''}" title="${esc(r.name)}">${inline?'<span>'+esc(r.name)+'</span>':esc(r.name)}${icon}${grade}</b>`;
  const title=detail?`<div class="rp-identity-title">${name}${rpProductDetailLink(r.name,rpDetailAttr(k,r))}</div>`:name;

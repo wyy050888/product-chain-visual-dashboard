@@ -5,15 +5,15 @@
       <div class="fee-target-table-wrap">
         <table class="cec-table fee-target-table" aria-label="费率目标">
           <thead><tr><th scope="col">费率指标</th><th scope="col">适用范围</th>
-            <th scope="col" id="fee-target-unit">目标费率（%）</th>
+            <th scope="col" id="fee-target-unit">目标费率</th>
             <th scope="col" class="procurement-target-action">操作</th></tr></thead>
           ${procurementFeeTargetGroups.map(([label, targets]) => `<tbody>${targets.map(([key, scope], index) => `
             <tr>
               ${index === 0 ? `<th scope="${targets.length > 1 ? "rowgroup" : "row"}" rowspan="${targets.length}">${label}</th>` : ""}
               <td>${scope}</td>
-              <td><input class="lt-target-input" type="number" name="${key}" min="0" max="100" step="any"
-                inputmode="decimal" placeholder="未配置" aria-label="${scope === allFeeTargetProducts ? label : scope + label}"
-                aria-describedby="fee-target-unit"></td>
+              <td>${smTargetCell(`<input class="lt-target-input" type="number" name="${key}" min="0" max="100" step="any"
+                inputmode="decimal" placeholder="请输入数值" aria-label="${scope === allFeeTargetProducts ? label : scope + label}"
+                aria-describedby="fee-target-unit">`,'%')}</td>
               ${procurementTargetHistoryAction(key, scope === allFeeTargetProducts ? label : `${label}（${scope}）`)}
             </tr>`).join("")}</tbody>`).join("")}
         </table>

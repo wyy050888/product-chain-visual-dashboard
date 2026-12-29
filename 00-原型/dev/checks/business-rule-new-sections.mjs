@@ -10,7 +10,7 @@ export async function businessRuleNewSections(page){
   const initial=await snap(),baseRuntime=await runtime(),grades=Object.fromEntries(Object.entries(initial.values).filter(([key])=>key.startsWith('grades.')));
   await page.evaluate(()=>{const source=businessRuleConfigSnapshot(),values={...source.values,'grades.S.salesAbove':900,'grades.S.profitAbove':99,'new.exitDays':45},conditions={...source.conditions,'new.deliveryRate':{op:'eq',a:100},'grades.S.salesAbove':{op:'gt',a:900},'grades.S.profitAbove':{op:'gt',a:99}};localStorage.setItem('dashboard-business-rules-v3',JSON.stringify({version:3,revision:9,gradeRuleRevision:1,returnRuleRevision:1,deliveryRuleRevision:1,shopReturnRuleRevision:1,values,conditions}))});
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');await page.evaluate(()=>location.hash='#system-business-rules');await page.locator('#business-rule-page').waitFor();
-  assert.deepEqual(await page.locator('[data-brc-new-tab]').allTextContents(),['新品判定','新品销售成功率','新品上线及时率','新品成本达成率','新品目标退货率达成率','上新产品结构目标','新品销售目标']);
+  assert.deepEqual(await page.locator('[data-brc-new-tab]').allTextContents(),['新品判定','上新产品结构目标','新品销售目标','新品销售成功率','新品上线及时率','新品成本达成率','新品退货目标达成率']);
   const loaded=await snap();assert.equal(loaded.values['new.exitDays'],45,'非SABC自定义规则保留');assert(loaded.items.every(item=>!item.key.startsWith('grades.')));
   assert(loaded.definitions.filter(item=>item.key.startsWith('grades.')).every(item=>item.configurable===false&&item.source==='数智罗盘SABC规则配置'));
   assert.deepEqual(Object.fromEntries(Object.entries(loaded.values).filter(([key])=>key.startsWith('grades.'))),grades,'旧的本地等级及利润条件不覆盖共享来源');
@@ -31,15 +31,15 @@ export async function businessRuleNewSections(page){
   await page.evaluate(()=>location.hash='#new');
   assert.equal(await page.locator('[data-nsp-delivery-mode] .nsp-success-target').innerText(),'目标 95%');
   const returns=page.locator('#newtop [data-nsp-achievement="returns"]');
-  assert.equal(await returns.locator('.nsp-success-target').innerText(),'目标 70%');
+  assert.equal(await returns.locator('.nsp-success-target').innerText(),'目标 100%');
   const returnCounts=await returns.locator('small').innerText();
   const [passed,total]=returnCounts.match(/\d+/g).map(Number);
-  assert.equal(await returns.locator('strong.target-missed').count(),Number(total>0&&passed/total<.7));
+  assert.equal(await returns.locator('strong.target-missed').count(),Number(total>0&&passed<total));
   assert.equal((await snap()).values['new.deliveryDays'],20,'未保存的21天不影响已生效目标');
   await page.mouse.move(0,0);await page.evaluate(()=>location.hash='#system-business-rules');
   await page.locator('[data-brc-new-tab="delivery"]').click();await page.locator('[data-brc-cancel]').click();
   assert.equal((await snap()).values['new.deliveryDays'],20,'取消后仍保留已保存值');
-  await page.locator('[data-brc-defaults]').click();await save();assert.deepEqual(Object.fromEntries(Object.entries((await snap()).values).filter(([key])=>key.startsWith('grades.'))),grades,'恢复本地默认不修改外部SABC条件');
+  assert.deepEqual(Object.fromEntries(Object.entries((await snap()).values).filter(([key])=>key.startsWith('grades.'))),grades,'取消更改不修改外部SABC条件');
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');assert.equal((await runtime()).grade650,baseRuntime.grade650);
   await page.evaluate(()=>location.hash='#system-business-rules');
   await page.locator('[data-brc-new-tab="success"]').click();
@@ -51,7 +51,8 @@ export async function businessRuleNewSections(page){
   await page.locator('[data-brc-field="new.costRate"]').fill('97');
   await page.locator('[data-brc-new-tab="return-achievement"]').click();
   const rate=page.locator('[data-brc-field="new.returnAchievementRate"]');
-  assert.equal(await rate.inputValue(),'70');
+  assert.equal(await rate.inputValue(),'100');
+  assert.equal(await rate.locator('..').locator('.brc-unit').innerText(),'%');
   await rate.fill('25.5');
   await save();
   await page.reload({waitUntil:'domcontentloaded'});

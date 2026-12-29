@@ -12,7 +12,7 @@ function msMetricDelta(r,key){
  return msDeltaContent(amount||margin?'差额':'偏差',msDisplay(value,amount?'万':'%',true),msTone(signal));
 }
 function msScopeValue(r,key,unit='%'){
- const raw=r[key],value=key==='sku'&&Number.isFinite(raw)?fmt(raw):msDisplay(raw);
+ const raw=r[key],value=key==='target'?formatTargetAmount(raw,true):key==='sku'&&Number.isFinite(raw)?fmt(raw):msDisplay(raw);
  const suffix=!Number.isFinite(raw)?'':unit==='%'?unit:'<span>'+unit+'</span>';
  const missed=key==='sale'&&r.saleMissed||key==='actualMargin'&&r.marginMissed;
  return `<strong${missed?' class="target-missed"':''} data-ms-metric="${key}" data-value="${Number.isFinite(raw)?raw:''}">${value}${suffix}</strong>`;
@@ -61,7 +61,7 @@ function msScopeTable(section,view){
  const rows=brand?msScopeBrandRows(section.brand):section.platform;
  const headers=['分'+label,'实际 / 目标 GSV（万）',...(share?['GSV 占比']:[]),'GSV 达成率','实际 / 目标利润率','规模达成率'];
  const body=rows.map(r=>{
-  const pair=(actual,target,unit='')=>`<strong>${msDisplay(actual,unit)}</strong><span class="ms-target"> / ${msDisplay(target,unit)}</span>`;
+  const pair=(actual,target,unit='')=>`<strong>${msDisplay(actual,unit)}</strong><span class="ms-target"> / ${unit?msDisplay(target,unit):formatTargetAmount(target,true)}</span>`;
   const cell=(key,main)=>`<td class="ms-${key}-cell"><div class="ms-row-value">${main}</div><small>${msMetricDelta(r,key)}</small></td>`;
   const name=r.name==='其他'?'其他品牌':r.name;
   return `<tr><th scope="row">${brand?msBrandLabel(name):msPlatformLabel(name)}</th>

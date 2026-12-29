@@ -1,9 +1,15 @@
 {
+  "targetCells": {
+    "label": "后台表格数值编辑",
+    "sources": ["src/modules/system-management/01-target-cell.js"],
+    "styles": ["styles/product-targets.css"],
+    "checks": ["targetCellEditing"]
+  },
   "centerTargetSettings": {
     "label": "产品中心目标、个人计划、品质岗位标准与整改立项",
-    "sources": ["src/modules/product-targets/01-model.js","src/modules/product-targets/02-editor.js","src/modules/product-targets/03-people-grid.js","src/modules/product-targets/03-people-table.js","src/modules/product-targets/04-people-editor.js","src/modules/product-targets/05-import.js","src/modules/quality-center/04-role-targets.js","src/modules/quality-center/05-correction-plans.js"],
+    "sources": ["src/modules/product-targets/01-model.js","src/modules/product-targets/02-editor.js","src/modules/product-targets/03-people-grid.js","src/modules/product-targets/03-people-table.js","src/modules/product-targets/04-people-editor.js","src/modules/product-targets/05-import.js","src/modules/product-targets/08-dashboard-goals.js","src/modules/product-targets/09-innovation.js","src/modules/quality-center/04-role-targets.js","src/modules/quality-center/05-correction-plans.js"],
     "styles": ["styles/product-targets.css"],
-    "checks": ["centerTargetSettings","qualityCorrectionTargets","productCenterPeopleMetrics","qualityPeopleMetrics","keyProductStatistics"]
+    "checks": ["businessTargetTables","planningTaskMatrix","centerTargetSettings","productDashboardGoals","productSplitGoals","qualityCorrectionTargets","productCenterPeopleMetrics","qualityPeopleMetrics","keyProductStatistics"]
   },
   "productStartup": {
     "label": "产品中心首次加载、刷新与评分计算性能",
@@ -1243,6 +1249,7 @@
       "src/modules/new-products/02-chart-typography.js",
       "src/modules/new-products/02-series-view.js",
       "src/modules/new-products/02-sales-overview.js",
+      "src/modules/unified-product/07-new-gsv-share.js",
       "src/modules/unified-product/07-sales-combo.js",
       "src/modules/unified-product/08-sales-trend-view.js",
       "src/modules/key-products/35-product-statistics.js",
@@ -1280,6 +1287,7 @@
       "newProducts",
       "newProductCost",
       "newProductCardHelp",
+      "newGsvShare",
       "newSalesGoals"
     ]
   },
@@ -1571,6 +1579,7 @@
     "checks": [
       "lifecycleTargets",
       "lifecycleTargetData",
+      "unifiedPlanningTargets",
       "lifecycleBrandPlanning"
     ],
     "manual": [
@@ -2147,6 +2156,7 @@
     "label": "产品统计、关键产品价格带、预警卡片及指导价",
     "sources": [
       "src/modules/key-products/20-sidebar.js",
+      "src/modules/unified-product/07-new-gsv-share.js",
       "src/modules/unified-product/07-sales-combo.js",
       "src/modules/unified-product/08-sales-trend-view.js",
       "src/modules/key-products/35-sales-trend.js",
@@ -2161,6 +2171,7 @@
     ],
     "checks": [
       "keyProductSidebar",
+      "newGsvShare",
       "keyProductStatistics"
     ]
   },
@@ -3504,6 +3515,11 @@
       "src/modules/quality-center/02-metric-definitions.js",
       "src/modules/quality-center/02-pqm-data.js",
       "src/modules/quality-center/02-pqm-metrics.js",
+      "src/modules/quality-center/03-pqm-cards.js",
+      "src/modules/quality-center/03-quality-kpis.js",
+      "src/modules/quality-center/03-quality-focus.js",
+      "src/modules/quality-center/03-department-summary.js",
+      "styles/quality-pqm-cards.css",
       "src/modules/quality-center/03-quality-detail-model.js",
       "src/modules/quality-center/03-quality-detail.js",
       "src/modules/quality-center/02-pqe-data.js",
@@ -3566,8 +3582,8 @@
       "src/modules/quality-center/08-access.js",
       "src/modules/quality-center/08-pqm-board.js", "src/modules/quality-center/08-pqe-board.js"
     ],
-    "styles": ["styles/quality-center.css", "styles/quality-detail.css", "styles/quality-correction-trends.css", "styles/quality-weekly.css", "styles/02-sqe-grades.css"],
-    "checks": ["qualitySystem", "qualityDecember", "qualityLab", "qualityPqe", "qualityPqm", "qualityLifecycleTabs", "departmentDiagnosisFilters", "qualityBoardPosition", "qualityDirector", "qualityPermissions", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
+    "styles": ["styles/quality-center.css", "styles/quality-detail.css", "styles/quality-correction-trends.css", "styles/quality-weekly.css", "styles/02-sqe-grades.css", "styles/quality-department-summary.css", "styles/quality-pqm-cards.css", "styles/quality-metric-projects.css"],
+    "checks": ["qualitySystem", "qualityDecember", "qualityLab", "qualityPqe", "qualityPqm", "qualityLifecycleTabs", "departmentDiagnosisFilters", "qualityBoardPosition", "qualityDirector", "qualityPermissions", "qualityDepartmentSummary", "qualitySharedTips", "qualityPeopleMetrics", "qualityPeopleWeekly", "peopleRatingPeriods", "productCenterWeeklyReportActions", "departmentWeeklyReports", "pageEntries"]
   },
   "departmentWeeklyReports": {
     "label": "部门诊断周报下载表",

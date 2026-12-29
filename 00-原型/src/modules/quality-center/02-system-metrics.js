@@ -15,11 +15,19 @@ const qcSystemDocumentCounts=[
 ].join('\n');
 const qcSystemAuditCategories=['清洁','环境','个护','健康','厨电'];
 const qcSystemTrainingDimensions=['风险控制','新品提质','存量整改'];
-const qcSystemDocumentSource={emphasis:'《品质全流程SOP与流程清单》',href:'https://www.kdocs.cn/l/chnwti2aqf6A'};
-const qcSystemAuditSource={emphasis:'《内部稽核缺失项改善追踪表》',href:'https://alidocs.dingtalk.com/i/nodes/0eMKjyp813MqrDRYhZKBD0lEVxAZB1Gv?utm_scene=person_space&iframeQuery=sheet_range%3Dkgqie6hm_7_1_1_1'};
+function qcSystemDocumentSource(sheet){
+ const sources={
+  '文件清单':{emphasis:'《品质中心-文件修订》',href:'https://alidocs.dingtalk.com/i/nodes/NDoBb60VLQGLjErkc5GxmK1AJlemrZQ3'},
+  '企业标准':{emphasis:'《品质中心-企业标准》',href:'https://alidocs.dingtalk.com/i/nodes/y20BglGWO2GLQAeXFpXqvNb68A7depqY'},
+  '部门培训':{emphasis:'《品质中心-部门培训》',href:'https://alidocs.dingtalk.com/i/nodes/P0MALyR8klnBpm7NURLNDOL1W3bzYmDO'}
+ };
+ return sources[sheet];
+}
+const qcSystemAuditSource={emphasis:'《品质中心--内审稽核》',href:'https://alidocs.dingtalk.com/i/nodes/bva6QBXJwaZveA9RIpe9Mwo1Wn4qY5Pr'};
 
 function qcSystemDocumentHelp(summary,sheet='文件清单'){
- return {...qcSystemDocumentSource,summary:`${summary}\n数据源：${qcSystemDocumentSource.emphasis} · ${sheet}`};
+ const source=qcSystemDocumentSource(sheet);
+ return {...source,summary:`${summary}\n数据源：${source.emphasis}`};
 }
 
 const qcSystemMetrics={
@@ -38,7 +46,7 @@ const qcSystemMetrics={
    summaryLayout:'inlineGroup',summaryTone:'green',hideGroupHelp:true},
   {section:qcSystemAuditSection,label:qcSystemAuditSection,columns:Object.values(qcSystemAuditLabels),
    summaryLayout:'cardsByColumn',hideGroupHelp:true,sectionHelp:{
-   summary:'按稽核时间筛选，排除取消项\n数据源：《内部稽核缺失项改善追踪表》',
+   summary:'按稽核时间筛选，排除取消项\n数据源：《品质中心--内审稽核》',
    ...qcSystemAuditSource,
    items:[
     [qcSystemAuditLabels.count,'按责任人和稽核类目所属链群统计，每行计 1 项'],

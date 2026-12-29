@@ -25,9 +25,9 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const host=panel.querySelector('.pc-people-content');
  const range=pcPeopleRange(),demo=pcDecemberPeopleMetrics(samplePeople,range);
  const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
- const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period,chain);
+ const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period);
  const outcomes=pcPeopleOutcomes(samplePeople,period,range,chain);
- const dashboard=pcDashboardMetrics(period,range,chain,outcomes.owner);
+ const dashboard=pcDashboardMetrics(period,range,chain,outcomes.launch);
  const members=samplePeople.map((person,index)=>{
   const metrics=demo.get(person.name)??{
    projects:projects.get(person.name),
@@ -35,16 +35,22 @@ function pcPaintMetricContent(panel,chain,samplePeople){
    operations:pcOperationsTotals(pcPersonnelRecords(pcOperationsSamples,[person],chain,range))
   };
   return {...metrics,
-   dashboard:dashboard(person.name),launch:outcomes.launch(person.name),risk:metrics.projects,
+   dashboard:dashboard(person),risk:metrics.projects,
    projects:{...metrics.projects,delisted:outcomes.delisted(person.name),targets:outcomes.goals[index]},
    planning:pcPlanningPersonValues(person,chain,range,planningTargets)};
  });
- const total=pcDepartmentMetrics(members,chain,period);
+ const total=pcDepartmentMetrics(members,chain,period,planningTargets);
  total.projects.delisted=outcomes.delisted();
- total.launch=outcomes.launch();
  total.dashboard=dashboard();
  host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
  host.onclick=event=>{
+  const detail=event.target.closest('[data-pc-launch-detail]');
+  if(detail){
+   const card=detail.closest('[data-pc-member-index]');
+   const person=card?samplePeople[card.dataset.pcMemberIndex]:null;
+   pcOpenLaunchDetail(detail.dataset.pcLaunchDetail,detail.dataset.pcLaunchType,person,chain,period,range);
+   return;
+  }
   const button=event.target.closest('[data-pc-archive-review]');
   if(!button)return;
   const card=button.closest('[data-pc-member-index]');

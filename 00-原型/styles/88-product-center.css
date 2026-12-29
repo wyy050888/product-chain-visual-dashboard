@@ -79,7 +79,6 @@
 .pc-department-groups>.pc-metric-group{container-type:inline-size;min-width:0}
 .pc-archive-rate{display:inline-flex;align-items:baseline;border:0;padding:0;background:transparent;color:var(--blue);font:inherit;white-space:nowrap;cursor:pointer}
 .pc-archive-rate::after{content:">";display:inline-block;margin-left:4px;font-size:13px;font-weight:400}
-.pc-archive-rate:hover,.pc-archive-rate:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .pc-metric-group h4{display:flex;align-items:center;gap:6px;margin:0 0 12px;color:#203955;font-size:15px;font-weight:650;line-height:22px}
 .pc-personnel svg.pc-metric-icon{width:18px;height:18px;flex:none}
 .pc-metric-group h4 .pc-metric-icon{color:#2969ed}

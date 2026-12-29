@@ -1,5 +1,11 @@
 
 const numberFormatters=new Map();
+// 只格式化金额目标，保留各页面的千分位习惯和原始计算精度。
+function formatTargetAmount(value,grouped=false){
+ if(!Number.isFinite(value))return '--';
+ const text=fmt(Math.abs(value)<.005?0:value,2).replace(/\.?0{1,2}$/,'');
+ return grouped?text:text.replaceAll(',','');
+}
 function fmt(n,d=0){let formatter=numberFormatters.get(d);if(!formatter){formatter=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});numberFormatters.set(d,formatter);}return formatter.format(Number(n));}
 function formatSalesQuantity(value,unit=''){
  if(!Number.isFinite(value))return '--';

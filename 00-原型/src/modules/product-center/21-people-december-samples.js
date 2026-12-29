@@ -44,15 +44,6 @@ const pcDecemberPeopleSamples={
  }
 };
 
-// 2026 年各季示例按链群配置，保留原个人合计。依次为市场分析、竞品分析、产品线规划。
-const pcQuarterlyPlanningSamples={
- 2026:{
-  环境:{张晓阳:[4,3,1],姚栋:[2,1,1],刘萱:[1,1,1],张泽昆:[4,3,1]},
-  清洁:{潘东跃:[4,3,1],孟森祥:[3,2,1],刘萱:[1,1,0]},
-  厨电:{姚栋:[1,1,0],孟森祥:[1,1,0],刘萱:[1,1,1]},
-  '个护&健康':{姚栋:[1,1,1],刘萱:[1,0,0]}
- }
-};
 const pcDecemberSampleDate='2026-12-10';
 function pcDecemberPeopleMetrics(people,range){
  const result=new Map();

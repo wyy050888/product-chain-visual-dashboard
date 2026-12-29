@@ -3,7 +3,7 @@ const rpDeviationRates=[
  {key:'return',label:'总退',actual:summary=>summary.returnRate},
  {key:'received',label:'已收退',actual:summary=>summary.receivedRate}
 ];
-const rpDeviationListKeys=[...rpDeviationCardKeys,'soldUnits','margin'];
+const rpDeviationListKeys=[...rpDeviationCardKeys,'soldUnits'];
 // 使用计算退货率的原始销量判断样本量，避免扣掉退货后反而排除高退货产品。
 const rpDeviationMinSales=100;
 
@@ -62,9 +62,7 @@ function rpDeviationFields(record,current,previous){
   {...field('gsv','GSV',rpQualityMoney(current.gsvCents/100),current.gsvCents),
    target:rpQualityChange(current.gsvCents,previous.gsvCents),
    targetTone:rpQualityChangeTone(current.gsvCents,previous.gsvCents)},
-  field('soldUnits','销量',formatSalesQuantity(current.sales),current.sales),
-  {...field('margin','利润率',upPercent(current.profitRate),current.profitRate),
-   ...rpProfitRateComparison(current.profitRate,previous.profitRate)}
+  rpReturnSalesField(current)
  );
  return fields;
 }

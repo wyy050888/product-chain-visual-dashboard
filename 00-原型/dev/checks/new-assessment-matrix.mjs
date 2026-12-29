@@ -122,6 +122,55 @@ export async function newAssessmentMatrix(page){
  await page.locator('[data-nsp-assess-kind="quarter"]').click();assert.equal((await audit()).period.value,4);
  await page.locator('[data-nsp-assess-year]').selectOption('2025');assert.equal((await audit()).period.year,2025);assert.equal(await page.locator('.nsp-quarter-group').count(),4);
  await page.locator('#close').click();const after=await page.evaluate(()=>({period:dashboardNewProductsSnapshot().period,filters:dashboardNewProductsSnapshot().filters}));assert.deepEqual(after,outer,'抽屉不回写外侧期间和筛选');
+ await verifyNewReturnDrawer(page);
  await reload('2027-01-15');await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').click();data=await audit();assert.equal(data.matrix.periods.filter(p=>p.available).length,1);assert.equal(await page.locator('[data-nsp-assess-matrix="2"],[data-nsp-assess-matrix="3"],[data-nsp-assess-matrix="4"]').count(),0,'未来季度没有可点击数字');assert.equal(await page.locator('.nsp-matrix-future').count(),15);
  console.log('通过：四季同时展示、数字联动、链群与结果筛选、年度去重、跨年/未来季度、详情返回、五档布局');
+}
+
+async function verifyNewReturnDrawer(page){
+ const card=page.locator('#newtop [data-nsp-achievement="returns"]');
+ const [passed,total]=(await card.locator('small b').allTextContents()).map(value=>parseInt(value));
+ await card.locator('[data-nsp-returns-entry]').click();
+ const root=page.locator('.nsp-assessment');
+ const snapshot=()=>page.evaluate(()=>{const {rows,summary,assessment}=dashboardNewProductAssessmentSnapshot();
+  return {metric:assessment.metric,total:summary.total,passed:summary.success,rows:rows.map(row=>({
+   id:row.seriesId,chosen:row.returnAssessment?.member.spuId,channel:row.returnAssessment?.main.platform,passed:row.returnAssessment?.passed,
+   count:row.members.length,shortName:row.shortName
+  }))};
+ });
+ const result=await snapshot();
+ assert.equal(result.metric,'returns');
+ assert.deepEqual([result.passed,result.total],[passed,total]);
+ assert.equal(new Set(result.rows.map(row=>row.id)).size,total);
+ assert.equal(result.rows.filter(row=>row.passed).length,passed);
+ assert.deepEqual(await root.locator('[data-nsp-assess-result]').allTextContents(),['全部纳入 '+total,'达标 '+passed,'未达标 '+(total-passed)]);
+ const table=root.locator('[data-nsp-assessment-table]');
+ assert.match(await table.locator('thead').innerText(),/考核 SPU.*目标总退.*总退.*目标已收退.*已收退.*未收退/s);
+ await root.locator('[data-nsp-assess-result="failure"]').click();
+ assert.equal(await table.locator('tbody tr').count(),Math.min(10,total-passed));
+ assert.equal(await table.locator('[data-nsp-approval]').count(),0);
+ await root.locator('[data-nsp-assess-result="all"]').click();
+ const series=result.rows.find(row=>row.count>1);
+ assert(series,'同简称多型号样例应纳入退货考核');
+ const input=root.locator('[data-nsp-assess-search]');
+ await input.fill(series.shortName);
+ assert.equal(await table.locator('tbody tr').count(),1);
+ assert.equal(await table.locator('.nsp-return-gap').count(),2);
+ assert.equal(await table.locator('[data-nsp-primary-channel]').getAttribute('data-nsp-primary-channel'),series.channel);
+ await table.locator('[data-nsp-open-spu]').click();
+ const drawer=page.locator('.up-detail');
+ assert.equal(await drawer.getAttribute('data-up-spu'),series.chosen);
+ assert.equal(await drawer.getAttribute('data-up-tab'),'quality');
+ await page.locator('#close').click();
+ assert.equal(await input.inputValue(),series.shortName);
+ await input.fill('');
+ await root.locator('[data-nsp-metric="sales"]').click();
+ assert.equal((await snapshot()).metric,'sales');
+ assert.equal(await table.locator('.nsp-return-gap').count(),0);
+ await root.locator('[data-nsp-metric="returns"]').click();
+ assert.deepEqual(await snapshot(),result);
+ await root.locator('[data-nsp-assess-kind="year"]').click();
+ assert.equal(await root.locator('.nsp-quarter-group').count(),1);
+ assert.equal((await snapshot()).metric,'returns');
+ await page.locator('#close').click();
 }

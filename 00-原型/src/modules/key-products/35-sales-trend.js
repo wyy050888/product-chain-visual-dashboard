@@ -16,9 +16,8 @@ function kpmTrendPeriod(listed,start,end,platforms){
  const rows=filtered.filter(row=>kpmHasSales(row.facts));
  const stats=kpmProductStatistics(rows,{start,end},platforms);
  const {gsv,margin}=kpmPriceBandFacts(rows);
- const newGsv=rows.reduce((sum,row)=>sum+(row.productType==='新品'?row.facts.gsvCents:0),0);
- const share=gsv>0?newGsv/gsv*100:null;
- const fresh=filtered.filter(row=>kpmIsNewLaunch(row,start,end)).length;
+ const {share}=upNewGsvShare(available,{start,end},platforms,kpmFilters);
+ const fresh=kpmNewLaunchCount(filtered,start,end);
  const values={...stats.total,fresh,share,gsv:gsv===null?null:gsv/1e6,eff:stats.efficiency.wanPerSpu,
   price:stats.averageCents===null?null:stats.averageCents/100,margin};
  return {start,end,stats,values,priceRows:available.filter(row=>kpmHasSales(row.facts))};

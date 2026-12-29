@@ -40,7 +40,7 @@ async function saveInventoryTurnoverTargetValues(values) {
     markup: `<form aria-label="库存周转率目标配置" novalidate>
       <div class="turnover-target-table-wrap">
         <table class="cec-table turnover-target-table" aria-label="库存周转率季度及年度目标">
-          <thead><tr><th scope="col">周期</th><th scope="col" id="turnover-target-unit">目标周转率（次）</th>
+          <thead><tr><th scope="col">周期</th><th scope="col" id="turnover-target-unit">目标周转率</th>
             <th scope="col" class="procurement-target-action">操作</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -106,8 +106,8 @@ async function saveInventoryTurnoverTargetValues(values) {
     });
     periods.push({ scope: String(year), period: `${year} 年全年`, label: "年度目标" });
     body.innerHTML = periods.map(({ scope, period, label }) => `<tr><th scope="row">${label}</th>
-        <td><input class="lt-target-input" type="number" name="${scope}" min="0" step="any"
-          inputmode="decimal" placeholder="未配置" aria-label="${period}目标周转率" aria-describedby="turnover-target-unit"></td>
+        <td>${smTargetCell(`<input class="lt-target-input" type="number" name="${scope}" min="0" step="any"
+          inputmode="decimal" placeholder="请输入数值" aria-label="${period}目标周转率" aria-describedby="turnover-target-unit">`,'次')}</td>
         ${procurementTargetHistoryAction(scope, period)}
       </tr>`).join("");
     readSavedTargets();

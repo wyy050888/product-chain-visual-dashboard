@@ -61,6 +61,15 @@ export async function salesCards(page){
     assert.match(await progress.getAttribute('aria-valuetext'),/时间进度.*达成率.*偏差/);
     assert(Math.abs(await progress.locator('.ms-time-marker').evaluate(node=>parseFloat(node.style.left))-summary.progress)<.0001);
     assert(await progress.evaluate(node=>node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>=5),'汇总进度条实际可见');
+    assert(await progress.evaluate((node,signal)=>{
+     const fill=getComputedStyle(node.querySelector('i'));
+     const reference=document.createElement('span');
+     reference.style.backgroundColor='var(--'+signal+')';
+     document.body.append(reference);
+     const expected=getComputedStyle(reference).backgroundColor;
+     reference.remove();
+     return fill.backgroundImage==='none'&&fill.backgroundColor===expected;
+    },tone(summary[key+'Deviation'])),summary.name+' '+key+' 达成率进度条按偏差判色');
    }
    const deltas=await host.locator('.ms-scope-delta>span:last-child').evaluateAll(nodes=>nodes.map(n=>[n.innerText,n.className]));
    const signals=[summary.gsvDeviation,summary.gsvDeviation,summary.marginGap,summary.scaleDeviation];
@@ -151,6 +160,13 @@ export async function salesCards(page){
     assert.equal(await table.locator('tbody tr').count(),6);
     assert(await table.evaluate(node=>node.scrollHeight<=node.clientHeight+1),'六行全部展开，无内部纵向滚动 '+width);
     assert(await table.locator('tbody tr').evaluateAll(rows=>rows.every(row=>row.getBoundingClientRect().height>=52)),'两张明细表的行高至少为 52px');
+    assert(await table.locator('.ms-scale-cell .ms-row-value').evaluateAll(rows=>{
+     const trackWidth=rows[0].querySelector('.ms-progress').getBoundingClientRect().width;
+     return rows.every(row=>{
+      const cell=row.getBoundingClientRect(),bar=row.querySelector('.ms-progress').getBoundingClientRect(),rate=row.querySelector('.ms-rate').getBoundingClientRect();
+      return Math.abs(bar.left-cell.left)<1&&Math.abs(rate.right-cell.right)<1&&bar.width===trackWidth&&bar.width>0&&bar.right<rate.left;
+     });
+    }),'规模达成率进度条等宽靠左，数值靠右 '+width);
    }
    if(size>1130){
     assert(Math.abs(left.y-right.y)<1&&right.x>=left.x+left.width,'桌面双表左右排列');

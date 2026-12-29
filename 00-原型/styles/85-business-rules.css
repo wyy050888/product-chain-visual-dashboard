@@ -17,7 +17,7 @@
 #business-rule-page .brc-unit{width:66px;color:#7d8fa7;font-size:12px}
 #brc-error{color:#d83953;line-height:1.6;margin:12px 0 0;font-size:13px}
 #brc-error:empty{display:none}
-#business-rule-page .brc-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:14px;z-index:2;background:#fff;padding:18px 0;border-top:1px solid #e9eef7;margin-top:22px}
+#business-rule-page .brc-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:14px;z-index:2;background:#fff;padding:18px 0;border-top:1px solid #e9eef7;margin-top:22px}
 #business-rule-page .brc-footer>div{display:flex;gap:12px}
 #business-rule-page .brc-footer .btn{min-height:34px;padding:6px 18px;border:1px solid #d6e2f3;border-radius:4px;background:#fff;color:#536e92;font:inherit}
 #business-rule-page .brc-footer .btn.primary{background:#1677ff;color:#fff;border-color:#1677ff}

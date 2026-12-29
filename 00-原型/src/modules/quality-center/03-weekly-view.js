@@ -77,19 +77,20 @@ function qcLabWeeklyCharts(values){
 }
 
 function qcWeeklyTabs(kind,items,selected,controls,label){
- const navigationClass=kind==='role'?'rp-group-navigation qc-weekly-role-tabs':'qc-weekly-person-tabs';
+ const navigationClass=kind==='role'?'qc-position-tabs qc-weekly-role-tabs':'qc-weekly-person-tabs';
  return `<div class="${navigationClass}" role="tablist" aria-label="${label}">${items.map(([key,name])=>{
   const active=key===selected;
   return `<button type="button" role="tab" id="qc-weekly-${kind}-${esc(key)}" data-qc-weekly-${kind}="${esc(key)}" aria-controls="${controls}" aria-selected="${active}" tabindex="${active?'0':'-1'}" class="${active?'is-current':''}">${esc(name)}</button>`;
  }).join('')}</div>`;
 }
 
-function qcMountPeopleWeekly(section,setPeriod){
+function qcMountPeopleWeekly(section,setPeriod,toolbar){
  const panel=section.querySelector('#qc-people-weekly'),weekTrigger=section.querySelector('[data-qc-weekly-week]');
  const permission=qcPeopleWeeklyPermission();
  const order=['pqm','pqe','sqe','lab','system'];
  const roles=qcPeopleRoles(permission).filter(([key])=>Object.hasOwn(qcWeeklyLayouts,key))
-  .sort(([a],[b])=>order.indexOf(a)-order.indexOf(b));
+  .sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))
+  .map(([key,label])=>[key,qcMetricRoleName(key,label)]);
  if(!roles.length)return ()=>{panel.innerHTML='<div class="qc-weekly-empty">当前范围暂无可查看的岗位周报</div>'};
  const peopleByRole=new Map(roles.map(([key])=>[key,qcMetricRoster(key,{permission}).flatMap(([,people])=>people.map(person=>person.name))]));
  let role=roles.find(([key])=>peopleByRole.get(key).length)?.[0]||roles[0][0],week='';
@@ -106,14 +107,16 @@ function qcMountPeopleWeekly(section,setPeriod){
   const upload=qcWeeklyUploadAllowed(context)?'<button type="button" class="btn primary" data-qc-weekly-upload>上传周报</button>':'';
   const content=report?qcWeeklyTable(qcWeeklyLayouts[role],report.values)+(role==='lab'?qcLabWeeklyCharts(report.values):''):
    `<div class="qc-weekly-empty"><strong>${person?'本周尚未上传周报':'当前范围暂无该岗位人员'}</strong></div>`;
-  panel.innerHTML=`<div class="pc-people-toolbar">${qcWeeklyTabs('role',roles,role,'qc-weekly-role-panel','周报岗位')}</div>
-   <div id="qc-weekly-role-panel" role="tabpanel" aria-labelledby="qc-weekly-role-${role}">${person?`<div class="pc-people-toolbar qc-weekly-person-toolbar">
-    ${qcWeeklyTabs('person',names.map(name=>[name,name]),person,'qc-weekly-report','周报人员')}
-    <div class="qc-weekly-actions">${download}${upload}</div></div>`:''}
+  const roleTabs=qcWeeklyTabs('role',roles,role,'qc-weekly-role-panel','周报岗位');
+  toolbar.innerHTML=`${qcPositionGroup(roleTabs)}
+   ${person?`<div class="pc-metric-people"><span>人员</span>
+    ${qcWeeklyTabs('person',names.map(name=>[name,name]),person,'qc-weekly-report','周报人员')}</div>
+    <div class="qc-weekly-actions">${download}${upload}</div>`:''}`;
+  panel.innerHTML=`<div id="qc-weekly-role-panel" role="tabpanel" aria-labelledby="qc-weekly-role-${role}">
     <div id="qc-weekly-report"${person?` role="tabpanel" aria-labelledby="qc-weekly-person-${esc(person)}"`:''}>${content}</div></div>`;
   qcQueueNavigation();
  };
- panel.addEventListener('click',event=>{
+ toolbar.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.hasAttribute('data-qc-weekly-download')){
    button.disabled=true;

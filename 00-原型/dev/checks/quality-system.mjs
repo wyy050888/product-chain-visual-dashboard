@@ -66,7 +66,7 @@ export async function qualitySystem(page){
  assert.equal(await staff.locator('.lb-card,.lb-chart,[data-lb-search]').count(),0);
  assert(await staff.locator('#qc-people-ratings').isVisible());
  const sourceHelp=board.locator('[data-system-section] .titlegroup .metric-help[data-rule-href]');
- const sources=['《品质全流程SOP与流程清单》 · 文件清单','《内部稽核缺失项改善追踪表》','《品质全流程SOP与流程清单》 · 企业标准','《品质全流程SOP与流程清单》 · 部门培训'];
+ const sources=['《品质中心-文件修订》','《品质中心--内审稽核》','《品质中心-企业标准》','《品质中心-部门培训》'];
  assert.deepEqual(await sourceHelp.evaluateAll(nodes=>nodes.map(node=>node.dataset.metricRule)),sources);
  assert.equal(await board.locator('[data-system-section] .sectionhead a').count(),0);
  assert.equal(await board.locator('[data-system-section] .titlegroup [data-qc-refresh-source]').count(),4);

@@ -17,7 +17,7 @@ export async function qualityViolationTargets(page){
    await editor.getByRole('tab',{name:'整改目标'}).press('ArrowRight');
   }
   assert(await editor.getByRole('tabpanel',{name:'违规考核'}).isVisible());
-  assert(await editor.getByRole('columnheader',{name:'年度考核次数'}).isVisible());
+  assert(await editor.getByRole('columnheader',{name:'年度次数上限'}).isVisible());
  };
  const selectYear=async(select,value)=>{
   await select.locator('..').locator(':scope > .ui-year-trigger').click();
@@ -43,15 +43,36 @@ export async function qualityViolationTargets(page){
      Math.abs(box.left-bounds[i%3].left)<1&&getComputedStyle(cards[i]).backgroundImage.includes('linear-gradient'));
   }),file+' 标题在卡片上方，六张渐变卡等宽三列两排');
  }
- assert.deepEqual(await detailLabels(),['次数','次数 / 26年考核','26年考核']);
+ const controls=board.locator('[data-rp-board-date="0"]');
+ assert.deepEqual(await detailLabels(),['次数','次数 / 12月上限','12月上限']);
+ assert.deepEqual(await targets(),['1次','1次'],'跨月的近30日取结束月上限');
+ await controls.locator('[data-drawer-time-mode="month"]').click();
+ assert.deepEqual(await detailLabels(),['次数','次数 / 12月上限','12月上限']);
+ assert.deepEqual(await targets(),['1次','1次']);
+ await controls.locator('[data-drawer-time-mode="quarter"]').click();
+ assert.deepEqual(await detailLabels(),['次数','次数 / Q4上限','Q4上限']);
+ assert.deepEqual(await targets(),['3次','3次']);
+ await board.locator('[data-rp-product-type="new"]').click();
+ assert.deepEqual(await targets(),[],'新品范围不比较公司上限');
+ await board.locator('[data-rp-product-type="all"]').click();
+ assert.deepEqual(await targets(),['3次','3次']);
+ await controls.locator('[data-drawer-time-mode="year"]').click();
+ assert.deepEqual(await detailLabels(),['次数','次数 / 26年上限','26年上限']);
  assert.deepEqual(await targets(),['12次','12次']);
  assert(await summary.evaluate(host=>{
   const actual=host.querySelector('[data-rp-summary="offShelf"] .rp-quality-summary-value');
-  const sameStyle=(left,right)=>['color','fontSize','fontWeight','lineHeight'].every(prop=>getComputedStyle(left)[prop]===getComputedStyle(right)[prop]);
+  const sameStyle=(left,right)=>['fontSize','fontWeight','lineHeight'].every(prop=>getComputedStyle(left)[prop]===getComputedStyle(right)[prop]);
   const unit=node=>node.querySelector('.rp-quality-summary-unit');
   const fine=host.querySelector('[data-rp-summary="fine"] [data-rp-summary-count]');
   return [fine,...host.querySelectorAll('[data-rp-summary-target]')].every(target=>sameStyle(target,actual)&&sameStyle(unit(target),unit(actual))&&unit(target).previousSibling.textContent.endsWith(' '));
  }),'两处年度目标与链接下架实际值采用相同的数字和单位样式');
+ for(const key of keys){
+  const metric=summary.locator('[data-rp-summary="'+key+'"]');
+  const count=metric.locator('[data-rp-summary-count]');
+  const over=parseInt(await count.innerText())>12;
+  assert.equal(await count.evaluate(node=>node.classList.contains('target-missed')),over);
+  assert.equal(await metric.locator('[data-rp-summary-target].target-missed').count(),0);
+ }
  assert.equal(await summary.locator('.rp-quality-summary-sign').count(),0,'年度考核只显示次数');
  assert(await summary.locator('[data-rp-summary="frozen"]').evaluate(metric=>{
   const [labelSlash,valueSlash]=[...metric.querySelectorAll('.rp-quality-summary-slash')].map(node=>getComputedStyle(node));
@@ -94,12 +115,11 @@ export async function qualityViolationTargets(page){
 
  await page.goto(qualityUrl);
  await summary.waitFor({state:'visible'});
- assert.deepEqual(await targets(),['0次','5次']);
- const controls=board.locator('[data-rp-board-date="0"]');
  await controls.locator('[data-drawer-time-mode="year"]').click();
+ assert.deepEqual(await targets(),['0次','5次']);
  await selectYear(controls.locator('[data-drawer-time-year]'),2025);
- assert.deepEqual(await detailLabels(),['次数','次数 / 25年考核','25年考核']);
- assert.deepEqual(await targets(),['—','1次']);
+ assert.deepEqual(await detailLabels(),['次数','次数','25年上限']);
+ assert.deepEqual(await targets(),['1次']);
  for(const width of [1920,1280,1024,820,600,390,320]){
   await page.setViewportSize({width,height:1000});
   assert(await summary.evaluate(host=>host.scrollWidth<=host.clientWidth+1&&
@@ -112,8 +132,8 @@ export async function qualityViolationTargets(page){
  await fill(inputs[1],'4');
  await page.evaluate(()=>location.hash='#quality-department');
  await summary.waitFor({state:'visible'});
- assert.deepEqual(await targets(),['—','1次'],'刷新目标不改已选统计年度');
+ assert.deepEqual(await targets(),['1次'],'刷新目标不改已选统计年度');
  await selectYear(controls.locator('[data-drawer-time-year]'),2026);
- assert.deepEqual(await detailLabels(),['次数','次数 / 26年考核','26年考核']);
+ assert.deepEqual(await detailLabels(),['次数','次数 / 26年上限','26年上限']);
  assert.deepEqual(await targets(),['0次','4次'],'同页保存后返回看板即展示新值');
 }
