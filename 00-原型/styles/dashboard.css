@@ -8639,6 +8639,7 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 .pc-kpi-matches{width:100%;margin-top:10px;border-collapse:collapse;font-size:13px;text-align:left}
 .pc-kpi-matches :is(th,td){padding:8px 10px;border-bottom:1px solid #e7edf5;vertical-align:top;overflow-wrap:anywhere}
 .pc-kpi-matches thead{background:#f4f7fb}
+.pc-metric-card-head .pc-metric-score{flex:none;padding:0 8px;border-radius:5px;background:#d2e5ff;color:#155bd4;font-size:15px;font-weight:600;line-height:24px;white-space:nowrap}
 
 /* 部门与个人共用同一套指标布局。 */
 .pc-department-groups{

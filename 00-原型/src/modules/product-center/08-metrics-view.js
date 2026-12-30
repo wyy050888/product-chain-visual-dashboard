@@ -42,7 +42,8 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const total=pcDepartmentMetrics(members,chain,period,planningTargets);
  total.projects.delisted=outcomes.delisted();
  total.dashboard=dashboard();
- host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
+ const scores=rmCanViewRatings('product')?pcMetricScores(pcProductPeopleRatingContext,range.start,range.end):new Map();
+ host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index,scores));
  host.onclick=event=>{
   const detail=event.target.closest('[data-pc-launch-detail]');
   if(detail){

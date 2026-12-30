@@ -50,3 +50,21 @@ function pcPeopleRatingData(context){
   label:mode==='month'?uiNaturalPeriodLabel(month):selected[0]?.label||week,
   deviationPeople:filterPerson?deviationPeople.filter(filterPerson):deviationPeople};
 }
+// 按员工评级逐月取分，各月等权。使用独立期间，不改变评级页的日期和分页。
+function pcMetricScores(context,start,end){
+ const cutoff=dashboardSyncDate(),last=(end<cutoff?end:cutoff).slice(0,7);
+ const totals=new Map();
+ for(let key=start.slice(0,7);key<=last;key=dateRangeMonthShift(key,1)){
+  const [year,value]=key.split('-').map(Number);
+  const state={mode:'month',month:{mode:'month',year,value},week:''};
+  const {people}=pcPeopleRatingData({...context,state,monthCutoff:cutoff});
+  for(const {name,score} of people){
+   if(!Number.isFinite(score))continue;
+   const item=totals.get(name)??{sum:0,count:0};
+   item.sum+=score;
+   item.count++;
+   totals.set(name,item);
+  }
+ }
+ return new Map([...totals].map(([name,{sum,count}])=>[name,sum/count]));
+}

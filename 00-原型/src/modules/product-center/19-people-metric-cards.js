@@ -110,9 +110,14 @@ function pcDepartmentCard(values,chain){
  </article>`;
 }
 
-function pcMetricCard({displayName,chains},values,index){
+function pcMetricScoreBadge(scores,name){
+ const score=scores.get(name);
+ return `<span class="pc-metric-score">${Number.isFinite(score)?fmt(score,1)+'分':'—'}</span>`;
+}
+
+function pcMetricCard({name,displayName,chains},values,index,scores){
  return `<article id="pc-metric-person-${index}" class="pc-metric-card" tabindex="-1" aria-label="${esc(displayName)}" data-pc-member-index="${index}" data-pc-metric-person="${esc(displayName)}">
-  <header class="pc-metric-card-head">${totalPeopleRatingAvatar(displayName)}<div><h3>${esc(displayName)}</h3><div class="pc-metric-chains">${chains.map(chain=>`<span>${esc(chain)}</span>`).join('')}</div></div></header>
+  <header class="pc-metric-card-head">${totalPeopleRatingAvatar(displayName)}<div><h3>${esc(displayName)}</h3>${pcMetricScoreBadge(scores,name)}<div class="pc-metric-chains">${chains.map(chain=>`<span>${esc(chain)}</span>`).join('')}</div></div></header>
   ${pcDashboardSections(values)}
  </article>`;
 }

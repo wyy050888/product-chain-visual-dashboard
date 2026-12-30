@@ -32198,6 +32198,24 @@ function pcPeopleRatingData(context){
   label:mode==='month'?uiNaturalPeriodLabel(month):selected[0]?.label||week,
   deviationPeople:filterPerson?deviationPeople.filter(filterPerson):deviationPeople};
 }
+// 按员工评级逐月取分，各月等权。使用独立期间，不改变评级页的日期和分页。
+function pcMetricScores(context,start,end){
+ const cutoff=dashboardSyncDate(),last=(end<cutoff?end:cutoff).slice(0,7);
+ const totals=new Map();
+ for(let key=start.slice(0,7);key<=last;key=dateRangeMonthShift(key,1)){
+  const [year,value]=key.split('-').map(Number);
+  const state={mode:'month',month:{mode:'month',year,value},week:''};
+  const {people}=pcPeopleRatingData({...context,state,monthCutoff:cutoff});
+  for(const {name,score} of people){
+   if(!Number.isFinite(score))continue;
+   const item=totals.get(name)??{sum:0,count:0};
+   item.sum+=score;
+   item.count++;
+   totals.set(name,item);
+  }
+ }
+ return new Map([...totals].map(([name,{sum,count}])=>[name,sum/count]));
+}
 const pcKpiBackupBooks=new Map(),pcKpiBackupLoads=new Map();
 function pcKpiStorageKey(dept,quarter){return 'people-rating.kpi.v1.'+dept+'.'+quarter}
 
@@ -33345,9 +33363,14 @@ function pcDepartmentCard(values,chain){
  </article>`;
 }
 
-function pcMetricCard({displayName,chains},values,index){
+function pcMetricScoreBadge(scores,name){
+ const score=scores.get(name);
+ return `<span class="pc-metric-score">${Number.isFinite(score)?fmt(score,1)+'分':'—'}</span>`;
+}
+
+function pcMetricCard({name,displayName,chains},values,index,scores){
  return `<article id="pc-metric-person-${index}" class="pc-metric-card" tabindex="-1" aria-label="${esc(displayName)}" data-pc-member-index="${index}" data-pc-metric-person="${esc(displayName)}">
-  <header class="pc-metric-card-head">${totalPeopleRatingAvatar(displayName)}<div><h3>${esc(displayName)}</h3><div class="pc-metric-chains">${chains.map(chain=>`<span>${esc(chain)}</span>`).join('')}</div></div></header>
+  <header class="pc-metric-card-head">${totalPeopleRatingAvatar(displayName)}<div><h3>${esc(displayName)}</h3>${pcMetricScoreBadge(scores,name)}<div class="pc-metric-chains">${chains.map(chain=>`<span>${esc(chain)}</span>`).join('')}</div></div></header>
   ${pcDashboardSections(values)}
  </article>`;
 }
@@ -33838,7 +33861,8 @@ function pcPaintMetricContent(panel,chain,samplePeople){
  const total=pcDepartmentMetrics(members,chain,period,planningTargets);
  total.projects.delisted=outcomes.delisted();
  total.dashboard=dashboard();
- host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index));
+ const scores=rmCanViewRatings('product')?pcMetricScores(pcProductPeopleRatingContext,range.start,range.end):new Map();
+ host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index,scores));
  host.onclick=event=>{
   const detail=event.target.closest('[data-pc-launch-detail]');
   if(detail){
@@ -39347,7 +39371,7 @@ function qcPersonAllChains(name,blocks){
  });
 }
 
-function qcRolePeopleCards(role,blocks,range,personIntro,performance){
+function qcRolePeopleCards(role,blocks,range,personIntro,performance,scores){
  const people=new Map();
  for(const block of blocks)for(const [chain,members] of block.rows)for(const row of members){
   const {name}=row.person;
@@ -39376,7 +39400,7 @@ function qcRolePeopleCards(role,blocks,range,personIntro,performance){
    return `<div class="qc-person-groups${focus?'':' qc-card-groups'}" data-period-mode="${qcPeopleState.mode}" id="${panelId}" data-qc-card-chain-panel="${i}"${i?' hidden':''}>${body}</div>`;
   }).join('');
   return `<article class="qc-role-person pc-metric-card" id="${id}" tabindex="-1" data-qc-role-person="${esc(name)}" data-preserve-terms>
-   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3><div class="qc-person-chains pc-metric-chains">${title?`<span>${esc(title)}</span>`:''}${tabs}</div></div></header>${personIntro?.(name)??''}${groups}</article>`;
+   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3>${scores?pcMetricScoreBadge(scores,name):''}<div class="qc-person-chains pc-metric-chains">${title?`<span>${esc(title)}</span>`:''}${tabs}</div></div></header>${personIntro?.(name)??''}${groups}</article>`;
  });
  return `<div class="qc-role-people">${cards.length?cards.join(''):'<div class="empty">当前范围内暂无人员指标</div>'}</div>`;
 }
@@ -40601,7 +40625,7 @@ function qcOverviewChainFilter(roles,hasChain=qcRoleHasChain){
    `<button type="button" data-qc-overview-chain="${esc(chain)}" aria-pressed="${!chain}">${esc(chain||'全部')}</button>`).join('')}</div>`;
 }
 
-function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetricBoard,overviewOnly=false){
+function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetricBoard,overviewOnly=false,readScores){
  if(!refresh&&panel.dataset.period===periodKey)return;
  const group=panel.dataset.qcMetricPanel,content=panel.querySelector('[data-qc-metric-content]');
  const scrollPositions=Array.from(content.querySelectorAll('.qc-metrics-scroll'),grid=>grid.scrollLeft);
@@ -40624,7 +40648,7 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetr
   return;
  }
  const minutes=group==='pqe'?qcPqeMeetingPanel(board.allowed,range,chain):'';
- content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range,board.personIntro,panel.qcPerformance)}</div>
+ content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range,board.personIntro,panel.qcPerformance,readScores?.())}</div>
   ${board.cardsOnly?'':`<div data-qc-role-comparison hidden>${qcMetricTable(board,range)}</div>`}
   <div class="qc-role-extras">${minutes}</div>`;
  for(const cell of content.querySelectorAll(fixedHeaders))qcNavigationObserver.observe(cell,{box:'border-box'});
@@ -40746,6 +40770,12 @@ function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
   }
   const range=qcMetricRange(peopleState);
   const periodKey=[peopleState.mode,...range].join('/');
+  // 各岗位共用一份月评分，保留评级授权，不带入评级页临时选择的岗位。
+  let scores;
+  const scoreRange=peopleState.mode==='week'?[peopleState.date,peopleState.date]:range;
+  const readScores=ratingContext.department==='quality'
+   ?()=>scores??=(rating?pcMetricScores(qcPeopleRatingContext,...scoreRange):new Map())
+   :null;
   if(!controls.hidden){
    const period=pcPeoplePeriod(peopleState.mode,peopleState.date);
    const key=setPeriod?periodKey:[period.mode,period.year,period.value,today].join('/');
@@ -40765,7 +40795,7 @@ function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
    panel.setAttribute('role',all?'region':'tabpanel');
    if(panel.hidden)continue;
    const overviewOnly=all&&!!chain;
-   qcPaintMetricRole(panel,range,chain?periodKey+'/'+metricGroup+'/'+chain:periodKey,refreshMetrics,chain,profile.buildBoard,overviewOnly);
+   qcPaintMetricRole(panel,range,chain?periodKey+'/'+metricGroup+'/'+chain:periodKey,refreshMetrics,chain,profile.buildBoard,overviewOnly,readScores);
    if(overviewOnly){
     panel.hidden=!panel.querySelector('.qc-role-overview');
     continue;

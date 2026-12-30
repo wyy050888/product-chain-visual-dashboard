@@ -82,7 +82,29 @@ async function verifyKpiSaveRetry(page,{entryButton,upload,source,department}){
  await upload.getByRole('button',{name:'取消'}).click();
 }
 
+function verifyMetricScores(){
+ const months=[0,null,80,100,undefined,60];
+ const model=loadModel('product-center/13-people-score-model.js',{
+  dashboardSyncDate:()=>'2026-06-20',
+  dateRangeMonthShift:key=>key.slice(0,5)+String(+key.slice(5)+1).padStart(2,'0')
+ });
+ const context={state:{mode:'month',month:{value:5}}};
+ model.pcPeopleRatingData=({state})=>{
+  assert.equal(state.mode,'month');
+  assert(state.month.value<=6);
+  return {people:[{name:'甲',score:months[state.month.value-1]},{name:'乙',score:null}]};
+ };
+ const read=(start,end)=>model.pcMetricScores(context,start,end);
+ assert.equal(read('2026-01-01','2026-01-31').get('甲'),0);
+ assert.equal(read('2026-01-01','2026-03-31').get('甲'),40);
+ const annual=read('2026-01-01','2026-12-31');
+ assert.equal(annual.get('甲'),60);
+ assert(!annual.has('乙'));
+ assert.equal(context.state.month.value,5);
+}
+
 export async function peopleRatingPeriods(page){
+ verifyMetricScores();
  verifyProductRating();
  const base=page.url();
  const {pcKpiParseSheet}=loadModel('product-center/13-quarter-kpi.js');

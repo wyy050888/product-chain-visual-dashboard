@@ -148,7 +148,7 @@ function qcPersonAllChains(name,blocks){
  });
 }
 
-function qcRolePeopleCards(role,blocks,range,personIntro,performance){
+function qcRolePeopleCards(role,blocks,range,personIntro,performance,scores){
  const people=new Map();
  for(const block of blocks)for(const [chain,members] of block.rows)for(const row of members){
   const {name}=row.person;
@@ -177,7 +177,7 @@ function qcRolePeopleCards(role,blocks,range,personIntro,performance){
    return `<div class="qc-person-groups${focus?'':' qc-card-groups'}" data-period-mode="${qcPeopleState.mode}" id="${panelId}" data-qc-card-chain-panel="${i}"${i?' hidden':''}>${body}</div>`;
   }).join('');
   return `<article class="qc-role-person pc-metric-card" id="${id}" tabindex="-1" data-qc-role-person="${esc(name)}" data-preserve-terms>
-   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3><div class="qc-person-chains pc-metric-chains">${title?`<span>${esc(title)}</span>`:''}${tabs}</div></div></header>${personIntro?.(name)??''}${groups}</article>`;
+   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(name)}<div><h3>${esc(name)}</h3>${scores?pcMetricScoreBadge(scores,name):''}<div class="qc-person-chains pc-metric-chains">${title?`<span>${esc(title)}</span>`:''}${tabs}</div></div></header>${personIntro?.(name)??''}${groups}</article>`;
  });
  return `<div class="qc-role-people">${cards.length?cards.join(''):'<div class="empty">当前范围内暂无人员指标</div>'}</div>`;
 }
