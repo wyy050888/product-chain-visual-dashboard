@@ -163,22 +163,23 @@
  .qc-stage-table tbody td{height:48px}
  .qc-stage-table tr>:not(:first-child){text-align:right}
  .qc-stage-table :is(td,th){padding:0 clamp(8px,.8vw,16px)}
- .fix .percent,.suppliers tbody td:not(:last-child){font-weight:600}
+ .fix .percent,.suppliers .qc-audit-stats-value{font-weight:600}
  .qc-grade-metric{padding:0}
  .qc-card-risks{grid-column:auto;display:flex;flex-direction:column}
  .qc-card-risks .qc-card-metrics{flex:1}
- .fix [data-qc-ledger-cycle]{color:var(--blue);font:inherit}
- .fix button:enabled::after{content:">";margin-left:4px;font-size:13px;font-weight:400}
+ .fix [data-qc-ledger-cycle]{color:var(--blue);font:inherit;font-size:inherit!important}
+ .fix button:is([data-qc-ledger-cycle],[data-qc-quality-detail]):enabled::after{content:">";margin-left:4px;font-size:13px;font-weight:400}
  .fix [data-qc-ledger-cycle]>span,.fix [data-qc-ledger-cycle] [data-drill-value]{font:inherit}
  .fix .qc-metric-summary-unit{font-size:13px}
  .qc-card-risks dt .metric-help{margin-left:5px}
  .fix .percent .red,.support .red{color:var(--red)}
  .fix .percent .green,.support .green{color:var(--green)}
- .lead h5{font-size:clamp(14px,1vw,17px)}
- .deck h5,.vendor h5{font-size:14px;font-weight:600}
+ /* 指标标题沿用设计稿层级，覆盖页面通用 h5 的辅助文字样式。 */
+ :is(.deck,.vendor,.lead) h5{font-size:var(--qc-label-size,var(--type-body))!important;font-weight:var(--weight-heading)!important;line-height:22px}
+ .lead{--qc-label-size:clamp(14px,1vw,17px)}
  .fixTop strong,.supportValues strong{white-space:nowrap}
  .fixTop>div:nth-child(2){gap:0}
  .qc-stage-table tr:last-child td{border-bottom:none}
- @media(max-width:1650px){.fixTop label{font-size:12px}.deck h5{gap:4px;font-size:13px}.figure{font-size:23px}.art{width:42px}.split b{font-size:13px}}
+ @media(max-width:1650px){.fixTop label{font-size:12px}.overview:has(.periodTag) .deck{--qc-label-size:13px}.deck h5{gap:4px}.figure{font-size:23px}.art{width:42px}.split b{font-size:13px}}
  @media(max-width:1370px){.qc-stage-scroll{height:auto}}
 }

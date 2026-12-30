@@ -6,7 +6,7 @@ function qcDeptSuppliers(blocks){
   const rates=groups.slice(0,2).map(g=>({rate:summary[(offset+=g.columns.length)-1],target:g.targetPercent,op:g.targetOp}));
   return {label:groups[0].auditSupplier.label,rates};
  });
- const cards=suppliers.map(({label,rates:[a,b]})=>`<div class="vendor"><h5>${qcSectionIcon('新品测试')}新供应商验厂（${label}）</h5>
+ const cards=suppliers.map(({label,rates:[a,b]})=>`<div class="vendor"><h5>${qcSectionIcon(label)}新供应商验厂（${label}）</h5>
   <div class="flow"><div>提需<b>${a.rate.denominator}</b></div>»<div>红线符合<b>${a.rate.numerator}</b></div>»<div>终审通过<b>${b.rate.numerator}</b></div></div></div>`);
  const rows=['红线审核','终审'].map((label,i)=>{
   const items=suppliers.map(s=>s.rates[i]);

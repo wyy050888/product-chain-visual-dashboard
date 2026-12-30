@@ -48,6 +48,25 @@ export async function qualitySharedTips(page){
   }
   for(const width of [1372,1440,1920]){
    await page.setViewportSize({width,height:1080});
+   for(const panel of [all,pqm]){
+    const headings=await panel.locator('.deck h5').evaluateAll(nodes=>nodes.map(n=>
+     [getComputedStyle(n).fontSize,getComputedStyle(n).fontWeight,Math.round(n.getBoundingClientRect().top)]));
+    const expectedSize=mode==='month'&&panel===pqm&&width<=1650?'13px':'14px';
+    assert.ok(headings.length>0&&headings.every(([size,weight,top])=>size===expectedSize&&weight==='600'&&top===headings[0][2]),JSON.stringify(headings));
+   }
+   const vendors=await all.locator('.vendor h5').evaluateAll(nodes=>nodes.map(n=>[
+    getComputedStyle(n).fontSize,getComputedStyle(n).fontWeight,n.querySelector('path').getAttribute('d')]));
+   assert.deepEqual(vendors.map(v=>v.slice(0,2)),[['14px','600'],['14px','600']]);
+   assert.notEqual(vendors[0][2],vendors[1][2]);
+   const helpArrows=await page.locator('.qc-focus .fix .metric-help:visible').evaluateAll(nodes=>
+    nodes.filter(n=>getComputedStyle(n,'::after').content.includes('>')).map(n=>n.outerHTML));
+   assert.deepEqual(helpArrows,[]);
+   const drill=pqm.locator('.fixTop [data-qc-ledger-cycle]');
+   assert.ok(await drill.evaluate(n=>getComputedStyle(n,'::after').content.includes('>')));
+   const sizes=await drill.evaluate(n=>[n.closest('strong'),n.querySelector('[data-drill-value]')].map(el=>getComputedStyle(el).fontSize));
+   assert.equal(sizes[0],sizes[1]);
+   const rowStyle=cell=>cell.evaluate(n=>[getComputedStyle(n).fontSize,getComputedStyle(n).fontWeight]);
+   assert.deepEqual(await rowStyle(all.locator('.suppliers tbody td').first()),await rowStyle(all.locator('.fix tbody td').first()));
    const issues=await page.locator('.qc-focus :is(h5,.split,.qnote,.supportValues,td,th):visible').evaluateAll(nodes=>
     nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>n.innerText));
    assert.deepEqual(issues,[],mode+' '+width+' 指标溢出 '+issues.join('、'));

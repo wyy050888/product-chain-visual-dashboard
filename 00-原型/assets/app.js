@@ -39106,7 +39106,7 @@ function qcDeptSuppliers(blocks){
   const rates=groups.slice(0,2).map(g=>({rate:summary[(offset+=g.columns.length)-1],target:g.targetPercent,op:g.targetOp}));
   return {label:groups[0].auditSupplier.label,rates};
  });
- const cards=suppliers.map(({label,rates:[a,b]})=>`<div class="vendor"><h5>${qcSectionIcon('新品测试')}新供应商验厂（${label}）</h5>
+ const cards=suppliers.map(({label,rates:[a,b]})=>`<div class="vendor"><h5>${qcSectionIcon(label)}新供应商验厂（${label}）</h5>
   <div class="flow"><div>提需<b>${a.rate.denominator}</b></div>»<div>红线符合<b>${a.rate.numerator}</b></div>»<div>终审通过<b>${b.rate.numerator}</b></div></div></div>`);
  const rows=['红线审核','终审'].map((label,i)=>{
   const items=suppliers.map(s=>s.rates[i]);
@@ -39258,6 +39258,8 @@ function qcRoleMetricHelp(group,label,range){
 // 图标与业务分区对应，汇总和个人明细共用。
 function qcSectionIcon(label){
  const paths={
+  整机:'M3 4h18v13H3zM12 17v3m-5 0h10',
+  零部件:'M10 3h4l.6 2.5 2 .9L19 5l2 3.5-1.9 1.7.2 2.2 2 1.8-2 3.5-2.5-.8-2 1-.8 2.6h-4l-.7-2.6-2-1-2.5.8-2-3.5 2-1.8.2-2.2L3 8.5 5 5l2.4 1.4 2-.9zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   研发创新:'M9 18h6m-5 3h4M9 15c0-2-4-3-4-7a7 7 0 1 1 14 0c0 4-4 5-4 7M10 9l2 2 3-3',
   结构人效:'M3 20v-8m6 8v-5m6 5V10m6 10V7M3 6l6 4 6-6 5-2',
   新品开发:'M4 7 12 3l8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4',
