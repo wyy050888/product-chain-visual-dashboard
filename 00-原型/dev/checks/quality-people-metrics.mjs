@@ -194,7 +194,8 @@ async function verifyAccountTips(panel,cycle){
   assert((await tip.locator('.ip-overview-rule-summary').innerText()).includes(formula));
   assert.equal(await tip.getByRole('link',{name:'《产品整改收益核算 （PQM&PQE）》'}).getAttribute('href'),'https://alidocs.dingtalk.com/i/nodes/Amq4vjg890Z9O2g5ID5MznbDJ3kdP0wQ');
   assert.deepEqual(await tip.locator('li h5').allTextContents(),['统计范围','人员关联']);
-  assert.match(await tip.innerText(),new RegExp('与整改收益明细一致[\\s\\S]*'+cycle+'[\\s\\S]*PQM/PQE'));
+  assert.equal(await tip.locator('li p').first().innerText(),'周期 =「'+cycle+'」');
+  assert.match(await tip.locator('li p').last().innerText(),/PQM\/PQE/);
   await button.press('Escape');
  }
 }

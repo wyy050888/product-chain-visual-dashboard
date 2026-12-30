@@ -34718,7 +34718,7 @@ function qcAccountHelp(cycle,label,formula){
  return {
   summary:`${label} = ${formula}\n数据源：${qcAccountSource.emphasis}`,
   items:[
-   ['统计范围',`与整改收益明细一致，首批按闭环月、续批按出货月核算。\n周期 =「${cycle}」`],
+   ['统计范围',`周期 =「${cycle}」`],
    ['人员关联','按项目品质人员（PQM/PQE）和链群筛选']
   ],
   ...qcAccountSource
