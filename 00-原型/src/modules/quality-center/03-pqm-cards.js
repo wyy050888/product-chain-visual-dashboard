@@ -21,12 +21,12 @@ function qcPqmPerformance([start,end]){
  };
 }
 
-function qcRefreshPqmLaunch(){
- const panel=document.querySelector('#qc-metric-pqm');
- if(!panel)return;
- if(!qcIsActive()||panel.closest('[hidden]')){delete panel.dataset.period;return}
- qualityEntryView?.qcPaintPeople?.(true);
+function qcRefreshProductMetrics(){
+ const panels=document.querySelectorAll('#qc-metric-pqm,#qc-metric-pqe');
+ for(const panel of panels)delete panel.dataset.period;
+ if([...panels].some(panel=>!panel.closest('[hidden]'))&&qcIsActive())qualityEntryView?.qcPaintPeople?.(true);
 }
-window.addEventListener('business-rules-updated',qcRefreshPqmLaunch);
-window.addEventListener('new-approval-updated',qcRefreshPqmLaunch);
-window.addEventListener('new-revenue-updated',qcRefreshPqmLaunch);
+window.addEventListener('quality-return-targets-updated',qcRefreshProductMetrics);
+window.addEventListener('business-rules-updated',qcRefreshProductMetrics);
+window.addEventListener('new-approval-updated',qcRefreshProductMetrics);
+window.addEventListener('new-revenue-updated',qcRefreshProductMetrics);

@@ -1,4 +1,4 @@
-// 用可追溯的样例明细代替月度快照。按 SPU 统计全公司销量和退货件数。
+// PQE 项目风险及会议纪要样例。
 const qcPqeNewFactoryTasks={
  明泰:[
   ['核对滚刷支架整改前后的尺寸记录，补齐第二批样品的装配间隙和连续运行复测结果，并将仍有异响的样品退回工厂复查。','工厂工程',5,'尺寸、装配间隙和运行记录齐全，异响样品有复查结论。'],
@@ -34,28 +34,12 @@ function qcPqeSampleTasks(factory,assignee,date){
 // 原型旧版每人每天最多两份纪要。仅同人、同日、同厂的原记录沿用旧待办勾选状态。
 const qcPqeOriginalFileSlots={明驰:0,净界:0,昆凌:1};
 function qcBuildPqeSamples(){
- const products=[],projects=[],files=[];
+ const projects=[],files=[];
  const months=['2026-09','2026-10','2026-11'];
  const owners=[
-  {name:'杨绪平',category:'清洁',factories:['明驰','明泰','睿盛'],product:'吸尘器'},
-  {name:'王志振',category:'环境',factories:['净界','昆凌','川洋'],product:'空气循环扇'}
+  {name:'杨绪平',category:'清洁',factories:['明驰','明泰','睿盛']},
+  {name:'王志振',category:'环境',factories:['净界','昆凌','川洋']}
  ];
- // 样例产品等级固定，切换统计期只改变销量排名。
- const sampleGrades=['S','A','B','A','C','S','A','B','A','S'];
- for(let index=0;index<33;index++){
-  const owner=owners[index<22?0:1];
-  const spus=[0,1].map(variant=>({
-   id:'PQE-SPU-'+index+'-'+variant,
-   sales:months.map((month,m)=>{
-    const rank=m===2?index:(index+7*m)%32;
-    const sold=(index===32?9000:2200-50*rank)*(variant?0.3:1);
-    const rate=(variant||index===21||index===29)?9:4;
-    return {date:month+'-19',sold,returned:Math.round(sold*rate/100)};
-   })
-  }));
-  products.push({name:owner.product+' '+(301+index),owner:owner.name,category:owner.category,grade:sampleGrades[index%sampleGrades.length],
-   launch:index===32?'2026-10-01':'2026-02-01',target:6,spus});
- }
  for(const [index,owner] of owners.entries()){
   for(const [m,month] of months.entries()){
    const count=m===2?(index?16:15):4+m+index;
@@ -78,7 +62,7 @@ function qcBuildPqeSamples(){
    }
   }
  }
- return {products,projects,files};
+ return {projects,files};
 }
 let qcPqeSampleCache,qcPqeDecemberCache;
 function qcPqeSources(range){
@@ -87,8 +71,6 @@ function qcPqeSources(range){
  return qcPqeDecemberCache??={
   projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom']),
    ledger:qcDecemberRows(row.ledger,['recordedAt','closedAt'],range)})),
-  products:source.products.map(row=>({...row,spus:row.spus.map(spu=>({...spu,
-   sales:qcDecemberRows(spu.sales,['date'],range)}))})),
   files:source.files.map(row=>{
    const file=qcDecemberRecord(row,['uploadedAt']);
    const date=file.uploadedAt.slice(0,10);

@@ -5428,7 +5428,7 @@ function qrbRiskTypes(o){const m=o.monthly,types=[];if(m.events.some(e=>e.type==
 qrPenaltyLevel=function(o){const types=qrbRiskTypes(o);return {label:(o.monthly.penaltyHit?'P1 · ':'')+(types.join('、')||'—'),color:types.length?'red':'neutral'}};
 const qrbOriginalCard=qrCard;qrCard=function(){return qrbOriginalCard().replace('近30天 · 进线率','本期 · 进线率')};
 function qrbBusinessPanel(o){const m=o.monthly;return `<section class="qrb-business"><div class="qrb-heading"><h3>${o.platform} · 本期业务数据与预警判定</h3><button class="btn small" id="qrb-config">配置总退货率目标</button></div><p class="note">本期 ${m.start} — ${m.end}　对比上期 ${m.previousStart} — ${m.previousEnd}</p><div class="qrb-grid"><article><h4>进线率环比</h4><p>本期产品问题进线 <b>${m.current.contacts}</b> / 销售 <b>${formatSalesQuantity(m.current.sales)}</b></p><p>上期产品问题进线 <b>${m.previous.contacts}</b> / 销售 <b>${formatSalesQuantity(m.previous.sales)}</b></p><p>本期 ${fmt(m.current.contactRate,1)}% · 上期 ${fmt(m.previous.contactRate,1)}%</p><strong class="${m.contactHit?'red':'green'}">${qrbGrowth(m)}</strong><small>品质预警条件：${esc(brcResultText('quality-risk'))}</small><span class="tag ${m.contactHit?'red':'green'}">${m.contactHit?'命中':'未命中'}</span></article><article><h4>总退货率环比</h4><p>有效订单 <b>${m.current.orders}</b> 单 · ${brcMatch('quality.orders',m.current.orders)?'样本条件命中':'样本条件未命中'}</p><p>退货 <b>${m.current.returned}</b> / 销售 <b>${formatSalesQuantity(m.current.sales)}</b> 件</p><p>${m.supported?'上期总退 '+upPercent(m.previous.returnRate)+' · 环比增长率 '+periodRateGrowthText(periodRateGrowth(m.current.returnRate,m.previous.returnRate),'--'):'该平台退货预警规则待配置'}</p><strong class="${m.returnHit?'red':'green'}">${fmt(m.current.returnRate,1)}%</strong><small>${esc(brcResultText('quality-risk'))}</small><span class="tag ${m.returnHit?'red':m.supported?'green':'orange'}">${m.returnHit?'命中':m.supported?'未命中':'未配置'}</span></article><article><h4>平台处罚 · 直接红灯</h4><p>${m.supported?'本期处罚事件 '+m.events.length+' 次':'该平台处罚规则待配置'}</p>${m.events.map(e=>`<p class="red">${e.date} · ${e.type}${e.amount?' · '+fmt(e.amount)+' 元':''}</p>`).join('')||'<p class="muted">当前无已配置规则下的处罚事件</p>'}<strong class="${m.penaltyHit?'red':'green'}">${m.penaltyHit?'红灯':m.supported?'未命中':'未配置'}</strong><small>本期资金冻结 / 下架 / 掉权 / 罚款任一≥1次</small></article></div></section>`}
-function qrbConfig(product=null){const catalog=qrCatalog(),fromDetail=!!product;let selected=product||catalog[0];if(!selected)return;qrPreserve();openModal('总退货率目标配置',`<div class="qrb-target-form"><label>产品 SPU<select id="qrb-product">${catalog.map(p=>`<option value="${p.id}" ${p.id===selected.id?'selected':''}>${esc(p.name)} · ${p.model}</option>`).join('')}</select></label><p class="note">每个产品、平台独立设置退货偏差目标；品质预警按${esc(brcResultText('quality-return'))}判定。</p><form id="qrb-target-form"><div id="qrb-target-inputs"></div><p class="red" id="qrb-target-error" role="alert"></p></form></div>`);const fill=()=>{$('#qrb-target-inputs').innerHTML=qrbPlatforms.map(platform=>`<label>${platform}<span><input type="number" required min="0" max="100" step="0.01" data-qrb-target="${platform}" value="${qrbTarget(selected,platform)}"> %</span></label>`).join('')};fill();$('#qrb-product').onchange=e=>{selected=catalog.find(p=>p.id===+e.target.value);fill()};const back=(refresh=false)=>{const render=()=>fromDetail?withPeriod('risk',qrRenderDetail):withPeriod('risk',qrOpenList);if(drawerFrames.length)drawerReturn(refresh?render:null);else drawerReplace(render)};$('#dialogactions').innerHTML='<button class="btn" id="qrb-cancel">取消</button><button class="btn primary" type="submit" form="qrb-target-form">保存</button>';$('#qrb-cancel').onclick=()=>back();$('#qrb-target-form').onsubmit=e=>{e.preventDefault();const next={...qrbTargets};for(const input of $$('[data-qrb-target]')){const n=Number(input.value);if(input.value===''||!Number.isFinite(n)||n<0||n>100){$('#qrb-target-error').textContent='目标退货率需为0至100之间的有效百分比。';return}next[(selected.spuId||selected.model)+'|'+input.dataset.qrbTarget]=n}try{localStorage.setItem('quality-return-targets-reference-20261010',JSON.stringify(next))}catch(_){$('#qrb-target-error').textContent='本地保存失败，请检查浏览器存储。';return}qrbTargets=next;qrbCache.clear();qrState.listPage=1;renderRisks();back(true);toast('目标已保存')};}
+function qrbConfig(product=null){const catalog=qrCatalog(),fromDetail=!!product;let selected=product||catalog[0];if(!selected)return;qrPreserve();openModal('总退货率目标配置',`<div class="qrb-target-form"><label>产品 SPU<select id="qrb-product">${catalog.map(p=>`<option value="${p.id}" ${p.id===selected.id?'selected':''}>${esc(p.name)} · ${p.model}</option>`).join('')}</select></label><p class="note">每个产品、平台独立设置退货偏差目标；品质预警按${esc(brcResultText('quality-return'))}判定。</p><form id="qrb-target-form"><div id="qrb-target-inputs"></div><p class="red" id="qrb-target-error" role="alert"></p></form></div>`);const fill=()=>{$('#qrb-target-inputs').innerHTML=qrbPlatforms.map(platform=>`<label>${platform}<span><input type="number" required min="0" max="100" step="0.01" data-qrb-target="${platform}" value="${qrbTarget(selected,platform)}"> %</span></label>`).join('')};fill();$('#qrb-product').onchange=e=>{selected=catalog.find(p=>p.id===+e.target.value);fill()};const back=(refresh=false)=>{const render=()=>fromDetail?withPeriod('risk',qrRenderDetail):withPeriod('risk',qrOpenList);if(drawerFrames.length)drawerReturn(refresh?render:null);else drawerReplace(render)};$('#dialogactions').innerHTML='<button class="btn" id="qrb-cancel">取消</button><button class="btn primary" type="submit" form="qrb-target-form">保存</button>';$('#qrb-cancel').onclick=()=>back();$('#qrb-target-form').onsubmit=e=>{e.preventDefault();const next={...qrbTargets};for(const input of $$('[data-qrb-target]')){const n=Number(input.value);if(input.value===''||!Number.isFinite(n)||n<0||n>100){$('#qrb-target-error').textContent='目标退货率需为0至100之间的有效百分比。';return}next[(selected.spuId||selected.model)+'|'+input.dataset.qrbTarget]=n}try{localStorage.setItem('quality-return-targets-reference-20261010',JSON.stringify(next))}catch(_){$('#qrb-target-error').textContent='本地保存失败，请检查浏览器存储。';return}qrbTargets=next;qrbCache.clear();window.dispatchEvent(new Event('quality-return-targets-updated'));qrState.listPage=1;renderRisks();back(true);toast('目标已保存')};}
 qrOpenList=function(){openModal('高危品质风险榜 · 完整榜单',`<div class="qr-list-tools"><label>平台 <select id="qr-list-platform">${qrPlatformOptions(qrState.platform)}</select></label><label>排序 <select id="qr-list-sort"><option value="risk">平台处罚红灯优先</option><option value="bad">差评率从高到低</option><option value="returns">退货率从高到低</option><option value="contact">进线率从高到低</option></select></label><span class="note">本期 ${qrWindow().start} — ${qrWindow().end}</span><button class="btn small" id="qrb-list-config">配置总退货率目标</button></div><div id="qr-list-table" class="qrb-list-table"></div><details class="qr-rules"><summary>指标口径</summary><p>${qrbRules()}</p></details>`,false,'按产品 SPU × 渠道 / 平台展示');
  const fill=()=>withPeriod('risk',()=>{const rows=qrRows(),sortKey={contact:'contactRate',returns:'returnRate',bad:'badRate'}[qrState.sort];if(sortKey)rows.sort((a,b)=>sortKey==='badRate'?b.badRate-a.badRate:b.monthly.current[sortKey]-a.monthly.current[sortKey]);const pages=Math.max(1,Math.ceil(rows.length/listPageSize('qr-list-table',20)));qrState.listPage=Math.max(1,Math.min(qrState.listPage,pages));const heads=['序号','产品名称/型号','所属渠道','总退货率','总退货率目标','已收退货率','本期进线率','差评率','平台处罚风险等级','操作'];$('#qr-list-table').innerHTML=rows.length?table(heads,rows.slice((qrState.listPage-1)*listPageSize('qr-list-table',20),qrState.listPage*listPageSize('qr-list-table',20)).map((o,i)=>{const m=o.monthly,penalty=qrPenaltyLevel(o);return[(qrState.listPage-1)*listPageSize('qr-list-table',20)+i+1,`<div class="qrb-list-product">${riskThumbnail(o.name)}<div><b>${esc(o.name)}</b><small>${esc(o.model)}</small></div></div>`,o.platform,qrbMetric(o,'returnRate',m.returnHit?'red':''),m.supported?fmt(m.target,1)+'%':'未配置',qrbMetric(o,'receivedRate'),qrbMetric(o,'contactRate',m.contactHit?'red':''),`<b class="${m.current.badRate>=8?'red':''}">${fmt(m.current.badRate,1)}%</b>`,`<span class="tag ${penalty.color}">${penalty.label}</span>`,`<button class="link" data-qr-detail="${o.key}">查看详情</button>`]})):'<div class="empty">当前平台暂无命中已配置规则的产品</div>';$('#qr-list-table').insertAdjacentHTML('beforeend',listPager(rows.length,qrState.listPage,listPageSize('qr-list-table',20)));bindListPager($('#qr-list-table'),next=>{qrState.listPage=next;fill()});});$('#qrb-list-config').onclick=()=>withPeriod('risk',()=>qrbConfig());$('#qr-list-sort').value=qrState.sort;$('#qr-list-sort').onchange=e=>{qrState.sort=e.target.value;qrState.listPage=1;fill()};$('#qr-list-platform').onchange=e=>{qrState.platform=e.target.value;qrState.listPage=1;renderRisks();fill()};fill();};
 qrAnalysis=function(o){const m=o.monthly;return `${o.platform}：本期产品问题进线 ${m.current.contacts} / 销售 ${formatSalesQuantity(m.current.sales)}，进线率 ${fmt(m.current.contactRate,1)}%；上期 ${fmt(m.previous.contactRate,1)}%，环比 ${qrbGrowth(m)}。有效订单 ${m.current.orders} 单，总退货率 ${fmt(m.current.returnRate,1)}%；${m.supported?'目标 '+fmt(m.target,1)+'%；预警条件：'+brcResultText('quality-return')+'。':'本平台退货规则未配置。'}${m.penaltyHit?'本期发生 '+m.events.map(e=>e.type).join('、')+'，直接红灯。':''}${m.risks.length?'命中：'+m.risks.join('、')+'。需核对订单、进线工单和处罚凭证后落实处置。':'当前未命中已配置规则，保持监测。'}`};
@@ -23020,26 +23020,33 @@ const kpmSort={...kpmDefaultSort};
 const kpmPage={value:1,key:''};
 function kpmPageSize(){return listPageSize('matrix-product-pager',10)}
 function kpmRows(platform){return kpmRowScope(platform).rows}
-function kpmRowScope(platform=kpmBusinessPlatforms()){
- const range=upWindow(),previousEnd=shiftDate(range.start,-1),previousStart=shiftDate(range.start,-aiFlowDayDiff(range.start,range.end)-1);
- const stockBySpu=upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>new Map(inventoryProductLedger().map(r=>[r.spuId,upStockFacts(r)])));
+// 产品管理与品质考核共用同一批已上市 SPU 和期间数据，不带页面筛选。
+function kpmPeriodSpus(range,platform){
  const seen=new Set();
- const listed=productRows(false).flatMap(p=>{
+ return productRows(false).flatMap(p=>{
   if(seen.has(p.spuId))return [];
   const identity=upIdentity(p),product=upProduct(identity);
   if(!kpmListedBy(product,range.end,platform))return [];
   seen.add(p.spuId);
   const productType=upUsesNewProductAssessment(product,range.end,'matrix')?'新品':'老品';
-  const projectType=kpmOutputProjectTypes.get(p.spuId)??(kpmProjectTypes.includes(p.developmentType)?p.developmentType:'-');
-  const observed=upSummary(identity,range.start,range.end,platform),stock=stockBySpu.get(p.spuId)||null;
+  const observed=upSummary(identity,range.start,range.end,platform);
   const {gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,returnRate,receivedRate}=observed;
   const facts={gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,netSales:units-returned,returnRate,receivedRate};
+  return [{p,identity,product,productType,facts}];
+ });
+}
+function kpmRowScope(platform=kpmBusinessPlatforms()){
+ const range=upWindow(),previousEnd=shiftDate(range.start,-1),previousStart=shiftDate(range.start,-aiFlowDayDiff(range.start,range.end)-1);
+ const stockBySpu=upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>new Map(inventoryProductLedger().map(r=>[r.spuId,upStockFacts(r)])));
+ const listed=kpmPeriodSpus(range,platform).map(({p,identity,product,productType,facts})=>{
+  const stock=stockBySpu.get(p.spuId)||null,{sales:units,returnRate,receivedRate}=facts;
+  const projectType=kpmOutputProjectTypes.get(p.spuId)??(kpmProjectTypes.includes(p.developmentType)?p.developmentType:'-');
   const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit};
   const assessment=kpmGradeComparison(identity,range.end,platform,kpmGradeMode(periodFor('matrix'))),level=assessment.current.level;
   const primary=upSpuChannelPrice(identity,range,platform);
   const earlier=upSummary(identity,previousStart,previousEnd,platform),previous={start:previousStart,gsvCents:earlier.gsvCents,sales:earlier.sales,returned:earlier.returned,received:earlier.received,returnRate:earlier.returnRate,receivedRate:earlier.receivedRate,netSales:earlier.sales-earlier.returned,profitRate:earlier.profitRate},targets=upReturnTargets({product:identity},{platform,start:range.start,end:range.end});
-  return [{...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,...primary,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
-   state:nspSalesState(p.state,stock),stockRisks:upStockRiskTags(stock)}];
+  return {...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,...primary,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
+   state:nspSalesState(p.state,stock),stockRisks:upStockRiskTags(stock)};
  });
  // 上期有销售、本期无销售的 SPU 仍参与环比基数。
  return {listed,rows:listed.filter(row=>kpmHasSales(row.facts))};
@@ -35002,7 +35009,7 @@ function qcPqmRiskValues(person,projects,range){
 }
 
 const qcPqmMetrics={groups:qcPqmGroups,values:qcPqmValues};
-// 用可追溯的样例明细代替月度快照。按 SPU 统计全公司销量和退货件数。
+// PQE 项目风险及会议纪要样例。
 const qcPqeNewFactoryTasks={
  明泰:[
   ['核对滚刷支架整改前后的尺寸记录，补齐第二批样品的装配间隙和连续运行复测结果，并将仍有异响的样品退回工厂复查。','工厂工程',5,'尺寸、装配间隙和运行记录齐全，异响样品有复查结论。'],
@@ -35038,28 +35045,12 @@ function qcPqeSampleTasks(factory,assignee,date){
 // 原型旧版每人每天最多两份纪要。仅同人、同日、同厂的原记录沿用旧待办勾选状态。
 const qcPqeOriginalFileSlots={明驰:0,净界:0,昆凌:1};
 function qcBuildPqeSamples(){
- const products=[],projects=[],files=[];
+ const projects=[],files=[];
  const months=['2026-09','2026-10','2026-11'];
  const owners=[
-  {name:'杨绪平',category:'清洁',factories:['明驰','明泰','睿盛'],product:'吸尘器'},
-  {name:'王志振',category:'环境',factories:['净界','昆凌','川洋'],product:'空气循环扇'}
+  {name:'杨绪平',category:'清洁',factories:['明驰','明泰','睿盛']},
+  {name:'王志振',category:'环境',factories:['净界','昆凌','川洋']}
  ];
- // 样例产品等级固定，切换统计期只改变销量排名。
- const sampleGrades=['S','A','B','A','C','S','A','B','A','S'];
- for(let index=0;index<33;index++){
-  const owner=owners[index<22?0:1];
-  const spus=[0,1].map(variant=>({
-   id:'PQE-SPU-'+index+'-'+variant,
-   sales:months.map((month,m)=>{
-    const rank=m===2?index:(index+7*m)%32;
-    const sold=(index===32?9000:2200-50*rank)*(variant?0.3:1);
-    const rate=(variant||index===21||index===29)?9:4;
-    return {date:month+'-19',sold,returned:Math.round(sold*rate/100)};
-   })
-  }));
-  products.push({name:owner.product+' '+(301+index),owner:owner.name,category:owner.category,grade:sampleGrades[index%sampleGrades.length],
-   launch:index===32?'2026-10-01':'2026-02-01',target:6,spus});
- }
  for(const [index,owner] of owners.entries()){
   for(const [m,month] of months.entries()){
    const count=m===2?(index?16:15):4+m+index;
@@ -35082,7 +35073,7 @@ function qcBuildPqeSamples(){
    }
   }
  }
- return {products,projects,files};
+ return {projects,files};
 }
 let qcPqeSampleCache,qcPqeDecemberCache;
 function qcPqeSources(range){
@@ -35091,8 +35082,6 @@ function qcPqeSources(range){
  return qcPqeDecemberCache??={
   projects:source.projects.map(row=>({...qcDecemberRecord(row,['started','completed','lightFrom']),
    ledger:qcDecemberRows(row.ledger,['recordedAt','closedAt'],range)})),
-  products:source.products.map(row=>({...row,spus:row.spus.map(spu=>({...spu,
-   sales:qcDecemberRows(spu.sales,['date'],range)}))})),
   files:source.files.map(row=>{
    const file=qcDecemberRecord(row,['uploadedAt']);
    const date=file.uploadedAt.slice(0,10);
@@ -35104,10 +35093,11 @@ const qcPqeSalesLimit=50;
 const qcPqeReturnLabel=`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`;
 const qcPqeReturnRule=[
  '达标 SPU 数 ÷ 入选 SPU 数 × 100%',
- ['入选老品',`上市超过 90 天且本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
- ['统计范围','入选后再按链群、人员筛选，整体包含未分级老品。'],
- ['分级达成率','S 级、A 级分别计算，本级达标 SPU 数 ÷ 本级入选 SPU 数 × 100%。'],
- ['达标条件','本期全公司总退货率 ≤ 该产品目标。']
+ ['入选老品',`截至统计日的非新品，按本期全公司去退后销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
+ ['统计范围','入选后按链群、人员筛选，整体包含未分级老品。'],
+ ['等级判定','按所选月、季、年首日至统计截止日的累计 GSV，依据对应周期的分级标准判定。'],
+ ['分级达成率','本级达标 SPU 数 ÷ 本级入选 SPU 数 × 100%。'],
+ ['达标条件','本期全公司实际总退 ≤ 该产品目标总退。']
 ];
 const qcPqeGroups=[
  {label:qcPqeReturnLabel,columns:[qcPqeReturnLabel],section:'老品品质',goalKey:'topReturn',summaryTone:'blue'},
@@ -35123,18 +35113,22 @@ const qcPqeMeetingHelp={
   ]
 };
 
-function qcPqeTopSpus(products,range){
- const oldestEligible=shiftDate(range[1],-90);
- const ranked=[];
- for(const {owner,category,grade,launch,target,spus} of products){
-  for(const spu of spus){
-   const listed=spu.launch??launch;
-   if(!listed||listed>=oldestEligible)continue;
-   const totals=qcPqmSalesTotals(spu.sales,range);
-   if(totals.sold>0)ranked.push({id:spu.id,owner,category,grade,sold:totals.sold,attained:qcPqmAttained(totals,target)});
-  }
- }
- return ranked.sort((a,b)=>b.sold-a.sold||a.id.localeCompare(b.id)).slice(0,qcPqeSalesLimit);
+function qcPqeTopSpus(rows){
+ return rows.filter(row=>row.productType==='老品'&&kpmHasSales(row.facts))
+  .sort((a,b)=>b.facts.netSales-a.facts.netSales||String(a.p.spuId).localeCompare(String(b.p.spuId)))
+  .slice(0,qcPqeSalesLimit);
+}
+
+// 先取公司榜，再由岗位和个人按负责链群分摊，筛选后不补位。
+function qcPqeMetricRecords(range){
+ const [start,end]=range;
+ const top=qcPqeTopSpus(kpmPeriodSpus({start,end},'all')).map(({p,identity,facts})=>{
+  const grade=kpmGradeAssessment(identity,end,'all',qcPeopleState.mode).level;
+  const {returnTarget}=upReturnTargets({product:identity},{platform:'all',start,end});
+  const attained=Number.isFinite(facts.returnRate)&&Number.isFinite(returnTarget)&&facts.returnRate<=returnTarget;
+  return {id:p.spuId,category:pfCategory(p),grade,attained};
+ });
+ return {corrections:qcCorrectionSource(range),top};
 }
 
 function qcPqeReturnRates(selected){
@@ -35155,20 +35149,20 @@ function qcPqeMinutes(files,range){
  return records.sort((a,b)=>b.date.localeCompare(a.date)||b.uploadedAt.localeCompare(a.uploadedAt)||b.id.localeCompare(a.id));
 }
 // 老品项目可以跨链群分配。只补充本岗位获授权且实际有项目的链群。
-function qcPqeMetricRoster(people,projects){
+function qcPqeMetricRoster(people,{corrections}){
  return people.map(person=>{
   const labels=new Set(qcMetricChainAssignments.filter(([,names])=>names.includes(person.name)).flatMap(([labels])=>labels));
-  for(const row of projects)if(row.type==='old'&&row.owner===person.name)labels.add(row.category==='厨房'?'厨电':row.category);
+  for(const row of corrections)if(row.type==='old'&&row.owner===person.name)labels.add(row.category==='厨房'?'厨电':row.category);
   return [[...labels].filter(chain=>qcIncludesChain('people-metrics',chain,'pqe')),[person]];
  }).filter(([labels])=>labels.length);
 }
-function qcPqeValues(person,range,corrections){
- const {products,projects}=qcPqeSources(range);
- const selected=qcPqmVisible(person,'owner',qcPqeTopSpus(products,range));
+function qcPqeValues(person,range,{corrections,top}){
+ const {projects}=qcPqeSources(range);
+ const selected=top.filter(row=>qcPqmVisibleChain(person,row.category));
  const managed=qcPqmVisible(person,'manager',projects).filter(p=>p.type==='品质整改'&&p.lifecycle==='大于90天老品');
  return [qcPqeReturnRates(selected),...qcCorrectionValues(person,'老品',range,corrections),...qcProjectRiskValues(managed,range)];
 }
-const qcPqeMetrics={groups:qcPqeGroups,values:qcPqeValues,records:qcCorrectionSource,roster:qcPqeMetricRoster};
+const qcPqeMetrics={groups:qcPqeGroups,values:qcPqeValues,records:qcPqeMetricRecords,roster:qcPqeMetricRoster};
 const qcPqeTaskKey=id=>'qc.pqe.meeting-task.'+id;
 
 function qcPqeMeetingMinutes(roster,range){
@@ -39194,15 +39188,15 @@ function qcPqmPerformance([start,end]){
  };
 }
 
-function qcRefreshPqmLaunch(){
- const panel=document.querySelector('#qc-metric-pqm');
- if(!panel)return;
- if(!qcIsActive()||panel.closest('[hidden]')){delete panel.dataset.period;return}
- qualityEntryView?.qcPaintPeople?.(true);
+function qcRefreshProductMetrics(){
+ const panels=document.querySelectorAll('#qc-metric-pqm,#qc-metric-pqe');
+ for(const panel of panels)delete panel.dataset.period;
+ if([...panels].some(panel=>!panel.closest('[hidden]'))&&qcIsActive())qualityEntryView?.qcPaintPeople?.(true);
 }
-window.addEventListener('business-rules-updated',qcRefreshPqmLaunch);
-window.addEventListener('new-approval-updated',qcRefreshPqmLaunch);
-window.addEventListener('new-revenue-updated',qcRefreshPqmLaunch);
+window.addEventListener('quality-return-targets-updated',qcRefreshProductMetrics);
+window.addEventListener('business-rules-updated',qcRefreshProductMetrics);
+window.addEventListener('new-approval-updated',qcRefreshProductMetrics);
+window.addEventListener('new-revenue-updated',qcRefreshProductMetrics);
 function qcRoleMetricHelp(group,label,range){
  if(group.detail==='first'||group.detail==='returns'||group.goalKey==='topReturn')return nspKpiHelp(group.label);
  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));

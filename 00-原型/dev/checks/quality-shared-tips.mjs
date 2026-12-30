@@ -50,7 +50,10 @@ export async function qualitySharedTips(page){
   return read(panel.locator('.lead h5 '+selector(topTitle)),async ()=>{
    assert.equal(await tip.locator('h4').innerText(),topTitle);
    assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'达标 SPU 数 ÷ 入选 SPU 数 × 100%');
-   assert.deepEqual(await tip.locator('.nsp-tip-definitions dt').allTextContents(),['入选老品','统计范围','分级达成率','达标条件']);
+   assert.deepEqual(await tip.locator('.nsp-tip-definitions dt').allTextContents(),['入选老品','统计范围','等级判定','分级达成率','达标条件']);
+   const definitions=await tip.locator('.nsp-tip-definitions dd').allTextContents();
+   assert.match(definitions[0],/非新品.*去退后销量.*50/);
+   assert.match(definitions[2],/月、季、年首日.*统计截止日.*累计 GSV/);
    assert.equal(await tip.locator('ol').count(),0);
    assert.ok(await tip.locator('.nsp-tip-definitions dd').evaluateAll(nodes=>nodes.every(n=>n.offsetHeight<=parseFloat(getComputedStyle(n).lineHeight)+1)),'老品 Top50 的说明应各占一行');
   });

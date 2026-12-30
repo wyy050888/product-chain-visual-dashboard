@@ -8,26 +8,33 @@ const kpmSort={...kpmDefaultSort};
 const kpmPage={value:1,key:''};
 function kpmPageSize(){return listPageSize('matrix-product-pager',10)}
 function kpmRows(platform){return kpmRowScope(platform).rows}
-function kpmRowScope(platform=kpmBusinessPlatforms()){
- const range=upWindow(),previousEnd=shiftDate(range.start,-1),previousStart=shiftDate(range.start,-aiFlowDayDiff(range.start,range.end)-1);
- const stockBySpu=upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>new Map(inventoryProductLedger().map(r=>[r.spuId,upStockFacts(r)])));
+// 产品管理与品质考核共用同一批已上市 SPU 和期间数据，不带页面筛选。
+function kpmPeriodSpus(range,platform){
  const seen=new Set();
- const listed=productRows(false).flatMap(p=>{
+ return productRows(false).flatMap(p=>{
   if(seen.has(p.spuId))return [];
   const identity=upIdentity(p),product=upProduct(identity);
   if(!kpmListedBy(product,range.end,platform))return [];
   seen.add(p.spuId);
   const productType=upUsesNewProductAssessment(product,range.end,'matrix')?'新品':'老品';
-  const projectType=kpmOutputProjectTypes.get(p.spuId)??(kpmProjectTypes.includes(p.developmentType)?p.developmentType:'-');
-  const observed=upSummary(identity,range.start,range.end,platform),stock=stockBySpu.get(p.spuId)||null;
+  const observed=upSummary(identity,range.start,range.end,platform);
   const {gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,returnRate,receivedRate}=observed;
   const facts={gmvCents,refundCents,gsvCents,profitRate,profitCents,sales:units,returned,received,netSales:units-returned,returnRate,receivedRate};
+  return [{p,identity,product,productType,facts}];
+ });
+}
+function kpmRowScope(platform=kpmBusinessPlatforms()){
+ const range=upWindow(),previousEnd=shiftDate(range.start,-1),previousStart=shiftDate(range.start,-aiFlowDayDiff(range.start,range.end)-1);
+ const stockBySpu=upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>new Map(inventoryProductLedger().map(r=>[r.spuId,upStockFacts(r)])));
+ const listed=kpmPeriodSpus(range,platform).map(({p,identity,product,productType,facts})=>{
+  const stock=stockBySpu.get(p.spuId)||null,{sales:units,returnRate,receivedRate}=facts;
+  const projectType=kpmOutputProjectTypes.get(p.spuId)??(kpmProjectTypes.includes(p.developmentType)?p.developmentType:'-');
   const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit};
   const assessment=kpmGradeComparison(identity,range.end,platform,kpmGradeMode(periodFor('matrix'))),level=assessment.current.level;
   const primary=upSpuChannelPrice(identity,range,platform);
   const earlier=upSummary(identity,previousStart,previousEnd,platform),previous={start:previousStart,gsvCents:earlier.gsvCents,sales:earlier.sales,returned:earlier.returned,received:earlier.received,returnRate:earlier.returnRate,receivedRate:earlier.receivedRate,netSales:earlier.sales-earlier.returned,profitRate:earlier.profitRate},targets=upReturnTargets({product:identity},{platform,start:range.start,end:range.end});
-  return [{...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,...primary,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
-   state:nspSalesState(p.state,stock),stockRisks:upStockRiskTags(stock)}];
+  return {...base,projectType,returnRate:returnRate??0,receivedRate,units,facts,stock,level,assessment,...primary,category:pfCategory(p),season:pfIdentity(p).attribute,brand:pfIdentity(p).brand,previous,...targets,
+   state:nspSalesState(p.state,stock),stockRisks:upStockRiskTags(stock)};
  });
  // 上期有销售、本期无销售的 SPU 仍参与环比基数。
  return {listed,rows:listed.filter(row=>kpmHasSales(row.facts))};
