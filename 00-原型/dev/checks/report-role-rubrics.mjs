@@ -33,7 +33,7 @@ function verifyProfileModel(){
  assert.equal(vm.runInContext("gdReportProfile('项目部','employee','unknown')",context),null,'未知岗位不得套用第一个员工标准');
  assert.equal(vm.runInContext("gdReportProfile('产品中心','unknown','product-manager')",context),null);
  const pqm=catalog['品质中心'].employees.find(row=>row.id==='pqm');
- assert.match(pqm.rows.find(row=>row[0]==='result')[3],/产品简称.*全平台累计 GSV 最高的 SPU.*主销渠道.*总退率/);
+ assert.match(pqm.rows.find(row=>row[0]==='result')[3],/产品简称.*全平台累计 GSV 最高的 SPU.*主销渠道.*总退/);
  assert.doesNotMatch(JSON.stringify(catalog['品质中心']),/上市90天/);
  assert.match(JSON.stringify(catalog['产品中心']),/新品退货目标达成率/);
  // 线上审计接口保留空 reports 数组。用实际报告构造器校验岗位、正文和诊断标准的关联。

@@ -31,7 +31,7 @@ export async function newSalesGoals(page){
   [pass,{spuId:'4',抖音:fact(25,1,null),天猫:fact(10,1,10)}],
   [pass,{spuId:'5',抖音:fact(10,1,10),天猫:fact(25,null,10)}],
   [{spuId:'6',抖音:fact(10,0,10),天猫:fact(-10,1,10)}]
- ),{total:0,passed:0,rate:null},'缺少主销渠道目标、实际总退率或全平台 GSV 非正时排除，不改选其他渠道或型号');
+ ),{total:0,passed:0,rate:null},'缺少主销渠道目标、实际总退或全平台 GSV 非正时排除，不改选其他渠道或型号');
  assert.equal(ctx.newSalesAggregate([{gsv:0,margin:10}]).margin,null);
  assert.equal(ctx.newSalesAggregate([{gsv:null,margin:10}]).gsv,null);
  assert.equal(ctx.newSalesAggregate([{gsv:20,margin:15},{gsv:0,margin:null}]).margin,15);

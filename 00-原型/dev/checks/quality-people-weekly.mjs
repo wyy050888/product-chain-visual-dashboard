@@ -105,7 +105,7 @@ export async function qualityPeopleWeekly(page){
    assert.equal(lines,1,'宽屏下的整改关闭口径应横向排成一行');
   }
   const buffer=await workbook(role);
-  if(role==='pqm')assert.match(await value('B2').innerText(),/在池产品简称.*全平台累计 GSV 最高的 SPU.*主销平台/);
+  if(role==='pqm')assert.match(await value('B2').innerText(),/在池产品简称.*全平台累计 GSV 最高的 SPU.*主销平台的总退是否达标/);
   if(role==='system')assert.match(inspectImportWorkbook(buffer).rows.find(row=>row.row===8).values.join(''),/新品退货达标/);
   if(role==='pqe'){
    for(const row of [15,16,17,18,19,20,21,22,23,24,28,29,30,31])assert.equal(await detailRow(row).count(),0);
@@ -126,6 +126,13 @@ export async function qualityPeopleWeekly(page){
   await dialog.waitFor({state:'hidden'});
   await value(address).waitFor();
   assert.equal(await value(address).innerText(),edits[address]);
+  if(role==='pqm'){
+   const note=inspectImportWorkbook(buffer).rows.find(row=>row.row===2).values[0];
+   assert.match(note,/总退是否达标/);
+   await upload(editImportWorkbookCells(buffer,{...edits,B2:note.replace('总退','总退率')}));
+   await dialog.waitFor({state:'hidden'});
+   assert.match(await value('B2').innerText(),/总退是否达标/);
+  }
   if(role==='pqm'||role==='system'){
    const prior=role==='pqm'?{B2:'判定口径见第二列；卡点只写一句话，不写过程。节点按期完成的只填数字。'}:{D8:'企标、立项、复盘、90天管控'};
    await upload(editImportWorkbookCells(buffer,{...edits,...prior}));

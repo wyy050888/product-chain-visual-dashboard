@@ -34,8 +34,8 @@ export async function newProductCardHelp(page){
     assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'达标新品数 ÷ 纳入考核的新品数 × 100%');
     assert.deepEqual(await tip.locator('dt').allTextContents(),['统计范围','考核对象','达标条件']);
     assert.match(text,/本季末在池新品，按产品简称去重。.*按本季 GSV.*全平台合计最高的 SPU.*主销平台.*两次均须大于 0/s);
-    assert.match(text,/主销平台实际总退率 ≤ 该平台目标总退率/);
-    assert.doesNotMatch(text,/销量最高|加权/);
+    assert.match(text,/主销平台实际总退 ≤ 该平台目标总退/);
+    assert.doesNotMatch(text,/销量最高|加权|总退率/);
    }
    if(title==='新品GSV占比'){
     assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'在池新品 GSV ÷ 全部商品 GSV × 100%');

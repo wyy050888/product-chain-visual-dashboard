@@ -119,6 +119,8 @@ function qcParseWeeklyReport(book,context){
  if(layout.merges.some(range=>!sheet.merges.has(range))||[...sheet.merges].some(range=>!layout.merges.includes(range)&&Number(range.match(/\d+/)?.[0])<=layout.endRow))fileError('合并区域与岗位模板不一致，请恢复模板的行列结构');
  for(const [address,expected] of Object.entries(layout.cells)){
   const value=actual.get(address);
+  // 仅兼容改名前下载的 PQM 模板说明，其他固定单元格仍须完全匹配。
+  if(role==='pqm'&&address==='B2'&&value===expected.replace('总退','总退率'))continue;
   if(String(value??'').trim()!==String(expected).trim()&&!aliases[address]?.includes(value))issue(address,'模板固定内容应为“'+expected+'”');
  }
  const candidates=new Map();

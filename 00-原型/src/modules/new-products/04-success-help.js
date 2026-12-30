@@ -41,7 +41,7 @@ function nspAssessmentThresholdRows(annual,conditions){
    const gsvLabel=annual?'全年 GSV 基准':'季度 GSV';
    return [[categories[0][0],gsvLabel+brcConditionText(allSeasonGsv,'万元')],
     [categories[1][0],gsvLabel+brcConditionText(seasonGsv,'万元')],
-    ['各季品共用','利润率'+brcConditionText(profit,'%')+'，总退率'+brcConditionText(returns,'%')]];
+    ['各季品共用','利润率'+brcConditionText(profit,'%')+'，总退'+brcConditionText(returns,'%')]];
   }
  }
  return categories.map(([label,group])=>[label,brcResultText(group,conditions)]);
@@ -62,7 +62,7 @@ function nspRenderAssessmentHelpContent(host,annual,cutoff){
   :'按产品简称归集同系列 SPU，以上市最早的型号日期为准。本季新上市和往季未成功的新品纳入考核。');
  section('② 新品业绩计算',annual
   ?'取年初至统计截止日的累计业绩。同一简称下，各型号的业绩从各自上市日起计入，按年度条件独立复核。'
-  :'取季度开始至统计截止日的业绩。同一简称下，各型号的业绩从各自上市日起计入，汇总 GSV、利润、销量和退货，再计算利润率和总退率。');
+  :'取季度开始至统计截止日的业绩。同一简称下，各型号的业绩从各自上市日起计入，汇总 GSV、利润、销量和退货，再计算利润率和总退。');
  const criteria=section('③ 新品成功率及判定条件');
  append(criteria,'p',annual
   ?'年度成功的简称数 ÷ 年度纳入考核的简称数 × 100%'
@@ -72,7 +72,7 @@ function nspRenderAssessmentHelpContent(host,annual,cutoff){
   append(thresholds,'dt',label);
   append(thresholds,'dd',rule);
  }
- if(annual)append(criteria,'p','当年新上市：年度 GSV 门槛 = 全年 GSV 基准 × 自上市日至年末的自然天数 ÷ 全年自然天数，含上市当天。跨年滚入按全年门槛，利润率和总退率按年度规则直接判断。');
+ if(annual)append(criteria,'p','当年新上市：年度 GSV 门槛 = 全年 GSV 基准 × 自上市日至年末的自然天数 ÷ 全年自然天数，含上市当天。跨年滚入按全年门槛，利润率和总退按年度规则直接判断。');
  const exceptions=section('④ 特殊情况说明');
  const note=(label,description)=>{
   const line=append(exceptions,'p');

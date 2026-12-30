@@ -754,7 +754,7 @@ export async function qualityPeopleMetrics(page){
  const reviewHelp=pqm.getByRole('button',{name:'查看新品退货目标达成率指标口径',exact:true});
  await reviewHelp.hover();
  await tooltip.waitFor({state:'visible'});
- assert.match(await tooltip.innerText(),/达标新品数 ÷ 纳入考核的新品数.*按本季 GSV.*全平台合计最高的 SPU.*主销平台实际总退率 ≤ 该平台目标总退率/s);
+ assert.match(await tooltip.innerText(),/达标新品数 ÷ 纳入考核的新品数.*按本季 GSV.*全平台合计最高的 SPU.*主销平台实际总退 ≤ 该平台目标总退/s);
  await reviewHelp.press('Escape');
  const pqmNovember=await metricValues(pqm,'王明洋','厨电');
  const personalCare=await metricValues(pqm,'王明洋','个护&健康');

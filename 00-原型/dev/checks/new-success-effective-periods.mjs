@@ -16,7 +16,7 @@ export function verifyEffectiveModel(){
  assert.equal(ctx.brcSuccessVisibleRules('quarter').length,1);assert.equal(ctx.brcSuccessVisibleRules('year').length,1);
  const copy=()=>ctx.brcCopyConditions(vm.runInContext('brcSaved.conditions',ctx));
  const pass=(gsv,annual,date,season='四季品')=>ctx.nspSuccessPass({gsvCents:gsv*1000000,profitRate:20,returnRate:5},season,annual,date);
- // 自然年天数、上市当日及闰年；利润率/总退率和季度门槛不折算。
+ // 自然年天数、上市当日及闰年；利润率/总退和季度门槛不折算。
  assert.equal(ctx.nspAnnualGsvPeriod('2026-07-01','2026-01-01').days,184);
  assert.equal(ctx.nspAnnualGsvPeriod('2024-02-29','2024-01-01').yearDays,366);
  assert.equal(ctx.nspAnnualGsvPeriod('2024-02-29','2024-01-01').days,307);

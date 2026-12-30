@@ -1,6 +1,6 @@
 // 考核明细与主表使用同一台账；独立期间不回写外侧，历史名单不按当前在池状态裁剪。
 function nspAssessmentBadge(success,included=true,approval=null){if(!included)return '<span class="tag nsp-success-status nsp-success-quarter-empty">未纳入</span>';return '<span class="tag nsp-success-status '+(success?'green':'nsp-success-quarter-empty')+'"'+(approval?' title="'+esc('特批原因：'+approval.reason)+'"':'')+'>'+(success?(approval?'特批成功':'成功'):'不成功')+'</span>'}
-function nspStatusRule(annual=false){return annual?'年度GSV门槛按当年上市天数折算，利润率和总退率门槛不变；季度成功不代表年度成功。未纳入年度名单的产品显示“未纳入”。':'截至统计截止日已取得季度成功。首次成功后保留，后续季度不重复考核。'}
+function nspStatusRule(annual=false){return annual?'年度GSV门槛按当年上市天数折算，利润率和总退门槛不变；季度成功不代表年度成功。未纳入年度名单的产品显示“未纳入”。':'截至统计截止日已取得季度成功。首次成功后保留，后续季度不重复考核。'}
 function nspAssessmentData(period,cutoff=null,filters={...nspFilters},metric='sales'){
  return drawerWithPeriod(period,()=>{
   const range=bounds(period);if(cutoff&&cutoff<range.cutoff)range.cutoff=cutoff;

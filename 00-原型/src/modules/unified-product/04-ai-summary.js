@@ -33,7 +33,7 @@ function upMountAiSummary(root,m,state){
  const newAssessment=isNew?upAiNewAssessment(m.product,DATA_CUTOFF):null;
  const strategy={...dashboardAiPrompts.hashes,productType:isNew?'new':'old',newAssessment};
  const saved=aiHistoryCompute(historyKey,DATA_CUTOFF,()=>{const analysis=upAiAnalysis(m,state,newAssessment),brief=upAiBrief(analysis);return {analysis,brief,evidence:upAiEvidenceSnapshot(analysis,brief)}},strategy);
- const promptText=(isNew?'当前产品按新品销售成功考核分析。单独核对季度退货达标情况，按产品简称选全平台累计 GSV 最高的 SPU，再比较该 SPU 主销渠道的实际总退率和目标。缺少有效数据时不判定。':'当前产品按老品月度经营规模规则分析。')+'\n\n'+upAiSummaryPrompt;
+ const promptText=(isNew?'当前产品按新品销售成功考核分析。单独核对季度退货达标情况，按产品简称选全平台累计 GSV 最高的 SPU，再比较该 SPU 主销渠道的实际总退和目标。缺少有效数据时不判定。':'当前产品按老品月度经营规模规则分析。')+'\n\n'+upAiSummaryPrompt;
  const {analysis,brief}=saved;
  host.innerHTML=`<div class="up-ai-heading"><span class="ai-logo" aria-hidden="true"><b>AI</b></span><strong>AI诊断</strong><span class="up-ai-scope">截至${esc(analysis.range.end)}</span><div class="up-ai-controls"><button type="button" class="link" data-up-ai-evidence aria-haspopup="dialog" aria-expanded="false">查看依据</button><button type="button" class="link" data-up-ai-prompt aria-haspopup="dialog" aria-expanded="false" aria-controls="up-ai-prompt">提示词</button><button type="button" class="link ui-icon-label" data-up-ai-toggle aria-expanded="${expanded}" aria-controls="up-ai-details"><span>${expanded?'收起':'展开'}</span><span class="ui-dropdown-icon" aria-hidden="true"></span></button></div></div>
  <div class="up-ai-section up-ai-verdict"><strong>经营结论</strong><p><b>${upAiTextMarkup(analysis.summary,analysis)}</b>${upAiTextMarkup(brief.context,analysis)}</p></div>

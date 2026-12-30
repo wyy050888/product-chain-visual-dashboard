@@ -21,7 +21,7 @@ ROLES = {
                       [(14, 23), (29, 33), (38, 43), (47, 51), (55, 59)]), []),
                 dates=addresses('I', 38, 43) + addresses('K', 47, 51) + addresses('I', 55, 59)),
     'pqm': dict(pattern='PQM', bounds=(2, 16, 50), headers=[3, 21, 30, 38, 47],
-                labels={'B2': '新品退货按在池产品简称统计，选全平台累计 GSV 最高的 SPU，再看该 SPU 主销渠道的总退率是否达标。卡点只写一句话。'},
+                labels={'B2': '新品退货按在池产品简称统计，选全平台累计 GSV 最高的 SPU，再看该 SPU 主销渠道的总退是否达标。卡点只写一句话。'},
                 sections=[1, 19, 28, 36, 45], notes=[2, 20, 26, 29, 37, 46],
                 fixed=addresses('BCD', 4, 17) + ['B18', 'B25'] + addresses('B', 22, 24)
                 + addresses('B', 31, 34) + addresses('B', 39, 43) + addresses('B', 48, 50),

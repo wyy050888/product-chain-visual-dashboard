@@ -14,7 +14,7 @@ const nspAssessmentSortFields={
 function nspAssessmentSortRows(rows,sort){return rpSortRows(rows,sort,(row,key)=>nspAssessmentSortFields[key].value(row))}
 function nspAssessmentTableHeaders(sort,metric){
  const headers=metric==='returns'
-  ?['考核 SPU'+nspKpiHelp('考核 SPU','同一产品简称取全平台累计 GSV 最高的 SPU，按该 SPU 主销渠道的总退率考核。表中 GSV 和退货率均取该渠道。'),'产品简称','gsv','returnTarget','returns','receivedTarget','received','unreceived','考核结果','操作']
+  ?['考核 SPU'+nspKpiHelp('考核 SPU','同一产品简称取全平台累计 GSV 最高的 SPU，按该 SPU 主销渠道的总退考核。表中 GSV 和退货率均取该渠道。'),'产品简称','gsv','returnTarget','returns','receivedTarget','received','unreceived','考核结果','操作']
   :[nspSeriesHeader(),'产品简称','launch','days','gsv','profit','returns','售价','quarter','渠道供价','操作'];
  return headers.map(key=>{
   if(!Object.hasOwn(nspAssessmentSortFields,key))return key;

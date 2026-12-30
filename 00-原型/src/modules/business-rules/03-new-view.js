@@ -29,7 +29,7 @@ function brcNewSectionContent(id){
  if(id==='success')return brcSuccessWorkspace();
  if(id==='cost')return brcNewParameter('new.costRate','新品成本达成率目标');
  if(id==='return-achievement')return brcNewParameter('new.returnAchievementRate','达标新品占比目标','',
-  '达标新品数 ÷ 纳入统计的新品数 × 100%，按产品简称计数。同一简称取考核期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台。该平台实际总退率 ≤ 目标总退率即达标。');
+  '达标新品数 ÷ 纳入统计的新品数 × 100%，按产品简称计数。同一简称取考核期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台。该平台实际总退 ≤ 目标总退即达标。');
  return brcNewParameter('new.deliveryRate','上线及时率目标','','用于新品专项、产品中心部门汇总和人员卡片。')
   +brcNewParameter('new.deliveryDays','大货交付允许延后','','按大货交付任务的计划日期与实际完成日期比较，项目内当期全部应交付任务均在允许延后天数内完成才算及时。');
 }

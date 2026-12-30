@@ -169,7 +169,7 @@ async function verifyNewReturnDrawer(page){
  await titleTabs.locator('.metric-help').hover();
  const tip=page.locator('#metric-tooltip:visible');
  assert.deepEqual(await tip.locator('dt').allTextContents(),['销售成功','退货达标']);
- assert.match(await tip.innerText(),/当期特批.*实际总退率 ≤ 目标总退率/s);
+ assert.match(await tip.innerText(),/当期特批.*实际总退 ≤ 目标总退/s);
  await titleTabs.locator('[data-nsp-metric="sales"]').click();
  assert.equal((await snapshot()).metric,'sales');
  assert.equal(await table.locator('.nsp-return-gap').count(),0);
