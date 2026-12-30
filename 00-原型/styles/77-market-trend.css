@@ -37,4 +37,9 @@
 #matrix .km-points>div span.target-missed{color:#e82e49}
 #matrix .km-empty{padding:36px 0;text-align:center;color:#7b8da5}
 #matrix .km-grid .km-empty{position:absolute;inset:0;display:grid;place-content:center}
+#matrix .kpm-market-chart .kpt-tip [data-series^=rank]{align-items:baseline;gap:6px;white-space:nowrap}
+#matrix .kpm-market-chart .kpt-tip [data-series^=rank] span{color:#172f50;font-size:16px;font-weight:600}
+#matrix .kpm-market-chart .kpt-tip [data-series^=rank] span:before{display:none}
+#matrix .kpm-market-chart .kpt-tip [data-series=rank-missed] span{color:#e82e49}
+#matrix .kpm-market-chart .kpt-tip [data-series^=rank] b{color:#708199;font-size:12px;font-weight:400}
 @media(max-width:700px){#matrix .kpm-market-chart{padding:12px 8px}#matrix .km-legend{margin-left:0}}

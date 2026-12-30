@@ -19,13 +19,26 @@ export async function marketTrend(page){
  assert.equal(await cards.count(),5);
  await cells.last().hover();
  assert.deepEqual(await appearance(tip),ref);
- assert.match(await tip.innerText(),/2026年10月[\s\S]*18.6%[\s\S]*第 2 名[\s\S]*TOP 3[\s\S]*1.4 个百分点/);
+ assert.match(await tip.innerText(),/2026年10月[\s\S]*18.6%[\s\S]*第 2 名[\s\S]*TOP 3/);
+ assert.doesNotMatch(await tip.innerText(),/环比/);
+ const rankRow=tip.locator('[data-series^=rank]');
+ assert.equal(await tip.locator('div').count(),4);
+ assert.equal(await rankRow.locator('b').innerText(),'年度目标 TOP 3');
+ assert(await rankRow.evaluate(el=>{
+  const [rank,goal]=el.children;
+  return rank.getBoundingClientRect().right<goal.getBoundingClientRect().left&&parseFloat(getComputedStyle(rank).fontSize)>parseFloat(getComputedStyle(goal).fontSize);
+ }));
+ assert.deepEqual((await tip.locator('div b').allTextContents()).slice(-2),['1.9 亿元','64.4 万台']);
+ await cells.first().hover();
+ assert.equal(await rankRow.locator('b').innerText(),'');
  await cells.last().focus();
  await page.keyboard.press('Escape');
  assert(await tip.isHidden());
  await cards.nth(3).click();
  assert.match(await market.locator('.km-head').innerText(),/苏泊尔 · 洗地机/);
  assert.match(await cells.last().innerText(),/第 6 名/);
+ await cells.last().hover();
+ assert.equal(await rankRow.locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(232, 46, 73)');
  for(const [key,n,caption] of [['month',12,'10月'],['quarter',8,'Q4'],['year',2,'2026年'],['day',12,'10月']]){
   await mode(key);
   assert.equal(await cells.count(),n);
@@ -39,8 +52,8 @@ export async function marketTrend(page){
  }
  await page.evaluate(()=>{
   window.brandShareRankRows=[
-   {month:'2026-01',brandSales:10,marketSales:100},
-   {month:'2026-02',brandSales:180,marketSales:900},
+   {month:'2026-01',brandSales:10000000,marketSales:100000000,brandUnits:34000},
+   {month:'2026-02',brandSales:180000000,marketSales:900000000,brandUnits:59000},
    {month:'2026-03',brandSales:100,marketSales:100,publishedAt:'2027-01-01'}
   ].flatMap(r=>[{...r,brand:'创维',category:'电风扇'},{...r,brand:'其他品牌',category:'电风扇',brandSales:r.marketSales-r.brandSales}]);
  });
@@ -48,10 +61,16 @@ export async function marketTrend(page){
  await cards.first().click();
  await cells.last().hover();
  assert.match(await tip.innerText(),/截至 02\/28[\s\S]*19.0%[\s\S]*第 2 名/);
+ assert.deepEqual((await tip.locator('div b').allTextContents()).slice(-2),['1.9 亿元','9.3 万台']);
+ await mode('year');
+ await cells.last().hover();
+ assert.deepEqual((await tip.locator('div b').allTextContents()).slice(-2),['1.9 亿元','9.3 万台']);
  await page.evaluate(()=>{window.brandShareRankRows=[{brand:'创维',category:'电风扇',year:2026,mode:'month',value:1,rank:3}]});
  await mode('month');
  assert.match(await market.locator('.km-empty').innerText(),/暂无市占率数据/);
  assert.match(await cells.last().innerText(),/第 3 名/);
+ await cells.last().hover();
+ assert.deepEqual((await tip.locator('div b').allTextContents()).slice(-2),['—','—']);
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>{delete window.brandShareRankRows});
  await mode('day');

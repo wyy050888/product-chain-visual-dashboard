@@ -67,17 +67,13 @@ function kpmMarketHover(viewport,points){
  const cells=viewport.querySelectorAll('[data-market-point]');
  const hide=()=>{tip.hidden=true};
  const show=cell=>{
-  const i=+cell.dataset.marketPoint,p=points[i],prev=points[i-1];
-  const rows=[['market','市占率',kpmShareText(p.share)],['margin','排名',kpmRankText(p.rank)]];
-  if(p.limit!=null)rows.push(['share','年度目标','TOP '+p.limit]);
-  if(prev&&p.share!=null&&prev.share!=null){
-   const delta=Math.round(p.share*10)-Math.round(prev.share*10);
-   rows.push(['market','市占率环比',delta?(delta>0?'↑ ':'↓ ')+fmt(Math.abs(delta)/10,1)+' 个百分点':'持平']);
-  }
-  if(prev&&p.rank!=null&&prev.rank!=null){
-   const gain=prev.rank-p.rank;
-   rows.push(['margin','排名环比',gain?(gain>0?'↑ ':'↓ ')+Math.abs(gain)+' 名':'持平']);
-  }
+  const p=points[+cell.dataset.marketPoint];
+  const rows=[
+   ['market','市占率',kpmShareText(p.share)],
+   [kpmMarketMiss(p)?'rank-missed':'rank',p.rank==null?'排名 —':kpmRankText(p.rank),p.limit==null?'':'年度目标 TOP '+p.limit],
+   ['margin','零售额',p.brandSales==null?'—':fmt(p.brandSales/1e8,1)+' 亿元'],
+   ['share','零售量',p.brandUnits==null?'—':fmt(p.brandUnits/1e4,1)+' 万台']
+  ];
   const center=cell.getBoundingClientRect().left-viewport.getBoundingClientRect().left+viewport.scrollLeft+cell.offsetWidth/2;
   kpmShowTrendTip(tip,viewport,cell,center,p,rows);
  };

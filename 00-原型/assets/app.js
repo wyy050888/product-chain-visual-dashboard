@@ -24188,7 +24188,7 @@ function kpmTrendHover(host,points,keys,x){
  viewport.onscroll=()=>show(host.querySelector('[data-kpt-point].kpt-hover:focus-visible'));
  host.onkeydown=event=>{if(event.key==='Escape')clear()};
 }
-// 品牌份额月表：brandSales 和 marketSales 同单位，share 为百分数。排名不能反推份额。
+// 月表按元存品牌和市场零售额，brandUnits 为品牌零售量（台），share 为百分数。
 let kpmSampleShares;
 function kpmMarketSamples(){
  if(kpmSampleShares)return kpmSampleShares;
@@ -24199,13 +24199,15 @@ function kpmMarketSamples(){
   [8,7.8,7.3,6.8,5.4,6.8,7.1,6.5,7.5,6.7,6.1,6.3],
   [1.3,1.2,1.6,1.9,1.8,2.3,2,2.7,2.8,2.5,2.3,2.1]
  ];
+ const prices=[289,399,1299,669,359];
  const rows=[],weights=[27,21,14,10,8,6,4.5,3.5,2.5,1.7,1.1,.7];
  ptMarketDefaults.forEach(([brand,category],i)=>{
   for(let n=0;n<34;n++){
-   const month=dateRangeMonthShift('2024-01',n),marketSales=1000000+((n*7+i)%11)*50000;
+   const month=dateRangeMonthShift('2024-01',n),marketSales=1_000_000_000+((n*7+i)%11)*50_000_000;
    const share=series[i][(n+2)%12]*(n>=22?1:n>=10 ? .88 : .76);
    const brandSales=Math.round(marketSales*share/100);
-   rows.push({month,category,brand,brandSales,marketSales});
+   const brandUnits=Math.round(brandSales/prices[i]);
+   rows.push({month,category,brand,brandSales,brandUnits,marketSales});
    weights.forEach((weight,j)=>rows.push({month,category,brand:'竞品'+j,marketSales,brandSales:(marketSales-brandSales)*weight/100}));
   }
  });
@@ -24248,7 +24250,14 @@ function kpmMarketValue(rows,period,brand,category){
  const share=Number.isFinite(direct?.share)?direct.share:full?own/market*100:null;
  const complete=full&&Math.abs([...totals.values()].reduce((a,b)=>a+b,0)-market)<.001;
  const rank=Number.isInteger(direct?.rank)&&direct.rank>0?direct.rank:complete?1+[...totals.values()].filter(v=>v>own).length:null;
- return {share,rank};
+ // 优先取当期值。按月合计时每个字段独立检查完整性，缺失不补零。
+ const monthly=group.filter(r=>r.monthly&&r.brand===brand);
+ const retailTotal=key=>{
+  if(Number.isFinite(direct?.[key]))return direct[key];
+  if(monthly.length!==monthCount||new Set(monthly.map(r=>r.start)).size!==monthCount||monthly.some(r=>!Number.isFinite(r[key])))return null;
+  return monthly.reduce((sum,r)=>sum+r[key],0);
+ };
+ return {share,rank,brandSales:retailTotal('brandSales'),brandUnits:retailTotal('brandUnits')};
 }
 
 function kpmMarketModel(period,end){
@@ -24342,17 +24351,13 @@ function kpmMarketHover(viewport,points){
  const cells=viewport.querySelectorAll('[data-market-point]');
  const hide=()=>{tip.hidden=true};
  const show=cell=>{
-  const i=+cell.dataset.marketPoint,p=points[i],prev=points[i-1];
-  const rows=[['market','市占率',kpmShareText(p.share)],['margin','排名',kpmRankText(p.rank)]];
-  if(p.limit!=null)rows.push(['share','年度目标','TOP '+p.limit]);
-  if(prev&&p.share!=null&&prev.share!=null){
-   const delta=Math.round(p.share*10)-Math.round(prev.share*10);
-   rows.push(['market','市占率环比',delta?(delta>0?'↑ ':'↓ ')+fmt(Math.abs(delta)/10,1)+' 个百分点':'持平']);
-  }
-  if(prev&&p.rank!=null&&prev.rank!=null){
-   const gain=prev.rank-p.rank;
-   rows.push(['margin','排名环比',gain?(gain>0?'↑ ':'↓ ')+Math.abs(gain)+' 名':'持平']);
-  }
+  const p=points[+cell.dataset.marketPoint];
+  const rows=[
+   ['market','市占率',kpmShareText(p.share)],
+   [kpmMarketMiss(p)?'rank-missed':'rank',p.rank==null?'排名 —':kpmRankText(p.rank),p.limit==null?'':'年度目标 TOP '+p.limit],
+   ['margin','零售额',p.brandSales==null?'—':fmt(p.brandSales/1e8,1)+' 亿元'],
+   ['share','零售量',p.brandUnits==null?'—':fmt(p.brandUnits/1e4,1)+' 万台']
+  ];
   const center=cell.getBoundingClientRect().left-viewport.getBoundingClientRect().left+viewport.scrollLeft+cell.offsetWidth/2;
   kpmShowTrendTip(tip,viewport,cell,center,p,rows);
  };
