@@ -33365,7 +33365,8 @@ function pcDepartmentCard(values,chain){
 
 function pcMetricScoreBadge(scores,name){
  const score=scores.get(name);
- return `<span class="pc-metric-score">${Number.isFinite(score)?fmt(score,1)+'分':'—'}</span>`;
+ const grade=Number.isFinite(score)?pcProductRatingBands.find(band=>score>=band.min):null;
+ return `<span class="pc-metric-score" data-score-tone="${grade?.tone??'neutral'}">${grade?fmt(score,1)+'分':'—'}</span>`;
 }
 
 function pcMetricCard({name,displayName,chains},values,index,scores){

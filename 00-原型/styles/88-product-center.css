@@ -275,4 +275,8 @@ body.product-center-active .rp-pdd-count>span{color:#7d8da6!important}
 .pc-kpi-matches{width:100%;margin-top:10px;border-collapse:collapse;font-size:13px;text-align:left}
 .pc-kpi-matches :is(th,td){padding:8px 10px;border-bottom:1px solid #e7edf5;vertical-align:top;overflow-wrap:anywhere}
 .pc-kpi-matches thead{background:#f4f7fb}
-.pc-metric-card-head .pc-metric-score{flex:none;padding:0 8px;border-radius:5px;background:#d2e5ff;color:#155bd4;font-size:15px;font-weight:600;line-height:24px;white-space:nowrap}
+.pc-metric-card-head .pc-metric-score{flex:none;min-width:62px;padding:0 8px;border-radius:5px;background:#e8edf4;color:#65768d;font-size:15px;font-weight:600;line-height:24px;text-align:center;white-space:nowrap}
+.pc-metric-score[data-score-tone="green"]{background:#d2f3e4;color:#08784d}
+.pc-metric-score[data-score-tone="blue"]{background:#d2e5ff;color:#155bd4}
+.pc-metric-score[data-score-tone="orange"]{background:#ffebca;color:#a35403}
+.pc-metric-score[data-score-tone="red"]{background:#ffe0e3;color:#c51e3a}

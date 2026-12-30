@@ -101,6 +101,15 @@ function verifyMetricScores(){
  assert.equal(annual.get('甲'),60);
  assert(!annual.has('乙'));
  assert.equal(context.state.month.value,5);
+ const productFiles=['13-product-rating.js','19-people-metric-cards.js'];
+ const badge=runInNewContext(productFiles.map(file=>readFileSync(new URL('../../src/modules/product-center/'+file,import.meta.url),'utf8')).join('\n')+'\npcMetricScoreBadge',{fmt:(n,d)=>n.toFixed(d)});
+ const tone=(scores,name='甲')=>badge(scores,name).match(/data-score-tone="([^"]+)"/)[1];
+ for(const [score,expected] of [[0,'red'],[69.9,'red'],[70,'orange'],[79.9,'orange'],[80,'blue'],[89.9,'blue'],[90,'green'],[100,'green']]){
+  assert.equal(tone(new Map([['甲',score]])),expected);
+ }
+ assert.equal(tone(read('2026-04-01','2026-06-30')),'blue');
+ assert.equal(tone(annual),'red');
+ assert.equal(tone(annual,'乙'),'neutral');
 }
 
 export async function peopleRatingPeriods(page){
