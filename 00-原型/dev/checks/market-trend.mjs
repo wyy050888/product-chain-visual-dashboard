@@ -62,4 +62,19 @@ export async function marketTrend(page){
   return tip.width>0&&tip.left>=view.left-1&&tip.right<=view.right+1;
  });
  assert(await market.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ // 公共产品管理在各中心的全链视图复用同一套排名和趋势，受限岗位不展示公司级目标。
+ await page.setViewportSize({width:1440,height:960});
+ for(const entry of ['产品中心','研发中心','品质中心']){
+  await page.goto(new URL(entry+'.html',page.url()).href);
+  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+  await market.waitFor({state:'visible'});
+  assert.equal(await cards.count(),5,entry);
+  assert.equal(await cells.count(),12,entry);
+  await cells.last().hover();
+  assert.match(await tip.innerText(),/2026年10月[\s\S]*18.6%[\s\S]*第 2 名/,entry);
+ }
+ await page.locator('[data-qc-board-switch]').click();
+ await page.locator('[data-qc-board="pqe"]').click();
+ await page.locator('#qc-board-pqe').waitFor({state:'visible'});
+ assert(await market.isHidden(),'仅授权链群的个人岗位不应看到全公司市占率');
 }

@@ -23676,7 +23676,7 @@ function kpmProductCountValue(count,target,op='gte'){
 }
 
 function kpmCompanyGoalsAvailable(){
- return kpmBusinessScope==='all'&&pcChain()===null&&qcScope('matrix')===null&&Object.keys(kpmFilters).every(key=>!pfSelected(kpmFilters[key]).length);
+ return kpmBusinessScope==='all'&&pcChain()===null&&qcScope('key-products')===null&&Object.keys(kpmFilters).every(key=>!pfSelected(kpmFilters[key]).length);
 }
 function kpmGradeSummaryTables(rows){
  const period=periodFor('matrix');
