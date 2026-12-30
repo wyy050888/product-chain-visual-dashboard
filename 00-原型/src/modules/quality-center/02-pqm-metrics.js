@@ -10,21 +10,12 @@ const qcPqmTaskHelp={
  ]
 };
 const qcPqmQualityRules={
- '新品品质成功率':{
-  detail:'first',
-  goalKey:'first',
-  summary:'新品品质成功率 = 达标新品数 ÷ 应复盘新品数 × 100%',
-  items:[
-   ['应复盘新品数','上市日后第 15 天复盘。按项目品质负责人统计本期已到复盘日的新品。'],
-   ['首批总退货率','上市日及随后 14 天，全公司退货件数 ÷ 同期销量 × 100%'],
-   ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
-  ]
- },
+ '新品品质成功率':{detail:'first',goalKey:'first'},
  '新品退货目标达成率':{detail:'returns',goalKey:'day90'}
 };
 const qcPqmGroups=[
  ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,summaryLayout:'taskChart',sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
- ...Object.entries(qcPqmQualityRules).map(([label,{goalKey,detail,...help}])=>({section:'新品品质',label,columns:[label],summaryTone:'blue',goalKey,detail,help,countLabels:detail==='returns'?['纳入数','达标数']:undefined})),
+ ...Object.entries(qcPqmQualityRules).map(([label,{goalKey,detail}])=>({section:'新品品质',label,columns:[label],summaryTone:'blue',goalKey,detail,countLabels:detail==='returns'?['纳入数','达标数']:undefined})),
  ...qcCorrectionMetrics('新品'),
  ...qcProjectRiskGroups('不包含老品整改项目')
 ];

@@ -4,13 +4,14 @@ export async function qualitySharedTips(page){
  await page.clock.setFixedTime(new Date('2026-12-29T04:00:00Z'));
  const source=new URL('品质中心.html',page.url()).href;
  const tip=page.locator('#metric-tooltip');
- const read=async loc=>{
+ const read=async (loc,verify)=>{
   await page.mouse.move(0,0);
   await loc.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   await loc.hover();
   await tip.waitFor({state:'visible'});
   const result=await tip.innerText();
+  if(verify)await verify();
   await page.keyboard.press('Escape');
   return result;
  };
@@ -35,8 +36,17 @@ export async function qualitySharedTips(page){
  await page.locator('.jumpnav a[href="#qc-management"]').click();
  await page.locator('[data-qc-people-view="metrics"]').click();
  const all=page.locator('#qc-department-summary'),pqm=page.locator('#qc-role-pqm-summary');
+ const qualityTitle='新品品质成功率';
+ const readQuality=panel=>read(panel.locator(selector(qualityTitle)),async ()=>{
+  assert.equal(await tip.locator('h4').innerText(),qualityTitle);
+  assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'达标新品数 ÷ 应复盘新品数 × 100%');
+  assert.deepEqual(await tip.locator('.nsp-tip-definitions dt').allTextContents(),['应复盘新品数','首批总退货率','达标新品数']);
+  assert.equal(await tip.locator('ol').count(),0);
+  assert.ok(await tip.locator('.nsp-tip-definitions dd').evaluateAll(nodes=>nodes.every(n=>n.offsetHeight<=parseFloat(getComputedStyle(n).lineHeight)+1)),'新品品质成功率的说明应各占一行');
+ });
  for(const mode of ['quarter','month','year']){
   await page.locator('[data-qc-period-mode="'+mode+'"]').click();
+  refs[mode][qualityTitle]=await readQuality(pqm);
   for(const panel of [all,pqm]){
    assert.equal(await panel.locator('.overview .qc-focus-title .metric-help').count(),0);
    for(const title of names){
@@ -90,6 +100,7 @@ export async function qualitySharedTips(page){
  }
  await page.locator('[data-qc-metric="pqm"]').click();
  const person=page.locator('[data-qc-role-person]:visible .qc-person-groups:visible').first();
+ assert.equal(await readQuality(person),refs.year[qualityTitle]);
  for(const title of names.slice(0,3))assert.equal(await read(person.locator(selector(title))),refs.year[title]);
  await page.locator('[data-qc-metric="lab"]').click();
  const help=page.locator('#qc-role-lab-summary').getByRole('button',{name:'查看新品测试指标口径',exact:true});

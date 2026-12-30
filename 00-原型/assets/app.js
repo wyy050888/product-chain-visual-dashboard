@@ -19428,6 +19428,12 @@ function nspCardRule(title,mode){
    ['项目范围',period+'已上市的自研、自选项目，不含暂停或取消的项目'],
    ['达成条件','各版本最终工厂供价均 ≤ 目标供价，缺价算未达成']
   ];
+  case '新品品质成功率':return [
+   '达标新品数 ÷ 应复盘新品数 × 100%',
+   ['应复盘新品数','上市日后第 15 天复盘。按项目品质负责人统计本期已到复盘日的新品。'],
+   ['首批总退货率','上市日及随后 14 天，全公司退货件数 ÷ 同期销量 × 100%'],
+   ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
+  ];
   case '新品退货目标达成率':return [
    '达标新品数 ÷ 纳入考核的新品数 × 100%',
    ['统计范围',period+'末在池新品，按产品简称去重。'],
@@ -19496,6 +19502,12 @@ function nspCardRule(title,mode){
    '达成项目数 ÷ 纳入项目总数 × 100%',
    ['项目范围',period+'已上市的自研、自选项目，不含暂停或取消的项目'],
    ['达成条件','各版本最终工厂供价均 ≤ 目标供价，缺价算未达成']
+  ];
+  case '新品品质成功率':return [
+   '达标新品数 ÷ 应复盘新品数 × 100%',
+   ['应复盘新品数','上市日后第 15 天复盘。按项目品质负责人统计本期已到复盘日的新品。'],
+   ['首批总退货率','上市日及随后 14 天，全公司退货件数 ÷ 同期销量 × 100%'],
+   ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
   ];
   case '新品退货目标达成率':return [
    '达标新品数 ÷ 纳入考核的新品数 × 100%',
@@ -34909,21 +34921,12 @@ const qcPqmTaskHelp={
  ]
 };
 const qcPqmQualityRules={
- '新品品质成功率':{
-  detail:'first',
-  goalKey:'first',
-  summary:'新品品质成功率 = 达标新品数 ÷ 应复盘新品数 × 100%',
-  items:[
-   ['应复盘新品数','上市日后第 15 天复盘。按项目品质负责人统计本期已到复盘日的新品。'],
-   ['首批总退货率','上市日及随后 14 天，全公司退货件数 ÷ 同期销量 × 100%'],
-   ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
-  ]
- },
+ '新品品质成功率':{detail:'first',goalKey:'first'},
  '新品退货目标达成率':{detail:'returns',goalKey:'day90'}
 };
 const qcPqmGroups=[
  ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,summaryLayout:'taskChart',sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
- ...Object.entries(qcPqmQualityRules).map(([label,{goalKey,detail,...help}])=>({section:'新品品质',label,columns:[label],summaryTone:'blue',goalKey,detail,help,countLabels:detail==='returns'?['纳入数','达标数']:undefined})),
+ ...Object.entries(qcPqmQualityRules).map(([label,{goalKey,detail}])=>({section:'新品品质',label,columns:[label],summaryTone:'blue',goalKey,detail,countLabels:detail==='returns'?['纳入数','达标数']:undefined})),
  ...qcCorrectionMetrics('新品'),
  ...qcProjectRiskGroups('不包含老品整改项目')
 ];
@@ -38508,7 +38511,7 @@ function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
 }
 function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
  const ruleButton=(group,label)=>{
-  if(group.detail==='returns')return nspKpiHelp(group.label);
+  if(group.detail==='first'||group.detail==='returns')return nspKpiHelp(group.label);
   if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };
@@ -39201,7 +39204,7 @@ window.addEventListener('business-rules-updated',qcRefreshPqmLaunch);
 window.addEventListener('new-approval-updated',qcRefreshPqmLaunch);
 window.addEventListener('new-revenue-updated',qcRefreshPqmLaunch);
 function qcRoleMetricHelp(group,label,range){
- if(group.detail==='returns')return nspKpiHelp(group.label);
+ if(group.detail==='first'||group.detail==='returns')return nspKpiHelp(group.label);
  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
  if(group.help&&!group.hideGroupHelp)return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  return '';

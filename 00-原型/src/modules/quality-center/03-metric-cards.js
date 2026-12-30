@@ -1,5 +1,5 @@
 function qcRoleMetricHelp(group,label,range){
- if(group.detail==='returns')return nspKpiHelp(group.label);
+ if(group.detail==='first'||group.detail==='returns')return nspKpiHelp(group.label);
  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
  if(group.help&&!group.hideGroupHelp)return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  return '';
