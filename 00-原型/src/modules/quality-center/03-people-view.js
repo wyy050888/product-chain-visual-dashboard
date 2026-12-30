@@ -77,7 +77,6 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetr
   const performance=qcPqmPerformance(range);
   panel.qcPerformance=performance;
   board.overviewIntro=performance;
-  board.panelIntro=performance;
  }
  const overview=qcRoleOverview(group,board.blocks,range,roleName,chain,board.overviewIntro);
  if(overviewOnly){
@@ -86,7 +85,7 @@ function qcPaintMetricRole(panel,range,periodKey,refresh,chain,buildBoard=qcMetr
   return;
  }
  const minutes=group==='pqe'?qcPqeMeetingPanel(board.allowed,range,chain):'';
- content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range,board.personIntro,board.panelIntro)}</div>
+ content.innerHTML=`<div data-qc-role-cards>${overview}${qcRolePeopleCards(group,board.blocks,range,board.personIntro,panel.qcPerformance)}</div>
   ${board.cardsOnly?'':`<div data-qc-role-comparison hidden>${qcMetricTable(board,range)}</div>`}
   <div class="qc-role-extras">${minutes}</div>`;
  for(const cell of content.querySelectorAll(fixedHeaders))qcNavigationObserver.observe(cell,{box:'border-box'});

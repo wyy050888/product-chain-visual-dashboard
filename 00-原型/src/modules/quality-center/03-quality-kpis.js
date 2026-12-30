@@ -19,7 +19,9 @@ function qcNewMetricHelp(key,label){
 }
 
 // 月视图按自然月展示经营和首批复盘，其他考核显示所在季度。
-function qcFocusNew(parts,block,chain,scope,role){
+function qcFocusNew(parts,block,{person,scope,role,id}){
+ const owner=person.name==='汇总'?'':person.name;
+ const attribute=qcFocusValueAttr(person);
  const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
  const monthly=period.mode==='month',pqm=role==='pqm';
  const month=monthly?period.value+'月':'',quarter=monthly?'Q'+Math.ceil(period.value/3):'';
@@ -49,10 +51,10 @@ function qcFocusNew(parts,block,chain,scope,role){
    const target=goal==null?'':(scale?'时间进度 ':'目标 ')+(sales?formatTargetAmount(goal,true)+'万':Number(goal.toFixed(1))+'%');
    const tone=value==null?'dim':goal!=null&&value<goal?'red':'';
    let number=value==null?'—':sales?fmt(value,1)+'<small>万元</small>':upPercent(value);
-   if(key==='salesSuccess')number=nspDetailNumber(number,label,`data-qc-pqm-sales="${esc(scope)}" data-type="${type||'all'}"`);
-   if(group&&value==null&&!type)number=qcQualityRateButton(group,ratio,{name:'汇总',chain},'data-qc-overview-value');
+   if(key==='salesSuccess')number=nspDetailNumber(number,label,`data-qc-pqm-sales="${esc(scope.join('|'))}" data-type="${type||'all'}"`);
+   if(group&&value==null&&!type)number=qcQualityRateButton(group,ratio,person,attribute);
    if(group&&value!=null){
-    number=nspDetailNumber(qcMetricPercent(ratio),label,`data-qc-quality-detail="${key}" data-owner="" data-chain="${esc(chain)}" data-type="${type}"${!type?' data-qc-overview-value':''}`);
+    number=nspDetailNumber(qcMetricPercent(ratio),label,`data-qc-quality-detail="${key}" data-owner="${esc(owner)}" data-chain="${esc(person.chain)}" data-type="${type}"${!type?' '+attribute:''}`);
    }
    return {value,goal,extra,target,tone,number};
   };
@@ -66,11 +68,11 @@ function qcFocusNew(parts,block,chain,scope,role){
   const bar=!business&&!pqm&&main.value!=null&&main.goal!=null?`<span class="qbar"><i style="width:${Math.min(100,main.value)}%"></i><u style="left:${main.goal}%"></u></span>`:'';
   return `<section data-pc-metric="${key}" class="${business?'biz':'rate'} ${sales?'b0':''} ${business&&main.goal==null?'actual':''}">
    <h5>${label}${help}${tag}</h5><strong class="figure ${main.tone}">${main.number}</strong>
-   ${business&&main.value!=null?qcBusinessArt(key,role):''}
+   ${business&&main.value!=null?qcBusinessArt(key,id):''}
    <div class="qnote"><span>${main.target}</span><em class="${business?main.tone||'good':''}">${main.extra}</em></div>
    ${bar}<div class="qdetails">${detail}</div></section>`;
  }
- return `<div class="overview" data-scope="${esc(scope)}">
+ return `<div class="overview" data-scope="${esc(scope.join('|'))}">
   <div>${qcFocusTitle(pqm?'新品表现':'新品经营','',month)}<div class="deck bizdeck">${biz.map(card).join('')}</div></div>
   <div data-qc-card-section="新品品质">${qcFocusTitle('新品品质','',pqm?'':quarter)}<div class="deck rates">${rates.map(card).join('')}</div></div></div>`;
 }

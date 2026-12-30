@@ -1,7 +1,7 @@
 // 岗位和部门都从权限过滤后的分区取原始计数。整改目标只在完整部门范围展示。
-function qcFocusFixes(blocks,chain,period){
+function qcFocusFixes(blocks,person,period){
  if(!blocks.length)return '';
- const dept=!!period,person={name:'汇总',chain};
+ const dept=!!period,{chain}=person;
  const [init,normal,special,investment,profit]=blocks[0].groups.slice(-5);
  const [ledger,ordinary,specific,cost,gain]=[0,1,2,3,4].map(i=>qcMetricColumnTotal(blocks.map(b=>b.summary.at(i-5))));
  const full=dept&&!chain&&blocks.length===2&&['pqm','pqe'].every(r=>chains.every(c=>qcIncludesChain('people-metrics',c,r)));
@@ -27,7 +27,7 @@ function qcFocusFixes(blocks,chain,period){
   const targets=blocks.map(b=>[b.summary.at(-5).cycle,b.groups.find(item=>item.kind===kind).targetPercent]);
   const same=targets.every(([,v])=>v===g.targetPercent);
   const description=shared?'':same?'目标 '+g.targetPercent+'%':targets.map(([k,t])=>k+' '+t+'%').join(' / ');
-  const result=dept?(same?qcTargetPercent(rate,g.targetPercent):qcMetricPercent(rate)):qcQualityRateButton(g,rate,person,'data-qc-overview-value');
+  const result=dept?(same?qcTargetPercent(rate,g.targetPercent):qcMetricPercent(rate)):qcQualityRateButton(g,rate,person,qcFocusValueAttr(person));
   const amount=v=>fmt(v.byKind[kind]/10000,2);
   return `<tr><td>${kind}${help(g)}</td><td><b class="${goal!=null&&n<goal?'red':''}">${n}</b>${goal==null?' 个':' / '+goal}</td>
    <td>${rate.numerator} / ${rate.denominator}</td><td><div class="percent">${result}</div>${description?'<small>'+description+'</small>':''}</td>
@@ -41,11 +41,15 @@ function qcFocusFixes(blocks,chain,period){
   <tbody>${row(normal,ordinary)}${row(special,specific)}</tbody></table></section>`;
 }
 
-function qcFocusOld(block){
+function qcFocusValueAttr(person){
+ return person.name==='汇总'?'data-qc-overview-value':'data-qc-person-value';
+}
+
+function qcFocusOld(block,person){
  const group=block.groups[0],value=block.summary[0],text=qcMetricPercent(value);
  const score=value.denominator?`<div class="ring"><svg viewBox="0 0 92 92" aria-hidden="true">
   <circle cx="46" cy="46" r="37" stroke="#e3ebfa"/><circle cx="46" cy="46" r="37" stroke="#538aff" stroke-dasharray="${parseFloat(text)} 100" pathLength="100" transform="rotate(-90 46 46)" stroke-linecap="round"/></svg>
-  <strong data-qc-overview-value class="${qcTargetTone(value,group.targetPercent)}">${text}</strong></div>`:'';
+  <strong ${qcFocusValueAttr(person)} class="${qcTargetTone(value,group.targetPercent)}">${text}</strong></div>`:'';
  const rows=Object.entries(value.byGrade).map(([grade,v])=>`<tr><td><span class="grade ${grade==='S'?'gs':'ga'}">${grade}级</span></td><td>${v.denominator}</td><td>${v.numerator}</td><td><b>${qcMetricPercent(v)}</b></td></tr>`);
  return `<section class="old qc-grade-metric" data-qc-card-section="老品品质">${qcFocusTitle('老品品质')}
   <div class="oldbody"><div class="lead">${score}<div><h5>${group.label}${qcRoleMetricHelp(group,group.label)}</h5>
@@ -53,15 +57,14 @@ function qcFocusOld(block){
   <table><thead><tr><th>老品等级</th><th>老品数</th><th>达标数</th><th>达成率</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
 }
 
-function qcFocusRole(role,blocks,range,chain,performance){
+function qcFocusRole(role,blocks,range,performance,{person,scope,id}){
  const find=label=>blocks.find(b=>b.label===label&&b.summary);
  const pqm=role==='pqm',quality=find(pqm?'新品品质':'老品品质'),dev=find('新品开发'),risk=find('项目管理');
  if(!quality)return '';
- const scope=chains.filter(c=>(!chain||c===chain)&&qcIncludesChain('people-metrics',c,role));
- const overview=pqm?qcFocusNew(performance(scope,true),quality,chain,scope.join('|'),role):qcFocusOld(quality);
- const fixes=qcFocusFixes([quality],chain);
- const project=risk?qcRoleCardSection(risk,risk.summary,{name:'汇总',chain},range,{summary:true}):'';
- const stages=dev?qcRoleCardSection(dev,dev.summary,{name:'汇总',chain},range,{summary:true}):'';
+ const overview=pqm?qcFocusNew(performance(scope),quality,{person,scope,role,id}):qcFocusOld(quality,person);
+ const fixes=qcFocusFixes([quality],person);
+ const section=block=>block?qcRoleCardSection(block,block.summary,person,range,{summary:person.name==='汇总',showHelp:true}):'';
+ const project=section(risk),stages=section(dev);
  const lower=pqm?`${stages}<div class="stack">${fixes}${project}</div>`:fixes+project;
  return `<div class="qc-focus ${role}" data-period-mode="${qcPeopleState.mode}" data-metric-help-disabled>${overview}<div class="lower">${lower}</div></div>`;
 }

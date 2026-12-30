@@ -43,8 +43,9 @@ function qcDepartmentSummary(panels,chain){
  const block=(role,label)=>panel(role)?.qcSummaryBlocks.find(b=>b.label===label);
  const fresh=block('pqm','新品品质'),old=block('pqe','老品品质');
  const scope=chains.filter(c=>(!chain||chain===c)&&qcIncludesChain('people-metrics',c,'pqm'));
- const top=fresh?qcFocusNew(panel('pqm').qcPerformance(scope,true),fresh,chain,scope.join('|'),'department'):'';
- const fixes=qcFocusFixes([fresh,old].filter(Boolean),chain,period);
+ const person={name:'汇总',chain};
+ const top=fresh?qcFocusNew(panel('pqm').qcPerformance(scope),fresh,{person,scope,role:'department',id:'department'}):'';
+ const fixes=qcFocusFixes([fresh,old].filter(Boolean),person,period);
  const audit=qcDeptSuppliers((panel('sqe')?.qcSummaryBlocks||[]).filter(b=>b.groups[0].auditSupplier));
  const support=chain?'':qcDeptSupport(period,block('system','管理文件'));
  const lower=fixes||audit?`<div class="lower">${fixes}${audit}</div>`:'';
