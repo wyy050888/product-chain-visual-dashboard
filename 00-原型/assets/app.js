@@ -11699,10 +11699,10 @@ window.addEventListener('keydown',event=>{
 
 // 各指标按自身单位缩放；显式指定左右轴，隐藏轴的销量仍参与曲线和悬浮值展示。
 const upProductSalesSeries=[{key:'gsv',name:'GSV',unit:'万元',digits:1,color:'#1677ff',axis:'left'},
- {key:'sales',name:'销量',unit:'件',color:'#fa803b'},
+ {key:'sales',name:'去退后销量',unit:'件',color:'#fa803b'},
  {key:'margin',name:'利润率',unit:'%',color:'#8a6bd1',axis:'right'}];
 function upProductSalesRows(points){
- return points.map(d=>({date:d.date,gsv:d.gsvCents/1000000,sales:d.sales,margin:d.gsvCents>0?d.profitCents/d.gsvCents*100:null}));
+ return points.map(d=>({date:d.date,gsv:d.gsvCents/1000000,sales:d.sales-d.returned,margin:d.gsvCents>0?d.profitCents/d.gsvCents*100:null}));
 }
 function upSalesTrendCanvas(rows,series,options={}){
  const displayValue=(value,metric)=>metric.unit==='件'?formatSalesQuantity(value,metric.unit)

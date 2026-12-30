@@ -53,7 +53,7 @@ export async function detailOperating(page){
  const point=page.locator('[data-up-trend-point]').first();
  await point.hover();
  assert.equal(await page.locator('#up-sales-tooltip').isVisible(),true);
- assert.deepEqual(await page.locator('.up-sales-tooltip-row>span').allTextContents(),['GSV','销量','利润率']);
+ assert.deepEqual(await page.locator('.up-sales-tooltip-row>span').allTextContents(),['GSV','去退后销量','利润率']);
  assert.equal(await page.locator('.up-sales-tooltip-date').innerText(),(await point.getAttribute('data-date')).slice(2).replaceAll('-','/'));
  assert.deepEqual(await page.locator('.up-sales-tooltip-row>b').allTextContents(),await point.evaluate(e=>[e.dataset.gsv,e.dataset.sales,e.dataset.margin]));
  assert.match(await page.locator('.up-sales-tooltip-row>b').first().innerText(),/^[\d,]+\.\d万元$/);

@@ -43,6 +43,7 @@ export async function detailTrendAxes(page){
  assert.deepEqual(await product.locator('.up-operating-trend [data-up-axis]').evaluateAll(ns=>ns.map(n=>[n.dataset.upAxis,n.dataset.axisSide])),[['gsv','left'],['margin','right']]);
  assert.equal(await product.locator('.up-operating-trend [data-up-axis="sales"]').count(),0);
  assert.equal(await product.locator('[data-up-series="sales"]').count(),1);
+ assert.equal(await product.locator('[data-up-series-toggle="sales"]').innerText(),'去退后销量');
  await product.locator('[data-up-series-toggle="sales"]').click();
  assert.equal(await product.locator('[data-up-series="sales"]').evaluate(n=>getComputedStyle(n).display),'none');
  await product.locator('[data-up-series-toggle="sales"]').click();
@@ -51,7 +52,11 @@ export async function detailTrendAxes(page){
  const sample=await page.evaluate(source=>{
   const chrQuote=String.fromCharCode(34);
   const render=new Function('fmt','esc','upPercent','netSalesHelp',source+';return upSalesTrend;')((v,d=0)=>Number(v).toFixed(d),v=>String(v).replaceAll('&','&amp;').replaceAll(chrQuote,'&quot;'),v=>v+'%',()=>'' );
-  const host=document.createElement('div');host.innerHTML=render([{date:'2026-10-01',gsvCents:1400000,sales:92,profitCents:-140000},{date:'2026-10-02',gsvCents:2000000,sales:12500,profitCents:400000},{date:'2026-10-03',gsvCents:0,sales:0,profitCents:0}]);
+  const host=document.createElement('div');host.innerHTML=render([
+   {date:'2026-10-01',gsvCents:1400000,sales:100,returned:8,profitCents:-140000},
+   {date:'2026-10-02',gsvCents:2000000,sales:14000,returned:1500,profitCents:400000},
+   {date:'2026-10-03',gsvCents:0,sales:0,returned:0,profitCents:0}
+  ]);
   const points=[...host.querySelectorAll('[data-up-trend-point]')].map(point=>JSON.parse(point.dataset.seriesValues));
   return {axis:host.querySelector('[data-up-axis="margin"]').textContent,paths:[...host.querySelectorAll('[data-up-series] path')].map(n=>n.getAttribute('d')),points};
  },salesQuantityFormatter+'\n'+renderSource);
