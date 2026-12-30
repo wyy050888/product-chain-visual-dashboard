@@ -68,6 +68,12 @@ export async function qualitySharedTips(page){
     getComputedStyle(n).fontSize,getComputedStyle(n).fontWeight,n.querySelector('path').getAttribute('d')]));
    assert.deepEqual(vendors.map(v=>v.slice(0,2)),[['14px','600'],['14px','600']]);
    assert.notEqual(vendors[0][2],vendors[1][2]);
+   const centers=await all.locator('.fixTop>div:first-child>label,.vendor h5').evaluateAll(nodes=>nodes.map(node=>{
+    const rect=node.getBoundingClientRect();
+    return rect.top+rect.height/2;
+   }));
+   assert.equal(centers.length,3);
+   assert.ok(Math.max(...centers)-Math.min(...centers)<1,mode+' '+width+' 验厂与整改标题未对齐 '+centers);
    const helpArrows=await page.locator('.qc-focus .fix .metric-help:visible').evaluateAll(nodes=>
     nodes.filter(n=>getComputedStyle(n,'::after').content.includes('>')).map(n=>n.outerHTML));
    assert.deepEqual(helpArrows,[]);

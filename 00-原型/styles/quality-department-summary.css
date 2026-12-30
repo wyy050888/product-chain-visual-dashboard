@@ -84,7 +84,7 @@
  td:first-child,th:first-child{text-align:left}
  tr:hover td{background:#f9fbff}
  /* 整改数量和金额共用表头，避免把项目等级当成老品等级。 */
- .fixTop,.audit{display:grid;align-items:stretch;background:linear-gradient(110deg,#eef5ff,#f8faff);border-radius:8px;height:106px;margin-bottom:12px}
+ .fixTop,.qc-supplier-audit{display:grid;align-items:stretch;background:linear-gradient(110deg,#eef5ff,#f8faff);border-radius:8px;height:106px;margin-bottom:12px}
  .fixTop{grid-template-columns:20% 28% 26% 26%}
  .fixTop>div{padding:0 var(--inside);display:flex;position:relative;justify-content:center;flex-direction:column;gap:3px}
  .fixTop label{white-space:nowrap;font-size:13px;color:var(--muted)}
@@ -105,7 +105,7 @@
  &.department .fix td,&.department .suppliers td{height:58px}
  &.department .fixTop strong{font-size:21px}
  &.department .fixTop .legend b{font-size:15px}
- .audit{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qc-supplier-audit{grid-template-columns:repeat(2,minmax(0,1fr))}
  .vendor{padding:13px var(--inside);position:relative;display:grid;gap:8px}
  .vendor h5{font-size:14px}.vendor h5 svg{width:16px;height:16px}
  .flow{display:grid;grid-template-columns:1fr 14px 1fr 14px 1fr;font-size:12px;color:var(--muted);text-align:center}

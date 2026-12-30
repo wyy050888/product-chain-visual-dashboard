@@ -14,7 +14,7 @@ function qcDeptSuppliers(blocks){
   const cells=items.map(a=>`<td class="qc-audit-stats-value">${qcTargetPercent(a.rate,a.target,'',a.op)}${shared?'':' / '+a.target+'%'}</td>`);
   return `<tr><td>${label}</td>${cells.join('')}<td>${shared?items[0].target+'%':'分类型'}</td></tr>`;
  });
- return `<section class="suppliers">${qcFocusTitle('供应商管理')}<div class="audit">${cards.join('')}</div>
+ return `<section class="suppliers">${qcFocusTitle('供应商管理')}<div class="qc-supplier-audit">${cards.join('')}</div>
   <table><thead><tr><th>审核环节</th>${suppliers.map(s=>'<th>'+s.label+'通过率</th>').join('')}<th>目标</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>`;
 }
 
