@@ -243,6 +243,12 @@ const riskValidDate = Zx;
 <!-- include:../../styles/63-supplier-management.css -->
 <!-- include:styles/supplier-integration.css -->
 <!-- include:../../styles/project-type-tags.css -->
+<!-- include:../../styles/metric-tooltip-width.css -->
+/* 采购部沿用独立样式包，补齐规则卡的起始宽度。 */
+#metric-tooltip.metric-rule-card { --tip-base-width: 560px; }
+#metric-tooltip:is(.pb-risk-rule-tooltip,.metric-tooltip-card,:has(.ip-overview-rule-steps)) { --tip-base-width: 460px; }
+#metric-tooltip.metric-tooltip-kpi { --tip-base-width: 440px; }
+#metric-tooltip.metric-tooltip-pm-new-assessment { --tip-base-width: 504px; }
 </style>
 </body>
 </html>

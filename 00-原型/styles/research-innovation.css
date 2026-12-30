@@ -80,7 +80,7 @@
 .rd-ip-state{display:inline-block;font-weight:var(--weight-medium)}
 .rd-ip-state[data-rd-state="专利权维持"]{color:#08755f}
 .rd-ip-state[data-rd-state="驳回"]{color:#c44451}
-#metric-tooltip.metric-rule-card:has(.rd-state-notes){width:656px;padding:12px 16px}
+#metric-tooltip.metric-rule-card:has(.rd-state-notes){--tip-base-width:656px;padding:12px 16px}
 #metric-tooltip.metric-rule-card .metric-rule-table.rd-state-notes :is(th,td){padding:7px 9px;line-height:22px;border-bottom:0}
 #metric-tooltip.metric-rule-card .rd-state-notes th:first-child{width:116px}
 #metric-tooltip.metric-rule-card .rd-state-notes td:first-child{font-weight:var(--weight-heading);color:var(--rule-title-color);white-space:nowrap}

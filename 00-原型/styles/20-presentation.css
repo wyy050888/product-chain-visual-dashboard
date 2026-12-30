@@ -62,12 +62,11 @@
 /* 六榜标题提示：分组标题、条件列表与排序步骤。 */
 .metric-tooltip.metric-tooltip-card {
   box-sizing: border-box;
-  width: 460px;
+  --tip-base-width: 460px;
   padding: 16px 18px;
   border-radius: 10px;
   font-size: 13px;
   line-height: 1.75;
-  max-width: calc(100vw - 16px);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   white-space: normal;

@@ -1,0 +1,15 @@
+/* 问号说明按最长一行撑宽，保留各模块的起始宽度和原文分段。 */
+#metric-tooltip.metric-tooltip:not(.metric-tooltip-chart,.metric-tooltip-brand-share,.metric-tooltip-text,.metric-tooltip-stock-total) {
+  width: max-content;
+  min-width: min(var(--tip-base-width, 0px), calc(100vw - 16px));
+  max-width: min(var(--tip-limit, 560px), calc(100vw - 16px));
+  text-wrap: balance;
+}
+#metric-tooltip:is(.metric-rule-card,.metric-tooltip-card,.metric-tooltip-kpi) {
+  --tip-limit: 680px;
+}
+/* 内容超过上限时，避免只剩几个字独占末行。 */
+#metric-tooltip.metric-tooltip :is(p,dd,li),
+#metric-tooltip.metric-rule-card[data-preserve-terms] .ip-overview-rule-summary {
+  text-wrap: balance;
+}

@@ -78,6 +78,15 @@ export async function qualitySharedTips(page){
  await page.locator('[data-qc-metric="pqm"]').click();
  const person=page.locator('[data-qc-role-person]:visible .qc-person-groups:visible').first();
  for(const title of names.slice(0,3))assert.equal(await read(person.locator(selector(title))),refs.year[title]);
+ await page.locator('[data-qc-metric="lab"]').click();
+ const help=page.locator('#qc-role-lab-summary').getByRole('button',{name:'查看新品测试指标口径',exact:true});
+ await help.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await help.hover();
+ await tip.waitFor({state:'visible'});
+ const tasks=tip.locator('.ip-overview-rule-steps p').first();
+ assert.ok(await tasks.evaluate(p=>p.offsetHeight===p.innerText.split('\n').length*parseFloat(getComputedStyle(p).lineHeight)),
+  '新品测试的总任务数、已测试数各占一行');
+ await page.keyboard.press('Escape');
  await page.goto(new URL('产品中心.html',page.url()).href);
  await page.locator('a[href="#dp-management"]').click();
  for(const title of names.slice(1)){

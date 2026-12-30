@@ -51,7 +51,7 @@
 /* 核心标准收进页签后的问号，内容由共用浮层承载。 */
 .gd-panel .gd-scope-tabs .gd-core-tab{display:inline-flex;align-items:center;gap:0}
 .gd-panel .gd-scope-tabs .gd-core-help{flex:none;margin:0 9px 2px 0;width:14px;height:14px;box-sizing:border-box;font-size:10px;line-height:12px;cursor:help}
-#metric-tooltip.metric-tooltip-gd-core{box-sizing:border-box;width:380px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;white-space:normal;padding:16px;border:1px solid #dce7f6;border-radius:9px;background:#fff;color:#4e6584;font-size:13px;line-height:1.7;box-shadow:0 8px 28px #29496d21}
+#metric-tooltip.metric-tooltip-gd-core{box-sizing:border-box;--tip-base-width:380px;max-height:calc(100dvh - 16px);overflow:auto;white-space:normal;padding:16px;border:1px solid #dce7f6;border-radius:9px;background:#fff;color:#4e6584;font-size:13px;line-height:1.7;box-shadow:0 8px 28px #29496d21}
 .gd-core-tip-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #edf1f7}
 .gd-core-tip-heading h4{margin:0;color:#2e496c;font-size:14px;font-weight:600}
 .gd-core-tip-heading>span{flex:none;border-radius:4px;padding:2px 7px;background:#edf4ff;color:#4284dc;font-size:11px}

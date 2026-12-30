@@ -112,7 +112,7 @@
 #dialogbody .rp-list-tools :is(.unified-input-group,.pf-multi):has([data-rp-filter="chain"][aria-label="核心主营产品类目"]) {min-width:230px}
 
 /* 核心主营表头提示：复用问号交互，仅展示判定门槛。 */
-.metric-tooltip.metric-tooltip-shop-core{width:320px;max-width:calc(100vw - 24px);padding:11px 13px;border:1px solid #dce6f4;border-radius:6px;background:#fff;color:#627891;box-shadow:0 8px 28px #173f6a1a;white-space:normal}
+.metric-tooltip.metric-tooltip-shop-core{--tip-base-width:320px;padding:11px 13px;border:1px solid #dce6f4;border-radius:6px;background:#fff;color:#627891;box-shadow:0 8px 28px #173f6a1a;white-space:normal}
 .metric-tooltip-shop-core h4{margin:0 0 8px;color:#244564;font-size:14px;font-weight:600}
 .rp-core-help-threshold{display:flex;flex-direction:column;gap:6px;padding:7px 10px;border:1px solid #e1eaf7;border-radius:6px;background:#f5f8fd}
 .rp-core-help-threshold strong{color:#1677ff;font-size:12px;font-weight:400;line-height:1.65}

@@ -3556,6 +3556,9 @@
       "file": "styles/metric-rule-card.css"
     },
     {
+      "file": "styles/metric-tooltip-width.css"
+    },
+    {
       "file": "styles/project-type-tags.css"
     },
     {

@@ -233,8 +233,8 @@
 .nsp-requisition-status[data-status="交付中"]{color:#f77234;background:#fff3e8}
 .nsp-unsold-table :is(th,td):nth-child(4){text-align:left;font-variant-numeric:tabular-nums}
 @media(max-width:1050px){.nsp-unsold-table :is(th,td){padding-inline:10px}}
-#metric-tooltip.metric-tooltip-kpi{max-width:min(440px,calc(100vw - 16px));padding:16px 18px;font-size:13px;line-height:1.8;white-space:pre-line;max-height:calc(100dvh - 24px);overflow-y:auto}
-#metric-tooltip.metric-tooltip-nsp-card{width:440px;box-sizing:border-box;padding:20px;border-radius:12px;white-space:normal;font-size:14px;line-height:1.65;color:#34425b;box-shadow:0 8px 28px #233d6326}
+#metric-tooltip.metric-tooltip-kpi{padding:16px 18px;font-size:13px;line-height:1.8;white-space:pre-line;max-height:calc(100dvh - 24px);overflow-y:auto}
+#metric-tooltip.metric-tooltip-nsp-card{--tip-base-width:440px;box-sizing:border-box;padding:20px;border-radius:12px;white-space:normal;font-size:14px;line-height:1.65;color:#34425b;box-shadow:0 8px 28px #233d6326}
 /* 新品考核共用入口，保留规则卡片的外框。 */
 #new .nsp-assessment-help{padding:0;vertical-align:middle}
 #new .nsp-assessment-help[aria-expanded="true"]{color:#1677ff}
@@ -249,7 +249,7 @@
 #metric-tooltip .nsp-assessment-help-thresholds{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:0 0 5px;padding:5px 8px;border-radius:5px;background:#f5f8fc}
 #metric-tooltip .nsp-assessment-help-thresholds dd{margin:0;overflow-wrap:anywhere}
 /* 上线及时率和表格状态提示。 */
-#metric-tooltip.metric-rule-card.metric-tooltip-nsp-card{width:390px;max-width:calc(100vw - 16px);padding:16px 18px}
+#metric-tooltip.metric-rule-card.metric-tooltip-nsp-card{--tip-base-width:390px;padding:16px 18px}
 #metric-tooltip.metric-tooltip-nsp-card .nsp-tip-formula{padding:8px 10px;border-radius:6px;background:#f0f5ff;color:#234a82;font-weight:600;line-height:1.6;text-wrap:pretty}
 #metric-tooltip .nsp-tip-definitions{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin:10px 0 0;font-size:13px;line-height:1.65}
 #metric-tooltip .nsp-tip-definitions dt{color:#60738d}
@@ -257,7 +257,7 @@
 #metric-tooltip .nsp-tip-note{font-size:12px;line-height:1.7;color:#78869b;margin:8px 0 0}
 #metric-tooltip .nsp-tip-note{margin-top:14px;padding-top:12px;border-top:1px solid #e8edf5}
 #new .period-picker>.nsp-period-help{margin:0 4px 0 0;padding:0}
-#metric-tooltip.metric-tooltip-period{width:320px;padding:16px 18px;border-radius:8px;font-size:13px;line-height:1.7}
+#metric-tooltip.metric-tooltip-period{--tip-base-width:320px;padding:16px 18px;border-radius:8px;font-size:13px;line-height:1.7}
 #metric-tooltip.metric-tooltip-period h4{margin:0 0 8px;font-size:14px;color:#203650}
 #metric-tooltip.metric-tooltip-period p{margin:0;color:#425b7a;font-size:13px}
 :is(#newtop,#dx-newtop) h3 small{font-size:12px;font-weight:400;color:#718198;margin-left:6px}

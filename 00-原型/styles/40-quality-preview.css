@@ -113,7 +113,7 @@
 
 /* 表头口径提示：公式底色与来源定义分层，不改变卡片原有字号。 */
 #dialogbody .rp-quality-rate-help {vertical-align:middle;margin-left:5px}
-.metric-tooltip.metric-tooltip-quality-rates {box-sizing:border-box;width:440px;max-width:calc(100vw - 16px);padding:16px 18px;white-space:normal;background:#fff;border:1px solid #dce6f2;border-radius:9px;box-shadow:0 8px 28px #193a6426;color:#536981;font-size:12px;line-height:1.7}
+.metric-tooltip.metric-tooltip-quality-rates {box-sizing:border-box;--tip-base-width:440px;padding:16px 18px;white-space:normal;background:#fff;border:1px solid #dce6f2;border-radius:9px;box-shadow:0 8px 28px #193a6426;color:#536981;font-size:12px;line-height:1.7}
 .metric-tooltip-quality-rates>h4 {margin:0 0 12px;color:#203650;font-size:14px;font-weight:600}
 .metric-tooltip-quality-rates .qr-rate-tip-section+.qr-rate-tip-section {margin-top:14px;padding-top:12px;border-top:1px solid #e8eef6}
 .metric-tooltip-quality-rates h5 {margin:0 0 7px;color:#1677ff;font-size:13px;font-weight:600}
