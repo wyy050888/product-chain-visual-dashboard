@@ -214,7 +214,7 @@ export async function targetScopeViews(page){
  const checkPeriod=async(root,start)=>{
   const block=root.locator('.pt-market-summary');
   assert.equal(await block.locator('dt').count(),6);
-  assert.equal(await block.locator('h4 .pt-market-period').innerText(),start.slice(2)+' — 26/12/29');
+  assert.equal(await block.locator('h4 .pt-market-period').innerText(),start?start.slice(2)+' — 26/12/29':'数据更新至 2026 年 10 月');
   assert.equal(await block.locator('dd small').last().innerText(),'年度目标 TOP 6');
   assert(await block.locator('dd').evaluateAll(rows=>rows.every(row=>{
    const box=row.getBoundingClientRect(),rank=row.querySelector('b').getBoundingClientRect(),goal=row.querySelector('small').getBoundingClientRect();
@@ -240,10 +240,10 @@ export async function targetScopeViews(page){
   assert.equal(await page.locator('#pc-people-metrics .pt-market-summary').count(),1);
  }
  await go('index.html#matrix');
- await checkPeriod(page.locator('#matrix'),'2026/11/30');
+ await checkPeriod(page.locator('#matrix'));
  await page.locator('#time-matrix [data-time-mode="year"]').click();
- await checkPeriod(page.locator('#matrix'),'2026/01/01');
+ await checkPeriod(page.locator('#matrix'));
  await page.setViewportSize({width:390,height:844});
- await checkPeriod(page.locator('#matrix'),'2026/01/01');
+ await checkPeriod(page.locator('#matrix'));
  console.log('市占率配置、公共产品管理与部门汇总通过');
 }

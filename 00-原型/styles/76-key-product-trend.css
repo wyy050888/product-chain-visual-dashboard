@@ -82,10 +82,10 @@
 /* 高亮放在绘图层下方，避免悬浮时遮挡柱线。 */
 #matrix .kpt-graph{isolation:isolate}
 #matrix .kpt-graph:before{content:"";position:absolute;inset:12px var(--kpt-right) 0 auto;width:var(--kpt-step);z-index:-1;background:linear-gradient(#f5f9ff,var(--kpt-active));border-radius:7px 7px 0 0}
-#matrix .kpt-card .kpt-tip{width:218px;max-width:90cqw;top:4px;z-index:3;font-size:13px;padding:10px 14px;box-shadow:0 4px 19px #1939621a}
-#matrix .kpt-card .kpt-tip header{justify-content:space-between;font-size:12px;color:#687e99;padding-bottom:7px;border-bottom:1px solid var(--kpt-border)}
-#matrix .kpt-card .kpt-tip b{font-size:14px;color:#172f50}
-#matrix .kpt-card .kpt-tip div span{display:flex;align-items:center;gap:8px;color:var(--kpt-text)}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip{width:218px;max-width:90cqw;top:4px;z-index:3;font-size:13px;padding:10px 14px;box-shadow:0 4px 19px #1939621a}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip header{justify-content:space-between;font-size:12px;color:#687e99;padding-bottom:7px;border-bottom:1px solid var(--kpt-border)}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip b{font-size:14px;color:#172f50}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip div span{display:flex;align-items:center;gap:8px;color:var(--kpt-text)}
 #matrix .kpt-tip div span:before{content:"";width:8px;height:8px;border-radius:2px;background:var(--kpt-bar)}
 #matrix .kpt-tip [data-series=margin] span:before{background:var(--kpt-line);border-radius:50%}
 #matrix .kpt-tip [data-series=share] span:before{background:var(--kpt-share);border-radius:50%}

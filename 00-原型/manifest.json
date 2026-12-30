@@ -1767,6 +1767,14 @@
       "module": "产品销售双指标图表"
     },
     {
+      "file": "src/modules/key-products/37-market-periods.js",
+      "module": "市占率月度数据及期间汇总"
+    },
+    {
+      "file": "src/modules/key-products/38-market-trend.js",
+      "module": "市占率排名和趋势"
+    },
+    {
       "file": "src/modules/key-products/35-product-statistics.js",
       "module": "产品管理SPU和SKU统计"
     },
@@ -3392,6 +3400,7 @@
     {
       "file": "styles/76-key-product-trend.css"
     },
+    {"file": "styles/77-market-trend.css"},
     {
       "file": "styles/78-global-action-table.css"
     },

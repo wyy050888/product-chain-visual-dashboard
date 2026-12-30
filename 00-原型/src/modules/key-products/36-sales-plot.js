@@ -108,6 +108,16 @@ function kpmDrawSalesPlot(host,points,state,{openSpu}){
  kpmTrendHover(host,points,keys,x);
 }
 
+function kpmShowTrendTip(tip,viewport,target,center,p,rows){
+ tip.innerHTML=`<header><b>${p.caption}</b>${p.partial?'截至 '+p.end.slice(5).replace('-','/'):''}</header>`+
+  rows.map(([key,label,value])=>`<div data-series="${key}"><span>${label}</span><b>${value}</b></div>`).join('');
+ tip.hidden=false;
+ const {scrollLeft,clientWidth}=viewport;
+ const delta=target.offsetWidth/2+8,limit=scrollLeft+clientWidth-tip.offsetWidth;
+ const position=center+delta<=limit?center+delta:center-delta-tip.offsetWidth;
+ tip.style.left=Math.max(scrollLeft,Math.min(position,limit))+'px';
+}
+
 function kpmTrendHover(host,points,keys,x){
  const tip=host.querySelector('.kpt-tip'),viewport=host.parentElement;
  const card=host.closest('.kpt-card'),date=card.querySelector('.kpt-date');
@@ -134,13 +144,7 @@ function kpmTrendHover(host,points,keys,x){
   showSummary(p);
   host.querySelectorAll('[data-kpt-point="'+i+'"]').forEach(el=>el.classList.add('kpt-hover'));
   if(!target.closest('.kpt-zones'))return;
-  tip.innerHTML=`<header><b>${p.caption}</b>${p.partial?'截至 '+p.end.slice(5).replace('-','/'):''}</header>`+
-   keys.map(k=>`<div data-series="${k}"><span>${kpmTrendMetrics[k][0]}</span><b>${salesTrendValue(kpmTrendMetrics,p,k,true)}</b></div>`).join('');
-  tip.hidden=false;
-  const {scrollLeft,clientWidth}=viewport;
-  const delta=target.offsetWidth/2+8,limit=scrollLeft+clientWidth-tip.offsetWidth;
-  const position=x(i)+delta<=limit?x(i)+delta:x(i)-delta-tip.offsetWidth;
-  tip.style.left=Math.max(scrollLeft,Math.min(position,limit))+'px';
+  kpmShowTrendTip(tip,viewport,target,x(i),p,keys.map(k=>[k,kpmTrendMetrics[k][0],salesTrendValue(kpmTrendMetrics,p,k,true)]));
  }
  host.onpointerover=event=>show(event.target.closest('[data-kpt-point]'));
  host.onpointerleave=clear;

@@ -266,9 +266,10 @@ function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed}){
  }
  dashboardRenderMarkup(section,`<div class="kpm-kpi-strip">${cards()}</div>
   <section aria-labelledby="kpm-sales-heading" ></section>
-  ${compare?ptMarketSummary(period):''}
+  ${compare?'<section class="pt-market-summary" hidden></section>':''}
   <section aria-labelledby="kpm-statistics-heading" data-kpt-distribution></section>`);
  const trend=section.querySelector('[aria-labelledby="kpm-sales-heading"]'),distribution=section.lastElementChild;
+ if(compare)kpmMountMarket(section.querySelector('.pt-market-summary'),period,range.end);
  function renderDistribution(){
   distribution.dataset.start=point.start;distribution.dataset.end=point.end;
   dashboardRenderMarkup(distribution,`<header class="kpm-statistics-heading">

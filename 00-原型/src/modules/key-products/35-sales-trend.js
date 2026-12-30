@@ -25,6 +25,11 @@ function kpmTrendPeriod(listed,start,end,platforms){
 
 // 每个趋势点独立按整期统计，动销、品效与卡片和分布共用同一份结果。
 function kpmSalesTrend(listed,end,platforms,mode){
+ return kpmTrendPeriods(end,mode).map(period=>({...kpmTrendPeriod(listed,period.start,period.end,platforms),...period}));
+}
+
+// 经营趋势与市占率共用自然周期及回看长度，截止日分别来自各自的数据源。
+function kpmTrendPeriods(end,mode){
  const step=mode==='year'?12:mode==='quarter'?3:1;
  const count=step===12?2:step===3?8:12;
  const anchor=dateRangeMonthShift(end.slice(0,7),-((Number(end.slice(5,7))-1)%step));
@@ -32,7 +37,7 @@ function kpmSalesTrend(listed,end,platforms,mode){
   const first=dateRangeMonthShift(anchor,offset*step);
   const last=shiftDate(dateRangeMonthShift(first,step)+'-01',-1);
   const cutoff=last>end?end:last;
-  const point=kpmTrendPeriod(listed,first+'-01',cutoff,platforms);
+  const point={start:first+'-01',end:cutoff};
   const month=Number(first.slice(5)),year=first.slice(0,4);
   const unit=step===12?'':step===3?'Q'+Math.ceil(month/3):month+'月';
   point.label=step===12?year+'年':step===3?year.slice(2)+'年 '+unit:unit;

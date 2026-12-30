@@ -24004,6 +24004,11 @@ function kpmTrendPeriod(listed,start,end,platforms){
 
 // 每个趋势点独立按整期统计，动销、品效与卡片和分布共用同一份结果。
 function kpmSalesTrend(listed,end,platforms,mode){
+ return kpmTrendPeriods(end,mode).map(period=>({...kpmTrendPeriod(listed,period.start,period.end,platforms),...period}));
+}
+
+// 经营趋势与市占率共用自然周期及回看长度，截止日分别来自各自的数据源。
+function kpmTrendPeriods(end,mode){
  const step=mode==='year'?12:mode==='quarter'?3:1;
  const count=step===12?2:step===3?8:12;
  const anchor=dateRangeMonthShift(end.slice(0,7),-((Number(end.slice(5,7))-1)%step));
@@ -24011,7 +24016,7 @@ function kpmSalesTrend(listed,end,platforms,mode){
   const first=dateRangeMonthShift(anchor,offset*step);
   const last=shiftDate(dateRangeMonthShift(first,step)+'-01',-1);
   const cutoff=last>end?end:last;
-  const point=kpmTrendPeriod(listed,first+'-01',cutoff,platforms);
+  const point={start:first+'-01',end:cutoff};
   const month=Number(first.slice(5)),year=first.slice(0,4);
   const unit=step===12?'':step===3?'Q'+Math.ceil(month/3):month+'月';
   point.label=step===12?year+'年':step===3?year.slice(2)+'年 '+unit:unit;
@@ -24135,6 +24140,16 @@ function kpmDrawSalesPlot(host,points,state,{openSpu}){
  kpmTrendHover(host,points,keys,x);
 }
 
+function kpmShowTrendTip(tip,viewport,target,center,p,rows){
+ tip.innerHTML=`<header><b>${p.caption}</b>${p.partial?'截至 '+p.end.slice(5).replace('-','/'):''}</header>`+
+  rows.map(([key,label,value])=>`<div data-series="${key}"><span>${label}</span><b>${value}</b></div>`).join('');
+ tip.hidden=false;
+ const {scrollLeft,clientWidth}=viewport;
+ const delta=target.offsetWidth/2+8,limit=scrollLeft+clientWidth-tip.offsetWidth;
+ const position=center+delta<=limit?center+delta:center-delta-tip.offsetWidth;
+ tip.style.left=Math.max(scrollLeft,Math.min(position,limit))+'px';
+}
+
 function kpmTrendHover(host,points,keys,x){
  const tip=host.querySelector('.kpt-tip'),viewport=host.parentElement;
  const card=host.closest('.kpt-card'),date=card.querySelector('.kpt-date');
@@ -24161,13 +24176,7 @@ function kpmTrendHover(host,points,keys,x){
   showSummary(p);
   host.querySelectorAll('[data-kpt-point="'+i+'"]').forEach(el=>el.classList.add('kpt-hover'));
   if(!target.closest('.kpt-zones'))return;
-  tip.innerHTML=`<header><b>${p.caption}</b>${p.partial?'截至 '+p.end.slice(5).replace('-','/'):''}</header>`+
-   keys.map(k=>`<div data-series="${k}"><span>${kpmTrendMetrics[k][0]}</span><b>${salesTrendValue(kpmTrendMetrics,p,k,true)}</b></div>`).join('');
-  tip.hidden=false;
-  const {scrollLeft,clientWidth}=viewport;
-  const delta=target.offsetWidth/2+8,limit=scrollLeft+clientWidth-tip.offsetWidth;
-  const position=x(i)+delta<=limit?x(i)+delta:x(i)-delta-tip.offsetWidth;
-  tip.style.left=Math.max(scrollLeft,Math.min(position,limit))+'px';
+  kpmShowTrendTip(tip,viewport,target,x(i),p,keys.map(k=>[k,kpmTrendMetrics[k][0],salesTrendValue(kpmTrendMetrics,p,k,true)]));
  }
  host.onpointerover=event=>show(event.target.closest('[data-kpt-point]'));
  host.onpointerleave=clear;
@@ -24178,6 +24187,185 @@ function kpmTrendHover(host,points,keys,x){
  // 窄屏键盘切换触发自动横滚后，按新的可视区域重新放置提示。
  viewport.onscroll=()=>show(host.querySelector('[data-kpt-point].kpt-hover:focus-visible'));
  host.onkeydown=event=>{if(event.key==='Escape')clear()};
+}
+// 品牌份额月表：brandSales 和 marketSales 同单位，share 为百分数。排名不能反推份额。
+let kpmSampleShares;
+function kpmMarketSamples(){
+ if(kpmSampleShares)return kpmSampleShares;
+ const series=[
+  [7.1,8.9,8.4,9.7,9.1,11.8,13.9,13.3,16.5,18.1,17.2,18.6],
+  [22,25,27,24,21,18,16,17,20,22,23,25],
+  [6,5.4,6.7,8.3,8,7.9,8.4,9,9.6,8.9,8.5,8.2],
+  [8,7.8,7.3,6.8,5.4,6.8,7.1,6.5,7.5,6.7,6.1,6.3],
+  [1.3,1.2,1.6,1.9,1.8,2.3,2,2.7,2.8,2.5,2.3,2.1]
+ ];
+ const rows=[],weights=[27,21,14,10,8,6,4.5,3.5,2.5,1.7,1.1,.7];
+ ptMarketDefaults.forEach(([brand,category],i)=>{
+  for(let n=0;n<34;n++){
+   const month=dateRangeMonthShift('2024-01',n),marketSales=1000000+((n*7+i)%11)*50000;
+   const share=series[i][(n+2)%12]*(n>=22?1:n>=10 ? .88 : .76);
+   const brandSales=Math.round(marketSales*share/100);
+   rows.push({month,category,brand,brandSales,marketSales});
+   weights.forEach((weight,j)=>rows.push({month,category,brand:'竞品'+j,marketSales,brandSales:(marketSales-brandSales)*weight/100}));
+  }
+ });
+ kpmSampleShares=rows;
+ return rows;
+}
+
+// 兼容原品牌排名接口的 year/mode/value 和起止日期；采集时间晚于筛选日的记录不回填。
+function kpmMarketRows(source,end,mode,targets){
+ const rows=[];
+ for(const row of source){
+  if(!targets.some(([,category])=>category===row.category)||row.publishedAt?.slice(0,10)>end)continue;
+  const hasRank=Number.isInteger(row.rank)&&row.rank>0;
+  if(!hasRank&&!Number.isFinite(row.share)&&!(Number.isFinite(row.brandSales)&&row.marketSales>0))continue;
+  const month=row.month??(row.mode==='month'?row.year+'-'+String(row.value).padStart(2,'0'):row.start?.slice(0,7));
+  const monthly=month&&(!row.end||month===row.end.slice(0,7));
+  if(!monthly&&(mode==='month'||(row.mode??(row.start?mode:'year'))!==mode))continue;
+  const first=month??(row.year+'-'+(mode==='quarter'?String(row.value*3-2).padStart(2,'0'):'01'));
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(first))continue;
+  const last=row.end??shiftDate(dateRangeMonthShift(first,monthly?1:mode==='quarter'?3:12)+'-01',-1);
+  if(last>end||last<first+'-01'||shiftDate(last,1).slice(-2)!=='01'||row.start&&row.start!==first+'-01')continue;
+  rows.push({...row,start:row.start??first+'-01',end:last,monthly});
+ }
+ return rows;
+}
+
+// 季、年先按品牌汇总各月销售额，再算份额和名次。只有排名时保留原值，不平均名次。
+function kpmMarketValue(rows,period,brand,category){
+ const group=rows.filter(r=>r.category===category&&r.start>=period.start&&r.end<=period.end);
+ const direct=group.find(r=>r.brand===brand&&r.start===period.start&&r.end===period.end);
+ const totals=new Map(),months=new Map();
+ for(const r of group){
+  if(!r.monthly||!Number.isFinite(r.brandSales)||!(r.marketSales>0))continue;
+  months.set(r.start,r.marketSales);
+  totals.set(r.brand,(totals.get(r.brand)??0)+r.brandSales);
+ }
+ const own=totals.get(brand),market=[...months.values()].reduce((a,b)=>a+b,0);
+ const monthCount=+period.end.slice(5,7)-Number(period.start.slice(5,7))+1;
+ const full=market>0&&own!=null&&months.size===monthCount&&group.filter(r=>r.monthly&&r.brand===brand&&Number.isFinite(r.brandSales)).length===months.size;
+ const share=Number.isFinite(direct?.share)?direct.share:full?own/market*100:null;
+ const complete=full&&Math.abs([...totals.values()].reduce((a,b)=>a+b,0)-market)<.001;
+ const rank=Number.isInteger(direct?.rank)&&direct.rank>0?direct.rank:complete?1+[...totals.values()].filter(v=>v>own).length:null;
+ return {share,rank};
+}
+
+function kpmMarketModel(period,end){
+ const targets=ptMarketGoals(+end.slice(0,4));
+ if(!targets.length)return null;
+ const mode=['year','quarter'].includes(period.mode)?period.mode:'month';
+ const rows=kpmMarketRows(window.brandShareRankRows??kpmMarketSamples(),end,mode,targets);
+ const latest=rows.reduce((date,r)=>r.end>date&&targets.some(([b,c])=>r.brand===b&&r.category===c)?r.end:date,'');
+ const periods=latest?kpmTrendPeriods(latest,mode):[];
+ const goals=new Map();
+ for(const p of periods){
+  const year=+p.start.slice(0,4);
+  if(!goals.has(year))goals.set(year,ptMarketGoals(year));
+ }
+ const cards=targets.map(([brand,category])=>{
+  const points=periods.map(p=>{
+   const limit=goals.get(+p.start.slice(0,4)).find(([b,c])=>b===brand&&c===category)?.[2];
+   return {...p,limit,...kpmMarketValue(rows,p,brand,category)};
+  });
+  const start=points.findIndex(p=>p.share!=null||p.rank!=null);
+  return {brand,category,points:start<0?[]:points.slice(start),current:points.at(-1)};
+ });
+ return {cards,latest};
+}
+let kpmSelectedMarket='';
+const kpmRankText=rank=>rank==null?'—':'第 '+rank+' 名';
+const kpmMarketMiss=p=>p?.rank!=null&&p.limit!=null&&p.rank>p.limit;
+function kpmMountMarket(root,period,end){
+ const model=kpmMarketModel(period,end);
+ root.hidden=!model;
+ if(!model)return;
+ const {cards,latest}=model;
+ const date=latest?'数据更新至 '+latest.slice(0,4)+' 年 '+Number(latest.slice(5,7))+' 月':'';
+ const help=nspKpiHelp('市占率排名','取数智罗盘「竞品洞察 · 品牌份额」。日和月按月展示，季、年按期间销售额汇总。名次不超过当年目标即达标。');
+ const name=c=>esc(c.brand)+' · '+esc(c.category);
+ const key=c=>JSON.stringify([c.brand,c.category]);
+ root.innerHTML=`<h4>市占率排名${help}<span class="pt-market-period">${date}</span></h4>
+  <dl>${cards.map((c,i)=>`<div><dt><button type="button" data-market-card="${i}">${name(c)}</button></dt>
+   <dd><b class="${kpmMarketMiss(c.current)?'target-missed':''}">${kpmRankText(c.current?.rank)}</b>
+   <small>${c.current?.limit!=null?'年度目标 TOP '+c.current.limit:''}</small></dd></div>`).join('')}</dl>
+  <div class="kpm-market-chart" data-metric-help-disabled></div>`;
+ const buttons=root.querySelectorAll('[data-market-card]');
+ function select(i){
+  const card=cards[i];
+  kpmSelectedMarket=key(card);
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  const chart=root.querySelector('.kpm-market-chart');
+  chart.innerHTML=`<div class="km-head"><strong>市占率趋势</strong><span>${name(card)}</span>
+   <div class="km-legend"><i></i>市占率<i></i>排名未达年度目标</div></div>
+   <div class="km-scroll">${card.points.length?kpmMarketPlot(card.points):'<div class="km-empty">暂无市占率数据</div>'}</div>`;
+  if(card.points.length)kpmMarketHover(chart.querySelector('.km-scroll'),card.points);
+ }
+ root.onclick=e=>{
+  const button=e.target.closest('[data-market-card]');
+  if(button)select(+button.dataset.marketCard);
+ };
+ select(Math.max(0,cards.findIndex(c=>key(c)===kpmSelectedMarket)));
+}
+
+function kpmMarketPlot(points){
+ const axis=kpmTrendAxis({market:['市占率','%',1]},points.map(p=>({values:{market:p.share}})),['market'],0,240);
+ const paths=[];
+ let segment=[];
+ const finish=()=>{if(segment.length)paths.push(segment);segment=[]};
+ points.forEach((p,i)=>{
+  if(p.share==null)return finish();
+  segment.push([i*100+50,axis.y(p.share)]);
+ });
+ finish();
+ const curves=paths.map(pts=>{
+  const d=kpmTrendPath(pts);
+  return `<path d="${d} V240 H${pts[0][0]} Z" fill="url(#km-area)"/><path d="${d}" fill="none" stroke="#2876ff" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+ }).join('');
+ const singleYear=points[0].start.slice(0,4)===points.at(-1).end.slice(0,4);
+ return `<div class="km-plot" style="--km-count:${points.length}">
+  <div class="km-grid">${axis.ticks.map(t=>`<span style="top:${t.y}px">${t.label}</span>`).join('')}
+   <svg width="100%" height="240" aria-hidden="true" viewBox="0 0 ${points.length*100} 240" preserveAspectRatio="none">
+    <defs><linearGradient id="km-area" x2="0" y2="1"><stop stop-color="#468aff" stop-opacity=".2"/><stop offset="1" stop-color="#468aff" stop-opacity=".01"/></linearGradient></defs>
+    ${curves}</svg>
+   ${paths.length?'':'<div class="km-empty">暂无市占率数据</div>'}
+  </div>
+  <div class="km-labels"><span>${singleYear?points[0].start.slice(0,4)+' 年':'周期'}</span><span>排名</span></div>
+  <div class="km-points">${points.map((p,i)=>`<div tabindex="0" role="img" data-market-point="${i}" aria-label="${p.caption} 市占率 ${kpmShareText(p.share)}，排名 ${kpmRankText(p.rank)}">
+   ${p.share==null?'':`<i style="top:${axis.y(p.share)}px"></i>`}
+   <span>${p.label}</span><span class="${kpmMarketMiss(p)?'target-missed':''}">${kpmRankText(p.rank)}</span></div>`).join('')}</div>
+  <div class="kpt-tip" hidden></div></div>`;
+}
+function kpmShareText(value){return value==null?'—':fmt(value,1)+'%'}
+function kpmMarketHover(viewport,points){
+ const tip=viewport.querySelector('.kpt-tip');
+ const cells=viewport.querySelectorAll('[data-market-point]');
+ const hide=()=>{tip.hidden=true};
+ const show=cell=>{
+  const i=+cell.dataset.marketPoint,p=points[i],prev=points[i-1];
+  const rows=[['market','市占率',kpmShareText(p.share)],['margin','排名',kpmRankText(p.rank)]];
+  if(p.limit!=null)rows.push(['share','年度目标','TOP '+p.limit]);
+  if(prev&&p.share!=null&&prev.share!=null){
+   const delta=Math.round(p.share*10)-Math.round(prev.share*10);
+   rows.push(['market','市占率环比',delta?(delta>0?'↑ ':'↓ ')+fmt(Math.abs(delta)/10,1)+' 个百分点':'持平']);
+  }
+  if(prev&&p.rank!=null&&prev.rank!=null){
+   const gain=prev.rank-p.rank;
+   rows.push(['margin','排名环比',gain?(gain>0?'↑ ':'↓ ')+Math.abs(gain)+' 名':'持平']);
+  }
+  const center=cell.getBoundingClientRect().left-viewport.getBoundingClientRect().left+viewport.scrollLeft+cell.offsetWidth/2;
+  kpmShowTrendTip(tip,viewport,cell,center,p,rows);
+ };
+ for(const cell of cells){
+  cell.onpointerenter=cell.onfocus=()=>show(cell);
+  cell.onpointerleave=cell.onblur=hide;
+ }
+ viewport.onkeydown=e=>{if(e.key==='Escape')hide()};
+ viewport.onscroll=()=>{
+  const active=viewport.querySelector('[data-market-point]:focus-visible');
+  if(active)show(active);else hide();
+ };
+ viewport.scrollLeft=viewport.scrollWidth;
 }
 // 在所选经营范围内先汇总整期销量和退货件数，再判断是否动销。
 function kpmHasSales(facts){return !!facts&&(facts.netSales??(facts.sales-facts.returned))>0}
@@ -24447,9 +24635,10 @@ function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed}){
  }
  dashboardRenderMarkup(section,`<div class="kpm-kpi-strip">${cards()}</div>
   <section aria-labelledby="kpm-sales-heading" ></section>
-  ${compare?ptMarketSummary(period):''}
+  ${compare?'<section class="pt-market-summary" hidden></section>':''}
   <section aria-labelledby="kpm-statistics-heading" data-kpt-distribution></section>`);
  const trend=section.querySelector('[aria-labelledby="kpm-sales-heading"]'),distribution=section.lastElementChild;
+ if(compare)kpmMountMarket(section.querySelector('.pt-market-summary'),period,range.end);
  function renderDistribution(){
   distribution.dataset.start=point.start;distribution.dataset.end=point.end;
   dashboardRenderMarkup(distribution,`<header class="kpm-statistics-heading">

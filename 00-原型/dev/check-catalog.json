@@ -341,6 +341,7 @@
     "file": "./checks/key-product-cohorts.mjs",
     "export": "keyProductCohorts"
   },
+  "marketTrend": {"file":"./checks/market-trend.mjs","export":"marketTrend"},
   "keyProductStatistics": {
     "file": "./checks/key-product-statistics.mjs",
     "export": "keyProductStatistics"

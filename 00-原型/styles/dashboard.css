@@ -7603,10 +7603,10 @@ button.scp-count:focus-visible,.scp-project-link:focus-visible{outline:2px solid
 /* 高亮放在绘图层下方，避免悬浮时遮挡柱线。 */
 #matrix .kpt-graph{isolation:isolate}
 #matrix .kpt-graph:before{content:"";position:absolute;inset:12px var(--kpt-right) 0 auto;width:var(--kpt-step);z-index:-1;background:linear-gradient(#f5f9ff,var(--kpt-active));border-radius:7px 7px 0 0}
-#matrix .kpt-card .kpt-tip{width:218px;max-width:90cqw;top:4px;z-index:3;font-size:13px;padding:10px 14px;box-shadow:0 4px 19px #1939621a}
-#matrix .kpt-card .kpt-tip header{justify-content:space-between;font-size:12px;color:#687e99;padding-bottom:7px;border-bottom:1px solid var(--kpt-border)}
-#matrix .kpt-card .kpt-tip b{font-size:14px;color:#172f50}
-#matrix .kpt-card .kpt-tip div span{display:flex;align-items:center;gap:8px;color:var(--kpt-text)}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip{width:218px;max-width:90cqw;top:4px;z-index:3;font-size:13px;padding:10px 14px;box-shadow:0 4px 19px #1939621a}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip header{justify-content:space-between;font-size:12px;color:#687e99;padding-bottom:7px;border-bottom:1px solid var(--kpt-border)}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip b{font-size:14px;color:#172f50}
+#matrix :is(.kpt-card,.kpm-market-chart) .kpt-tip div span{display:flex;align-items:center;gap:8px;color:var(--kpt-text)}
 #matrix .kpt-tip div span:before{content:"";width:8px;height:8px;border-radius:2px;background:var(--kpt-bar)}
 #matrix .kpt-tip [data-series=margin] span:before{background:var(--kpt-line);border-radius:50%}
 #matrix .kpt-tip [data-series=share] span:before{background:var(--kpt-share);border-radius:50%}
@@ -7635,6 +7635,47 @@ button.scp-count:focus-visible,.scp-project-link:focus-visible{outline:2px solid
 @container (width < 720px){
  #matrix .kpt-card header .kpt-pickers{column-gap:14px}
 }
+
+/* 市占率与产品经营趋势共用提示框和周期，排名列与折线点共用横轴。 */
+#matrix .pt-market-summary dl>div{position:relative;min-width:0}
+#matrix .pt-market-summary [data-market-card]{display:block;max-width:100%;background:none;border:none;padding:0;font:inherit;color:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#matrix [data-market-card]:after{content:"";position:absolute;inset:0;border:1px solid transparent;border-radius:8px}
+#matrix [data-market-card]:hover:after{border-color:#99bcff}
+#matrix [data-market-card][aria-pressed=true]:after{border-color:#387bff}
+#matrix [data-market-card][aria-pressed=true]:before{content:"";position:absolute;left:calc(50% - 5px);bottom:-4px;width:9px;height:9px;background:#eff5ff;border:solid #387bff;border-width:0 1px 1px 0;transform:rotate(45deg);z-index:1}
+#matrix .pt-market-summary dl>div:has([aria-pressed=true]){background:#eff5ff;color:#1668ed;font-weight:600}
+#matrix .pt-market-summary dl>div:has([aria-pressed=true]) b:not(.target-missed){color:#1668ed}
+#matrix .kpm-market-chart{margin-top:18px;padding:16px;border:1px solid #e0e9f8;border-radius:8px;--kpt-bar:#2876ff;--kpt-line:#008f7b;--kpt-share:#7352d9;--kpt-text:#62748b}
+#matrix .km-head,#matrix .km-legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#matrix .km-head{font-size:14px;color:#506887}
+#matrix .km-head strong{font-size:16px;color:#183451;font-weight:600}
+#matrix .km-head span{padding-left:12px;border-left:1px solid #d6e2f4;overflow-wrap:anywhere}
+#matrix .km-legend{margin-left:auto;font-size:13px;gap:7px;color:#617797}
+#matrix .km-legend i:first-child{display:grid;place-items:center;width:22px;height:2px;background:#2876ff}
+#matrix .km-legend i:first-child:after{content:"";width:7px;height:7px;margin-top:-4px;border-radius:50%;border:2px solid #2876ff;background:white}
+#matrix .km-legend i+i{width:8px;height:8px;margin-left:12px;border-radius:50%;background:#e82e49}
+#matrix .km-scroll{overflow-x:auto;margin-top:12px}
+#matrix .km-plot{position:relative;min-width:calc(66px + var(--km-count)*76px);padding:18px 0 0 66px;font-size:14px;color:#607796}
+#matrix .km-grid{position:relative;height:240px}
+#matrix .km-grid span{position:absolute;right:0;left:0;line-height:20px;margin-top:-10px;font-size:13px;text-indent:-64px}
+#matrix .km-grid span:after{content:"";position:absolute;top:10px;left:0;right:0;border-top:1px dashed #e2eaf6}
+#matrix .km-grid span:first-child:after{border-top-style:solid}
+#matrix .km-grid svg{position:relative;display:block}
+#matrix .km-points{position:relative;display:grid;grid-template-columns:repeat(var(--km-count),1fr);margin-top:-240px}
+#matrix .km-points>div{position:relative;display:grid;grid-template-rows:240px 44px 40px;text-align:center;align-items:stretch}
+#matrix .km-points>div:is(:hover,:focus-visible){background:#4264ef0b;border-radius:6px}
+#matrix .km-points i{position:absolute;left:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;border:2px solid #2876ff;background:white}
+#matrix .km-points>div:last-child i{background:#2876ff;border-color:white;box-shadow:0 0 0 5px #2876ff24;width:12px;height:12px}
+#matrix .km-points>div:last-child:before{content:"";position:absolute;top:0;height:240px;left:50%;border-left:1px dashed #7daafa}
+#matrix .km-labels{position:absolute;left:0;bottom:0;width:66px;text-align:center}
+#matrix .km-labels span,#matrix .km-points span{display:block;line-height:44px;grid-row:2}
+#matrix .km-labels span:last-child,#matrix .km-points span:last-child{grid-row:3;line-height:40px;background:#f5f8fd}
+#matrix .km-points>div:last-child span{color:#1668ed;font-weight:600}
+#matrix .km-points>div:last-child span:last-child{background:#e8f1ff}
+#matrix .km-points>div span.target-missed{color:#e82e49}
+#matrix .km-empty{padding:36px 0;text-align:center;color:#7b8da5}
+#matrix .km-grid .km-empty{position:absolute;inset:0;display:grid;place-content:center}
+@media(max-width:700px){#matrix .kpm-market-chart{padding:12px 8px}#matrix .km-legend{margin-left:0}}
 
 /* 总诊断按任务合并展示；个人状态和反馈在任务详情内独立办理。 */
 /* 问题描述、执行事项分配更多宽度，等量收窄负责人、计划日期；保留表格总宽及其他列宽。 */

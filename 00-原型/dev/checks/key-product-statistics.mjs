@@ -290,7 +290,7 @@ export async function keyProductStatistics(page){
  await tooltip.waitFor({state:'visible'});
  const rule=await tooltip.innerText();
  assert.match(rule,/^计算规则\s+单品品效 = GSV ÷ 动销 SPU 数$/);
- assert.deepEqual(await stats.locator('h3,h4').allTextContents(),['产品经营趋势','市占率排名26/11/12 — 26/12/11','产品分布','动销产品分布','产品价格带分布']);
+ assert.deepEqual(await stats.locator('h3,h4').allTextContents(),['产品经营趋势','市占率排名数据更新至 2026 年 10 月','产品分布','动销产品分布','产品价格带分布']);
  assert.equal(await root.locator('.kpm-structure-heading + .matrixplot .kpm-grade-summary').count(),1);
  assert.equal(await root.locator('.kpm-structure-heading [data-kpm-guide-open]').count(),1);
  assert.equal(await efficiency.locator('.metric-help').count(),1);

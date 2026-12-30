@@ -2161,17 +2161,21 @@
       "src/modules/unified-product/08-sales-trend-view.js",
       "src/modules/key-products/35-sales-trend.js",
       "src/modules/key-products/36-sales-plot.js",
+      "src/modules/key-products/37-market-periods.js",
+      "src/modules/key-products/38-market-trend.js",
       "src/modules/key-products/35-product-statistics.js",
       "src/data/product-guide-prices.js"
     ],
     "styles": [
       "styles/48-sales-trend.css",
       "styles/75-key-product-sidebar.css",
-      "styles/76-key-product-trend.css"
+      "styles/76-key-product-trend.css",
+      "styles/77-market-trend.css"
     ],
     "checks": [
       "keyProductSidebar",
       "newGsvShare",
+      "marketTrend",
       "keyProductStatistics"
     ]
   },
