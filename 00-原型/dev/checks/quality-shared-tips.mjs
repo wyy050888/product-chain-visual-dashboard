@@ -21,7 +21,8 @@ export async function qualitySharedTips(page){
  for(const mode of ['quarter','month','year']){
   await page.locator('#time-new [data-time-mode="'+mode+'"]').click();
   refs[mode]={};
-  for(const title of names){
+  assert.equal(await page.locator('#newtop [data-nsp-operating="scale"] .metric-help').count(),0);
+  for(const title of names.slice(0,3)){
    const help=page.locator('#new '+selector(title)).first();
    refs[mode][title]=await read(help);
   }
@@ -39,7 +40,13 @@ export async function qualitySharedTips(page){
   for(const panel of [all,pqm]){
    assert.equal(await panel.locator('.overview .qc-focus-title .metric-help').count(),0);
    for(const title of names){
-    if(title===names[3]&&(mode==='month'||panel===pqm))continue;
+    if(title===names[3]){
+     if(mode!=='month'&&panel===all){
+      refs[mode][title]=await read(panel.locator(selector(title)));
+      assert.match(refs[mode][title],/新品 GSV × 实际利润率.*目标利润率/);
+     }
+     continue;
+    }
     assert.equal(await read(panel.locator(selector(title))),refs[mode][title],mode+' '+title);
    }
   }

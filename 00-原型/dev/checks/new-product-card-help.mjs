@@ -14,12 +14,12 @@ export async function newProductCardHelp(page){
  };
  await cards.first().waitFor();
  assert.equal(await cards.count(),15);
- const plain=page.locator('#newtop .nsp-kpis :is([data-nsp-operating="sales"],[data-nsp-operating="margin"],.nsp-success-kpi)');
+ const plain=page.locator('#newtop .nsp-kpis :is([data-nsp-operating="sales"],[data-nsp-operating="margin"],[data-nsp-operating="scale"],.nsp-success-kpi)');
  const checkHelp=async()=>{
-  assert.equal(await plain.count(),3);
+  assert.equal(await plain.count(),4);
   assert.equal(await plain.locator('.metric-help').count(),0);
-  assert.equal(await cards.locator('.metric-help').count(),10);
-  assert.equal(await cards.locator('[data-nsp-kpi]').count(),10);
+  assert.equal(await cards.locator('.metric-help').count(),9);
+  assert.equal(await cards.locator('[data-nsp-kpi]').count(),9);
  };
  await checkHelp();
  for(const width of [1920,390]){

@@ -59,7 +59,7 @@ function nspProgressKpi(key,title,rate,period,digits){
  const comparison=delta===null?'':`<div class="nsp-goal-badges"><b class="nsp-goal-deviation" data-status="${delta<0?'missed':'met'}">偏差 ${delta>0?'+':''}${fmt(delta,digits)}%</b></div>
   <div class="nsp-time-progress">时间进度 ${fmt(progress,2)}%</div>`;
  return `<div class="newmetric" data-nsp-operating="${key}" data-value="${rate??''}">
-  <span${key==='scale'?'':' data-metric-help-disabled'}>${title}${key==='scale'?nspKpiHelp(title):''}</span>
+  <span data-metric-help-disabled>${title}</span>
   <strong class="num${delta<0?' target-missed':''}">${rate===null?'—':fmt(rate,digits)+'%'}</strong>
   ${comparison}
  </div>`;
