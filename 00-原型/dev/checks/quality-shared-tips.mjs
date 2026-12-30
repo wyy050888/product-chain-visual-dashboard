@@ -26,6 +26,9 @@ export async function qualitySharedTips(page){
    refs[mode][title]=await read(help);
   }
   assert.match(refs[mode][names[1]],/完成日 ≤ 计划日 \+ \d+ 天/);
+  const period=mode==='year'?'本年':'本季';
+  assert.ok(refs[mode][names[2]].includes(period+'末在池新品，按产品简称去重。'));
+  assert.ok(refs[mode][names[2]].includes('按'+period+' GSV，先取全平台合计最高的 SPU'));
  }
  await page.goto(source);
  await page.locator('.jumpnav a[href="#qc-management"]').click();

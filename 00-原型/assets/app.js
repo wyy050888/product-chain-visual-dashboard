@@ -19429,9 +19429,10 @@ function nspCardRule(title,mode){
    ['达成条件','各版本最终工厂供价均 ≤ 目标供价，缺价算未达成']
   ];
   case '新品退货目标达成率':return [
-   '达标新品数 ÷ 纳入统计的新品数 × 100%',
-   ['统计范围',period+'末在池新品按产品简称去重。先取期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台，两次均只取正值。'],
-   ['达标条件','主销平台实际总退率 ≤ 该平台目标总退率。缺少实际值或目标不纳入统计。']
+   '达标新品数 ÷ 纳入考核的新品数 × 100%',
+   ['统计范围',period+'末在池新品，按产品简称去重。'],
+   ['考核对象','按'+period+' GSV，先取全平台合计最高的 SPU，再取该 SPU 的主销平台，两次均须大于 0。'],
+   ['达标条件','主销平台实际总退率 ≤ 该平台目标总退率，缺少实际值或目标则不纳入考核。']
   ];
   case 'SA新品数':
   case 'SA目标达成率':return [
@@ -19497,9 +19498,10 @@ function nspCardRule(title,mode){
    ['达成条件','各版本最终工厂供价均 ≤ 目标供价，缺价算未达成']
   ];
   case '新品退货目标达成率':return [
-   '达标新品数 ÷ 纳入统计的新品数 × 100%',
-   ['统计范围',period+'末在池新品按产品简称去重。先取期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台，两次均只取正值。'],
-   ['达标条件','主销平台实际总退率 ≤ 该平台目标总退率。缺少实际值或目标不纳入统计。']
+   '达标新品数 ÷ 纳入考核的新品数 × 100%',
+   ['统计范围',period+'末在池新品，按产品简称去重。'],
+   ['考核对象','按'+period+' GSV，先取全平台合计最高的 SPU，再取该 SPU 的主销平台，两次均须大于 0。'],
+   ['达标条件','主销平台实际总退率 ≤ 该平台目标总退率，缺少实际值或目标则不纳入考核。']
   ];
   case 'SA新品数':
   case 'SA目标达成率':return [
@@ -34917,16 +34919,7 @@ const qcPqmQualityRules={
    ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
   ]
  },
- '新品退货目标达成率':{
-  detail:'returns',
-  goalKey:'day90',
-  summary:'新品退货目标达成率 = 达标新品数 ÷ 纳入统计的新品数 × 100%',
-  items:[
-   ['统计范围','按品质负责人统计期末在池的产品简称。月、季从当季初统计，年从年初统计。'],
-   ['考核对象','同一简称取期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台。两次均只取正值。'],
-   ['达标条件','主销平台实际总退率 ≤ 该平台目标总退率。缺少实际值或目标不纳入统计。']
-  ]
- }
+ '新品退货目标达成率':{detail:'returns',goalKey:'day90'}
 };
 const qcPqmGroups=[
  ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,summaryLayout:'taskChart',sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
@@ -39268,6 +39261,7 @@ function qcPqmCorrectionTable(groups,values,person,range,summary){
    ${row(ordinary,ordinaryRate)}${row(special,specialRate)}</tbody></table></div>`;
 }
 function qcRoleMetricHelp(group,label,range){
+ if(group.detail==='returns')return nspKpiHelp(group.label);
  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
  if(group.help&&!group.hideGroupHelp)return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  return '';
@@ -39341,7 +39335,7 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
   const value=values[index++];
   const heading=group.columnHeading||column;
   const label=qcMetricSlashText(group.cardLabel?.(heading)??heading);
-  const help=group.detail==='returns'?nspKpiHelp(group.label):summary&&block.section?qcRoleMetricHelp(group,label,range):'';
+  const help=group.detail==='returns'||(summary&&block.section)?qcRoleMetricHelp(group,label,range):'';
   const attribute=summary?'data-qc-overview-value':'data-qc-person-value';
   if(value?.byGrade)return `<div class="qc-grade-metric"><dt><span>${esc(label)}</span>${help}<small>目标 ${group.targetPercent}%</small></dt><dd>${qcGradeRateTable(label,value,attribute,group.targetPercent)}</dd></div>`;
   const [totalLabel,doneLabel]=group.countLabels??(group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数']);

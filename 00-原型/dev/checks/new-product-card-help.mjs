@@ -31,7 +31,9 @@ export async function newProductCardHelp(page){
    assert.equal(await tip.locator('.nsp-tip-formula').count(),1);
    if(title==='新品退货目标达成率'){
     const text=await tip.innerText();
-    assert.match(text,/产品简称.*全平台累计 GSV 最高的 SPU.*该 SPU.*GSV 最高的平台/s);
+    assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'达标新品数 ÷ 纳入考核的新品数 × 100%');
+    assert.deepEqual(await tip.locator('dt').allTextContents(),['统计范围','考核对象','达标条件']);
+    assert.match(text,/本季末在池新品，按产品简称去重。.*按本季 GSV.*全平台合计最高的 SPU.*主销平台.*两次均须大于 0/s);
     assert.match(text,/主销平台实际总退率 ≤ 该平台目标总退率/);
     assert.doesNotMatch(text,/销量最高|加权/);
    }
@@ -56,7 +58,8 @@ export async function newProductCardHelp(page){
     assert.equal(await tip.locator('.nsp-tip-definitions').count(),0);
    }else{
     const labels=await tip.locator('dt').count();
-    assert(labels>=1&&labels<=2&&await tip.locator('dd').count()===labels,title);
+    const maxLabels=title==='新品退货目标达成率'?3:2;
+    assert(labels>=1&&labels<=maxLabels&&await tip.locator('dd').count()===labels,title);
    }
    assert(await tip.evaluate(el=>{
     const r=el.getBoundingClientRect();

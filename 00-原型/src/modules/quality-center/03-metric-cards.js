@@ -1,4 +1,5 @@
 function qcRoleMetricHelp(group,label,range){
+ if(group.detail==='returns')return nspKpiHelp(group.label);
  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
  if(group.help&&!group.hideGroupHelp)return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  return '';
@@ -72,7 +73,7 @@ function qcRoleMetricItems(block,values,person,range,{summary=false}={}){
   const value=values[index++];
   const heading=group.columnHeading||column;
   const label=qcMetricSlashText(group.cardLabel?.(heading)??heading);
-  const help=group.detail==='returns'?nspKpiHelp(group.label):summary&&block.section?qcRoleMetricHelp(group,label,range):'';
+  const help=group.detail==='returns'||(summary&&block.section)?qcRoleMetricHelp(group,label,range):'';
   const attribute=summary?'data-qc-overview-value':'data-qc-person-value';
   if(value?.byGrade)return `<div class="qc-grade-metric"><dt><span>${esc(label)}</span>${help}<small>目标 ${group.targetPercent}%</small></dt><dd>${qcGradeRateTable(label,value,attribute,group.targetPercent)}</dd></div>`;
   const [totalLabel,doneLabel]=group.countLabels??(group.detail==='closure'?['应闭环数','已闭环数']:['产品数','成功数']);

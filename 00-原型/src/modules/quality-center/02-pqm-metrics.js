@@ -20,16 +20,7 @@ const qcPqmQualityRules={
    ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
   ]
  },
- '新品退货目标达成率':{
-  detail:'returns',
-  goalKey:'day90',
-  summary:'新品退货目标达成率 = 达标新品数 ÷ 纳入统计的新品数 × 100%',
-  items:[
-   ['统计范围','按品质负责人统计期末在池的产品简称。月、季从当季初统计，年从年初统计。'],
-   ['考核对象','同一简称取期内全平台累计 GSV 最高的 SPU，再取该 SPU 累计 GSV 最高的平台。两次均只取正值。'],
-   ['达标条件','主销平台实际总退率 ≤ 该平台目标总退率。缺少实际值或目标不纳入统计。']
-  ]
- }
+ '新品退货目标达成率':{detail:'returns',goalKey:'day90'}
 };
 const qcPqmGroups=[
  ...qcPqmTaskNames.map(label=>({section:'新品开发',label,columns:qcMetricProgressColumns,summaryLayout:'taskChart',sectionHelp:qcPqmTaskHelp,help:qcPqmTaskHelp,hideGroupHelp:true})),
