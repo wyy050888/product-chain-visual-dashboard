@@ -35104,7 +35104,7 @@ const qcPqeGroups=[
   summary:`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
   items:[
    ['入选老品',`取上市超过 90 天、本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
-   ['等级范围','从入选名单中按链群、人员和等级筛选，分母取筛选后的 SPU 数。'],
+   ['统计范围','按链群、人员筛选后，整体统计所有入选 SPU，含未分级老品。S 级、A 级达成率分别按本级达标数 ÷ 本级入选数 × 100% 计算。'],
    ['达标老品','本期全公司总退货率 ≤ 该产品目标即达标。']
   ]
  }),
@@ -39094,7 +39094,7 @@ function qcFocusOld(block){
  return `<section class="old qc-grade-metric" data-qc-card-section="老品品质">${qcFocusTitle('老品品质')}
   <div class="oldbody"><div class="lead">${score}<div><h5>${group.label}${qcRoleMetricHelp(group,group.label)}</h5>
   <div class="oldscore">${value.denominator?`达标 <strong>${value.numerator}</strong> / ${value.denominator} 个`:'暂无入榜老品'}<em>目标 ${group.targetPercent}%</em></div></div></div>
-  <table><thead><tr><th>老品等级</th><th>老品数</th><th>达标数</th><th>达成率${qcRoleMetricHelp(group,'达成率')}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
+  <table><thead><tr><th>老品等级</th><th>老品数</th><th>达标数</th><th>达成率</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
 }
 
 function qcFocusRole(role,blocks,range,chain,performance){

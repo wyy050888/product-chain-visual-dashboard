@@ -50,7 +50,7 @@ function qcFocusOld(block){
  return `<section class="old qc-grade-metric" data-qc-card-section="老品品质">${qcFocusTitle('老品品质')}
   <div class="oldbody"><div class="lead">${score}<div><h5>${group.label}${qcRoleMetricHelp(group,group.label)}</h5>
   <div class="oldscore">${value.denominator?`达标 <strong>${value.numerator}</strong> / ${value.denominator} 个`:'暂无入榜老品'}<em>目标 ${group.targetPercent}%</em></div></div></div>
-  <table><thead><tr><th>老品等级</th><th>老品数</th><th>达标数</th><th>达成率${qcRoleMetricHelp(group,'达成率')}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
+  <table><thead><tr><th>老品等级</th><th>老品数</th><th>达标数</th><th>达成率</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
 }
 
 function qcFocusRole(role,blocks,range,chain,performance){
