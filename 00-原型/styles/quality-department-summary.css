@@ -46,6 +46,7 @@
  &.pqe{--cols:minmax(0,65fr) minmax(0,35fr)}
  .overview,.lower,.support{display:grid;grid-template-columns:var(--cols);gap:var(--pad);align-items:stretch}
  .lower,.support{margin-top:var(--space)}
+ &>:is(.overview,.old)+.lower:not(:empty){margin-top:18px;border-top:1px solid #e0eaf8;padding-top:18px}
  /* 新品经营和品质指标 */
  .deck{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:9px;border:1px solid var(--line);background:linear-gradient(180deg,#f6f9ff,#fff 90%);overflow:hidden}
  .bizdeck{background:linear-gradient(110deg,#ebf3ff,#f6f9ff);border-color:#e0ebfc}
