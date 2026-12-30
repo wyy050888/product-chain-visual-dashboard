@@ -5,11 +5,15 @@ function kpmProductCountValue(count,target,op='gte'){
 function kpmCompanyGoalsAvailable(){
  return kpmBusinessScope==='all'&&pcChain()===null&&qcScope('key-products')===null&&Object.keys(kpmFilters).every(key=>!pfSelected(kpmFilters[key]).length);
 }
+function kpmGradeGap(count,target){
+ if(!Number.isFinite(target))return '—';
+ const gap=count-target;
+ return `<span class="kpm-grade-gap${gap<0?' red':gap>0?' green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span>`;
+}
 function kpmGradeSummaryTables(rows){
  const period=periodFor('matrix');
  const goals=kpmCompanyGoalsAvailable()&&['month','quarter','year'].includes(period.mode)?ptGradeGoals(period,'',true):{};
  const compare=Object.values(goals).some(Number.isFinite);
- const pair=(n,target)=>Number.isFinite(target)?`<b${goalMissed(n,target)?' class="target-missed"':''}>${fmt(n)}</b> / ${fmt(target)}`:kpmProductCountValue(n);
 
  const structure=kpmManagementStructure(rows),groups=structure.filter(group=>group.level!=='unrated');
  // 两图共用占比刻度，条尾预留金额宽度。
@@ -24,15 +28,20 @@ function kpmGradeSummaryTables(rows){
    <th scope="row"><button type="button" data-kpm-summary-select="${kind}" value="${level}" aria-pressed="${selected}"><span class="kpm-grade ${level}">${label}</span></button></th>
    <td><div class="kpm-gsv-track"><i aria-hidden="true" style="--share:${share}%;--ratio:${share/peak}"></i><b>${amount}</b></div></td>
    <td>${upPercent(facts.share)}</td>
-   <td>${pair(facts.count,operating?null:goals[level])}</td><td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
+   <td>${kpmProductCountValue(facts.count,operating?null:goals[level])}</td>
+   ${!operating&&compare?`<td class="kpm-grade-goal">${Number.isFinite(goals[level])?kpmProductCountValue(goals[level]):'—'}</td><td>${kpmGradeGap(facts.count,goals[level])}</td>`:''}
+   <td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
    <td><span class="kpm-distribution-rate${rateClass}">${upPercent(facts.margin)}</span></td></tr>`;
  };
  const sa=groups.filter(g=>['S','A'].includes(g.level)).reduce((sum,g)=>sum+g.count,0);
- const saLine=`<small class="pt-sa-line">S + A　${pair(sa,ltAggregate([goals.S,goals.A]).value)}</small>`;
+ const saGoal=ltAggregate([goals.S,goals.A]).value;
+ const saLine=`<small class="pt-sa-line"><span>S + A　${kpmProductCountValue(sa,saGoal)}</span>${saGoal===null?'':`
+  <span>目标 ${kpmProductCountValue(saGoal)}</span><span>差额 ${kpmGradeGap(sa,saGoal)}</span>`}</small>`;
  const gradeHelp='<span class="metric-help" data-kpm-grade-help role="button" tabindex="0" aria-label="查看产品等级与经营标签规则"></span>';
  const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp+saLine}</h3>
-  <table aria-label="${heading}" data-up-basic>
-   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV</th><th scope="col">GSV占比</th><th scope="col">${!operating&&compare?'实际 / 目标':'SPU 数'}</th>
+  <table aria-label="${heading}" data-up-basic${!operating&&compare?' class="kpm-grade-compare"':''}>
+   <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV</th><th scope="col">GSV占比</th><th scope="col">SPU 数</th>
+   ${!operating&&compare?'<th scope="col" data-metric-help-disabled>目标</th><th scope="col">差额</th>':''}
    <th scope="col" data-up-basic>${netSalesLabel('销量','netSales')}</th><th scope="col" data-up-basic>利润率</th></tr></thead>
    <tbody>${groups.map(group=>row(group.level,operating?group.operating:group,operating)).join('')}</tbody>
   </table></section>`;

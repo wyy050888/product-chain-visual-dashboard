@@ -2,8 +2,22 @@
 function ptDashboardKey(year,chain){
  return ['dashboard',year,chain||'全部','汇总'].join('/');
 }
+function ptAllGradeTargets(year){
+ const data=ptRead(ptDashboardKey(year,''),{});
+ // 仅为尚未设置等级目标的 2026 年提供初始值，保留用户的零值和清空记录。
+ if(+year!==2026||Object.values(data).some(row=>kpmGradeOrder.some(k=>Object.hasOwn(row??{},'hit'+k))))return data;
+ const initial={
+  quarter1:{hitS:33,hitA:30,hitB:36,hitC:42},
+  quarter2:{hitS:36,hitA:33,hitB:35,hitC:40},
+  quarter3:{hitS:40,hitA:35,hitB:32,hitC:38},
+  quarter4:{hitS:45,hitA:39,hitB:30,hitC:36},
+  year1:{hitS:46,hitA:41,hitB:32,hitC:37}
+ };
+ for(const [key,values] of Object.entries(initial))data[key]={...data[key],...values};
+ return data;
+}
 function ptGradeGoals(period,scope='',all=false){
- const data=scope===null||!['month','quarter','year'].includes(period.mode)?{}:all?ptRead(ptDashboardKey(period.year,''),{}):ptGoalRows('new-grades',period.year,scope);
+ const data=scope===null||!['month','quarter','year'].includes(period.mode)?{}:all?ptAllGradeTargets(period.year):ptGoalRows('new-grades',period.year,scope);
  const row=data[ptPeriodKey(period)]||{};
  return Object.fromEntries(kpmGradeOrder.map(k=>{
   const n=row[all?'hit'+k:k]??null;

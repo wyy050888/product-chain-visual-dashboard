@@ -114,7 +114,9 @@ export async function keyProductDualCards(page){
  const summary=root.locator('.kpm-grade-summary');
  assert(await summary.isVisible());assert(await root.locator('#matrixchart').isHidden());
  assert.equal(await summary.getByRole('table').count(),2);
- assert.deepEqual(await summary.locator('h3').allTextContents(),['产品等级分布','产品经营标签分布']);
+ assert.deepEqual(await summary.locator('h3').evaluateAll(nodes=>nodes.map(h=>h.firstChild.textContent)),['产品等级分布','产品经营标签分布']);
+ const sa=(await snap()).base.filter(p=>['S','A'].includes(p.level)).length;
+ assert.equal(await summary.locator('.pt-sa-line').textContent(),'S + A　'+sa+'个');
  const [gradeFields,operatingFields]=await summary.locator('table').evaluateAll(tables=>tables.map(table=>
   Array.from(table.tBodies[0].rows[0].cells).slice(1).map(cell=>{
    const style=getComputedStyle(cell);

@@ -28,7 +28,7 @@ function ptSaTotal(row){
  return Number.isFinite(row?.hitS)&&Number.isFinite(row?.hitA)?fmt(row.hitS+row.hitA):'—';
 }
 function ptRenderBusiness(){
- const year=ptState.year,annual=ptBusinessTargets(year),records=ptRead(ptDashboardKey(year,''),{});
+ const year=ptState.year,annual=ptBusinessTargets(year),records=ptAllGradeTargets(year);
  const fields=Object.keys(ptAnnualFields);
  const annualCells=fields.map(key=>ptBusinessField(key,'year1','年度',annual[key])).join('');
  const grades=kpmGradeOrder.map(level=>{
@@ -56,7 +56,7 @@ ptBusiness.addEventListener('change',event=>{
  const year=+ptBusinessYear.value,annual=Object.hasOwn(ptAnnualFields,field);
  const key=annual?'business/'+year:ptDashboardKey(year,'');
  try{
-  const data=ptRead(key,{});
+  const data=annual?ptRead(key,{}):ptAllGradeTargets(year);
   const row=annual?(data.all=ptBusinessTargets(year)):(data[ptPeriod]??={});
   row[field]=input.value===''?null:input.valueAsNumber;
   ptWrite(key,data);

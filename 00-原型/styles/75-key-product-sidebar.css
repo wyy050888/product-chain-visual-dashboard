@@ -211,7 +211,11 @@
 }
 #matrix.kpm-main .kpm-distribution{padding:var(--card-inset) var(--card-inset) 14px;min-width:0}
 #matrix.kpm-main .kpm-distribution h3{margin:0 0 10px;line-height:30px;font-size:var(--type-section)!important;color:#193f68}
-#matrix.kpm-main .kpm-distribution h3:has(>[data-kpm-grade-help]){display:flex;align-items:center}
+#matrix.kpm-main .kpm-distribution h3:has(>[data-kpm-grade-help]){display:flex;align-items:center;flex-wrap:wrap}
+#matrix.kpm-main .pt-sa-line{display:flex;align-items:baseline;gap:16px;white-space:nowrap;font-size:var(--type-body)!important;font-variant-numeric:tabular-nums}
+#matrix.kpm-main .pt-sa-line>span:first-child .kpm-product-count{font-weight:600;color:var(--color-primary-data)}
+#matrix.kpm-main .kpm-grade-gap.green{color:var(--green)}
+#matrix.kpm-main .kpm-grade-gap.red{color:var(--red)}
 #matrix.kpm-main .kpm-distribution table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 #matrix.kpm-main .kpm-distribution :is(th,td){
  height:48px;padding:0;border:0;background:transparent;white-space:nowrap;text-align:center;font-weight:400;color:var(--color-primary-data)
@@ -221,8 +225,11 @@
 #matrix.kpm-main .kpm-distribution tr>:nth-child(2){text-align:left}
 #matrix.kpm-main .kpm-distribution tr>:nth-child(3){width:var(--share-width)}
 #matrix.kpm-main .kpm-distribution tr>:nth-child(4){width:var(--count-width)}
-#matrix.kpm-main .kpm-distribution tr>:nth-child(5){width:var(--sales-width)}
-#matrix.kpm-main .kpm-distribution tr>:nth-child(6){width:var(--rate-width)}
+#matrix.kpm-main .kpm-distribution tr>:nth-last-child(2){width:var(--sales-width)}
+#matrix.kpm-main .kpm-distribution tr>:last-child{width:var(--rate-width)}
+#matrix.kpm-main .kpm-grade-compare{--label-width:64px;--count-width:64px}
+#matrix.kpm-main .kpm-grade-compare tr>:is(:nth-child(5),:nth-child(6)){width:58px}
+#matrix.kpm-main .kpm-grade-compare .kpm-grade-goal{color:#7285a3}
 #matrix.kpm-main .kpm-distribution tbody tr{position:relative}
 #matrix.kpm-main .kpm-distribution button{padding:0;border:0;background:transparent;font:inherit}
 #matrix.kpm-main .kpm-distribution [data-kpm-summary-select]::after{content:"";position:absolute;inset:0;cursor:pointer}
@@ -243,9 +250,14 @@
 #matrix.kpm-main .kpm-distribution tr[data-selected] .kpm-grade{box-shadow:0 0 0 1px currentColor}
 #matrix.kpm-main .kpm-summary-unrated{grid-column:1/-1;margin:0;font-size:var(--type-meta);color:#74839a}
 @container (width < 1380px){
+ #matrix.kpm-main .kpm-grade-compare{--label-width:46px;--count-width:54px}
+ #matrix.kpm-main .kpm-grade-compare tr>:is(:nth-child(5),:nth-child(6)){width:52px}
  #matrix.kpm-main .kpm-grade-summary{--label-width:82px;--share-width:62px;--count-width:54px;--sales-width:64px;--rate-width:68px;--track-height:20px;--label-room:86px}
  #matrix.kpm-main .kpm-gsv-track{font-size:12px;gap:5px}
  #matrix.kpm-main .kpm-gsv-track b{font-size:13px}
+}
+@container (width < 1100px){
+ #matrix.kpm-main .kpm-grade-summary:has(.kpm-grade-compare){grid-template-columns:minmax(0,1fr)}
 }
 @container (width < 960px){
  #matrix.kpm-main .kpm-grade-summary{grid-template-columns:minmax(0,1fr)}
@@ -266,6 +278,12 @@
  #matrix.kpm-main .kpm-distribution thead th:nth-child(2){position:static;clip-path:none}
  #matrix.kpm-main .kpm-distribution .kpm-grade{--type-body:12px}
  #matrix.kpm-main .kpm-distribution .kpm-distribution-rate{width:100%}
+}
+@container (width < 550px){
+ #matrix.kpm-main .pt-sa-line{gap:10px;font-size:12px!important}
+ #matrix.kpm-main .kpm-distribution .kpm-grade-compare tr{grid-template-columns:minmax(86px,1fr) 64px 56px 58px;row-gap:6px}
+ #matrix.kpm-main .kpm-distribution .kpm-grade-compare tr>:is(:nth-child(2),:nth-child(3)){grid-area:auto;grid-row:2;width:auto;margin:0;justify-self:stretch;position:static;clip-path:none}
+ #matrix.kpm-main .kpm-distribution .kpm-grade-compare tr>:nth-child(n+7){grid-row:2}
 }
 #matrix.kpm-main #matrixchart text{font-size:12px}
 #matrix.kpm-main #matrixchart .kpm-axis-title{font-size:12px}
