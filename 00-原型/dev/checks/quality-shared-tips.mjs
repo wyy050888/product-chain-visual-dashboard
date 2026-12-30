@@ -44,8 +44,20 @@ export async function qualitySharedTips(page){
   assert.equal(await tip.locator('ol').count(),0);
   assert.ok(await tip.locator('.nsp-tip-definitions dd').evaluateAll(nodes=>nodes.every(n=>n.offsetHeight<=parseFloat(getComputedStyle(n).lineHeight)+1)),'新品品质成功率的说明应各占一行');
  });
+ const topTitle='销售量Top50 老品退货率目标达成率';
+ const readTop=async panel=>{
+  assert.equal(await panel.locator('.oldbody .metric-help').count(),1);
+  return read(panel.locator('.lead h5 '+selector(topTitle)),async ()=>{
+   assert.equal(await tip.locator('h4').innerText(),topTitle);
+   assert.equal(await tip.locator('.nsp-tip-formula').innerText(),'达标 SPU 数 ÷ 入选 SPU 数 × 100%');
+   assert.deepEqual(await tip.locator('.nsp-tip-definitions dt').allTextContents(),['入选老品','统计范围','分级达成率','达标条件']);
+   assert.equal(await tip.locator('ol').count(),0);
+   assert.ok(await tip.locator('.nsp-tip-definitions dd').evaluateAll(nodes=>nodes.every(n=>n.offsetHeight<=parseFloat(getComputedStyle(n).lineHeight)+1)),'老品 Top50 的说明应各占一行');
+  });
+ };
  for(const mode of ['quarter','month','year']){
   await page.locator('[data-qc-period-mode="'+mode+'"]').click();
+  refs[mode][topTitle]=await readTop(page.locator('#qc-role-pqe-summary'));
   refs[mode][qualityTitle]=await readQuality(pqm);
   for(const panel of [all,pqm]){
    assert.equal(await panel.locator('.overview .qc-focus-title .metric-help').count(),0);
@@ -102,6 +114,10 @@ export async function qualitySharedTips(page){
  const person=page.locator('[data-qc-role-person]:visible .qc-person-groups:visible').first();
  assert.equal(await readQuality(person),refs.year[qualityTitle]);
  for(const title of names.slice(0,3))assert.equal(await read(person.locator(selector(title))),refs.year[title]);
+ await page.locator('[data-qc-metric="pqe"]').click();
+ for(const card of await page.locator('#qc-metric-pqe .qc-person-groups:visible').all()){
+  assert.equal(await readTop(card),refs.year[topTitle]);
+ }
  await page.locator('[data-qc-metric="lab"]').click();
  const help=page.locator('#qc-role-lab-summary').getByRole('button',{name:'查看新品测试指标口径',exact:true});
  await help.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));

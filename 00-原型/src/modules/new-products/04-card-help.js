@@ -59,6 +59,7 @@ function nspCardRule(title,mode){
    '已提货、有库存且尚无渠道订单的 SPU 数',
    ['统计时间','取最新库存快照，不随日期筛选变化']
   ];
+  case qcPqeReturnLabel:return qcPqeReturnRule;
  }
 }
 function renderNewKpiTooltip(help){

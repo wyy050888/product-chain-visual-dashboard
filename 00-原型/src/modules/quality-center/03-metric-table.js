@@ -27,7 +27,7 @@ function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
 }
 function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
  const ruleButton=(group,label)=>{
-  if(group.detail==='first'||group.detail==='returns')return nspKpiHelp(group.label);
+  if(group.detail==='first'||group.detail==='returns'||group.goalKey==='topReturn')return nspKpiHelp(group.label);
   if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };

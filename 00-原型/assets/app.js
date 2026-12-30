@@ -19465,6 +19465,7 @@ function nspCardRule(title,mode){
    '已提货、有库存且尚无渠道订单的 SPU 数',
    ['统计时间','取最新库存快照，不随日期筛选变化']
   ];
+  case qcPqeReturnLabel:return qcPqeReturnRule;
  }
 }
 function renderNewKpiTooltip(help){
@@ -19540,6 +19541,7 @@ function nspCardRule(title,mode){
    '已提货、有库存且尚无渠道订单的 SPU 数',
    ['统计时间','取最新库存快照，不随日期筛选变化']
   ];
+  case qcPqeReturnLabel:return qcPqeReturnRule;
  }
 }
 function renderNewKpiTooltip(help){
@@ -35098,19 +35100,17 @@ function qcPqeSources(range){
   })
  };
 }
-function qcPqeHeader(label,summaryTone,help){
- return {label,columns:[label],section:'老品品质',goalKey:'topReturn',summaryTone,help};
-}
 const qcPqeSalesLimit=50;
+const qcPqeReturnLabel=`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`;
+const qcPqeReturnRule=[
+ '达标 SPU 数 ÷ 入选 SPU 数 × 100%',
+ ['入选老品',`上市超过 90 天且本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
+ ['统计范围','入选后再按链群、人员筛选，整体包含未分级老品。'],
+ ['分级达成率','S 级、A 级分别计算，本级达标 SPU 数 ÷ 本级入选 SPU 数 × 100%。'],
+ ['达标条件','本期全公司总退货率 ≤ 该产品目标。']
+];
 const qcPqeGroups=[
- qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`,'blue',{
-  summary:`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
-  items:[
-   ['入选老品',`取上市超过 90 天、本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
-   ['统计范围','按链群、人员筛选后，整体统计所有入选 SPU，含未分级老品。S 级、A 级达成率分别按本级达标数 ÷ 本级入选数 × 100% 计算。'],
-   ['达标老品','本期全公司总退货率 ≤ 该产品目标即达标。']
-  ]
- }),
+ {label:qcPqeReturnLabel,columns:[qcPqeReturnLabel],section:'老品品质',goalKey:'topReturn',summaryTone:'blue'},
  ...qcCorrectionMetrics('老品'),
  ...qcProjectRiskGroups('仅统计老品整改项目')
 ];
@@ -38511,7 +38511,7 @@ function qcRuleHelpButton(name,rule,emphasis='',heading='计算规则'){
 }
 function qcMetricHeaders(groups,range,showChain,{showSections=true,columnsOnly=false}={}){
  const ruleButton=(group,label)=>{
-  if(group.detail==='first'||group.detail==='returns')return nspKpiHelp(group.label);
+  if(group.detail==='first'||group.detail==='returns'||group.goalKey==='topReturn')return nspKpiHelp(group.label);
   if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
   return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  };
@@ -39204,7 +39204,7 @@ window.addEventListener('business-rules-updated',qcRefreshPqmLaunch);
 window.addEventListener('new-approval-updated',qcRefreshPqmLaunch);
 window.addEventListener('new-revenue-updated',qcRefreshPqmLaunch);
 function qcRoleMetricHelp(group,label,range){
- if(group.detail==='first'||group.detail==='returns')return nspKpiHelp(group.label);
+ if(group.detail==='first'||group.detail==='returns'||group.goalKey==='topReturn')return nspKpiHelp(group.label);
  if(group.projectRiskKey)return ppHelp(label,qcProjectRiskHelp(group.projectRiskKey,range));
  if(group.help&&!group.hideGroupHelp)return qcRuleHelpButton('查看'+label+'指标口径',group.help,group.label);
  return '';

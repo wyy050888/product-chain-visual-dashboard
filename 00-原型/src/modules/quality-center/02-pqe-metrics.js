@@ -1,16 +1,14 @@
-function qcPqeHeader(label,summaryTone,help){
- return {label,columns:[label],section:'老品品质',goalKey:'topReturn',summaryTone,help};
-}
 const qcPqeSalesLimit=50;
+const qcPqeReturnLabel=`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`;
+const qcPqeReturnRule=[
+ '达标 SPU 数 ÷ 入选 SPU 数 × 100%',
+ ['入选老品',`上市超过 90 天且本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
+ ['统计范围','入选后再按链群、人员筛选，整体包含未分级老品。'],
+ ['分级达成率','S 级、A 级分别计算，本级达标 SPU 数 ÷ 本级入选 SPU 数 × 100%。'],
+ ['达标条件','本期全公司总退货率 ≤ 该产品目标。']
+];
 const qcPqeGroups=[
- qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`,'blue',{
-  summary:`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
-  items:[
-   ['入选老品',`取上市超过 90 天、本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
-   ['统计范围','按链群、人员筛选后，整体统计所有入选 SPU，含未分级老品。S 级、A 级达成率分别按本级达标数 ÷ 本级入选数 × 100% 计算。'],
-   ['达标老品','本期全公司总退货率 ≤ 该产品目标即达标。']
-  ]
- }),
+ {label:qcPqeReturnLabel,columns:[qcPqeReturnLabel],section:'老品品质',goalKey:'topReturn',summaryTone:'blue'},
  ...qcCorrectionMetrics('老品'),
  ...qcProjectRiskGroups('仅统计老品整改项目')
 ];
