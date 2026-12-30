@@ -43,7 +43,7 @@ function verifyProductRating(){
  assert.equal(pcPeopleRatingData(context).people[0].score,64);
 }
 
-async function verifyKpiSaveRetry(page,{entryButton,upload,source,department,anchor}){
+async function verifyKpiSaveRetry(page,{entryButton,upload,source,department}){
  const key='people-rating.kpi.v1.'+department+'.2026-Q4';
  // 旧版只保存解析结果；保留有效、但不匹配当周人员的旧依据以检验替换。
  await page.evaluate(key=>{
@@ -52,7 +52,7 @@ async function verifyKpiSaveRetry(page,{entryButton,upload,source,department,anc
  },key);
  const reopen=async()=>{
   await page.reload();
-  await page.locator(`.jumpnav a[href="#${anchor}"]`).click();
+  await page.locator('[data-rd-nav=management]').click();
   await entryButton.click();
  };
  await reopen();
@@ -105,7 +105,8 @@ export async function peopleRatingPeriods(page){
   await ratings.waitFor();
   assert.equal(await section.locator('[data-pc-rating-mode],[data-pc-rating-week]').count(),0);
   assert.match(await monthPicker.innerText(),/2026年\s*11月/);
-  const quality=anchor==='qc-management';
+  assert.equal(await section.locator('.pc-kpi-entry,[data-quarter-kpi],[aria-label="导入绩效说明"]').count(),0);
+  assert(await section.locator('[data-qc-rating-role]').isVisible());
   const work=['月重点工作','下月计划','月工作偏差'];
   const headers=()=>ratings.getByRole('columnheader').allTextContents();
   const config=ratings.getByRole('button',{name:'指标配置'});
@@ -195,80 +196,84 @@ export async function peopleRatingPeriods(page){
   assert.equal(await monthPicker.isVisible(),false);
   await section.getByRole('tab',{name:'员工评级',exact:true}).click();
   assert.match(await monthPicker.innerText(),/2026年\s*10月/);
-  const dept='quality';
-  const raw=process.env[quality?'RATING_QUALITY_XLSX':'RATING_PRODUCT_XLSX'];
-  await page.reload();
-  await page.locator(`.jumpnav a[href="#${anchor}"]`).click();
-  const help=section.getByRole('button',{name:'导入绩效说明'});
-  await help.hover();
-  await page.locator('#metric-tooltip:visible').getByText('用户评定工作内容和绩效指标的匹配程度',{exact:true}).waitFor();
-  const entryButton=section.getByRole('button',{name:'导入绩效',exact:true});
-  await entryButton.click();
-  const upload=page.getByRole('dialog',{name:'导入季度绩效表',exact:true});
-  const confirm=upload.getByRole('button',{name:'确认导入'});
-  const historyButton=upload.locator('header').getByRole('button',{name:'导入记录',exact:true});
-  const history=page.locator('#ui-import-history');
-  const closeHistory=history.locator('footer').getByRole('button',{name:'关闭'});
-  const badFile=(quality?'品质中心':'产品中心')+'-损坏绩效表.xlsx';
-  assert(await confirm.isDisabled());
-  await upload.locator('input').setInputFiles({name:badFile,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from('broken xlsx')});
-  await upload.getByText(/文件损坏/).waitFor();
-  assert(await confirm.isDisabled());
-  await historyButton.click();
-  const failedRecord=history.getByRole('row').filter({hasText:badFile});
-  assert.match(await failedRecord.innerText(),/导入失败/);
-  if(quality)assert.equal(await history.getByRole('cell',{name:'产品中心-损坏绩效表.xlsx',exact:true}).count(),0);
-  await failedRecord.getByRole('button',{name:'查看失败明细'}).click();
-  await history.getByText(/文件损坏/).waitFor();
-  await closeHistory.click();
-  await upload.getByRole('button',{name:'移除 '+badFile}).click();
-  let source=raw;
-  if(!source){
-   // 品质样例额外保留一张缺少表头的工作表，覆盖可用数据与失败原因并存的批次。
-   const {uiImportWorkbook}=loadModel('file-upload/00-template-workbook.js',{TextEncoder,Blob});
-   const title=(quality?'品质中心':'产品中心')+'2026年Q4绩效考核表-'+(quality?'年雨乐':'梁勋进');
-   const rows=[['KPI指标','权重（分）','指标定义','Q4目标值'],['新品立项',40,'立项、交付和上线','12项']];
-   const sheets=quality?[{name:'年雨乐',rows},{name:'填写说明',rows:[['无绩效指标']]}]:undefined;
-   const workbook=uiImportWorkbook([title],rows,{sheets});
-   const buffer=await workbook.arrayBuffer();
-   source={name:'季度绩效.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(buffer)};
-  }
-  await upload.locator('input').setInputFiles(source);
-  await upload.getByRole('heading',{name:'文件检查结果'}).waitFor();
-  assert(await confirm.isEnabled());
-  const selectedFile=await upload.locator('input').evaluate(input=>input.files[0].name);
-  await historyButton.click();
-  assert.equal(await history.getByRole('cell',{name:selectedFile,exact:true}).count(),0,'检查通过、尚未确认的文件不产生成功记录');
-  await closeHistory.click();
-  assert.equal(await upload.locator('input').evaluate(input=>input.files[0].name),selectedFile);
-  await upload.locator('summary').click();
-  assert(await upload.getByRole('columnheader',{name:'人员或岗位'}).isVisible());
-  await confirm.click();
-  await entryButton.click();
-  await historyButton.click();
-  const imported=history.getByRole('row').filter({has:page.getByRole('cell',{name:selectedFile,exact:true})});
-  if(raw)assert.match(await imported.innerText(),/导入成功|部分失败/);
-  else{
-   const countsAndStatus=(await imported.getByRole('cell').allTextContents()).slice(3,7);
-   assert.deepEqual(countsAndStatus,quality?['2','1','1','部分失败']:['1','1','0','导入成功']);
-   if(quality){
-    await imported.getByRole('button',{name:'查看失败明细'}).click();
-    assert.match(await history.innerText(),/缺少 KPI 指标表头/);
-   }
-  }
-  await closeHistory.click();
-  await upload.getByRole('button',{name:'取消'}).click();
-  await verifyKpiSaveRetry(page,{entryButton,upload,source,department:dept,anchor});
+  assert.equal(await section.locator('.pc-kpi-entry,[data-quarter-kpi]').count(),0);
   const {pcSubmissionPart,pcClosurePart}=loadModel('product-center/13-rating-basis.js');
   for(const length of [5,6]){
    assert.deepEqual([0,1,length].map(n=>pcSubmissionPart(Array.from({length},(_,i)=>({status:i<n?'漏交':'按时'}))).points),[20,16.67,0]);
   }
   assert.equal(pcClosurePart([{status:'风险已报备',text:'已说明原因'}]).points,40);
-  await page.evaluate(dept=>localStorage.removeItem('people-rating.kpi.v1.'+dept+'.2026-Q4'),dept);
   const projectAnchor=anchor.replace('management','projects');
   const projects=page.locator('#projects');
   await page.locator(`.jumpnav a[href="#${projectAnchor}"]`).click();
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('projects')).contentVisibility==='visible');
   assert(await projects.locator('.sectionhead').isVisible());
  }
+ await verifyResearchKpiImport(page,base);
+}
+
+// 研发中心仍可导入绩效，在这里验证共用的上传和保存逻辑。
+async function verifyResearchKpiImport(page,base){
+ const dept='research',raw=process.env.RATING_RESEARCH_XLSX;
+ await page.goto(new URL('研发中心.html',base).href);
+ await page.locator('[data-rd-nav=management]').click();
+ const section=page.locator('.rd-workspace #qc-management');
+ const help=section.getByRole('button',{name:'导入绩效说明'});
+ await help.hover();
+ await page.locator('#metric-tooltip:visible').getByText('用户评定工作内容和绩效指标的匹配程度',{exact:true}).waitFor();
+ const entryButton=section.getByRole('button',{name:'导入绩效',exact:true});
+ await entryButton.click();
+ const upload=page.getByRole('dialog',{name:'导入季度绩效表',exact:true});
+ const confirm=upload.getByRole('button',{name:'确认导入'});
+ const historyButton=upload.locator('header').getByRole('button',{name:'导入记录',exact:true});
+ const history=page.locator('#ui-import-history');
+ const closeHistory=history.locator('footer').getByRole('button',{name:'关闭'});
+ const badFile='研发中心-损坏绩效表.xlsx';
+ assert(await confirm.isDisabled());
+ await upload.locator('input').setInputFiles({name:badFile,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from('broken xlsx')});
+ await upload.getByText(/文件损坏/).waitFor();
+ assert(await confirm.isDisabled());
+ await historyButton.click();
+ const failedRecord=history.getByRole('row').filter({hasText:badFile});
+ assert.match(await failedRecord.innerText(),/导入失败/);
+ assert.equal(await history.getByRole('cell',{name:'产品中心-损坏绩效表.xlsx',exact:true}).count(),0);
+ await failedRecord.getByRole('button',{name:'查看失败明细'}).click();
+ await history.getByText(/文件损坏/).waitFor();
+ await closeHistory.click();
+ await upload.getByRole('button',{name:'移除 '+badFile}).click();
+ let source=raw;
+ if(!source){
+  // 研发样例额外保留一张缺少表头的工作表，覆盖可用数据与失败原因并存的批次。
+  const {uiImportWorkbook}=loadModel('file-upload/00-template-workbook.js',{TextEncoder,Blob});
+  const title='研发中心2026年Q4绩效考核表-姜宝坤';
+  const rows=[['KPI指标','权重（分）','指标定义','Q4目标值'],['新品立项',40,'立项、交付和上线','12项']];
+  const sheets=[{name:'姜宝坤',rows},{name:'填写说明',rows:[['无绩效指标']]}];
+  const workbook=uiImportWorkbook([title],rows,{sheets});
+  const buffer=await workbook.arrayBuffer();
+  source={name:'季度绩效.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(buffer)};
+ }
+ await upload.locator('input').setInputFiles(source);
+ await upload.getByRole('heading',{name:'文件检查结果'}).waitFor();
+ assert(await confirm.isEnabled());
+ const selectedFile=await upload.locator('input').evaluate(input=>input.files[0].name);
+ await historyButton.click();
+ assert.equal(await history.getByRole('cell',{name:selectedFile,exact:true}).count(),0,'检查通过、尚未确认的文件不产生成功记录');
+ await closeHistory.click();
+ assert.equal(await upload.locator('input').evaluate(input=>input.files[0].name),selectedFile);
+ await upload.locator('summary').click();
+ assert(await upload.getByRole('columnheader',{name:'人员或岗位'}).isVisible());
+ await confirm.click();
+ await entryButton.click();
+ await historyButton.click();
+ const imported=history.getByRole('row').filter({has:page.getByRole('cell',{name:selectedFile,exact:true})});
+ if(raw)assert.match(await imported.innerText(),/导入成功|部分失败/);
+ else{
+  const countsAndStatus=(await imported.getByRole('cell').allTextContents()).slice(3,7);
+  assert.deepEqual(countsAndStatus,['2','1','1','部分失败']);
+  await imported.getByRole('button',{name:'查看失败明细'}).click();
+  assert.match(await history.innerText(),/缺少 KPI 指标表头/);
+ }
+ await closeHistory.click();
+ await upload.getByRole('button',{name:'取消'}).click();
+ await verifyKpiSaveRetry(page,{entryButton,upload,source,department:dept});
+ await page.evaluate(dept=>localStorage.removeItem('people-rating.kpi.v1.'+dept+'.2026-Q4'),dept);
 }

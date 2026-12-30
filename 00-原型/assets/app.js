@@ -40658,6 +40658,7 @@ function qcMetricToolbar(metricRoles,roles,hasChain,grouped){
 // 部门可替换岗位数据和授权范围，页签、期间、人员导航及评分交互共用。
 function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
  const peopleState=profile.state??qcPeopleState,hasChain=profile.hasChain??qcRoleHasChain;
+ const ratingContext=profile.ratingContext??{...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
  const rating=qcCan('rating'),metrics=qcCan('people-metrics'),hasWeekly=qcCan(qcPeopleWeeklyPermission());
  const metricOrder=['pqm','pqe','sqe','lab','system'];
  const roles=profile.roles??qcPeopleRoles().slice().sort(([a],[b])=>metricOrder.indexOf(a)-metricOrder.indexOf(b));
@@ -40675,7 +40676,7 @@ function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
    ${rating?'<button type="button" role="tab" id="qc-people-tab-ratings" data-qc-people-view="ratings" aria-controls="qc-people-ratings"><span class="ai-logo ai-logo--icon" aria-hidden="true"></span>员工评级</button>':''}
    ${metrics?'<button type="button" role="tab" id="qc-people-tab-metrics" data-qc-people-view="metrics" aria-controls="qc-people-metrics">关键指标大盘</button>':''}
    ${hasWeekly?'<button type="button" role="tab" id="qc-people-tab-weekly" data-qc-people-view="weekly" aria-controls="qc-people-weekly">人员周报</button>':''}
-  </div></div></div>${pcRatingPeriodHTML('qc',qcAccess?.labBoard||qcAccess?.systemBoard)}
+  </div></div></div>${pcRatingPeriodHTML('qc',qcAccess?.labBoard||qcAccess?.systemBoard,ratingContext.department==='research')}
   ${metrics?'<div class="module-header-time" data-qc-period-picker hidden></div>':''}
   ${hasWeekly?`<div class="module-header-time" data-qc-weekly-period hidden>
     <span class="period-segment"><span class="period-mode-current">周</span></span>
@@ -40687,7 +40688,6 @@ function qcCreatePeopleSection(setPeriod,refreshRole,profile={}){
    <h3 class="qc-metric-role-title" hidden>${esc(label)}</h3><div data-qc-metric-content></div></div>`).join('')}</div></div>`:''}
   ${hasWeekly?'<div id="qc-people-weekly" role="tabpanel" aria-labelledby="qc-people-tab-weekly" data-metric-help-disabled hidden></div>':''}`;
  const minWeek=dashboardYears()[0]+'-01-01';
- const ratingContext=profile.ratingContext??{...qcPeopleRatingContext,state:setPeriod?{mode:'month',week:'',month:null,page:1}:qcRatingState};
  if(rating){
   const allowed=new Set(ratingContext.monthlyRoster().map(person=>person.group));
   const options=(profile.positions??qcPositionOptions).filter(([key])=>key==='all'||allowed.has(key));
