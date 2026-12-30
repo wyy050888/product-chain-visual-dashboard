@@ -38,7 +38,7 @@
  .qc-stage-scroll{height:calc(100% - 36px);border:0}
  .qc-stage-table{height:100%}
  .qc-stage-table tr>:last-child{width:36%}
- .qc-stage-rate{width:100%}
+ &.pqm .qc-stage-rate{width:min(100%,156px)}
  .qc-stage-table tbody{counter-reset:stage}
  .qc-stage-table tbody th:before{counter-increment:stage;content:counter(stage,decimal-leading-zero);font-size:11px;margin-right:9px;color:#7391be}
  &.department{--cols:repeat(2,minmax(0,1fr))}
