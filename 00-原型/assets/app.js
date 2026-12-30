@@ -18960,9 +18960,15 @@ for(const [id,label] of [['newchain','链群']]){
  const select=$('#'+id);select.multiple=true;select.dataset.pfMultiple='';select.dataset.pfLabel=label;
 }
 // 筛选集中在汇总表上方；整体随父抽屉快照恢复，详情返回不重建状态。
+function nspAssessmentMetricTabs(){
+ const tabs=document.createElement('span');
+ tabs.className='nsp-assessment-title-controls';
+ tabs.innerHTML='<span class="period-segment" role="group" aria-label="考核指标"><button type="button" data-nsp-metric="sales">销售成功</button><button type="button" data-nsp-metric="returns">退货达标</button></span>'+nspKpiHelp('考核区别');
+ return tabs;
+}
 function nspAssessmentHeaderHTML(period){
  const years=dashboardYears(2,period.year).filter(y=>y<=Number(DATA_CUTOFF.slice(0,4)));
- return '<span class="period-segment" role="group" aria-label="考核指标"><button type="button" data-nsp-metric="sales">销售成功</button><button type="button" data-nsp-metric="returns">退货达标</button></span><select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
+ return '<select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
 }
 // 保留年份触发器和周期按钮，期间变化只更新选项与选中状态，避免重复挂载测量。
 function nspRenderAssessmentHeader(host,period){
@@ -19210,6 +19216,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
  const filters=context.filters??nspDrawerFilters(),sort={key:'gsv',direction:'desc'};
  openModal('新品考核明细','<div class="nsp-assessment"><div class="nsp-assessment-head-controls" data-nsp-assessment-controls role="group" aria-label="考核筛选"></div><div data-nsp-assessment-summary></div><div class="nsp-assessment-detail-toolbar" data-nsp-assessment-detail-header></div><div class="up-table" data-nsp-assessment-table data-preserve-terms></div><div data-nsp-assessment-pages></div></div>',false);
  const root=$('#dialogbody .nsp-assessment');
+ const tabs=nspAssessmentMetricTabs();
+ $('#dialogsub').replaceChildren(tabs);
  const header=root.querySelector('[data-nsp-assessment-controls]');
  const selectData=()=>{
   if(!matrix.groups.some(group=>group.key===chain))chain='all';
@@ -19225,7 +19233,7 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
   if(!matrices.has(key))matrices.set(key,nspAssessmentMatrix(period.year,period.mode==='year',cutoff,filters,{metric,totalLabel:context.totalLabel}));
   matrix=matrices.get(key);selectData();
   root.dataset.metric=metric;
-  for(const tab of header.querySelectorAll('[data-nsp-metric]'))tab.setAttribute('aria-pressed',String(tab.dataset.nspMetric===metric));
+  for(const tab of tabs.querySelectorAll('[data-nsp-metric]'))tab.setAttribute('aria-pressed',String(tab.dataset.nspMetric===metric));
   nspRenderAssessmentHeader(header,period);
   root.querySelector('[data-nsp-assessment-summary]').innerHTML=nspAssessmentMatrixHTML(matrix,quarter,chain,result);
   fillTable();nspUpdateAssessmentMatrixSelection(root,quarter,chain,result);
@@ -19250,7 +19258,7 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
   if(!e.target.matches('[data-nsp-assess-year]'))return;
   period.year=Number(e.target.value);matrices.clear();chain='all';page=1;render();
  };
- header.onclick=e=>{
+ tabs.onclick=e=>{
   const tab=e.target.closest('[data-nsp-metric]');
   if(tab&&tab.dataset.nspMetric!==metric){
    metric=tab.dataset.nspMetric;result='all';page=1;
@@ -19258,6 +19266,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
    root.querySelector('[data-nsp-assessment-table]').scrollLeft=0;
    render();return;
   }
+ };
+ header.onclick=e=>{
   const button=e.target.closest('[data-nsp-assess-kind]');if(!button||button.dataset.nspAssessKind===period.mode)return;
   period.mode=button.dataset.nspAssessKind;page=1;render();
  };
@@ -19398,6 +19408,11 @@ function nspRenderStatusTooltip(host,annual){
 function nspCardRule(title,mode){
  const annual=mode==='year',period=annual?'本年':'本季';
  switch(title){
+  case '考核区别':return [
+   '两项考核均按产品简称统计。',
+   ['销售成功','汇总各型号全平台的 GSV、利润率和总退率。符合所选季度或年度的成功条件，或获当期特批，即计为成功。'],
+   ['退货达标','从期末在池新品中，取各简称期内 GSV 最高的型号及其 GSV 最高的平台，两次均只取正值。该平台实际总退率 ≤ 目标总退率即为达标，缺少任一值则不纳入统计。']
+  ];
   case '新品规模达成率':return [
    '（新品 GSV × 实际利润率）÷（新品 GSV 目标 × 目标利润率）× 100%',
    ['达成率','最高显示 100%，缺少有效目标时不计算'],
@@ -19461,6 +19476,11 @@ function renderNewKpiTooltip(help){
 function nspCardRule(title,mode){
  const annual=mode==='year',period=annual?'本年':'本季';
  switch(title){
+  case '考核区别':return [
+   '两项考核均按产品简称统计。',
+   ['销售成功','汇总各型号全平台的 GSV、利润率和总退率。符合所选季度或年度的成功条件，或获当期特批，即计为成功。'],
+   ['退货达标','从期末在池新品中，取各简称期内 GSV 最高的型号及其 GSV 最高的平台，两次均只取正值。该平台实际总退率 ≤ 目标总退率即为达标，缺少任一值则不纳入统计。']
+  ];
   case '新品规模达成率':return [
    '（新品 GSV × 实际利润率）÷（新品 GSV 目标 × 目标利润率）× 100%',
    ['达成率','最高显示 100%，缺少有效目标时不计算'],
@@ -34753,8 +34773,8 @@ function qcCorrectionClosureHelp(cycle,kind){
  return {
   summary:`${metric} = 已闭环数 ÷ 应闭环数 × 100%`,emphasis:metric,
   items:[
-   ['应闭环数',`计划闭环日期在所选周期内且截至统计日已到期的${cycle}${kind}项目数。含逾期未闭环项目，不含未到期的整改中项目。`],
-   ['已闭环数','上述项目中，截至统计日已完成且整改成功的项目数。']
+   ['应闭环数',`按计划闭环日期统计本期已到期的${cycle}${kind}项目，含逾期未闭环项目。`],
+   ['已闭环数','应闭环项目中，截至统计日已完成且整改有效的数量。']
   ]
  };
 }
@@ -34892,9 +34912,9 @@ const qcPqmQualityRules={
   goalKey:'first',
   summary:'新品品质成功率 = 达标新品数 ÷ 应复盘新品数 × 100%',
   items:[
-   ['应复盘新品数','复盘日期 = 上市日 T + 15 天\n复盘日期 ∈ 筛选日期，且已到复盘日\n按项目品质负责人统计'],
-   ['首批总退货率','全公司累计退货件数 ÷ 同期销量 × 100%\n统计区间：T 至 T+14'],
-   ['达标新品数','应复盘新品中，首批总退货率 ≤ 目标退货率的新品数']
+   ['应复盘新品数','上市日后第 15 天复盘。按项目品质负责人统计本期已到复盘日的新品。'],
+   ['首批总退货率','上市日及随后 14 天，全公司退货件数 ÷ 同期销量 × 100%'],
+   ['达标新品数','首批总退货率 ≤ 产品目标即达标。']
   ]
  },
  '新品退货目标达成率':{
@@ -35090,9 +35110,9 @@ const qcPqeGroups=[
  qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`,'blue',{
   summary:`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
   items:[
-   ['入选老品',`按 SPU 汇总筛选期内销量。上市超过 90 天且有销量的 SPU，按销量从高到低取前 ${qcPqeSalesLimit} 个，不足时按实际数量统计。`],
-   ['等级范围','整体包含全部入选 SPU。S级、A级分别按该等级入选的 SPU 计算达标率。'],
-   ['达标老品','筛选期内，该 SPU 的全公司总退货率 ≤ 产品目标退货率。']
+   ['入选老品',`取上市超过 90 天、本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
+   ['等级范围','从入选名单中按链群、人员和等级筛选，分母取筛选后的 SPU 数。'],
+   ['达标老品','本期全公司总退货率 ≤ 该产品目标即达标。']
   ]
  }),
  ...qcCorrectionMetrics('老品'),
@@ -37121,9 +37141,9 @@ const qcLabShopHelp={
  ...qcLabOrderLedger,
  summary:'数据源：'+qcLabOrderLedger.emphasis,
  items:[
-  ['总任务 / 已测试','按时完成率 = 按时完成数 ÷ 总任务数 × 100%\n总任务数 = 计划拍单月份 ∈ 筛选月份的行数\n已测试数 = 总任务中「拍单测试日期不为空」的行数\n按时完成数 = 已测试中「拍单测试日期 ∈ 计划拍单月份」的行数'],
-  ['合格率','合格率 = 合格数 ÷ 拍单测试完成数 × 100%\n拍单测试完成数 = 测试日期在筛选期内的记录数\n合格数 = 其中测试结论为「合格」的记录数'],
-  ['缺陷闭环率','已闭环数 ÷ 缺陷总数 × 100%\n按闭环日期筛选，改善效果确认为 OK 或 NG 即闭环'],
+  ['总任务 / 已测试','按时完成率 = 计划月内完成测试数 ÷ 本期计划拍单数 × 100%\n按计划拍单月份纳入，有拍单测试日期即计为已测试。'],
+  ['合格率','按实际测试日期统计。合格率 = 测试合格数 ÷ 本期完成测试数 × 100%'],
+  ['缺陷闭环率','按闭环日期统计，改善效果确认为 OK 或 NG 均计闭环。闭环率 = 已闭环数 ÷ 缺陷总数 × 100%'],
   [qcLabRepeatClosureLabel,'已闭环重复缺陷数 ÷ 重复缺陷总数 × 100%\n闭环日期在筛选期内，同一主要不良现象 ≥ 2 条，仅按链群统计']
  ]
 };
@@ -37166,8 +37186,8 @@ const qcLabMetrics={
   {standalone:true,label:'市场问题机分析',columns:['已测试','合格率'],summaryLayout:'cardsByColumn',
    help:{...qcLabFaultLedger,
     summary:'数据源：'+qcLabFaultLedger.emphasis,
-    items:[['已测试','已测试数 = 不良分析日期 ∈ 筛选日期的行数'],
-     ['合格率','已测试中「NGOK异常 = OK」的行数 ÷ 已测试数 × 100%']]}}
+    items:[['已测试','按不良分析日期统计本期已测试数。'],
+     ['合格率','分析结果为 OK 的数量 ÷ 本期已测试数 × 100%']]}}
  ],
  records:qcLabMetricRecords,
  roster:qcLabMetricRoster,
@@ -37728,20 +37748,18 @@ const qcSqeSuppliers=[
 ];
 const qcSqeAuditCounts=['已审数','通过数','待审数'];
 
+const qcSupplierRedLineFormula='红线符合数 ÷ 提需数 × 100%';
+const qcSupplierFinalFormula='最终通过数 ÷ 红线符合数 × 100%';
+
 function qcSqeAuditHelp({label:kind,redLine,final},rules,year){
  const sheet=kind==='整机'?'《供应商审核-整机审核表》':'《供应商审核-零部件审核表》';
  return {
-  summary:`提需时间 ∈ 筛选日期，按品质审核人、类目归属链群统计\n数据源：${sheet}`,
+  summary:`按提需日期统计，可按品质审核人和所属链群查看。\n数据源：${sheet}`,
   emphasis:sheet,href:kind==='整机'?'https://alidocs.dingtalk.com/i/nodes/wva2dxOW4YkqOjK3IL24kZQmVbkz3BRL':'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4ptqOvPdENJgk9rpMq',
   items:[
-   ['红线审核',[
-    '已审数 = 红线审核结论非空的记录数',
-    '通过数 = 红线审核结论为「符合」的记录数',
-    '待审数 = 红线审核结论为空的记录数',
-    `通过率 = 通过数 ÷（已审数 + 待审数）× 100%，目标 ${rules[redLine]}%`
-   ].join('\n')],
-   ['聚量终审、品牌方终审','两个环节分别统计各自的审核结果\n已审数 = 审核通过数 + 审核不通过数\n通过数 =「审核通过」的记录数\n待审数 =「待审」的记录数'],
-   [kind+'终审',`最终通过数 = 最终结果为「审核通过」的记录数\n通过率 = 最终通过数 ÷ 红线符合数 × 100%，目标 ${rules[final]}%`]
+   ['红线审核',`${qcSupplierRedLineFormula}，目标 ${rules[redLine]}%。提需数含待审，有结论即计为已审。`],
+   ['聚量终审、品牌方终审','各自统计通过、不通过和待审数。已审数 = 通过数 + 不通过数。'],
+   [kind+'终审',`${qcSupplierFinalFormula}，目标 ${rules[final]}%。按最终审核结果计数。`]
   ]
  };
 }
@@ -37988,9 +38006,9 @@ const qcSystemPlanTrainedLabel='计划数 / 已培训';
 const qcSystemCompletionColumns=[qcSystemPlanControlledLabel,'按时完成率'];
 const qcSystemCompletionFormula='按时完成率 = 按时受控数 ÷ 计划数 × 100%';
 const qcSystemDocumentCounts=[
- '计划数按预计完成时间筛选，排除取消文件',
- '已受控 = 本期计划中有文件受控时间',
- '按时受控 = 文件受控时间 ≤ 预计完成时间'
+ '按预计完成日期统计本期计划，排除已取消文件。',
+ '已记录受控时间即计为已受控。',
+ '在预计完成时间或之前受控，计为按时。'
 ].join('\n');
 const qcSystemAuditCategories=['清洁','环境','个护','健康','厨电'];
 const qcSystemTrainingDimensions=['风险控制','新品提质','存量整改'];
@@ -38017,7 +38035,7 @@ const qcSystemMetrics={
    summaryLayout:'cardsByColumn',summaryTone:'blue',hideGroupHelp:true,sectionHelp:{
    ...qcSystemDocumentHelp(qcSystemCompletionFormula),
    items:[
-    ['文件修订落地',qcSystemDocumentCounts+'\n逾期受控为超出预计时间，未受控为受控时间为空'],
+    ['文件修订落地',qcSystemDocumentCounts],
     [qcSystemArchiveLabel,'按文件受控时间筛选，排除取消文件\n按负责人及流程、SOP、表单、制度计数']
    ]
   }},
@@ -39042,7 +39060,7 @@ function qcFocusFixes(blocks,chain,period){
  const target=i=>full?qcCorrectionPeriodTarget(period,qcCorrectionTargetFields[i][0]):null;
  const cap=target(0),aim=target(1);
  const help=g=>dept?'':qcRoleMetricHelp(g,g.label);
- const head=dept?qcRuleHelpButton('查看品质整改指标口径',{...qcAccountSource,summary:'按立项日期统计数量，按核算期统计投入和盈亏。数据源：'+qcAccountSource.emphasis,
+ const head=dept?qcRuleHelpButton('查看品质整改指标口径',{...qcAccountSource,summary:'立项数按立项日期统计。投入和盈亏按核算期统计：首批看闭环月，续批看出货月。数据源：'+qcAccountSource.emphasis,
   items:[['整改闭环率','已闭环数 ÷ 应闭环数。新品和老品分别汇总分子、分母后计算。'],['目标范围','立项、投入和盈亏目标按部门整体考核。新品、老品闭环率目标不同时分列展示。']]}):'';
  const group=(label,value,goal='',miss=false)=>`<div><label>${label}</label><strong class="${miss?'red':''}">${value}</strong>${goal?'<small>'+goal+'</small>':''}</div>`;
  const quantity=n=>n+'<small>个</small>';
@@ -39114,7 +39132,7 @@ function qcDeptSuppliers(blocks){
   const cells=items.map(a=>`<td class="qc-audit-stats-value">${qcTargetPercent(a.rate,a.target,'',a.op)}${shared?'':' / '+a.target+'%'}</td>`);
   return `<tr><td>${label}</td>${cells.join('')}<td>${shared?items[0].target+'%':'分类型'}</td></tr>`;
  });
- const help=qcRuleHelpButton('查看供应商管理指标口径','红线审核通过率 = 红线符合数 ÷ 提需数。终审通过率 = 最终通过数 ÷ 红线符合数。');
+ const help=qcRuleHelpButton('查看供应商管理指标口径',`按提需日期统计，提需数含待审。红线审核通过率 = ${qcSupplierRedLineFormula}。终审通过率 = ${qcSupplierFinalFormula}。`);
  return `<section class="suppliers">${qcFocusTitle('供应商管理',help)}<div class="audit">${cards.join('')}</div>
   <table><thead><tr><th>审核环节</th>${suppliers.map(s=>'<th>'+s.label+'通过率</th>').join('')}<th>目标</th></tr></thead><tbody>${rows.join('')}</tbody></table></section>`;
 }

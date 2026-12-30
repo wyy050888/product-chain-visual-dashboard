@@ -6,9 +6,9 @@ const qcPqeGroups=[
  qcPqeHeader(`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率`,'blue',{
   summary:`销售量Top${qcPqeSalesLimit} 老品退货率目标达成率 = 达标 SPU 数 ÷ 入选 SPU 数 × 100%`,
   items:[
-   ['入选老品',`按 SPU 汇总筛选期内销量。上市超过 90 天且有销量的 SPU，按销量从高到低取前 ${qcPqeSalesLimit} 个，不足时按实际数量统计。`],
-   ['等级范围','整体包含全部入选 SPU。S级、A级分别按该等级入选的 SPU 计算达标率。'],
-   ['达标老品','筛选期内，该 SPU 的全公司总退货率 ≤ 产品目标退货率。']
+   ['入选老品',`取上市超过 90 天、本期有销量的 SPU，按全公司销量取前 ${qcPqeSalesLimit} 个，不足时取实际数量。`],
+   ['等级范围','从入选名单中按链群、人员和等级筛选，分母取筛选后的 SPU 数。'],
+   ['达标老品','本期全公司总退货率 ≤ 该产品目标即达标。']
   ]
  }),
  ...qcCorrectionMetrics('老品'),

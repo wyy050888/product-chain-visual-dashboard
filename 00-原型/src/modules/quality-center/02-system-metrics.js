@@ -9,9 +9,9 @@ const qcSystemPlanTrainedLabel='计划数 / 已培训';
 const qcSystemCompletionColumns=[qcSystemPlanControlledLabel,'按时完成率'];
 const qcSystemCompletionFormula='按时完成率 = 按时受控数 ÷ 计划数 × 100%';
 const qcSystemDocumentCounts=[
- '计划数按预计完成时间筛选，排除取消文件',
- '已受控 = 本期计划中有文件受控时间',
- '按时受控 = 文件受控时间 ≤ 预计完成时间'
+ '按预计完成日期统计本期计划，排除已取消文件。',
+ '已记录受控时间即计为已受控。',
+ '在预计完成时间或之前受控，计为按时。'
 ].join('\n');
 const qcSystemAuditCategories=['清洁','环境','个护','健康','厨电'];
 const qcSystemTrainingDimensions=['风险控制','新品提质','存量整改'];
@@ -38,7 +38,7 @@ const qcSystemMetrics={
    summaryLayout:'cardsByColumn',summaryTone:'blue',hideGroupHelp:true,sectionHelp:{
    ...qcSystemDocumentHelp(qcSystemCompletionFormula),
    items:[
-    ['文件修订落地',qcSystemDocumentCounts+'\n逾期受控为超出预计时间，未受控为受控时间为空'],
+    ['文件修订落地',qcSystemDocumentCounts],
     [qcSystemArchiveLabel,'按文件受控时间筛选，排除取消文件\n按负责人及流程、SOP、表单、制度计数']
    ]
   }},

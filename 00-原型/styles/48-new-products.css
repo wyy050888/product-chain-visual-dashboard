@@ -441,10 +441,11 @@
  #dialog .nsp-drawer-scope button{padding-inline:clamp(3px,calc(5vw - 13px),6px);font-size:12px}
 }
 .nsp-assessment-head-controls>select{appearance:none;min-width:104px;height:32px;padding:0 28px 0 10px;border:1px solid #d7e0ee;border-radius:5px;background:#fff var(--filter-chevron) no-repeat right 8px center;background-size:12px;color:#304b6e;font:inherit;cursor:pointer}
-.nsp-assessment-head-controls .period-segment{display:inline-flex;gap:2px;padding:3px;border-radius:6px;background:#f0f3f8}
-.nsp-assessment-head-controls .period-segment button{min-height:26px;padding:0 12px;border:0;border-radius:4px;background:transparent;color:#7b8ba1;font:inherit;font-size:13px;cursor:pointer}
-.nsp-assessment-head-controls .period-segment [aria-pressed=true]{background:#fff;color:#1677ff;box-shadow:0 1px 3px #304b6e12}
-.nsp-assessment-head-controls :is(button,select):focus-visible{outline:2px solid #91bfff;outline-offset:2px}
+.nsp-assessment-title-controls{display:inline-flex;align-items:center;gap:6px}
+:is(.nsp-assessment-head-controls,.nsp-assessment-title-controls) .period-segment{display:inline-flex;gap:2px;padding:3px;border-radius:6px;background:#f0f3f8}
+:is(.nsp-assessment-head-controls,.nsp-assessment-title-controls) .period-segment button{min-height:26px;padding:0 12px;border:0;border-radius:4px;background:transparent;color:#7b8ba1;font:inherit;font-size:13px;cursor:pointer}
+:is(.nsp-assessment-head-controls,.nsp-assessment-title-controls) .period-segment [aria-pressed=true]{background:#fff;color:#1677ff;box-shadow:0 1px 3px #304b6e12}
+:is(.nsp-assessment-head-controls,.nsp-assessment-title-controls) :is(button,select):focus-visible{outline:2px solid #91bfff;outline-offset:2px}
 .nsp-assessment-toolbar{margin-bottom:16px}
 .nsp-assessment-notice{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;min-width:0;gap:8px 10px;padding:12px 16px;border-radius:6px;background:#ecf5ff;color:#566273;box-sizing:border-box}
 .nsp-assessment-info-icon{width:16px;height:16px;margin-top:2px;color:#409eff}

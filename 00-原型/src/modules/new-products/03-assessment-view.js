@@ -1,7 +1,13 @@
 // 筛选集中在汇总表上方；整体随父抽屉快照恢复，详情返回不重建状态。
+function nspAssessmentMetricTabs(){
+ const tabs=document.createElement('span');
+ tabs.className='nsp-assessment-title-controls';
+ tabs.innerHTML='<span class="period-segment" role="group" aria-label="考核指标"><button type="button" data-nsp-metric="sales">销售成功</button><button type="button" data-nsp-metric="returns">退货达标</button></span>'+nspKpiHelp('考核区别');
+ return tabs;
+}
 function nspAssessmentHeaderHTML(period){
  const years=dashboardYears(2,period.year).filter(y=>y<=Number(DATA_CUTOFF.slice(0,4)));
- return '<span class="period-segment" role="group" aria-label="考核指标"><button type="button" data-nsp-metric="sales">销售成功</button><button type="button" data-nsp-metric="returns">退货达标</button></span><select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
+ return '<select data-nsp-assess-year aria-label="考核年份">'+years.map(y=>'<option value="'+y+'" '+(y===period.year?'selected':'')+'>'+y+'年</option>').join('')+'</select><span class="period-segment" role="group" aria-label="考核视图">'+[['quarter','季度总览'],['year','年度考核']].map(([key,label])=>'<button type="button" data-nsp-assess-kind="'+key+'" aria-pressed="'+(period.mode===key)+'">'+label+'</button>').join('')+'</span>';
 }
 // 保留年份触发器和周期按钮，期间变化只更新选项与选中状态，避免重复挂载测量。
 function nspRenderAssessmentHeader(host,period){

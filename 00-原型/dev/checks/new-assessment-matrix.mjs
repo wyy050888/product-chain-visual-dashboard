@@ -164,10 +164,16 @@ async function verifyNewReturnDrawer(page){
  await page.locator('#close').click();
  assert.equal(await input.inputValue(),series.shortName);
  await input.fill('');
- await root.locator('[data-nsp-metric="sales"]').click();
+ const titleTabs=page.locator('#dialogsub .nsp-assessment-title-controls');
+ assert.equal(await titleTabs.locator('[data-nsp-metric][aria-pressed=true]').innerText(),'退货达标');
+ await titleTabs.locator('.metric-help').hover();
+ const tip=page.locator('#metric-tooltip:visible');
+ assert.deepEqual(await tip.locator('dt').allTextContents(),['销售成功','退货达标']);
+ assert.match(await tip.innerText(),/当期特批.*实际总退率 ≤ 目标总退率/s);
+ await titleTabs.locator('[data-nsp-metric="sales"]').click();
  assert.equal((await snapshot()).metric,'sales');
  assert.equal(await table.locator('.nsp-return-gap').count(),0);
- await root.locator('[data-nsp-metric="returns"]').click();
+ await titleTabs.locator('[data-nsp-metric="returns"]').click();
  assert.deepEqual(await snapshot(),result);
  await root.locator('[data-nsp-assess-kind="year"]').click();
  assert.equal(await root.locator('.nsp-quarter-group').count(),1);

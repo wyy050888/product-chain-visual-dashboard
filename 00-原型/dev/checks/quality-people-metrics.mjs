@@ -846,12 +846,10 @@ export async function qualityPeopleMetrics(page){
  await tooltip.waitFor({state:'visible'});
  assert.deepEqual(await tooltip.locator('li h5').allTextContents(),shopMetrics);
  assert.deepEqual((await tooltip.locator('li p').first().innerText()).split('\n'),[
-  '按时完成率 = 按时完成数 ÷ 总任务数 × 100%',
-  '总任务数 = 计划拍单月份 ∈ 筛选月份的行数',
-  '已测试数 = 总任务中「拍单测试日期不为空」的行数',
-  '按时完成数 = 已测试中「拍单测试日期 ∈ 计划拍单月份」的行数'
+  '按时完成率 = 计划月内完成测试数 ÷ 本期计划拍单数 × 100%',
+  '按计划拍单月份纳入，有拍单测试日期即计为已测试。'
  ]);
- assert.match(await tooltip.locator('li p').nth(1).innerText(),/拍单测试完成数 = 测试日期在筛选期内的记录数/);
+ assert.match(await tooltip.locator('li p').nth(1).innerText(),/按实际测试日期统计.*测试合格数 ÷ 本期完成测试数/);
  assert.match(await tooltip.locator('li p').last().innerText(),/闭环日期在筛选期内[\s\S]*仅按链群统计/);
  const shopLedger=tooltip.getByRole('link',{name:'《实验室拍单测试记录》',exact:true});
  assert.equal(await shopLedger.getAttribute('href'),'https://alidocs.dingtalk.com/i/nodes/pYLaezmVNeGpmELki5eg9DMPWrMqPxX6');
@@ -876,7 +874,7 @@ export async function qualityPeopleMetrics(page){
   const tip=page.locator('#metric-tooltip.metric-rule-card');
   await tip.waitFor();
   assert.deepEqual(await tip.locator('li h5').allTextContents(),['红线审核','聚量终审、品牌方终审',kind+'终审']);
-  assert.match(await tip.innerText(),/通过数 ÷（已审数 \+ 待审数）.*目标 50%[\s\S]*最终通过数 ÷ 红线符合数.*目标 60%/);
+  assert.match(await tip.innerText(),/红线符合数 ÷ 提需数.*目标 50%[\s\S]*最终通过数 ÷ 红线符合数.*目标 60%/);
   assert.equal(await tip.getByRole('link',{name:kind==='整机'?'《供应商审核-整机审核表》':'《供应商审核-零部件审核表》'}).getAttribute('href'),kind==='整机'?'https://alidocs.dingtalk.com/i/nodes/wva2dxOW4YkqOjK3IL24kZQmVbkz3BRL':'https://alidocs.dingtalk.com/i/nodes/Exel2BLV5zgqON4ptqOvPdENJgk9rpMq');
   await help.press('Escape');
  }
@@ -949,7 +947,7 @@ export async function qualityPeopleMetrics(page){
  await revisionTip.waitFor();
  assert.deepEqual(await revisionTip.locator('li h5').allTextContents(),['文件修订落地','受控分类归档数']);
  assert.match(await revisionTip.innerText(),/按时受控数 ÷ 计划数/);
- assert.match(await revisionTip.innerText(),/本期计划中有文件受控时间/);
+ assert.match(await revisionTip.innerText(),/已记录受控时间即计为已受控/);
  await revisionHelp.press('Escape');
  const completionColumns=['计划数 / 已受控','按时完成率'];
  assert.deepEqual(await revision.locator('thead tr:last-child th').allTextContents(),[...completionColumns,'流程','SOP','表单','制度']);

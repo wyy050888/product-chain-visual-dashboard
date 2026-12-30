@@ -9,7 +9,7 @@ function qcFocusFixes(blocks,chain,period){
  const target=i=>full?qcCorrectionPeriodTarget(period,qcCorrectionTargetFields[i][0]):null;
  const cap=target(0),aim=target(1);
  const help=g=>dept?'':qcRoleMetricHelp(g,g.label);
- const head=dept?qcRuleHelpButton('查看品质整改指标口径',{...qcAccountSource,summary:'按立项日期统计数量，按核算期统计投入和盈亏。数据源：'+qcAccountSource.emphasis,
+ const head=dept?qcRuleHelpButton('查看品质整改指标口径',{...qcAccountSource,summary:'立项数按立项日期统计。投入和盈亏按核算期统计：首批看闭环月，续批看出货月。数据源：'+qcAccountSource.emphasis,
   items:[['整改闭环率','已闭环数 ÷ 应闭环数。新品和老品分别汇总分子、分母后计算。'],['目标范围','立项、投入和盈亏目标按部门整体考核。新品、老品闭环率目标不同时分列展示。']]}):'';
  const group=(label,value,goal='',miss=false)=>`<div><label>${label}</label><strong class="${miss?'red':''}">${value}</strong>${goal?'<small>'+goal+'</small>':''}</div>`;
  const quantity=n=>n+'<small>个</small>';

@@ -28,6 +28,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
  const filters=context.filters??nspDrawerFilters(),sort={key:'gsv',direction:'desc'};
  openModal('新品考核明细','<div class="nsp-assessment"><div class="nsp-assessment-head-controls" data-nsp-assessment-controls role="group" aria-label="考核筛选"></div><div data-nsp-assessment-summary></div><div class="nsp-assessment-detail-toolbar" data-nsp-assessment-detail-header></div><div class="up-table" data-nsp-assessment-table data-preserve-terms></div><div data-nsp-assessment-pages></div></div>',false);
  const root=$('#dialogbody .nsp-assessment');
+ const tabs=nspAssessmentMetricTabs();
+ $('#dialogsub').replaceChildren(tabs);
  const header=root.querySelector('[data-nsp-assessment-controls]');
  const selectData=()=>{
   if(!matrix.groups.some(group=>group.key===chain))chain='all';
@@ -43,7 +45,7 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
   if(!matrices.has(key))matrices.set(key,nspAssessmentMatrix(period.year,period.mode==='year',cutoff,filters,{metric,totalLabel:context.totalLabel}));
   matrix=matrices.get(key);selectData();
   root.dataset.metric=metric;
-  for(const tab of header.querySelectorAll('[data-nsp-metric]'))tab.setAttribute('aria-pressed',String(tab.dataset.nspMetric===metric));
+  for(const tab of tabs.querySelectorAll('[data-nsp-metric]'))tab.setAttribute('aria-pressed',String(tab.dataset.nspMetric===metric));
   nspRenderAssessmentHeader(header,period);
   root.querySelector('[data-nsp-assessment-summary]').innerHTML=nspAssessmentMatrixHTML(matrix,quarter,chain,result);
   fillTable();nspUpdateAssessmentMatrixSelection(root,quarter,chain,result);
@@ -68,7 +70,7 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
   if(!e.target.matches('[data-nsp-assess-year]'))return;
   period.year=Number(e.target.value);matrices.clear();chain='all';page=1;render();
  };
- header.onclick=e=>{
+ tabs.onclick=e=>{
   const tab=e.target.closest('[data-nsp-metric]');
   if(tab&&tab.dataset.nspMetric!==metric){
    metric=tab.dataset.nspMetric;result='all';page=1;
@@ -76,6 +78,8 @@ function nspOpenAssessment(initial=null,result='all',mode=null,metric='sales',co
    root.querySelector('[data-nsp-assessment-table]').scrollLeft=0;
    render();return;
   }
+ };
+ header.onclick=e=>{
   const button=e.target.closest('[data-nsp-assess-kind]');if(!button||button.dataset.nspAssessKind===period.mode)return;
   period.mode=button.dataset.nspAssessKind;page=1;render();
  };
