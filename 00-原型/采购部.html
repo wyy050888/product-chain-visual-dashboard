@@ -16276,7 +16276,8 @@ function scpMountTierLinks(){
   button.focus({preventScroll:true});button.click();
  };
  window.addEventListener('scroll',sync,{passive:true});
- window.addEventListener('resize',sync);sync();
+ window.addEventListener('resize',sync);
+ requestAnimationFrame(sync);
 }
 function scpUpdateTierPeriod(p,field,value){
  if(field==='mode'){

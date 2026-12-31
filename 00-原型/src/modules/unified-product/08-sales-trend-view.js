@@ -18,14 +18,16 @@ function mountSalesTrend(trend,state,points,options){
   trend.kptObserver?.disconnect();
   const viewport=plot.parentElement;
   let width=0;
-  const draw=()=>{
+  // 首次绘制和容器缩放共用尺寸通知，避免插入卡片时同步布局整页。
+  trend.kptObserver=new ResizeObserver(()=>{
+   if(!viewport.isConnected||width===viewport.clientWidth)return;
    width=viewport.clientWidth;
+   if(!width)return;
+   const overflow=plot.clientWidth-width;
    kpmDrawSalesPlot(plot,points,state,options);
    // 窄屏首次进入时露出最新一期。
-   if(width&&plot.clientWidth>width)viewport.scrollLeft=viewport.scrollWidth-width;
-  };
-  draw();
-  trend.kptObserver=new ResizeObserver(()=>{if(width!==viewport.clientWidth)draw()});
+   if(overflow>0)viewport.scrollLeft=overflow;
+  });
   trend.kptObserver.observe(viewport);
  }
  trend.onclick=event=>{

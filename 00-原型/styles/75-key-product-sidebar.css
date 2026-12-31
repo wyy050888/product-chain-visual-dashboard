@@ -42,7 +42,7 @@
  mask-image:linear-gradient(225deg,#000 15%,transparent 85%);
 }
 #matrix.kpm-main .kpm-statistics-totals dt{grid-area:1/1/2/-1;align-self:center;color:var(--ink);font-size:var(--type-card);font-weight:var(--weight-heading);line-height:22px}
-#matrix.kpm-main .kpm-statistics-totals>div:has(.kpm-stat-comparison) dt{grid-column-end:3}
+#matrix.kpm-main .kpm-statistics-totals>:is(.kpm-spu-efficiency,.kpm-price-average):not(.kpm-actual-only) dt{grid-column-end:3}
 #matrix.kpm-main .kpm-statistics-totals dd{margin:8px 0 0;color:var(--color-primary-data);font-size:var(--type-kpi);font-weight:var(--weight-heading);line-height:32px;font-variant-numeric:tabular-nums}
 #matrix.kpm-main .kpm-statistics-totals dd:first-of-type{grid-area:2/1;display:flex;align-items:baseline;white-space:nowrap}
 #matrix.kpm-main .kpm-statistics-totals>div>:is(dd:first-of-type,.kpm-stat-trend){align-self:baseline}
@@ -145,7 +145,7 @@
  #matrix.kpm-main .kpm-statistics-totals .kpm-stat-trend{margin-left:8px}
 }
 @container kpm-stat-card (width < 340px){
- #matrix.kpm-main .kpm-statistics-totals>div:has(.kpm-stat-comparison) dt{grid-column-end:-1}
+ #matrix.kpm-main .kpm-statistics-totals>:is(.kpm-spu-efficiency,.kpm-price-average):not(.kpm-actual-only) dt{grid-column-end:-1}
  #matrix.kpm-main .kpm-statistics-totals .kpm-stat-comparison{
   grid-area:3/1/4/-1;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:8px
  }

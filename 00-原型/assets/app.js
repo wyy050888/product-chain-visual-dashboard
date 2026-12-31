@@ -18802,14 +18802,16 @@ function mountSalesTrend(trend,state,points,options){
   trend.kptObserver?.disconnect();
   const viewport=plot.parentElement;
   let width=0;
-  const draw=()=>{
+  // 首次绘制和容器缩放共用尺寸通知，避免插入卡片时同步布局整页。
+  trend.kptObserver=new ResizeObserver(()=>{
+   if(!viewport.isConnected||width===viewport.clientWidth)return;
    width=viewport.clientWidth;
+   if(!width)return;
+   const overflow=plot.clientWidth-width;
    kpmDrawSalesPlot(plot,points,state,options);
    // 窄屏首次进入时露出最新一期。
-   if(width&&plot.clientWidth>width)viewport.scrollLeft=viewport.scrollWidth-width;
-  };
-  draw();
-  trend.kptObserver=new ResizeObserver(()=>{if(width!==viewport.clientWidth)draw()});
+   if(overflow>0)viewport.scrollLeft=overflow;
+  });
   trend.kptObserver.observe(viewport);
  }
  trend.onclick=event=>{
@@ -24440,7 +24442,10 @@ function kpmMountMarket(root,period,end){
  function select(i){
   const card=cards[i];
   kpmSelectedMarket=key(card);
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  buttons.forEach((b,j)=>{
+   b.setAttribute('aria-pressed',i===j);
+   b.closest('div').classList.toggle('km-selected',i===j);
+  });
   const chart=root.querySelector('.kpm-market-chart');
   chart.innerHTML=`<div class="km-head"><strong>市占率趋势</strong><span>${name(card)}</span>
    <div class="km-legend"><i></i>市占率<i></i>排名未达年度目标</div></div>
@@ -24507,7 +24512,10 @@ function kpmMarketHover(viewport,points){
   const active=viewport.querySelector('[data-market-point]:focus-visible');
   if(active)show(active);else hide();
  };
- viewport.scrollLeft=viewport.scrollWidth;
+ dashboardQueueLayout(viewport,host=>{
+  const end=host.scrollWidth-host.clientWidth;
+  if(end>0)return ()=>{host.scrollLeft=end};
+ });
 }
 // 在所选经营范围内先汇总整期销量和退货件数，再判断是否动销。
 function kpmHasSales(facts){return !!facts&&(facts.netSales??(facts.sales-facts.returned))>0}
@@ -25875,7 +25883,8 @@ function scpMountTierLinks(){
   button.focus({preventScroll:true});button.click();
  };
  window.addEventListener('scroll',sync,{passive:true});
- window.addEventListener('resize',sync);sync();
+ window.addEventListener('resize',sync);
+ requestAnimationFrame(sync);
 }
 function scpUpdateTierPeriod(p,field,value){
  if(field==='mode'){

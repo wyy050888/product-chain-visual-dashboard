@@ -19,7 +19,10 @@ function kpmMountMarket(root,period,end){
  function select(i){
   const card=cards[i];
   kpmSelectedMarket=key(card);
-  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  buttons.forEach((b,j)=>{
+   b.setAttribute('aria-pressed',i===j);
+   b.closest('div').classList.toggle('km-selected',i===j);
+  });
   const chart=root.querySelector('.kpm-market-chart');
   chart.innerHTML=`<div class="km-head"><strong>市占率趋势</strong><span>${name(card)}</span>
    <div class="km-legend"><i></i>市占率<i></i>排名未达年度目标</div></div>
@@ -86,5 +89,8 @@ function kpmMarketHover(viewport,points){
   const active=viewport.querySelector('[data-market-point]:focus-visible');
   if(active)show(active);else hide();
  };
- viewport.scrollLeft=viewport.scrollWidth;
+ dashboardQueueLayout(viewport,host=>{
+  const end=host.scrollWidth-host.clientWidth;
+  if(end>0)return ()=>{host.scrollLeft=end};
+ });
 }
