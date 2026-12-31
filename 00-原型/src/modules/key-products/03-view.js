@@ -25,9 +25,10 @@ function kpmRender(){kpmCloseChartZoom(false);kpmHidePointTooltip();return withP
  kpmRenderScopeTabs(section,rows);
  const plot=section.querySelector('.matrixplot');
  if(!plot.querySelector('.kpm-grade-summary'))plot.innerHTML=`<div class="kpm-chart-head"><h3 id="kpm-matrix-heading">产品经营矩阵</h3><div class="kpm-chart-legend">${kpmChartLegend()}</div><div class="kpm-chart-actions"><button type="button" class="kpm-expand" data-kpm-expand aria-expanded="false">查看分布图</button></div></div><div class="kpm-grade-summary" role="region" aria-labelledby="kpm-matrix-heading" tabindex="0"></div><div id="matrixchart"></div>`;
- dashboardRenderMarkup(plot.querySelector('.kpm-grade-summary'),kpmGradeSummaryTables(base));
+ const grades=kpmGradeSummary(base);
+ dashboardRenderMarkup(plot.querySelector('.kpm-grade-summary'),kpmGradeSummaryTables(grades));
  dashboardRenderMarkup(plot.querySelector('#matrixchart'),kpmChart(base,base));
- kpmRenderSidebar(scope,managementRows,base);
+ kpmRenderSidebar({...scope,grades},managementRows,base);
  kpmSyncGradeSelection(section);
  kpmRenderDetails(rows);
  const priceHost=section.querySelector('[data-kpm-price-host=main]');

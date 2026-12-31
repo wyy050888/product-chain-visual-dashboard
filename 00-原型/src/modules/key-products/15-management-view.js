@@ -10,12 +10,14 @@ function kpmGradeGap(count,target){
  const gap=count-target;
  return `<span class="kpm-grade-gap${gap<0?' red':gap>0?' green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span>`;
 }
-function kpmGradeSummaryTables(rows){
+function kpmGradeSummary(rows){
  const period=periodFor('matrix');
  const goals=kpmCompanyGoalsAvailable()&&['month','quarter','year'].includes(period.mode)?ptGradeGoals(period,'',true):{};
+ return {goals,structure:kpmManagementStructure(rows)};
+}
+function kpmGradeSummaryTables({goals,structure}){
  const compare=Object.values(goals).some(Number.isFinite);
-
- const structure=kpmManagementStructure(rows),groups=structure.filter(group=>group.level!=='unrated');
+ const groups=structure.filter(group=>group.level!=='unrated');
  // 两图共用占比刻度，条尾预留金额宽度。
  const peak=Math.max(1,...groups.flatMap(group=>[group.share,group.operating.share]));
  const row=(level,facts,operating)=>{

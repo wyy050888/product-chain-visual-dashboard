@@ -328,6 +328,19 @@ export async function keyProductStatistics(page){
  const comparisonsByYear=new Map();
  const reconcile=async(filtered=false,annual=false)=>{
   const total=await numbers();
+  const sa=await root.evaluate(root=>{
+   const rows=['S','A'].map(level=>root.querySelector('.kpm-summary-grade[data-kpm-summary-level="'+level+'"]'));
+   const actual=rows.reduce((sum,r)=>sum+parseInt(r.cells[3].textContent),0);
+   const target=rows.reduce((sum,r)=>sum+parseInt(r.querySelector('.kpm-grade-goal')?.textContent),0);
+   const read=key=>root.querySelector('[data-kpm-sa-'+key+']').textContent.trim();
+   return {actual,target,values:['actual','target','gap','rate'].map(read)};
+  });
+  const gap=sa.actual-sa.target;
+  assert.deepEqual(sa.values,[
+   '实际 '+sa.actual+' 个',Number.isFinite(sa.target)?'目标 '+sa.target+' 个':'目标 —',
+   Number.isFinite(gap)?'差额 '+(gap>0?'+':'')+gap+' 个':'差额 —',
+   sa.target>0?(sa.actual*100/sa.target).toFixed(1)+'%':'—'
+  ],'SA 数量和目标与全部产品等级分布一致');
   assert(await stats.locator('.kpm-stat-chart').evaluate(chart=>['spu','sku'].every(key=>{
    const top=chart.querySelector('.kpm-stat-tick:last-child [data-kpm-axis="'+key+'"]');
    const maximum=Number(top.textContent.replaceAll(',',''));
@@ -454,7 +467,14 @@ export async function keyProductStatistics(page){
   assert(await metrics.evaluateAll(cards=>cards.every(card=>card.scrollHeight<=card.clientHeight+1&&[...card.children].every(node=>
    node.scrollWidth<=node.clientWidth+1&&(node.matches('.kpm-stat-comparison')||node.clientHeight<=parseFloat(getComputedStyle(node).lineHeight)+1)))),width+'px 品效和平均单价数值及标题各占一行');
   assert.equal(await stats.locator('.kpt-row:visible').count(),6);
-  assert(await stats.locator('.kpm-statistics-totals>div').evaluateAll(cards=>cards.every(card=>{
+  assert.equal(await totals.locator(':scope>div').count(),5);
+  assert(await totals.locator('.kpm-sa:nth-child(3)').evaluate(card=>{
+   const rect=key=>card.querySelector('[data-kpm-sa-'+key+']').getBoundingClientRect();
+   const actual=rect('actual'),gap=rect('gap'),rate=rect('rate');
+   return Math.abs(actual.top+actual.height/2-gap.top-gap.height/2)<1&&actual.right<gap.left&&
+    (rate.right<=actual.left||rate.bottom<=actual.top)&&gap.right<=card.getBoundingClientRect().right;
+  }),width+'px SA 实际和差额同行且不遮挡达成率');
+  assert(await stats.locator('.kpm-statistics-totals>div:not(.kpm-sa)').evaluateAll(cards=>cards.every(card=>{
    const actual=card.querySelector('dd');
    const value=actual.getBoundingClientRect(),trend=card.querySelector('.kpm-stat-trend').getBoundingClientRect();
    const gap=trend.left-value.right;
@@ -523,7 +543,7 @@ export async function keyProductStatistics(page){
    chartRows:new Set([...section.querySelectorAll('.kpm-statistics-layout>section')].map(chart=>chart.offsetTop)).size,
    cardRows:new Set([...section.querySelectorAll('.kpm-statistics-totals>div')].map(card=>card.offsetTop)).size,
    fullCharts:[...section.querySelectorAll('.kpm-stat-chart-body,.kpm-statistics-layout>section,.kpm-statistics-totals>div,[data-kpm-price-band],.kpm-price-bands .kpm-gsv-track')].every(host=>host.scrollWidth<=host.clientWidth+1&&host.scrollHeight<=host.clientHeight+1)}));
-  assert.deepEqual(layout,{fit:true,order:true,columns,chartRows:columns===2?1:2,cardRows:width<=768?2:1,fullCharts:true},`${width}px 产品统计布局`);
+  assert.deepEqual(layout,{fit:true,order:true,columns,chartRows:columns===2?1:2,cardRows:width<=390?3:width<=768?2:1,fullCharts:true},`${width}px 产品统计布局`);
   for(const tab of ['分品牌','分类目']){
    await switchTo(tab);
    assert(await stats.locator('.kpm-stat-chart').evaluate(chart=>{

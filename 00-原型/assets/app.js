@@ -23298,9 +23298,10 @@ function kpmRender(){kpmCloseChartZoom(false);kpmHidePointTooltip();return withP
  kpmRenderScopeTabs(section,rows);
  const plot=section.querySelector('.matrixplot');
  if(!plot.querySelector('.kpm-grade-summary'))plot.innerHTML=`<div class="kpm-chart-head"><h3 id="kpm-matrix-heading">产品经营矩阵</h3><div class="kpm-chart-legend">${kpmChartLegend()}</div><div class="kpm-chart-actions"><button type="button" class="kpm-expand" data-kpm-expand aria-expanded="false">查看分布图</button></div></div><div class="kpm-grade-summary" role="region" aria-labelledby="kpm-matrix-heading" tabindex="0"></div><div id="matrixchart"></div>`;
- dashboardRenderMarkup(plot.querySelector('.kpm-grade-summary'),kpmGradeSummaryTables(base));
+ const grades=kpmGradeSummary(base);
+ dashboardRenderMarkup(plot.querySelector('.kpm-grade-summary'),kpmGradeSummaryTables(grades));
  dashboardRenderMarkup(plot.querySelector('#matrixchart'),kpmChart(base,base));
- kpmRenderSidebar(scope,managementRows,base);
+ kpmRenderSidebar({...scope,grades},managementRows,base);
  kpmSyncGradeSelection(section);
  kpmRenderDetails(rows);
  const priceHost=section.querySelector('[data-kpm-price-host=main]');
@@ -23817,12 +23818,14 @@ function kpmGradeGap(count,target){
  const gap=count-target;
  return `<span class="kpm-grade-gap${gap<0?' red':gap>0?' green':''}">${gap>0?'+':''}${kpmProductCountValue(gap)}</span>`;
 }
-function kpmGradeSummaryTables(rows){
+function kpmGradeSummary(rows){
  const period=periodFor('matrix');
  const goals=kpmCompanyGoalsAvailable()&&['month','quarter','year'].includes(period.mode)?ptGradeGoals(period,'',true):{};
+ return {goals,structure:kpmManagementStructure(rows)};
+}
+function kpmGradeSummaryTables({goals,structure}){
  const compare=Object.values(goals).some(Number.isFinite);
-
- const structure=kpmManagementStructure(rows),groups=structure.filter(group=>group.level!=='unrated');
+ const groups=structure.filter(group=>group.level!=='unrated');
  // 两图共用占比刻度，条尾预留金额宽度。
  const peak=Math.max(1,...groups.flatMap(group=>[group.share,group.operating.share]));
  const row=(level,facts,operating)=>{
@@ -24636,9 +24639,13 @@ function kpmStatAttainment(rate){
  return `<span class="kpm-attainment-tag ${rate===null?'muted':status(rate)}" title="年度实际值 ÷ 年度目标">达成率 <b data-kpm-attainment>${value}</b></span>`;
 }
 
+function kpmStatHeading(name,formula,label){
+ return `<dt>${label?esc(label)+' ':''}${name}<button type="button" class="metric-help" aria-label="查看${name}指标口径" data-metric-rule-title="计算规则" data-metric-rule="${esc(formula)}"></button></dt>`;
+}
+
 function kpmStatisticCard({card,label,name,formula,actual,comparison}){
  return `<div class="${card}${comparison?'':' kpm-actual-only'}">
-  <dt>${label?esc(label)+' ':''}${name}<button type="button" class="metric-help" aria-label="查看${name}指标口径" data-metric-rule-title="计算规则" data-metric-rule="${esc(formula)}"></button></dt>
+  ${kpmStatHeading(name,formula,label)}
   ${actual}
   ${comparison?`<dd class="kpm-stat-comparison" data-metric-help-disabled>
    <span>${comparison.year}年目标 ${comparison.target}</span>
@@ -24738,9 +24745,24 @@ function kpmSoldCard(key,actual,previous){
   ${kpmStatTrend(actual,previous)}</div>`;
 }
 
+function kpmSaCard({goals,structure}){
+ const count=structure.reduce((sum,group)=>sum+(['S','A'].includes(group.level)?group.count:0),0);
+ const target=ltAggregate([goals.S,goals.A]).value;
+ const {gap,rate,tone}=kpmStatComparison(count,target);
+ const quantity=value=>value===null?'—':`<b>${fmt(value)}</b> 个`;
+ return `<div class="kpm-sa">
+  ${kpmStatHeading('SA 目标达成率','全部产品中，SA 目标达成率 =（S 级 SPU 数 + A 级 SPU 数）÷（S 级目标 + A 级目标）× 100%')}
+  <dd data-kpm-sa-rate${tone==='red'?' class="target-missed"':''}>${rate===null?'—':fmt(rate,1)+'%'}</dd>
+  <dd class="kpm-sa-comparison" data-metric-help-disabled>
+   <span data-kpm-sa-target>目标 ${quantity(target)}</span>
+   <span class="kpm-sa-result"><span data-kpm-sa-actual>实际 ${quantity(count)}</span><span data-kpm-sa-gap class="${tone}">差额 ${gap>0?'+':''}${quantity(gap)}</span></span>
+  </dd>
+ </div>`;
+}
+
 // 趋势末列只作高亮，卡片和分布始终跟随模块时间筛选。
 const kpmTrendView={hidden:[],more:false,tab:'分品牌'};
-function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed}){
+function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed,grades}){
  let section=sidebar.previousElementSibling;
  if(!section?.matches('.kpm-statistics')){
   section=document.createElement('div');section.className='kpm-statistics';sidebar.before(section);
@@ -24765,6 +24787,7 @@ function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed}){
   return `<dl class="kpm-statistics-totals" aria-label="${esc(point.caption||periodShortText(period))}" aria-live="polite">
     ${kpmSoldCard('spu',counts.spu,base.spu)}
     ${kpmSoldCard('sku',counts.sku,base.sku)}
+    ${kpmSaCard(grades)}
     ${kpmSpuEfficiencyCard(efficiency,prev.efficiency.wanPerSpu,annual)}
     ${kpmPriceAverageCard(point.stats.averageCents,prev.averageCents,annual)}
    </dl>`;
