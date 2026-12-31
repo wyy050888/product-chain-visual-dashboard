@@ -7072,19 +7072,19 @@ button.scp-count:focus-visible,.scp-project-link:focus-visible{outline:2px solid
 #matrix.kpm-main .kpm-efficiency-wan{font-size:20px;font-weight:500;line-height:1}
 #matrix.kpm-main .kpm-statistics-totals :is(.kpm-stat-comparison,.kpm-sa-comparison){
  grid-area:1/3/3/4;align-self:center;display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0;
- font-size:13px;font-weight:400;line-height:18px;color:#60758d
+ font-size:12px;font-weight:400;line-height:18px;color:#60758d
 }
 #matrix.kpm-main .kpm-statistics-totals .kpm-sa dt{white-space:nowrap}
 #matrix.kpm-main .kpm-statistics-totals .kpm-sa-comparison{grid-column-start:2;white-space:nowrap}
-#matrix.kpm-main .kpm-sa-comparison b{font-weight:500;color:var(--ink)}
+#matrix.kpm-main :is(.kpm-sa-comparison,.kpm-stat-comparison) b{font-size:inherit;font-weight:500}
+#matrix.kpm-main .kpm-sa-comparison b{display:inline-block;vertical-align:top;color:var(--ink)}
+#matrix.kpm-main .kpm-stat-comparison .unit{line-height:inherit}
 #matrix.kpm-main .kpm-sa-result{display:flex;align-items:center;gap:9px}
-#matrix.kpm-main [data-kpm-sa-gap]{border-radius:4px;padding:1px 6px;font-size:12px;background:color-mix(in srgb,currentColor 9%,transparent)}
+#matrix.kpm-main [data-kpm-sa-gap]{border-radius:4px;padding:1px 6px;background:color-mix(in srgb,currentColor 9%,transparent)}
 #matrix.kpm-main [data-kpm-sa-gap] b{color:inherit}
 #matrix.kpm-main .kpm-stat-comparison>span{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap;flex-wrap:wrap;max-width:100%}
 #matrix.kpm-main .kpm-gap-value{display:inline-flex;align-items:center;gap:6px}
-#matrix.kpm-main .kpm-attainment-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,currentColor 9%,white);font-size:12px;line-height:18px}
-#matrix.kpm-main .kpm-stat-comparison .kpm-attainment-tag b{font-size:inherit}
-#matrix.kpm-main .kpm-stat-comparison b{font-size:inherit;font-weight:500}
+#matrix.kpm-main .kpm-attainment-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,currentColor 9%,white)}
 #matrix.kpm-main .kpm-stat-comparison :is([data-kpm-efficiency-target],[data-kpm-price-target]){color:var(--ink)}
 #matrix.kpm-main .kpm-statistics-totals>div::after{
  content:"";position:absolute;inset:0 0 auto auto;z-index:-1;
@@ -7198,15 +7198,13 @@ button.scp-count:focus-visible,.scp-project-link:focus-visible{outline:2px solid
  #matrix.kpm-main .kpm-statistics-totals>.kpm-sa{grid-column:1/-1}
 }
 @container kpm-stat-card (width < 282px){
- #matrix.kpm-main .kpm-statistics-totals .kpm-sa-comparison{font-size:12px}
  #matrix.kpm-main .kpm-sa-result{gap:5px}
  #matrix.kpm-main [data-kpm-sa-gap]{padding-inline:4px}
 }
 @container kpm-stat-card (width < 218px){
- #matrix.kpm-main .kpm-statistics-totals .kpm-sa-comparison{grid-area:3/1/4/-1;align-items:flex-start;gap:2px;margin-top:6px}
+ #matrix.kpm-main .kpm-statistics-totals .kpm-sa-comparison{grid-area:3/1/4/-1;align-items:flex-start;margin-top:8px}
 }
 @container kpm-stat-card (width < 410px){
- #matrix.kpm-main .kpm-statistics-totals .kpm-stat-comparison{font-size:12px}
  #matrix.kpm-main .kpm-stat-comparison>span{gap:4px}
  #matrix.kpm-main .kpm-statistics-totals .kpm-stat-trend{margin-left:8px}
 }
