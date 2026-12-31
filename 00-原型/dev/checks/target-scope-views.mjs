@@ -205,7 +205,15 @@ export async function targetScopeViews(page){
  console.log('目标独立保存、月度余数、零目标、无目标通过');
  await go('index.html#system-product-market');
  await edit('#pt-rank-brand','测试品牌');
- await edit('#pt-rank-category','电风扇');
+ const picker=page.locator('#pt-rank-category'),panel=page.locator('#pt-category-panel');
+ await picker.click();
+ assert.equal(await panel.locator('[data-level="0"]').count(),5);
+ await panel.getByRole('button',{name:'电风扇',exact:true}).click();
+ await panel.getByRole('button',{name:'循环扇',exact:true}).click();
+ assert.equal(await picker.evaluate(el=>el.value),'');
+ await panel.getByRole('button',{name:'落地循环扇',exact:true}).click();
+ assert.equal(await picker.innerText(),'电风扇 / 循环扇 / 落地循环扇');
+ assert.equal(await panel.isVisible(),false);
  await edit('#pt-rank-limit',6);
  await page.locator('[data-rank-add]').click();
  assert.equal(await page.locator('#pt-market-table [data-rank]').count(),6);
@@ -223,21 +231,25 @@ export async function targetScopeViews(page){
   assert(await block.locator('h4').evaluate(h=>h.scrollWidth<=h.clientWidth+1&&h.querySelector('.pt-market-period').getBoundingClientRect().right>=h.getBoundingClientRect().right-1));
  };
  await checkPeriod(dept,'2026/10/01');
- assert.equal(await page.locator('#pc-people-metrics .pt-market-summary').count(),1);
+ const environment=page.locator('[data-pc-metric-person="张晓阳"] .pt-market-summary');
+ const cleaning=page.locator('[data-pc-metric-person="潘东跃"] .pt-market-summary');
+ assert.deepEqual(await environment.locator('dt').allTextContents(),['创维 · 电风扇','创维 · 电暖器','测试品牌 · 落地循环扇']);
+ assert.deepEqual(await cleaning.locator('dt').allTextContents(),['苏泊尔 · 吸尘器','苏泊尔 · 洗地机','苏泊尔 · 除螨仪']);
  await page.evaluate(()=>{
   window.brandShareRankRows=[{year:2026,rank:4},{year:2026,mode:'month',value:11,rank:8},{year:2026,mode:'month',value:12,rank:7}]
-   .map(row=>({...row,brand:'测试品牌',category:'电风扇'}));
+   .map(row=>({...row,brand:'测试品牌',category:'落地循环扇'}));
  });
  for(const [mode,start,rank] of [['month','2026/12/01','第 7 名'],['year','2026/01/01','第 4 名'],['quarter','2026/10/01','—']]){
   await page.locator('[data-pc-people-mode="'+mode+'"]').click();
   await checkPeriod(dept,start);
-  const titles=await page.locator('#pc-people-metrics [data-pc-metric-group="structure"] h4').allTextContents();
-  const prefix={month:'12月',quarter:'Q4',year:'26年'}[mode];
-  assert(titles.length>1&&titles.every(t=>t.trim()===prefix+'上新产品结构'),'汇总与个人结构标题同步显示'+prefix);
+  const titles=await page.locator('#pc-people-metrics [data-pc-metric-group="structure"] thead tr:first-child th:nth-child(2)').allTextContents();
+  const prefix={month:'12月',quarter:'Q4',year:'2026年'}[mode];
+  assert(titles.length>1&&titles.every(t=>t.trim().startsWith(prefix+'上新')),'汇总与个人产品等级结构表头同步显示'+prefix);
   const actual=dept.locator('.pt-market-summary dd b').last();
   assert.equal(await actual.innerText(),rank);
   assert.equal(await actual.evaluate(b=>b.classList.contains('target-missed')),mode==='month');
-  assert.equal(await page.locator('#pc-people-metrics .pt-market-summary').count(),1);
+  assert.equal(await environment.locator('dd b').last().innerText(),rank);
+  assert.equal(await environment.locator('.pt-market-period').innerText(),await dept.locator('.pt-market-period').innerText());
  }
  await go('index.html#matrix');
  await checkPeriod(page.locator('#matrix'));

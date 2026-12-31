@@ -570,6 +570,7 @@
       "src/modules/product-center/21-people-december-samples.js",
       "src/modules/product-center/22-people-outcomes.js",
       "src/modules/product-center/23-dashboard-model.js",
+      "src/modules/product-center/24-dashboard-overview.js",
       "src/modules/product-center/24-dashboard-cards.js",
       "src/modules/product-center/09-brand-plan.js",
       "src/modules/product-center/10-risk-model.js",

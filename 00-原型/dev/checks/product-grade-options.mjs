@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 async function verifyOrigins(page, initial) {
   const group = page.locator('#nsp-origin-tabs');
-  const choices = ['运营提需', '采购自推', '产品提需'];
+  const choices = ['A类', 'B类'];
+  assert.equal(await group.locator('.nsp-tab-label').innerText(), '自选类型');
   const tab = value => group.locator('[data-nsp-origin="' + value + '"]');
   assert(await group.isVisible());
   assert.deepEqual(await group.locator('button').evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['全部', ...choices]);
@@ -25,14 +26,14 @@ async function verifyOrigins(page, initial) {
   await tab('all').click();
   assert.equal(await page.evaluate(() => dashboardNewProductsSnapshot().filtered.filter(row => row.inNewPool).length), pool.length);
   await tab('all').press('ArrowRight');
-  assert.equal(await tab('运营提需').getAttribute('aria-pressed'), 'true');
+  assert.equal(await tab(choices[0]).getAttribute('aria-pressed'), 'true');
 }
 
 export async function productGradeOptions(page) {
   await page.waitForFunction(() => document.documentElement.dataset.dashboardBoot === 'ready');
   await page.locator('a[href="#new"]').click();
   const tabs = page.locator('#nsp-project-tabs [data-nsp-project]');
-  assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(node => node.dataset.nspProject)), ['all', '自研', '自选', '-']);
+  assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(node => node.dataset.nspProject)), ['all', '自研', '自选', '产品迭代', '-']);
   const initial = await page.evaluate(() => dashboardNewProductsSnapshot());
   const help = page.locator('#nsp-season-tabs > .metric-help');
   const tip = page.locator('#metric-tooltip');
@@ -72,7 +73,8 @@ export async function productGradeOptions(page) {
   await page.locator('#time-new [data-time-mode="month"]').click();
   assert.equal(await title.innerText(), '自选新品专项管控');
   assert.equal(await title.locator('[data-nsp-assessment-help]').count(), 1);
-  await page.locator('#time-new [data-time-mode="day"]').click();
+  // 和下方基准快照使用同一期间，避免拿季度合计校验日区间。
+  await page.locator('#time-new [data-time-mode="' + initial.period.mode + '"]').click();
   await verifyOrigins(page, initial);
   const projectType = '-';
   assert(pool.some(row => row.developmentType === projectType));

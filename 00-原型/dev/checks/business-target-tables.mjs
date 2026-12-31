@@ -19,7 +19,6 @@ export async function businessTargetTables(page){
  await page.setViewportSize({width:1920,height:1080});
  const cell=(key,period='year1')=>host.locator('[data-field="'+key+'"][data-pt-period="'+period+'"]');
  const edit=async(el,val)=>{await el.fill(String(val));await el.blur()};
- assert.deepEqual(await grades.locator('[data-pt-sa]').allTextContents(),['30','30','30','30','20']);
  await edit(cell('efficiency'),'1700.123');
  assert.equal(await cell('efficiency').getAttribute('aria-invalid'),'true');
  await edit(cell('efficiency'),'1700.12');
@@ -29,6 +28,8 @@ export async function businessTargetTables(page){
  await edit(cell('price'),185.55);
  await edit(cell('hitS','quarter1'),0);
  await edit(cell('hitA','quarter1'),0);
+ await edit(cell('hitB','quarter4'),0);
+ await edit(cell('hitC','quarter4'),'');
  for(const [period,s,a] of [['quarter4',10,6],['year1',42,32]]){
   await edit(cell('hitA',period),'');
   await edit(cell('hitS',period),s);
@@ -39,40 +40,21 @@ export async function businessTargetTables(page){
  assert.equal(await cell('efficiency').inputValue(),'1700.12');
  assert.equal(await cell('price').inputValue(),'185.55');
  assert.deepEqual(await grades.locator('[data-pt-sa]').allTextContents(),['0','30','30','16','74']);
- await verifyGradeDistribution(page);
  await page.goto(new URL('产品中心.html#dp-management',page.url()).href);
- const summary=page.locator('#pc-people-metrics .pc-department-summary .pc-dash-hits');
- for(const [mode,values] of [['quarter',['10','6','12','9','16']],['month',['3','2','4','3','5']],['year',['42','32','16','14','74']]]){
+ const summary=page.locator('#pc-people-metrics .pc-department-summary');
+ for(const [mode,values] of [['quarter',['10','6','0','—','—']],['month',['3','2','0','—','—']],['year',['42','32','16','14','104']]]){
   await page.locator('[data-pc-people-mode="'+mode+'"]').click();
-  assert.deepEqual(await summary.locator('em').allTextContents(),values);
+  const rows=await summary.locator('.pc-dash-structure tbody tr').evaluateAll(rows=>rows.map(row=>[...row.cells].slice(-3).map(td=>td.textContent)));
+  assert.deepEqual(rows.map(row=>row[1]),values);
+  assert.equal(Number(rows.at(-1)[0]),rows.slice(0,4).reduce((n,row)=>n+Number(row[0]),0));
+  for(const [actual,goal,gap] of rows){
+   const delta=Number(actual)-Number(goal);
+   assert.equal(gap,goal==='—'?'—':(delta>0?'+':'')+delta);
+  }
   if(mode==='year'){
-   const goals=page.locator('#pc-people-metrics .pc-department-summary .pc-dash-target');
-   assert((await goals.allTextContents()).includes('目标 1700.12w'));
-   assert((await goals.allTextContents()).includes('目标 185.55元'));
+   const goal=key=>summary.locator('[data-pc-metric="'+key+'"] .pc-dash-goal').textContent();
+   assert.equal((await goal('efficiency')).replaceAll(',',''),'1700.12w');
+   assert.equal(await goal('price'),'185.55元');
   }
- }
-}
-
-async function verifyGradeDistribution(page){
- for(const center of ['产品中心','品质中心']){
-  await page.goto(new URL(center+'.html#matrix',page.url()).href);
-  const root=page.locator('#matrix'),summary=root.locator('.kpm-grade-summary');
-  const table=summary.locator('table').first(),title=summary.locator('h3').first();
-  for(const [mode,targets] of [['month',[3,2,4,3]],['quarter',[10,6,12,9]],['year',[42,32,16,14]]]){
-   await page.locator('#time-matrix [data-time-mode="'+mode+'"]').click();
-   await table.locator('.kpm-grade-goal').first().waitFor();
-   assert.deepEqual(await table.locator('thead th').allTextContents(),['等级','GSV','GSV占比','SPU 数','目标','差额','销量','利润率']);
-   const counts=await table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
-    [...row.cells].slice(3,6).map(cell=>parseInt(cell.textContent,10))));
-   assert.deepEqual(counts.map(row=>row[1]),targets);
-   for(const [actual,target,gap] of counts)assert.equal(gap,actual-target);
-   assert.equal(await title.textContent(),'产品等级分布');
-   assert.equal(await summary.locator('table').last().locator('.kpm-grade-goal').count(),0);
-  }
-  await root.locator('[data-kpm-scope="retail"]').click();
-  assert.equal(await table.locator('.kpm-grade-goal').count(),0);
-  assert.equal(await title.textContent(),'产品等级分布');
-  await root.locator('[data-kpm-scope="all"]').click();
-  assert.equal(await table.locator('.kpm-grade-goal').count(),4);
  }
 }

@@ -45,13 +45,16 @@ function nspAssessmentLaunchQuarterTag(launch){
 function nspReturnDetailCells(product){
  const {member,main,returnTarget,receivedTarget,passed}=product.returnAssessment;
  const selected={...product,spuId:member.spuId,members:[member],primarySales:{channel:main.platform}};
- const actual=(rate,target)=>{
-  const gap=Number.isFinite(rate)&&Number.isFinite(target)?rate-target:null;
-  return upPercent(rate)+'<small class="nsp-return-gap">偏差 '+rpDeviationGapText(gap)+'</small>';
+ const actual=(rate,target,kind)=>{
+  const rule=rpQualityReturnRule(rate,target,kind);
+  const value='<span class="'+rule.tone+'">'+upPercent(rate)+'</span>';
+  if(!rule.target)return value;
+  const comparison=rpTargetText({...rule,target:'偏差 '+rpDeviationGapText(rate-target)});
+  return value+'<small class="nsp-return-gap '+rule.targetTone+'">'+comparison+'</small>';
  };
  return [nspSpuCell(selected),esc(product.shortName),upMoney(main.gsvCents),
-  upPercent(returnTarget),actual(main.returnRate,returnTarget),upPercent(receivedTarget),
-  actual(main.receivedRate,receivedTarget),upPercent(upUnreceivedRate(main)),
+  upPercent(returnTarget),actual(main.returnRate,returnTarget,'return'),upPercent(receivedTarget),
+  actual(main.receivedRate,receivedTarget,'received'),upPercent(upUnreceivedRate(main)),
   passed?'<span class="green">达标</span>':'<span class="red">未达标</span>',nspSpuPicker(selected,true)];
 }
 function nspAssessmentDetailCells(product,assessment){

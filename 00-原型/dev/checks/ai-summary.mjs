@@ -25,7 +25,7 @@ function verifyDecisions(){
  const context=businessRuleContext({
   fmt:(n,d=0)=>Number(n).toFixed(d),upPercent:n=>Number.isFinite(n)?n.toFixed(1)+'%':'—',upMoney:n=>(n/1000000).toFixed(1)+'w',
   aiToday:()=> '2026-10-15',shiftDate:(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)},
-  upStockModel:()=>({rows:[{code:'DEMO-SKU01'}]}),upIdentity:()=>({sourceRow:2}),pfIdentity:p=>({isNew:p.cohort==='new'}),
+  upStockModel:()=>({rows:[{code:'DEMO-SKU01'}]}),upIdentity:()=>({sourceRow:2}),pfIdentity:p=>({isNew:p.cohort==='new'}),nspEligibleProduct:p=>p.cohort==='new'&&p.developmentType!=='品质整改',
   rpLossReturnTarget:()=>15,qrPlatforms:['天猫','抖音'],qrObservation:()=>({}),upViolationRows:()=>[],
   rpQualityChangeValue:(a,b)=>b?(a-b)/b*100:null,rpComparisonText:n=>n===null?'环比—':'环比'+n.toFixed(1)+'%',
   ccOpportunityRows:()=>[],upTodoId:(s,d)=>s.start+'|'+d,upTodos:{}

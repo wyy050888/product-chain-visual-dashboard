@@ -1,7 +1,7 @@
-// 生命周期完成事实仍按项目台账汇总；完成数字仅提示目标列表的筛选条件。
+// 上品取产品简称首次上市日，立项取项目台账。
 const ppLifecyclePlans=[
- {type:'自研开发',date:'actual'},
- {type:'自选开发',date:'actual'},
+ {type:'自研',date:'actualLaunch'},
+ {type:'自选',date:'actualLaunch'},
  {type:'自研开发',date:'started'},
  {type:'自选开发',date:'started'},
  {type:'产品迭代',date:'started'},
@@ -17,6 +17,11 @@ function ppLifecycleRange(stage,scope,p=periodFor('lifecycle')){
 let ppLifecycleReadCache=null;
 function ppLifecycleCompletedProjects(stage,scope,p=periodFor('lifecycle')){
  const range=ppLifecycleRange(stage,scope,p);if(!range)return [];
+ if(range.date==='actualLaunch'){
+  const products=ppLifecycleReadCache?.get('products')??productRows(true);
+  ppLifecycleReadCache?.set('products',products);
+  return lifeFirstListings(products,range);
+ }
  const key=[p.year,p.mode,p.value,range.end].join('|');
  let rows=ppLifecycleReadCache?.get(key);
  if(!rows){rows=ppSourceRows(p).map(source=>({...source,type:ppProjectType(source.type),category:pfCategory(source)}));ppLifecycleReadCache?.set(key,rows)}
@@ -40,11 +45,12 @@ function ppLifecycleCompletionToast(scope,stage=lifeIndex,chain='all',brand=''){
  const brandCondition=brand?'\n品牌 = '+brand:'';
  if(stage===7){
   toast('点击跳转产品中心-预下市，筛选条件为：\n下市时间 = '+period+chainCondition+brandCondition);
+ }else if(stage===0||stage===1){
+  toast('项目类型 = '+ppLifecyclePlans[stage].type+'\n产品简称首次上市日期 = '+period+chainCondition+brandCondition);
  }else{
   const plan=ppLifecyclePlans[stage];if(!plan)return false;
-  const type=['自研','自选','自研','自选','产品迭代','品质整改','创新研发'][stage];
-  const date=stage<2?'计划量产/完成日期':'立项日期';
-  toast('点击跳转项目列表，筛选条件为：\n项目类型 = '+type+'\n'+date+' = '+period+'\n项目状态 ≠ 已取消、已暂停'+chainCondition+brandCondition);
+  const type=plan.type.replace(/开发$/,'');
+  toast('点击跳转项目列表，筛选条件为：\n项目类型 = '+type+'\n立项日期 = '+period+'\n项目状态 ≠ 已取消、已暂停'+chainCondition+brandCondition);
  }
  return true;
 }

@@ -1,4 +1,4 @@
-const kpmProjectTypeRule='选择「整改」或「迭代」时，只统计对应项目产出的新 SPU，原款不计入。';
+const kpmProjectTypeRule='按当前 SPU 的产出项目筛选。产品迭代和品质整改只计各自产出的 SPU，原 SPU 的项目类型不变。品质整改不计入新品，未关联项目显示「-」。';
 const kpmScopeCountRule='选项旁的数字表示筛选日期内的动销 SPU 数。仅统计去退后销量大于 0 的 SPU，同一 SPU 只计一次。';
 function kpmScopeGroups(rows,filters=kpmFilters,scope='main'){
  return kpmScopeGroup(rows,'season','季品',filterCatalog.seasons,filters,scope)

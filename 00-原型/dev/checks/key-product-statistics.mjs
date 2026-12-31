@@ -18,6 +18,7 @@ export function verifyKeyProductStatisticsModel(){
   upSkuNetSalesSample:({netSales})=>[netSales>0?1:0,Math.max(0,netSales-1),0],
   upStockSkus:identity=>identity.skus.map(skuId=>({skuId})),esc:String,fmt:String,dashboardBrandLogo:()=>''
  });
+ runInContext(readFileSync(new URL('../../src/modules/new-products/01-first-launch.js',import.meta.url),'utf8'),context);
  runInContext(readFileSync(new URL('../../src/modules/key-products/35-product-statistics.js',import.meta.url),'utf8'),context);
  Object.assign(context,{upWindow:p=>p,window:{},brcGradeRules:()=>[],ptRead:(_,fallback)=>fallback});
  for(const file of ['business-rules/00-condition-math','product-targets/00-performance-goals']){
@@ -61,7 +62,7 @@ export function verifyKeyProductStatisticsModel(){
  assert.match(context.kpmStatTrend(4,4),/持平/);
  assert.match(context.kpmStatTrend(4,0),/—/);
  Object.assign(context,{
-  nspSeriesSamples:[{id:'ab',shortName:'同款',spuIds:['A','B']}],nspShortNameSamples:{},
+  kpmOutputProjectTypes:new Map(),nspSeriesSamples:[{id:'ab',shortName:'同款',spuIds:['A','B']}],nspShortNameSamples:{},
   upIdentity:row=>products.get(row.spuId??row),pfIdentity:()=>({isNew:true}),
   upSummaryFields:['sales','returned','gsvCents','profitCents'],
   upSummary:row=>({sales:row.spuId==='D'?0:1,returned:0,gsvCents:60000000,profitCents:10000000}),

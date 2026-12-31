@@ -142,7 +142,7 @@ export async function verifyNewProductPeriods(page){
  const dayStructure=await checkStructure();
  const share=overview.locator('[data-nsp-operating="share"]');
  // 取新品专项当前期间的同范围商品总额，产品管理有独立的日期及筛选条件。
- const types=['自研','自选'];
+ const types=['自研','自选','产品迭代'];
  const checkShare=async({filtered,shareFacts},selected='all')=>{
   const pool=filtered.filter(row=>row.inNewPool);
   const sum=rows=>rows.reduce((total,row)=>total+row.current.gsvCents,0);
@@ -154,14 +154,18 @@ export async function verifyNewProductPeriods(page){
   assert.equal(await share.locator('strong').innerText(),percent(newGsv));
   const shown=selected==='all'?types:[];
   assert.equal(await share.locator('.nsp-project-shares').count(),Number(selected==='all'));
-  assert.deepEqual(await share.locator('dt').allTextContents(),shown);
-  assert.deepEqual(await share.locator('dd').allTextContents(),shown.map(type=>{
+  if(!shown.length)return;
+  await share.locator('.nsp-project-shares').hover();
+  const tip=page.locator('#metric-tooltip .nsp-share-list');
+  await tip.waitFor({state:'visible',timeout:3000});
+  assert.deepEqual(await tip.locator('dt').allTextContents(),['自研','自选','迭代']);
+  assert.deepEqual(await tip.locator('dd').allTextContents(),shown.map(type=>{
    const cents=sum(pool.filter(row=>row.developmentType===type));
    assert.equal(byType[type],cents);
    return percent(cents);
-  }),'自研和自选分项共用当前筛选范围内的全部商品 GSV');
+  }),'自研、自选和迭代分项共用当前筛选范围内的全部商品 GSV');
  };
- assert.deepEqual(await share.locator('dt').allTextContents(),types);
+ assert.equal(await share.locator('dt').count(),0);
  await checkShare(initial);
  for(const type of types){
   await page.locator(`#nsp-project-tabs [data-nsp-project="${type}"]`).click();

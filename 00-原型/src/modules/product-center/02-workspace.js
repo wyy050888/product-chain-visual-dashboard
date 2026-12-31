@@ -117,11 +117,20 @@ function pcQueueNavigation(){
 function pcScrollToModule(id){
  const node=pcSharedNodes.get(id)?.node||document.getElementById('dp-'+id),toolbar=dpView.querySelector('.pc-navigation-toolbar');
  if(!node||!toolbar)return;
+ // 旧链接仍能定位到原模块，刷新时不再带模块锚点。
+ if(dashboardEntryView==='product'&&location.hash.startsWith('#dp-')){
+  history.replaceState(history.state,'',location.href.split('#')[0]);
+ }
  // 只扣一次导航高度，避免scroll-padding与scroll-margin叠加后仍高亮上一模块。
  window.scrollTo({top:Math.max(0,scrollY+node.getBoundingClientRect().top-sectionStickyOffset(toolbar)-18),behavior:'instant'});
  pcQueueNavigation();
 }
 window.addEventListener('scroll',pcQueueNavigation,{passive:true});window.addEventListener('resize',pcQueueNavigation);
+window.addEventListener('hashchange',()=>{
+ if(dashboardEntryView==='product'&&pcIsActive()&&!smActiveRoute&&location.hash.startsWith('#dp-')){
+  pcScrollToModule(location.hash.slice(4));
+ }
+});
 document.addEventListener('fullscreenchange',()=>{
  pcQueueNavigation();
  for(const copy of dpView.querySelectorAll('[data-pc-action]')){
@@ -131,6 +140,6 @@ document.addEventListener('fullscreenchange',()=>{
 });
 document.addEventListener('click',event=>{
  const link=event.target.closest('.pc-navigation-toolbar .jumpnav a');if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
- event.preventDefault();if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+ event.preventDefault();
  pcScrollToModule(link.hash.slice(4));
 });

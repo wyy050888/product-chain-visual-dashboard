@@ -4,7 +4,7 @@ function pfIdentity(record){
  const source=upIdentity(record)||sampleSpus.find(p=>p.spuId===record.spuId||p.spuCode===record.spuCode)||sampleSpuByName(record.name);
  const brand=source?.brand||(typeof record.brand==='number'?brands[record.brand]:record.brand),cohort=source?.cohort||record.cohort;
  return {brand,chain:source?.chain??record.chain,category:pfCategory(source||record),attribute:record.attribute||source?.attribute||(source?srAttribute(source.name):null),
-  isNew:typeof record.isNew==='boolean'?record.isNew:cohort==='new'?true:cohort==='old'?false:null,
+  isNew:(source?.isDropShip||record.isDropShip)?false:typeof record.isNew==='boolean'?record.isNew:cohort==='new'?true:cohort==='old'?false:null,
   clearance:typeof record.clearance==='boolean'?record.clearance:typeof source?.clearance==='boolean'?source.clearance:null};
 }
 function pfMatches(record,filters,p=pfIdentity(record)){return ['brand','chain','attribute','productType'].every(key=>{

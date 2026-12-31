@@ -36,9 +36,9 @@ function pcDashboardMetrics(period,range,chain,launch){
   const type=nspSeriesFor(upProduct(identity),end).developmentType;
   products.push({category:pfCategory(identity),type,facts:{...facts,netSales:facts.sales-facts.returned},level});
  }
- const innovation=pcProjectMetricRows(range).filter(p=>scoped(p)&&pcProjectCountable(p)&&
-  ppProjectType(p.type)==='创新研发'&&pcWithin(p.started,start,end)).map(p=>pcProjectPerson(p.productOwner));
  const monthly=period.mode==='month';
+ const iterationSpus=new Set(kpmStrategySamples.filter(row=>row.category==='iteration'&&row.newSpuId).map(row=>row.newSpuId));
+ const isIteration=row=>row.type==='产品迭代'||row.members.some(member=>iterationSpus.has(member.spuId));
  // 同一批明细分别计算整体和两类实际值。未分类产品仅纳入整体。
  const cache=new Map();
  function actuals(categories,type){
@@ -53,6 +53,7 @@ function pcDashboardMetrics(period,range,chain,launch){
    efficiency:stats.efficiency.wanPerSpu,price:stats.averageCents===null?null:stats.averageCents/100,
    launch:launch(categories,type),returns:nspReturnAchievement(pool,plan),
    levels,sa:levels.S+levels.A,listed:kpmNewLaunchCount(newRows,start,end),
+   iterationListed:type?null:kpmNewLaunchCount(newRows.filter(isIteration),start,end),
    hits:Object.fromEntries(kpmGradeOrder.map(k=>[k,all.filter(p=>p.level===k).length]))
   };
   cache.set(key,metrics);
@@ -60,7 +61,7 @@ function pcDashboardMetrics(period,range,chain,launch){
  }
  return person=>{
   // 名单已按权限和所选链群收窄。部门独立取数，避免多名经理共管时重复累计。
-  const categories=person?.chains,name=person?.name;
+  const categories=person?.chains;
   const {listedGoal,hitGoals,structureGoals,saGoal,goals,self,selected}=ptDashboardGoals(period,chain,person,end);
   const scope=ltCategories.filter(c=>(company||c===chains[chain])&&(!categories||categories.includes(c)));
   const part=(type,targets)=>({
@@ -68,12 +69,14 @@ function pcDashboardMetrics(period,range,chain,launch){
    listedGoal:targets.listedGoal,structureGoals:targets.structureGoals,saGoal:targets.saGoal
   });
   const all=pcNewBusiness(actuals(categories,''),period,end,scope,'',goals);
+  const selfData=part('自研',self),selectedData=part('自选',selected);
+  // 上品与新品上市共用简称首销日和链群范围，不能累加共管人员的结果。
   return {
-   ...all,self:part('自研',self),selected:part('自选',selected),
+   ...all,self:selfData,selected:selectedData,
+   listings:{selfLaunched:selfData.listed,selectedLaunched:selectedData.listed,iterationLaunched:all.iterationListed},
    mode:period.mode,year:period.year,value:period.value,targets:{...goals,...all.targets},hitGoals,structureGoals,
    saGoal,returnGoal:brcNumber('new.returnAchievementRate'),
-   listedGoal,department:company&&!person,individual:!!person,
-   innovation:name?innovation.filter(owner=>owner===name).length:innovation.length
+   listedGoal,department:company&&!person,individual:!!person,marketChains:company&&!person?null:scope
   };
  };
 }

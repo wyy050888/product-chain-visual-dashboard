@@ -19,12 +19,19 @@ function nspSalesComparison(rows,period){
 
 function nspProjectGsvShares(rows,{byType,totalGsv}){
  if(pfSelected(nspFilters.developmentType).length)return '';
- // 分子沿用新品系列的项目类型，未归类的系列只计入新品总占比。
- const shares=['自研','自选'].map(type=>{
-  const value=upPercent(upGsvPercent(rows.length?byType[type]:null,totalGsv));
-  return `<div data-nsp-share-type="${type}" data-project-type="${type}"><dt>${type}</dt><dd>${value}</dd></div>`;
- });
- return `<dl class="nsp-project-shares" aria-label="各项目类型新品GSV占比" data-metric-help-disabled>${shares.join('')}</dl>`;
+ const shares=Object.entries(byType).map(([type,cents])=>[type,upPercent(upGsvPercent(rows.length?cents:null,totalGsv))]);
+ return `<button type="button" class="nsp-project-shares" data-metric-rule="分类占比" data-nsp-shares="${esc(JSON.stringify(shares))}" aria-label="查看新品GSV分类占比">分类占比 <span aria-hidden="true">ⓘ</span></button>`;
+}
+
+function nspRenderShareTooltip(host,shares){
+ const body=metricRuleCard(host,'新品 GSV 分类占比');
+ const list=metricRuleNode(body,'dl','','nsp-share-list');
+ for(const [type,value] of JSON.parse(shares)){
+  const label=metricRuleNode(list,'dt');
+  metricRuleNode(label,'span',type==='产品迭代'?'迭代':type).dataset.projectType=type;
+  metricRuleNode(list,'dd',value);
+ }
+ metricRuleNode(body,'p','各类在池新品 GSV ÷ 同范围全部商品 GSV');
 }
 
 function nspStructureTotal(counts){

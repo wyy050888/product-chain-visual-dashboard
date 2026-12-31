@@ -39,7 +39,7 @@ function nspOpenCost(data,scope=nspDrawerFilters()){
   ${key==='followUp'?help:''}</span>`).join('');
  const body=`<div class="nsp-cost-tools"><div class="tabs" role="group" aria-label="达成情况">${tabs}</div>
    <label class="ui-search-field"><input type="search" aria-label="搜索产品名称、采购或产品经理" placeholder="搜索产品名称 / 采购 / 产品经理"></label></div>
-  <div class="tablewrap"><table><thead><tr><th>产品名称</th><th>采购</th><th>封样报价时间${nspKpiHelp('封样报价时间','取自研自选项目【封样报价】任务的实际完成日期')}</th><th>产品版本</th>
+  <div class="tablewrap"><table><thead><tr><th>产品名称</th><th>采购</th><th>封样报价时间${nspKpiHelp('封样报价时间','取项目「封样报价」任务的实际完成日期')}</th><th>产品版本</th>
    <th>目标工厂供价</th><th>最终工厂供价</th><th>差额</th><th class="nsp-cost-action">操作</th></tr></thead><tbody></tbody></table></div>
   <div class="nsp-cost-pages"></div>`;
  openModal(data.label+nspCostTitle+'明细',`<article class="nsp-cost-drawer">${body}</article>`,true);

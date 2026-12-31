@@ -15,11 +15,11 @@ function nspCardRule(title,mode){
   case '新品GSV占比':return [
    '在池新品 GSV ÷ 全部商品 GSV × 100%',
    ['统计范围','分子、分母均按所选期间和筛选条件统计'],
-   ['自研 / 自选','各类型在池新品 GSV ÷ 同范围全部商品 GSV']
+   ['自研 / 自选 / 迭代','各类型在池新品 GSV ÷ 同范围全部商品 GSV']
   ];
   case '新品成本达成率':return [
    '达成项目数 ÷ 纳入项目总数 × 100%',
-   ['项目范围',period+'已上市的自研、自选项目，不含暂停或取消的项目'],
+   ['项目范围',period+'已上市的自研、自选、产品迭代项目，不含暂停或取消的项目'],
    ['达成条件','各版本最终工厂供价均 ≤ 目标供价，缺价算未达成']
   ];
   case '新品品质成功率':return [
@@ -35,7 +35,8 @@ function nspCardRule(title,mode){
    ['达标条件','主销平台实际总退 ≤ 该平台目标总退，缺少实际值或目标则不纳入考核。']
   ];
   case 'SA新品数':
-  case 'SA目标达成率':return [
+  case '新品SA目标达标率':
+  case nspSaRateTitle:return [
    title==='SA新品数'?'S 级新品数 + A 级新品数':'S、A 级新品数合计 ÷ 两级目标合计 × 100%',
    ['统计范围',mode==='month'?'当月首次上市的产品简称':annual?'合并本年各季度考核名单，按产品简称去重，保留年内已出池的新品':'本季上市及往季未成功的新品。首次成功当季计入，下一季起不再计入'],
    ['分级规则','按产品简称汇总各型号的'+(mode==='month'?'本月':period)+'全平台 GSV，按'+(mode==='month'?'月度':annual?'年度':'季度')+'门槛重新判级，只计 S、A 两级']
@@ -43,7 +44,7 @@ function nspCardRule(title,mode){
   case '新品上市数':return [
    '按产品简称统计首次上市数，同一简称取最早上市日期',
    ['动销新品','期末在池且本期各型号合计净销量大于 0 的产品简称，含往期上市新品'],
-   ['上市目标','自研上品目标 + 自选上品目标'+(annual||mode==='quarter'?'':'，季度目标均分到月，余数从首月起分配')]
+   ['上市目标',['产品迭代','-'].includes(nspFilters.developmentType)?'当前项目类型只展示实际上市数':(nspFilters.developmentType==='all'?'自研上品目标 + 自选上品目标':nspFilters.developmentType+'上品目标')+(annual||mode==='quarter'?'':'，季度目标均分到月，余数从首月起分配')]
   ];
   case '新品品效':return [
    '新品 GSV ÷ 动销新品数',
@@ -51,8 +52,8 @@ function nspCardRule(title,mode){
   ];
   case '新品平均单价':return ['新品 GSV ÷ 去退后销量'];
   case '新品上线及时率':return [
-   '按期完成项目数 ÷ 应上市项目数 × 100%',
-   ['应上市',period+'计划交付大货的项目'],
+   '按期完成项目数 ÷ 应上线项目数 × 100%',
+   ['应上线',period+'计划交付大货的项目。全部包括自研开发、自选开发、品质整改、产品迭代和创新研发。'],
    ['按期完成','截至统计日，'+period+'交付任务全部完成，每项完成日 ≤ 计划日 + '+brcNumber('new.deliveryDays')+' 天']
   ];
   case '已提货未销售':return [

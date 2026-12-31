@@ -1,4 +1,4 @@
-// 链群多选，季品、项目类型和自选来源单选。
+// 链群多选，季品、项目类型和自选类型单选。
 const nspSeasons=['夏季品','冬季品','四季品'];
 function nspRenderScopeTabs(options,selected,rows,key,label){
  const host=$('#nsp-'+key+'-tabs');
@@ -35,10 +35,10 @@ function nspScopeRows(){
  const type=nspFilters.developmentType;
  $('#nsp-origin-tabs').hidden=type!=='自选';
  if(type==='自选'){
-  const options=[['all','全部'],...nspOrigins.map(value=>[value,value])];
-  nspRenderScopeTabs(options,pfSelected(nspFilters.origin),projectRows.filter(row=>row.developmentType==='自选'),'origin','来源');
+  const options=[['all','全部'],...nspSelectionTypes.map(value=>[value,value])];
+  nspRenderScopeTabs(options,pfSelected(nspFilters.origin),projectRows.filter(row=>row.developmentType==='自选'),'origin','自选类型');
  }
- const text=(type==='自研'||type==='自选'?type:'')+'新品专项管控 ';
+ const text=(nspProjectTypes.includes(type)&&type!=='-'?type:'')+'新品专项管控 ';
  if(title?.nodeType===Node.TEXT_NODE&&title.data!==text)title.data=text;
  return scopedRows;
 }
@@ -47,7 +47,8 @@ function nspMountDrawerScope(host,filters,onChange){
  const fields=[['season','季品',nspSeasons]];
  const categories=filters.allowed??pfCategories;
  if(categories.length>1)fields.push(['category','链群',categories]);
- fields.push(['developmentType','项目类型',nspProjectTypes],['origin','来源',nspOrigins]);
+ const types=host.classList.contains('nsp-cost-drawer')?nspProjectTypes.filter(t=>t!=='-'):nspProjectTypes;
+ fields.push(['developmentType','项目类型',types],['origin','自选类型',nspSelectionTypes]);
  const group=document.createElement('div');
  group.className='nsp-drawer-scope';
  group.innerHTML=fields.map(([key,name,values])=>`<div data-nsp-scope="${key}" role="group" aria-label="${name}">

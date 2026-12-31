@@ -13,7 +13,7 @@
 #qc-management .qc-dept-new .nsp-detail-number{cursor:pointer;display:inline-flex;align-items:baseline;padding:0;border:0;background:none;font:inherit;color:inherit}
 #qc-management .qc-dept-new .nsp-detail-number:hover{color:var(--blue)}
 .qc-pqm-strip .metric-help{margin-left:6px}
-#qc-management .qc-focus{
+:is(#qc-management,#pc-people-metrics) .qc-focus{
  --pad:clamp(18px,1.3vw,26px);--inside:clamp(12px,1vw,20px);--space:22px;
  --line:#e2ebfa;--navy:var(--qc-ink);--muted:var(--qc-muted);padding-top:20px;color:var(--qc-ink);
  font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;

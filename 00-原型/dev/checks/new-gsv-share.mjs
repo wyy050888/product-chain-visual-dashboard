@@ -21,7 +21,7 @@ export async function newGsvShare(page){
   const choose=(key,value)=>root.locator(isNew?'[data-nsp-'+key+'="'+value+'"]':
    '[data-kpm-scope-filter="'+(key==='project'?'projectType':key)+'"][data-kpm-scope-value="'+value+'"]').click();
   const values={全部:await share.textContent()};
-  for(const type of ['自研','自选']){
+  for(const type of ['自研','自选','产品迭代']){
    await choose('project',type);
    values[type]=await share.textContent();
   }
@@ -44,7 +44,7 @@ export async function newGsvShare(page){
    await choose('category','all');
    await root.locator('[data-kpm-filter="brand"]').selectOption('all',{force:true});
    await time.locator('[data-time-value]').selectOption('10',{force:true});
-   for(const type of ['整改','迭代']){
+   for(const type of ['产品迭代']){
     await choose('project',type);
     const {base}=await page.evaluate(()=>window.dashboardKeyProductsSnapshot());
     assert(base.length>0&&base.every(p=>p.projectType===type));

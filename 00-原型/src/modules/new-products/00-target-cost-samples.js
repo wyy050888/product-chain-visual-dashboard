@@ -4,7 +4,7 @@ function nspCostSample(date,quoteDate,brand,name,type,category,season,productOwn
  const prices=i=>versions.map(([version,pair])=>({version,factory:pair[i]}));
  return {id:'cost-demo-'+date,name:brand+name,brand,type,category,season,productOwner,
   image:sampleProjectSource.find(p=>p.id===imageId)?.image,productGrade,salesChannel,
-  actualLaunch:'2026-'+date,projectState:'已完成',targetCosts:prices(0),finalQuotes:prices(1),
+  actualLaunch:'2026-'+date,projectState:'已完成',targetCosts:prices(0),finalQuotes:type==='产品迭代'?prices(1).map(({version,factory})=>({version,after:factory})):prices(1),
   tasks:[{name:'封样报价',owner:buyer,done:true,completedAt:'2026-'+quoteDate}]};
 }
 const nspCostSamples=[
@@ -23,5 +23,5 @@ const nspCostSamples=[
  nspCostSample('11-16','11-04','海尔','加湿器 J6','自研','环境','冬季品','张晓阳','陈晨',[105,102],[148,142],50,'B','京东'),
  nspCostSample('11-25','11-12','康佳','颈椎按摩仪 M9','自选','个护&健康','四季品','姚栋','袁野',[121,120],[185,174],66,'A','拼多多'),
  nspCostSample('12-03','11-19','苏泊尔','多功能电锅 D2','自研','厨电','四季品','孟森祥','刘畅',[165,159],[212,210],49,'A','兴趣电商'),
- nspCostSample('12-10','11-26','创维','塔式暖风机 T9','自选','环境','冬季品','张晓阳','李晴',[186,181],[239,231],28,'S','京东')
+ nspCostSample('12-10','11-26','创维','塔式暖风机 T9','产品迭代','环境','冬季品','张晓阳','李晴',[186,181],[239,231],28,'S','京东')
 ];

@@ -157,18 +157,21 @@
 :is(#newtop,#dx-newtop,#rd-innovation) .kpm-structure-targets tbody tr:hover>*{background:#f2f7ff}
 :is(#newtop,#dx-newtop,#rd-innovation) .kpm-structure-targets tfoot tr>*{font-weight:600}
 .nsp-project-shares{
- grid-area:1/2;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:0;
- font-size:12px;line-height:20px
+ grid-area:1/2;place-self:center end;display:inline-flex;align-items:center;gap:4px;
+ padding:0 8px;border:0;border-radius:4px;background:#1677ff;color:#fff;
+ font:inherit;font-size:12px;line-height:22px;white-space:nowrap;cursor:pointer
 }
-.nsp-project-shares>div{display:flex;align-items:baseline;gap:4px;padding:0 5px;border-radius:4px;white-space:nowrap}
+.nsp-project-shares:is(:hover,:focus-visible){background:#0968e8}
+.nsp-project-shares:focus-visible{outline:2px solid #91bfff;outline-offset:2px}
+@container nsp-operating-card (max-width:210px){
+ .nsp-project-shares{padding-inline:6px}
+ .nsp-project-shares>span{display:none}
+}
 :is(#newtop,#dx-newtop) .newmetric:has(.nsp-project-shares)>span:first-child{grid-column:1}
-@container nsp-operating-card (max-width:261px){
- .nsp-project-shares{gap:3px}
- .nsp-project-shares>div{gap:2px;padding-inline:3px}
-}
+#metric-tooltip.metric-rule-card:has(.nsp-share-list){--tip-base-width:300px}
+#metric-tooltip .nsp-share-list{display:grid;grid-template-columns:1fr auto;gap:8px;margin:2px 0 10px}
+#metric-tooltip .nsp-share-list dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 @container nsp-operating-card (max-width:234px){
- .nsp-project-shares:has(>div+div){grid-area:4/1/5/-1;justify-content:flex-start}
- :is(#newtop,#dx-newtop) .newmetric:has(.nsp-project-shares>div+div)>span:first-child{grid-column:1/-1}
  :is(#newtop,#dx-newtop) .newmetric .nsp-period{font-size:11px;padding-inline:3px;margin-left:3px}
 }
 @container nsp-operating-card (max-width:236px){
@@ -179,7 +182,6 @@
  :is(#newtop,#dx-newtop) .newmetric .nsp-goal-badges>b{padding-inline:4px}
  .nsp-lead-icon{width:16px;margin-right:4px}
 }
-.nsp-project-shares dd{margin:0;font-weight:500}
 :is(#newtop,#dx-newtop) .nsp-sales-kpis .newmetric>small{grid-column:1;align-self:end;white-space:nowrap}
 :is(#newtop,#dx-newtop) .nsp-sales-kpis small b{margin-inline-start:3px}
 :is(#newtop,#dx-newtop) .nsp-sales-kpis small b.green{color:var(--green)}
@@ -455,7 +457,11 @@
 .nsp-assessment [data-nsp-assessment-table] table{min-width:1170px}
 .nsp-assessment[data-metric=returns] [data-nsp-assessment-table] :is(th,td):nth-child(3){text-align:right}
 .nsp-assessment[data-metric=returns] [data-nsp-assessment-table] :is(th,td):last-child{text-align:center}
-.nsp-assessment .nsp-return-gap{display:block;margin-top:4px;font-size:12px;line-height:18px;color:#8393ac;white-space:nowrap}
+.nsp-assessment .nsp-return-gap{display:block;margin-top:4px;font-size:12px;line-height:18px;white-space:nowrap}
+.nsp-assessment .nsp-return-gap .rp-comparison-label,.nsp-assessment .rp-quality-gray{color:#8393ac}
+.nsp-assessment .rp-quality-green{color:var(--green)}
+.nsp-assessment .rp-quality-yellow{color:var(--orange)}
+.nsp-assessment .rp-quality-red{color:var(--red)}
 .nsp-assessment [data-nsp-assessment-table] :is(th,td):first-child{width:344px;max-width:344px;position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #edf1f7}
 .nsp-assessment [data-nsp-assessment-table] th:first-child{background:#f5f8fc}
 .nsp-assessment [data-nsp-assessment-table] .nsp-spu-cell{gap:8px}

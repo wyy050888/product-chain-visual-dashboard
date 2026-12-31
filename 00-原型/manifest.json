@@ -154,6 +154,10 @@
       "module": "统一参考样例"
     },
     {
+      "file": "src/data/sample-project-starts.js",
+      "module": "统一参考样例"
+    },
+    {
       "file": "src/data/product-media.js",
       "module": "清晰商品图片资源索引"
     },
@@ -1409,6 +1413,10 @@
       "module": "新品简称与成员聚合"
     },
     {
+      "file": "src/modules/new-products/01-first-launch.js",
+      "module": "产品简称首次上市与上品明细"
+    },
+    {
       "file": "src/modules/new-products/01-model.js",
       "module": "新品专项管控"
     },
@@ -2529,6 +2537,10 @@
       "module": "产品中心经营与产品结构指标"
     },
     {
+      "file": "src/modules/product-center/24-dashboard-overview.js",
+      "module": "产品中心新品经营和品质"
+    },
+    {
       "file": "src/modules/product-center/24-dashboard-cards.js",
       "module": "产品中心关键指标大盘"
     },
@@ -3031,6 +3043,10 @@
     {
       "file": "src/modules/product-targets/08-dashboard-goals.js",
       "module": "产品中心大盘目标取数"
+    },
+    {
+      "file": "src/modules/product-targets/10-market-category.js",
+      "module": "市占率目标三级类目单选"
     },
     {
       "file": "src/modules/product-targets/10-market.js",

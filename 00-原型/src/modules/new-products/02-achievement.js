@@ -43,6 +43,7 @@ function nspReturnAchievement(series,plan){
  const total=rows.length,passed=rows.filter(row=>row.returnAssessment.passed).length;
  return {total,passed,rate:total?passed/total*100:null};
 }
+const nspSaRateTitle='新品SA目标达成率';
 function nspAchievementCard(key,title,value,details,periodTag,missed=false,countGap=null){
  return `<div class="newmetric nsp-static-kpi" data-nsp-achievement="${key}">
   <span>${title}${nspKpiHelp(title)}${periodTag}</span>
@@ -65,7 +66,7 @@ function nspAchievement(source){
  const periodTag=`<em class="nsp-period">${assessment.annual?period.year+'年':assessment.label}</em>`;
  const cost=nspCostSummary(assessment),returns=nspReturnAchievement(pool,{...plan,start:assessment.start});
  const levels=nspStructureActuals(rows,plan),sa=levels.S+levels.A,saTarget=ltAggregate([plan.targets.S,plan.targets.A]).value;
- const unsold=nspUnsoldSummary({origin:nspSelectedOrigin()});
+ const unsold=nspUnsoldSummary({developmentType:nspFilters.developmentType,origin:nspSelectedOrigin()});
  const delivery=nspDeliverySummary(assessment);
  const cards={
   success:nspSuccessKpi(summary,periodTag),
@@ -74,7 +75,7 @@ function nspAchievement(source){
    `<small>达标 <b>${returns.passed}个</b> / 纳入统计 <b>${returns.total}个</b></small><button type="button" class="nsp-kpi-link" data-nsp-returns-entry aria-haspopup="dialog">查看明细</button><span class="nsp-success-target">目标 ${brcNumber('new.returnAchievementRate')}%</span>`,
    periodTag,
    brcRateResult('new.returnAchievementRate',returns.rate)==='below'),
-  sa:saTarget===null?nspAchievementCard('sa','SA新品数',sa+'个',`<small>S级 ${levels.S}个　A级 ${levels.A}个</small>`,structureTag||periodTag):nspAchievementCard('sa','SA目标达成率',upPercent(saTarget?sa/saTarget*100:null),
+  sa:saTarget===null?nspAchievementCard('sa','SA新品数',sa+'个',`<small>S级 ${levels.S}个　A级 ${levels.A}个</small>`,structureTag||periodTag):nspAchievementCard('sa',nspSaRateTitle,upPercent(saTarget?sa/saTarget*100:null),
    `<small>SA新品数 <b>${sa}个</b> / <span class="nsp-success-target">目标 ${saTarget}个</span></small>${saTarget?'<span class="nsp-rate-goal">目标 100%</span>':''}`,
    structureTag||periodTag,saTarget>0&&sa<saTarget,sa-saTarget),
   delivery:nspDeliveryKpi(delivery,periodTag),

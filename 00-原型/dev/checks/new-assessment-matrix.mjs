@@ -63,9 +63,10 @@ export async function newAssessmentMatrix(page){
  assert.deepEqual((await audit()).matrix.groups.map(g=>g.key),['all','环境']);
  await choice('season','冬季品').click();
  await page.locator('[data-nsp-assess-development="自选"]').click();
- await choice('origin','运营提需').click();
+ assert.deepEqual(await page.locator('[data-nsp-scope="origin"] button').allTextContents(),['全部','A类','B类']);
+ await choice('origin','A类').click();
  const scoped=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot().rows);
- assert(scoped.length>0&&scoped.every(p=>p.category==='环境'&&p.season==='冬季品'&&p.origin==='运营提需'));
+ assert(scoped.length>0&&scoped.every(p=>p.category==='环境'&&p.season==='冬季品'&&p.origin==='A类'));
  assert.equal((await audit()).matrix.groups[0].summaries[3].total,scoped.length);
  await page.locator('[data-nsp-assess-development="all"]').click();
  assert(await choice('origin','all').isHidden());

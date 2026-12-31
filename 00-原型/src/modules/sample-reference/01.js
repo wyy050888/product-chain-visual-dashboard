@@ -1,5 +1,6 @@
 // Identity adapters are separate from metric calculations and UI renderers.
 const sampleProjectSource = [...sampleProjects1,...sampleProjects2,...sampleProjects3,...sampleProjects4].sort((a,b)=>a.id-b.id);
+sampleProjectSource.push(...sampleInitiationProjects(sampleProjectSource));
 for(const name of new Set(sampleProjectSource.flatMap(p=>[p.owner,p.productOwner]).filter(n=>n&&n!=='待指定')))if(!people.includes(name))people.push(name);
 function sampleSpuFields(p){return {name:p.name,model:p.model,brand:p.brand,chain:p.chain,spuId:p.spuId,spuCode:p.spuCode,image:p.image,sourceRow:p.sourceRow,developmentType:p.developmentType}}
 function sampleSpuIdentity(chain,index,isNew=false){

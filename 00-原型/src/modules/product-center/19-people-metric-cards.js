@@ -23,7 +23,8 @@ function pcMetricItem([key,name,,format],data,group){
  if(Number.isFinite(data.targets?.[key])){
   const target=data.targets[key];
   const unit=format&&group!=='planning'?'<small>'+esc(format)+'</small>':'';
-  content=`<span class="pc-planning-comparison" data-result="${pcTargetResult(value,target)}" aria-label="实际 ${value??'—'}，目标 ${target??'未配置'}"><span><b>${pcMetricValue(key,value)}</b></span><span><b>${pcMetricValue(key,target)}</b></span>${unit}</span>`;
+  const paired=group==='reports';
+  content=`<span class="pc-planning-comparison" data-result="${pcTargetResult(value,target)}" aria-label="实际 ${value??'—'}，目标 ${target??'未配置'}"><span><b>${pcMetricValue(key,value)}</b>${paired&&Number.isFinite(value)?unit:''}</span><span><b>${pcMetricValue(key,target)}</b>${paired?unit:''}</span>${paired?'':unit}</span>`;
  }
  // 企划台账仅提供总实际，分项目标独立展示，避免用总实际判定自研、自选达成。
  const parts=data.typeTargets?.filter(({values})=>Number.isFinite(values[key]));
@@ -106,7 +107,7 @@ function pcDepartmentCard(values,chain){
  const title=name?'链群汇总':'部门汇总';
  return `<article class="pc-department-summary" aria-label="${name}${title}">
   <h3>${pcMetricIcon('department')}${name?`<span class="pc-summary-chain">${name}</span>`:''}${title}</h3>
-  ${pcDashboardSections(values)}
+  ${pcDashboardSections(values,'department')}
  </article>`;
 }
 
@@ -119,7 +120,7 @@ function pcMetricScoreBadge(scores,name){
 function pcMetricCard({name,displayName,chains},values,index,scores){
  return `<article id="pc-metric-person-${index}" class="pc-metric-card" tabindex="-1" aria-label="${esc(displayName)}" data-pc-member-index="${index}" data-pc-metric-person="${esc(displayName)}">
   <header class="pc-metric-card-head">${totalPeopleRatingAvatar(displayName)}<div><h3>${esc(displayName)}</h3>${pcMetricScoreBadge(scores,name)}<div class="pc-metric-chains">${chains.map(chain=>`<span>${esc(chain)}</span>`).join('')}</div></div></header>
-  ${pcDashboardSections(values)}
+  ${pcDashboardSections(values,'person-'+index)}
  </article>`;
 }
 

@@ -9,7 +9,8 @@ function nspCostVersions(project){
    if(!versions.has(id))versions.set(id,{version:id||'未标版本'});
    const item=versions.get(id);
    // 同版本有冲突报价时不任取一笔。金额转为分后比较。
-   const amount=Number.isFinite(line?.factory)?Math.round(line.factory*100):null;
+   const price=key==='final'&&ppProjectType(project.type)==='产品迭代'?line?.after:line?.factory;
+   const amount=Number.isFinite(price)?Math.round(price*100):null;
    item[key]=key in item&&item[key]!==amount?null:amount;
   }
  }
@@ -40,7 +41,7 @@ function nspCostAssessment(projects,{start,cutoff}){
  const rows=[];
  for(const p of new Map(projects.map(p=>[p.id,p])).values()){
   const type=ppProjectType(p.type);
-  if(!['自研开发','自选开发'].includes(type)||['已取消','已暂停','已暂停/取消'].includes(p.projectState))continue;
+  if(!['自研开发','自选开发','产品迭代'].includes(type)||['已取消','已暂停','已暂停/取消'].includes(p.projectState))continue;
   const launch=ppDate(p.actualLaunch??p.actual);
   if(!launch||launch<start||launch>cutoff)continue;
   const versions=nspCostVersions(p),{complete,buyer,quoteDate}=nspSealQuoteTask(p,cutoff);
@@ -67,7 +68,7 @@ function nspCostProjects(){
 function nspCostSummary({start,end,label,annual},filters=nspDrawerFilters()){
  const origin=nspSelectedOrigin(filters);
  const scope=nspCostProjects().filter(p=>(filters.allowed===null||filters.allowed.includes(pfCategory(p)))&&pfIncludes(filters.category,pfCategory(p))
-  &&(origin==='all'||(p.origin??nspOriginSamples.get(p.id))===origin)
+  &&(origin==='all'||nspSelectionType(p,p.id)===origin)
   &&pfIncludes(filters.season,p.season)&&pfIncludes(filters.brand,p.brand)
   &&pfIncludes(filters.developmentType,ppProjectType(p.type).replace(/开发$/,'')));
  return {...nspCostAssessment(scope,{start,cutoff:end}),label,annual};

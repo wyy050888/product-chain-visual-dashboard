@@ -62,7 +62,10 @@ export async function newSuccessRolling(page){
  await page.locator('[data-nsp-assess-kind="year"]').click();data=await page.evaluate(()=>dashboardNewProductAssessmentSnapshot());assert(data.assessment.annual);
  assert.deepEqual(await page.locator('[data-nsp-assess-results] [role=tab]').evaluateAll(tabs=>tabs.map(tab=>tab.dataset.nspAssessResult)),['all','success','failure']);assert.equal(await page.locator('[data-nsp-assess-quarter]').count(),0,'时间控件不再包含季度下拉');
  const annualPool=new Set(data.rows.map(r=>r.spuId)),quarterPool=new Set();
- assert.equal(data.rows.flatMap(row=>row.members).length,24,'年度简称池覆盖24个SPU');const rules=await page.evaluate(()=>businessRuleConfigSnapshot().values);
+ const annualMembers=data.rows.flatMap(row=>row.members.map(p=>p.spuId));
+ assert.equal(annualMembers.length,23,'年度考核覆盖23个符合条件的SPU');
+ assert(!annualMembers.includes('SPU-SOURCE-003'),'品质整改产出的SPU不纳入年度考核');
+ const rules=await page.evaluate(()=>businessRuleConfigSnapshot().values);
  const annualExpected=data.rows.filter(row=>{const f=row.successAssessment.facts,year=Number(data.assessment.start.slice(0,4)),start=Math.max(Date.parse(row.actualLaunch+'T00:00:00Z'),Date.UTC(year,0,1)),end=Date.UTC(year+1,0,1),ratio=(end-start)/(end-Date.UTC(year,0,1)),target=rules[row.season==='四季品'?'new.yearGsv':'new.seasonGsv']*1000000*ratio;return f.gsvCents>=target&&f.profitRate>=rules['new.profit']&&f.returnRate<=rules['new.return']}).length;
  assert.equal(data.summary.success,annualExpected,'年度按每个产品的上市周期独立折算，不固定成功款数');
  await page.locator('[data-nsp-assess-kind="quarter"]').click();

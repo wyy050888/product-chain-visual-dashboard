@@ -48,7 +48,7 @@ export async function newProductCardHelp(page){
     assert.match(await tip.locator('dd').innerText(),/合计净销量大于 0.*产品简称去重/);
    }
    if(title==='新品上市数')assert.match(await tip.innerText(),/产品简称.*最早上市日期/);
-   if(title==='SA目标达成率'){
+   if(title==='新品SA目标达成率'){
     const text=await tip.innerText();
     assert.match(text,/本季上市及往季未成功.*首次成功当季计入，下一季起不再计入/s);
     assert.match(text,/按产品简称汇总.*本季全平台 GSV.*季度门槛重新判级.*只计 S、A 两级/s);
@@ -72,7 +72,7 @@ export async function newProductCardHelp(page){
  await page.setViewportSize({width:1920,height:980});
  await page.locator('#time-new [data-time-mode="year"]').click();
  await checkHelp();
- await open(cards.locator('[data-nsp-kpi="SA目标达成率"]'));
+ await open(cards.locator('[data-nsp-kpi="新品SA目标达成率"]'));
  assert.match(await tip.innerText(),/本年各季度考核名单.*产品简称去重.*年内已出池.*本年全平台 GSV.*年度门槛重新判级/s);
  await page.keyboard.press('Escape');
  await tip.waitFor({state:'hidden'});

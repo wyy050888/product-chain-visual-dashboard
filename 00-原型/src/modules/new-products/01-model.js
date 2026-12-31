@@ -1,9 +1,9 @@
 // 新品明细以产品简称为一行，渠道筛选保留全渠道业绩。
 const nspDefaultFilters={query:'',brand:'all',channel:'all',status:'all',developmentType:'all',origin:'all',season:'all',price:'all',min:'',max:'',launchStart:'',launchEnd:''};
 const nspFilters={...nspDefaultFilters};
-const nspOrigins=['运营提需','采购自推','产品提需'];
+
 function nspSelectedOrigin(filters=nspFilters){
- return filters.developmentType==='自选'?filters.origin??'all':'all';
+ return filters.developmentType==='自选'&&nspSelectionTypes.includes(filters.origin)?filters.origin:'all';
 }
 function nspPageSize(){return listPageSize('newcount',10)}
 const nspSort={key:'days',direction:'desc'};
@@ -41,7 +41,7 @@ function nspRows(range=null){
  const days=aiFlowDayDiff(b.start,b.cutoff)+1,previousEnd=shiftDate(b.start,-1),previousStart=shiftDate(b.start,-days);
  // 库存与产品详情共用最新公司快照和全平台近15日均净销量，不按渠道分摊。
  const stockBySpu=nspStockBySpu();
- const memberRows=newLaunchFacts(productRows(true)).filter(p=>p.actualLaunch<=b.cutoff).map(p=>{
+ const memberRows=newLaunchFacts(productRows(true)).filter(p=>p.actualLaunch<=b.cutoff&&nspEligibleProduct(p)).map(p=>{
   const identity=upIdentity(p),current=upSummary(identity,b.start,b.cutoff,'all'),previous=upSummary(identity,previousStart,previousEnd,'all');
   const platformFacts=qrPlatforms.map(platform=>upSummary(identity,b.start,b.cutoff,platform));
   // 历史销售平台供台账核对，主销渠道在系列合并后判定。
@@ -58,7 +58,7 @@ function nspRows(range=null){
   if(seriesRows.has(series.seriesId))continue;
   const members=series.members.map(member=>bySpu.get(member.spuId)).filter(Boolean);
   const product={...nspMergeSeriesRows(members),seriesId:series.seriesId,shortName:series.shortName,actualLaunch:series.actualLaunch,developmentType:series.developmentType,
-   origin:series.developmentType==='自选'?series.origin??nspOriginSamples.get(series.seriesId):null,
+   origin:series.developmentType==='自选'?nspSelectionType(series,series.seriesId):null,
    members:members.map(({spuId,spuCode,name,model,actualLaunch})=>({spuId,spuCode,name,model,actualLaunch}))};
   const successAssessment=nspSuccessFact(product,successPeriod),pool=nspPoolStatus(product,b.cutoff);
   const primarySales=upPrimaryPrices(product.platformFacts,product.members,b.cutoff);

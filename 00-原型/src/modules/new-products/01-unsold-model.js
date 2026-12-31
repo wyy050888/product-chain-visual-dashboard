@@ -37,7 +37,7 @@ function nspCompareUnsoldRows(a,b){
  return a.spuCode.localeCompare(b.spuCode);
 }
 
-function nspUnsoldSummary({category=pfControlValue($('#newchain')),season=nspFilters.season,origin='all',asOf=nspUnsoldSampleDate,allowedCategories=null}={}){
+function nspUnsoldSummary({category=pfControlValue($('#newchain')),season=nspFilters.season,origin='all',developmentType='all',asOf=nspUnsoldSampleDate,allowedCategories=null}={}){
  const bySpu=new Map();
  for(const product of nspUnsoldSamples){
   if(allowedCategories&&!allowedCategories.includes(product.category))continue;
@@ -50,7 +50,8 @@ function nspUnsoldSummary({category=pfControlValue($('#newchain')),season=nspFil
   if(!firstDeliveryDate||firstDeliveryDate>asOf)continue;
   const firstRequisitionStatus=requisition.complete&&deliveryDates.every(date=>date<=asOf)?'交付完成':'交付中';
   const project=nspUnsoldProjects[product.projectId];
-  if(origin!=='all'&&(project?.origin??nspOriginSamples.get(product.projectId))!==origin)continue;
+  if(!pfIncludes(developmentType,project?.type?.replace(/开发$/,'')||'-'))continue;
+  if(origin!=='all'&&nspSelectionType(project,product.projectId)!==origin)continue;
   const actualProductionDate=project?.actualProductionDate;
   bySpu.set(product.spuCode,{
    ...product,firstDeliveryDate,firstRequisitionStatus,projectType:project?.type,

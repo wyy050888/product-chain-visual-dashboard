@@ -1,17 +1,18 @@
 // 固定演示计划：同一个SPU的计划/上线日期不随筛选周期漂移。
 // 新品曾误用老品days；统一台账直接读取此表，列表与详情共用上线边界。
 const newSalesStatuses=['在售','整改','迭代','滞销','缺货','清仓','下市'];
-// 来源为固定演示值，分别按系列 ID 和各项目台账的 ID 关联，不按筛选后的顺序分配。
-const nspOriginSamples=new Map([
- ['SPU-SOURCE-003','运营提需'],['SPU-SOURCE-007','采购自推'],['new-series-heater-voice','产品提需'],
- ['SPU-SOURCE-014','采购自推'],['SPU-SOURCE-027','运营提需'],['SPU-SOURCE-029','产品提需'],
- ['SPU-SOURCE-041','产品提需'],['SPU-SOURCE-043','运营提需'],['SPU-SOURCE-045','采购自推'],
- [0,'运营提需'],[6,'采购自推'],[7,'产品提需'],
- ['cost-demo-01-12','运营提需'],['cost-demo-04-07','采购自推'],['cost-demo-06-15','产品提需'],
- ['cost-demo-08-21','运营提需'],['cost-demo-10-12','产品提需'],['cost-demo-11-02','采购自推'],
- ['cost-demo-11-25','运营提需'],['cost-demo-12-10','采购自推'],
- ['DEMO-PROJECT-025','运营提需'],['DEMO-PROJECT-031','产品提需']
+// 自选类型来自关联项目。原型按档案 ID 固定取值，不按原提需部门推断。
+const nspSelectionTypes=['A类','B类'];
+const nspSelectionSamples=new Map([
+ ...['SPU-SOURCE-003','SPU-SOURCE-027','SPU-SOURCE-041','SPU-SOURCE-043',0,7,
+     'cost-demo-01-12','cost-demo-08-21','cost-demo-11-25','DEMO-PROJECT-025'].map(id=>[id,nspSelectionTypes[0]]),
+ ...['SPU-SOURCE-007','SPU-SOURCE-014','SPU-SOURCE-029','SPU-SOURCE-045','new-series-heater-voice',6,
+     'cost-demo-04-07','cost-demo-06-15','cost-demo-10-12','cost-demo-11-02','cost-demo-12-10','DEMO-PROJECT-031'].map(id=>[id,nspSelectionTypes[1]])
 ]);
+function nspSelectionType(record,id){
+ const value=record?.selectionType??nspSelectionSamples.get(id);
+ return nspSelectionTypes.includes(value)?value:null;
+}
 // 新品专项的演示档案，生产数据应从产品简称与项目的档案关系读取。
 const nspSeriesSamples=[
  // A880 在 Q3 首发。Q4 的 A810B、A890 只追加经营数据，不再新增一款。

@@ -24,7 +24,8 @@ function qcFocusNew(parts,block,{person,scope,role,id}){
  const attribute=qcFocusValueAttr(person);
  const period=pcPeoplePeriod(qcPeopleState.mode,qcPeopleState.date);
  const monthly=period.mode==='month',pqm=role==='pqm';
- const month=monthly?period.value+'月':'',quarter=monthly?'Q'+Math.ceil(period.value/3):'';
+ const businessPeriod=monthly?period.value+'月':period.mode==='quarter'?'Q'+period.value:period.mode==='year'?String(period.year).slice(-2)+'年':'';
+ const assessmentPeriod=monthly?'Q'+Math.ceil(period.value/3):businessPeriod;
  const labels={sales:'新品 GSV',margin:'新品利润率',scale:'新品规模达成率',salesSuccess:'新品销售成功率',onTimeLaunch:'新品上线及时率',first:'新品品质成功率',returns:'新品退货目标达成率'};
  const biz=['sales','margin'];
  if(!pqm&&!monthly&&parts[0].scale!=null)biz.push('scale');
@@ -64,7 +65,7 @@ function qcFocusNew(parts,block,{person,scope,role,id}){
    return `<div class="split qc-dept-part"><span>${type}</span><b class="${sub.tone}">${sub.number}</b><small>${business&&!scale?sub.target:sub.extra}</small></div>`;
   }).join('');
   const help=key==='first'?qcRoleMetricHelp(group,label):qcNewMetricHelp(key,label);
-  const tag=monthly&&pqm&&!business?`<small class="periodTag">${key==='first'?month:quarter}</small>`:'';
+  const tag=monthly&&pqm&&!business?`<small class="periodTag">${key==='first'?businessPeriod:assessmentPeriod}</small>`:'';
   const bar=!business&&!pqm&&main.value!=null&&main.goal!=null?`<span class="qbar"><i style="width:${Math.min(100,main.value)}%"></i><u style="left:${main.goal}%"></u></span>`:'';
   return `<section data-pc-metric="${key}" class="${business?'biz':'rate'} ${sales?'b0':''} ${business&&main.goal==null?'actual':''}">
    <h5>${label}${help}${tag}</h5><strong class="figure ${main.tone}">${main.number}</strong>
@@ -73,6 +74,6 @@ function qcFocusNew(parts,block,{person,scope,role,id}){
    ${bar}<div class="qdetails">${detail}</div></section>`;
  }
  return `<div class="overview" data-scope="${esc(scope.join('|'))}">
-  <div>${qcFocusTitle(pqm?'新品表现':'新品经营','',month)}<div class="deck bizdeck">${biz.map(card).join('')}</div></div>
-  <div data-qc-card-section="新品品质">${qcFocusTitle('新品品质','',pqm?'':quarter)}<div class="deck rates">${rates.map(card).join('')}</div></div></div>`;
+  <div>${qcFocusTitle(pqm?'新品表现':'新品经营','',businessPeriod)}<div class="deck bizdeck">${biz.map(card).join('')}</div></div>
+  <div data-qc-card-section="新品品质">${qcFocusTitle('新品品质','',monthly&&pqm?'':assessmentPeriod)}<div class="deck rates">${rates.map(card).join('')}</div></div></div>`;
 }

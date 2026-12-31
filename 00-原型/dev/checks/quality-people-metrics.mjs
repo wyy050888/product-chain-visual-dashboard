@@ -13,7 +13,7 @@ function verifyMetricModels(){
  for(const file of ['project-panorama/10-risk-events-model.js','quality-center/02-metric-definitions.js','quality-center/02-pqm-metrics.js',
   'quality-center/02-lab-metrics.js','quality-center/02-lab-special-model.js','quality-center/02-system-values.js','quality-center/02-sqe-records.js',
   'quality-center/02-sqe-metrics.js','quality-center/02-sqe-eliminations.js','quality-center/02-sqe-assessment.js','quality-center/02-system-records.js',
-  'quality-center/02-system-metrics.js','key-products/35-product-statistics.js','quality-center/02-pqe-data.js','quality-center/04-correction-model.js','quality-center/02-pqe-metrics.js'])
+  'quality-center/02-system-metrics.js','new-products/01-first-launch.js','key-products/35-product-statistics.js','quality-center/02-pqe-data.js','quality-center/04-correction-model.js','quality-center/02-pqe-metrics.js'])
   vm.runInContext(fs.readFileSync(new URL('../../src/modules/'+file,import.meta.url),'utf8'),ctx);
  const start='2026-11-01',end='2026-11-30';
  const range=[start,end],due='2026-11-20';

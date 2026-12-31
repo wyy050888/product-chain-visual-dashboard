@@ -9,11 +9,11 @@ function ptRankSamples({year,mode,value,start,end}){
  return ptMarketDefaults.map(([brand,category],i)=>({brand,category,start,end,rank:ranks[i]}));
 }
 function ptMarketGoals(year){
- return ptRead('market/'+year,+year===2026?ptMarketDefaults:[]);
+ return ptRead('market/'+year,+year===2026?ptMarketDefaults.map(row=>row.slice()):[]);
 }
-function ptMarketSummary(period){
+function ptMarketSummary(period,scope){
  const {start,end}=upWindow(period),year=Number(end.slice(0,4));
- const targets=ptMarketGoals(year);
+ const targets=ptMarketGoals(year).filter(([,category])=>!scope||scope.includes(ptMarketChainByCategory.get(category)));
  if(!targets.length)return '';
  const source=window.brandShareRankRows??ptRankSamples({...period,year,start,end});
  const matching=source.filter(row=>{
@@ -26,7 +26,7 @@ function ptMarketSummary(period){
   const rank=matching.find(row=>row.brand===brand&&row.category===category)?.rank;
   const valid=Number.isInteger(rank)&&rank>0;
   const missed=valid&&goalMissed(rank,limit,'lte');
-  return `<div><dt>${esc(brand)} · ${esc(category)}</dt><dd><b${missed?' class="target-missed"':''}>${valid?'第 '+rank+' 名':'—'}</b><small>年度目标 TOP ${limit}</small></dd></div>`;
+  return `<div><dt>${esc(brand)} · ${esc(category)}</dt><dd><b${missed?' class="target-missed"':''}>${valid?'第 '+rank+' 名':pcDashEmpty}</b><small>年度目标 TOP ${limit}</small></dd></div>`;
  }).join('');
  return `<section class="pt-market-summary"><h4>市占率排名${nspKpiHelp('市占率排名','取数智罗盘「竞品洞察 · 品牌份额」所选期间的品牌品类排名，名次不超过年度目标即达标。')}<span class="pt-market-period">${esc(dates)}</span></h4><dl>${items}</dl></section>`;
 }
@@ -46,10 +46,14 @@ function ptRenderMarket(year){
  <datalist id="pt-${key}-list">${[...new Set(items.filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
  const choices=ptMarketDefaults.concat(goals);
  rows.push(`<tr><td>${picker('brand','品牌',choices.map(r=>r[0]).concat(sampleSpus.map(r=>r.brand)))}</td>
- <td>${picker('category','品类',choices.map(r=>r[1]).concat(sampleSpus.map(r=>r.category)))}</td>
+ <td><button type="button" id="pt-rank-category" popovertarget="pt-category-panel" aria-expanded="false" aria-label="选择品类"><span>选择品类</span></button>
+ <div id="pt-category-panel" class="ssi-category-panel" popover><div class="ssi-category-menu">
+ ${['一级类目','二级类目','三级类目'].map(label=>`<section><div role="group" aria-label="${label}"></div></section>`).join('')}
+ </div></div></td>
  <td>${ptInput('目标排名',null,'id="pt-rank-limit"',0,'名').replace('min="0"','min="1"')}</td>
  <td><button class="link" type="button" data-rank-add>添加目标</button></td></tr>`);
  $('#pt-market-table').innerHTML=ptTable('市占率排名',['品牌','品类','年度目标（TOP）','操作'],rows.join(''));
+ ptBindMarketCategory($('#pt-rank-category'),$('#pt-category-panel'));
  ptMarketPage.querySelector('.pt-message').textContent='';
 }
 function ptMarketSave(input){

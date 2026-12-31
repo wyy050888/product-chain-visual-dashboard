@@ -1,7 +1,7 @@
 // 图标徽标复用统一浮层，避免浏览器原生title的延迟提示。
 // 指标说明仅由问号触发；名称补全和图表数据点继续使用各自入口。
 const brandShareArcSelector='.ip-brand-share-arc';
-const metricHelpSelector='.metric-help,[data-metric-text-label],.rp-shop-core[data-rp-core-names],.kpm-stat-groups>li[data-metric-rule],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
+const metricHelpSelector='.metric-help,[data-nsp-shares],[data-metric-text-label],.rp-shop-core[data-rp-core-names],.kpm-stat-groups>li[data-metric-rule],.ip-stale-mark[data-metric-rule],:is('+brandShareArcSelector+')[data-metric-rule]';
 // 渠道图标仅触发悬浮提示，点击仍由产品所在行处理。
 const metricHoverSelector=metricHelpSelector+',[data-primary-channel-help]';
 const metricTooltip = document.createElement('div');
@@ -127,6 +127,7 @@ function renderMetricTooltipContent(help){
   nspRenderAssessmentHelp(metricTooltip,nspSuccessPeriod(period));return
  }
  if(help.dataset.nspStatus){nspRenderStatusTooltip(metricTooltip,help.dataset.nspStatus==='annual');return}
+ if(help.dataset.nspShares){nspRenderShareTooltip(metricTooltip,help.dataset.nspShares);return}
  if(help.dataset.nspKpi){renderNewKpiTooltip(help);return}
  if(help.classList.contains('pp-analysis-help')){renderProjectAnalysisTooltip(metricTooltip);return}
  if(help.classList.contains('nsp-period-help')){

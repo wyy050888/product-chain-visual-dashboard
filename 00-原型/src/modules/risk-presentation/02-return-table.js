@@ -10,8 +10,8 @@ function rpReturnColumns(kind){
  });
 }
 function rpReturnProduct(kind,row,list=false){
- const product=upIdentity(row),type=product.developmentType;
- const tag=['自研','自选'].includes(type)?`<span class="nsp-assessment-project-type" data-project-type="${type}">${type}</span>`:'';
+ const product=upIdentity(row),type=kpmOutputType(product);
+ const tag=type!=='-'&&type!=='品质整改'?`<span class="nsp-assessment-project-type" data-project-type="${type}">${type}</span>`:'';
  const image=productThumbnail(row.name,product.image,rpRankingIdentity(row).isNew);
  const tail=list?rpRankingGradeMarkup(row):rpProductDetailLink(row.name,rpPlatformDetailAttr(row.spuId,row.channel));
  const code=list?`<small>SPU码：${esc(product.spuCode)}</small>`:'';

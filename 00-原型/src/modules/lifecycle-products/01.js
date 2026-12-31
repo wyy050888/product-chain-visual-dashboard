@@ -2,11 +2,17 @@
 
 // Completion rows use the same monthly/channel/chain allocation as dashboard totals.
 function lifecycleCompletionProducts(stage,scope,p){
+ const takeListing=stage<2&&typeof ppLifecycleCompletedProjects==='function'
+  ?lifeListingQueue(ppLifecycleCompletedProjects(stage,scope,p)):null;
  const result=[],b=bounds(p),yearToDate=scope==='year';
  for(const month of months(p,yearToDate))for(let channel=0;channel<channels.length;channel++){
   const counts=lifePlatformChainMonth(stage,channel,month,p).map(row=>row.actual);
   const lastDay=Math.min(new Date(Date.UTC(p.year,month,0)).getUTCDate(),`${p.year}-${String(month).padStart(2,'0')}`===b.cutoff.slice(0,7)?+b.cutoff.slice(8):31);
   counts.forEach((count,chain)=>{for(let i=0;i<count;i++){
+   if(takeListing){
+    result.push({...takeListing(month,chain),channel,stage:lifeNames[stage]});
+    continue;
+   }
    const product=(month+channel+i+stage)%names[chain].length,identity=sampleSpuByName(names[chain][product]),day=Math.max(1,Math.ceil((i+1)*lastDay/(count+1)));
    result.push({id:`LC-${p.year}-${stage+1}-${String(month).padStart(2,'0')}-${channel+1}-${chain+1}-${i+1}`,...sampleSpuFields(identity),chain,channel,date:`${p.year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,stage:lifeNames[stage]});
   }});

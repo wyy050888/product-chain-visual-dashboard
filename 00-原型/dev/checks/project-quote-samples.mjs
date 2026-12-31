@@ -17,7 +17,7 @@ export async function verifyProjectQuoteSamples(page,ctx){
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/core/01.js',import.meta.url),'utf8').split('function formatSalesQuantity')[0],ctx);
  vm.runInContext(fs.readFileSync(new URL('../../src/modules/project-panorama/00-samples.js',import.meta.url),'utf8'),ctx);
  verifyQuotePhases(ctx);
- const cases=[['自研开发',[true,true,true]],['自选开发',[true,true,true]],['品质整改',[false,false,true]],['产品迭代',[false,true,true]],['创新研发',[false,false,true]]];
+ const cases=[['自研开发',[true,true,true]],['自选开发',[true,true,true]],['品质整改',[false,false,true]],['产品迭代',[true,true,true]],['创新研发',[false,false,true]]];
  const keys=['targetCosts','targetPrices','finalQuotes'],labels=['目标成本','目标售价','最终产品报价'];
  for(const [type,applicable] of cases){
   const source={id:1,type,cost:null,price:null},before=JSON.stringify(source),sample=ctx.ppSampleQuotes(source);

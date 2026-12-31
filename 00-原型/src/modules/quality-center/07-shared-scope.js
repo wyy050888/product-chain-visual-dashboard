@@ -218,10 +218,11 @@ function qcOpenLifecycleCompletion(scope,stage,chain='all',brand=''){
   function paint(page){
    const size=listPageSize(pager,10);
    const rows=records.slice((page-1)*size,page*size).map(row=>[
-    esc(row.name),esc(row.model||'—'),esc(plan?row.category:chains[row.chain]),esc(row.brand||'—'),plan?row[plan.date]:row.date
+    esc(row.shortName||row.name),esc(row.model||'—'),esc(plan?row.category:chains[row.chain]),esc(row.brand||'—'),plan?row[plan.date]:row.date
    ]);
-   const dateName=plan?.date==='started'?'立项日期':stage===7?'下市日期':'完成日期';
-   result.innerHTML=table([plan?'项目名称':'产品名称','型号','品类','品牌',dateName],rows,'pc-data-table');
+   const listing=plan?.date==='actualLaunch';
+   const dateName=listing?'首次上市日期':plan?'立项日期':'下市日期';
+   result.innerHTML=table([listing?'产品简称':plan?'项目名称':'产品名称','型号','品类','品牌',dateName],rows,'pc-data-table');
    mountListPager(pager,records.length,page,paint);
   }
   paint(1);

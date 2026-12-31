@@ -1,7 +1,18 @@
 // 原型档案按简称 ID 明确维护成员；同名或相近型号不会自动合并。
 const nspSeriesBySpu=new Map(nspSeriesSamples.flatMap(series=>series.spuIds.map(id=>[id,series])));
-const nspProjectTypes=['自研','自选','-'];
-const nspRecognizedProjectTypes=[...nspProjectTypes,'产品迭代'];
+const nspProjectTypes=['自研','自选','产品迭代','-'];
+// 仅取当前 SPU 的产出项目，原产品的后续项目不改变归属。
+function kpmOutputType(product,series=nspSeriesBySpu.get(product.spuId)){
+ const type=kpmOutputProjectTypes.get(product.spuId)??(series?series.projectType:product.developmentType);
+ if(type==='整改'||type==='品质整改')return '品质整改';
+ if(type==='迭代')return '产品迭代';
+ return nspProjectTypes.includes(type)?type:'-';
+}
+
+// 历史整改产出的 SPU 保留在全部产品中，不参与新品统计。
+function nspEligibleProduct(product){
+ return pfIdentity(product).isNew===true&&kpmOutputType(product)!=='品质整改';
+}
 
 function nspSeriesFor(product,cutoff){
  const record=nspSeriesBySpu.get(product.spuId);
@@ -10,7 +21,7 @@ function nspSeriesFor(product,cutoff){
   .sort((a,b)=>a.actualLaunch.localeCompare(b.actualLaunch)||a.spuId.localeCompare(b.spuId)):[product];
  const first=members[0]||product;
  return {...first,seriesId:record?.id??first.spuId,shortName:record?.shortName??nspShortNameSamples[first.sourceRow]??first.name,
-  developmentType:record?record.projectType??'-':nspRecognizedProjectTypes.includes(first.developmentType)?first.developmentType:'-',members};
+  developmentType:kpmOutputType(first,record),members};
 }
 
 function nspMatchesProduct(product,query){

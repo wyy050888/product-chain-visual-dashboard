@@ -63,8 +63,8 @@ function kpmManagementStructureView(rows){
 function kpmManagementView(){
  return `<section class="kpm-management" data-management-view="matrix" aria-label="产品经营矩阵">
  <div class="kpm-management-body">
- <section class="kpm-management-section" data-kpm-management-section="structure" aria-labelledby="kpm-structure-heading">
- <header class="kpm-structure-heading"><h3 id="kpm-structure-heading">产品分级经营</h3>
+ <section class="kpm-management-section" data-kpm-management-section="structure" aria-labelledby="kpm-grading-heading">
+ <header class="kpm-structure-heading"><h3 id="kpm-grading-heading">产品分级经营</h3>
   <button type="button" class="link" data-kpm-guide-open aria-haspopup="dialog" aria-controls="dialog">
    <svg class="kpm-guide-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>

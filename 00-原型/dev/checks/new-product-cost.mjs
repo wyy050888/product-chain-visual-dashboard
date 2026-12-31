@@ -17,10 +17,12 @@ function verifyCostModel(){
   {...base,id:3,productOwner:'经理',stageData:[{tasks:[{name:'封样报价',owner:'采购甲',done:true},{name:'核价',owner:'其他'}]}],finalQuotes:[line('基础款',510)]},
   {...base,id:4,projectState:'已完成',finalQuotes:[line('中配款',611)]},
   {...base,id:5,projectState:'已暂停'},{...base,id:6,projectState:'已取消'},
-  {...base,id:7,type:'产品迭代'},{...base,id:8,type:'品质整改'},{...base,id:9,type:'创新研发'},
+  {...base,id:7,type:'产品迭代',finalQuotes:[{version:'基础款',before:600,after:513},{version:'中配款',after:609}]},{...base,id:8,type:'品质整改'},{...base,id:9,type:'创新研发'},
   {...base,id:10,actual:'—',plan:range.start},{...base,id:11,actual:'2026-12-16'},{...base,id:12,actual:'2026-11-15'}];
  const result=ctx.nspCostAssessment(rows,range);
- assert.deepEqual([result.total,result.failed,result.passed,result.followUp,result.rate],[4,3,1,1,25]);
+ assert.deepEqual([result.total,result.failed,result.passed,result.followUp,result.rate],[5,3,2,1,40]);
+ assert.equal(result.rows.find(p=>p.id===7).passed,true);
+ assert.equal(ctx.nspCostAssessment([{...base,type:'产品迭代',finalQuotes:[{version:'基础款',before:400}]}],range).failed,1);
  assert.equal(result.rows.find(p=>p.id===1).passed,true,'按版本对应，不按数组位置，等于目标算达成');
  const failed=result.rows.find(p=>p.id===2),markup=ctx.nspCostProjectRow(failed);
  assert.equal(failed.versions[0].diff,1);
@@ -113,7 +115,7 @@ export async function newProductCost(page){
  assert.match(await drawer.locator('[data-cost-follow-up] td:nth-child(3)').innerText(),/26.09.18/);
  await drawer.locator('th .metric-help').hover();
  await tip.waitFor({state:'visible'});
- assert.equal(await tip.innerText(),'取自研自选项目【封样报价】任务的实际完成日期');
+ assert.equal(await tip.innerText(),'取项目「封样报价」任务的实际完成日期');
  await page.mouse.move(0,0);
  await tip.waitFor({state:'hidden'});
  const help=drawer.locator('.nsp-cost-tools .metric-help');
@@ -184,13 +186,13 @@ export async function newProductCost(page){
   assert.equal(await card.locator('.num').textContent(),'75.0%');
  }
  await page.locator('[data-nsp-project="自选"]').click();
- await page.locator('[data-nsp-origin="运营提需"]').click();
+ await page.locator('[data-nsp-origin="A类"]').click();
  await page.locator('[data-nsp-season="冬季品"]').click();
  await link.click();
  const field=key=>drawer.locator('[data-nsp-scope="'+key+'"]');
  const choice=(key,value)=>field(key).locator('[data-nsp-choice="'+value+'"]');
  assert.equal(await drawer.locator('.nsp-drawer-scope select').count(),0);
- for(const [key,value] of [['season','冬季品'],['developmentType','自选'],['origin','运营提需']]){
+ for(const [key,value] of [['season','冬季品'],['developmentType','自选'],['origin','A类']]){
   assert.equal(await choice(key,value).getAttribute('aria-pressed'),'true');
  }
  assert(await drawer.locator('.nsp-cost-empty').isVisible(),'空范围仍可调整筛选');
@@ -205,7 +207,7 @@ export async function newProductCost(page){
  assert.deepEqual(await drawer.locator('[data-cost-filter] > span').allTextContents(),['3','2','1','1']);
  assert.equal(await views.count(),3);
  await page.locator('#close').click();
- assert.equal(await page.locator('[data-nsp-origin="运营提需"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-nsp-origin="A类"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-nsp-season="冬季品"]').getAttribute('aria-pressed'),'true');
  assert.equal(await card.locator('.num').textContent(),'—');
 }

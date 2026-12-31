@@ -16,6 +16,12 @@ export async function productStartup(page){
  };
  for(const hash of ['', '#dp-inventory']){
   await page.goto(new URL('产品中心.html'+hash,base).href);await ready();
+  assert.equal(new URL(page.url()).hash,'','旧模块链接定位后清理地址栏');
+  const historySize=await page.evaluate(()=>history.length);
+  await page.locator('.pc-navigation-toolbar a[href="#dp-management"]').click();
+  await page.waitForFunction(()=>document.querySelector('.pc-navigation-toolbar [aria-current=location]')?.hash==='#dp-management');
+  assert.equal(new URL(page.url()).hash,'','切换部门管理不写入锚点');
+  assert.equal(await page.evaluate(()=>history.length),historySize,'模块切换不新增浏览记录');
   assert.deepEqual(await page.evaluate(()=>window.__productStartup),{inventory:1,cost:0},'初次只挂载一套产品中心模块');
   assert.equal(await page.locator('#department-view>.section').count(),9);
   assert.equal(await page.locator('#department-view #cost,#department-view a[href="#dp-cost"]').count(),0);
@@ -28,6 +34,7 @@ export async function productStartup(page){
  assert.equal(await page.locator('#department-view #cost,#department-view a[href="#dp-cost"]').count(),0);
  assert.equal((await page.evaluate(()=>departmentSnapshot().scope)).chain,'2');
  await page.locator('.pc-navigation-toolbar a[href="#dp-sales"]').click();
+ assert.equal(new URL(page.url()).hash,'','负责人切换销售达成不写入锚点');
  await page.waitForFunction(()=>document.querySelector('.pc-navigation-toolbar [aria-current=location]')?.hash==='#dp-sales');
  const current=await page.locator('#sales').evaluate(node=>({top:node.getBoundingClientRect().top,bottom:document.querySelector('.pc-navigation-toolbar').getBoundingClientRect().bottom}));
  assert(current.top>=current.bottom-1&&current.top<=current.bottom+60,'导航及时定位且不遮挡标题');

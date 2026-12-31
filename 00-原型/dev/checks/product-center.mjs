@@ -60,6 +60,8 @@ async function riskRowVisuals(board,wide=false){
 }
 async function facts(page){return page.evaluate(()=>({products:dashboardKeyProductsSnapshot().rows.map(r=>({id:r.spuId,chain:r.chain,sales:r.facts.gsvCents})),newProducts:dashboardNewProductsSnapshot().rows.map(r=>({id:r.spuId,chain:r.chain})),projects:projectPanoramaAudit().scope.map(r=>({id:r.id,chain:r.chain,productDepartment:[r.dept,...(r.departments||[]),...r.ledger.flatMap(r=>Array.isArray(r.department)?r.department:[r.department])].some(d=>['产品部','产品中心'].includes(d))})),inventory:inventoryControlAudit().records.map(r=>({id:r.spuId,chain:r.chain,amount:r.amountCents})),sales:dashboardSalesReviewSnapshot(),life:dashboardLifecycleSnapshot()}))}
 export async function productCenter(page){
+ // 与人员大盘回归共用样例日期，确保第 42、43 周仍在周报第一页。
+ await page.clock.setFixedTime(new Date('2026-12-11T04:00:00Z'));
  verifyInitiationWarningDates();
  const base=page.url(),baseline={},riskBaseline={},rowBaseline={};
  let original,wideRowBaseline;

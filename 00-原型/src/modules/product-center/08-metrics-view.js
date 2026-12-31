@@ -23,25 +23,27 @@ function pcPeopleProjectData(panel,chain,range){
 
 function pcPaintMetricContent(panel,chain,samplePeople){
  const host=panel.querySelector('.pc-people-content');
- const range=pcPeopleRange(),demo=pcDecemberPeopleMetrics(samplePeople,range);
- const projects=demo.size<samplePeople.length?pcPeopleProjectData(panel,chain,range):null;
+ const range=pcPeopleRange();
+ const projects=pcPeopleProjectData(panel,chain,range);
+ const starts=pcProjectStarts(range);
  const period=pcPeoplePeriod(),planningTargets=pcPlanningTargets(period);
  const outcomes=pcPeopleOutcomes(samplePeople,period,range,chain);
  const dashboard=pcDashboardMetrics(period,range,chain,outcomes.launch);
  const members=samplePeople.map((person,index)=>{
-  const metrics=demo.get(person.name)??{
+  const metrics={
    projects:projects.get(person.name),
-   system:pcPersonnelArchiveSummary([person],chain,range),
-   operations:pcOperationsTotals(pcPersonnelRecords(pcOperationsSamples,[person],chain,range))
+   system:pcPeopleArchive(person,chain,range),
+   operations:pcOperationsTotals(pcPersonnelRecords(pcMeetingRecords,[person],chain,range))
   };
+  const data=dashboard(person);
   return {...metrics,
-   dashboard:dashboard(person),risk:metrics.projects,
-   projects:{...metrics.projects,delisted:outcomes.delisted(person.name),targets:outcomes.goals[index]},
+   dashboard:data,risk:metrics.projects,
+   projects:{...metrics.projects,...starts(person.chains),...data.listings,delisted:outcomes.delisted(person.name),targets:outcomes.goals[index]},
    planning:pcPlanningPersonValues(person,chain,range,planningTargets)};
  });
  const total=pcDepartmentMetrics(members,chain,period,planningTargets);
- total.projects.delisted=outcomes.delisted();
  total.dashboard=dashboard();
+ Object.assign(total.projects,starts(pcMetricChains(chain)),total.dashboard.listings,{delisted:outcomes.delisted()});
  const scores=rmCanViewRatings('product')?pcMetricScores(pcProductPeopleRatingContext,range.start,range.end):new Map();
  host.innerHTML=pcDepartmentCard(total,chain)+pcMetricCardGrid(samplePeople,(person,index)=>pcMetricCard(person,members[index],index,scores));
  host.onclick=event=>{
@@ -119,7 +121,7 @@ function pcPersonnelSection(){
    ${pcChain()===null?`<div class="pc-metric-chain-tabs qc-overview-chains" role="group" aria-label="链群筛选">
     <span>链群</span>${['',...filterCatalog.chains].map(name=>`<button type="button" data-pc-metric-chain="${esc(name)}">${esc(name||'全部')}</button>`).join('')}
    </div>`:''}
-   <div class="pc-metric-people qc-overview-chains"><span>人员</span><nav class="pc-metric-person-tabs" aria-label="人员指标导航"></nav></div>
+   <div class="pc-metric-people qc-overview-chains"><span>人员${ppHelp('人员归属',pcPeopleScopeRule,{titled:true})}</span><nav class="pc-metric-person-tabs" aria-label="人员指标导航"></nav></div>
   </div>
  </div>
   <div id="pc-people-ratings" class="pc-people-ratings" role="tabpanel" aria-labelledby="pc-people-tab-ratings" hidden></div>

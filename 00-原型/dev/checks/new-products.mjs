@@ -31,7 +31,7 @@ export async function newProductIteration(page){
  console.log('通过：迭代状态选项、3条样例、状态筛选及恢复列表。');
 }
 export async function newProducts(page){
- // 本专项核对固定24款样例；跨月后的历史出池由独立考核/日期专项覆盖。
+ // 24 个样例中有 1 个由品质整改产出；跨月后的历史出池由独立考核/日期专项覆盖。
  await page.clock.setFixedTime(new Date('2026-10-26T04:00:00Z'));await page.reload({waitUntil:'domcontentloaded'});
  newDeliveryModel();
  await page.locator('a[href="#new"]').click();
@@ -48,7 +48,7 @@ export async function newProducts(page){
  assert.equal(await page.locator('#new-linked-filter [data-nsp-assessment-entry]').count(),0,'明细筛选区不再重复提供考核入口');
  assert.equal(await page.locator('[data-nsp-assessment-mode="quarter"] [data-nsp-assessment-entry]').innerText(),'查看季度考核');
  assert.equal(await page.locator('#new-linked-filter [data-nsp-choice=grade]').count(),0);
- assert.deepEqual(await page.locator('#nsp-project-tabs button').evaluateAll(nodes=>nodes.map(node=>node.dataset.nspProject)),['all','自研','自选','-']);
+ assert.deepEqual(await page.locator('#nsp-project-tabs button').evaluateAll(nodes=>nodes.map(node=>node.dataset.nspProject)),['all','自研','自选','产品迭代','-']);
  await filterToggle.click();assert.equal(await filterToggle.getAttribute('aria-expanded'),'true');
  const snapshot=()=>page.evaluate(()=>window.dashboardNewProductsSnapshot());
  await page.locator('#time-new [data-time-mode="quarter"]').click();
@@ -77,7 +77,8 @@ export async function newProducts(page){
  assert.equal(first.success.total,first.rows.filter(p=>p.successAssessment.included).length);
  assert.equal(first.success.success,first.rows.filter(p=>p.salesSuccess).length);
  assert.match(await successCard.innerText(),new RegExp(`成功 ${first.success.success}个 / 纳入统计 ${first.success.total}个`));
- assert.equal(first.rows.flatMap(row=>row.members).length,24,'简称聚合保留全部24个 SPU 样例');
+ const ids=first.rows.flatMap(row=>row.members.map(m=>m.spuId)).sort();
+ assert.deepEqual(ids,[6,7,9,11,12,14,17,19,21,23,25,27,29,31,34,36,38,39,41,43,45,47,48].map(n=>'SPU-SOURCE-'+String(n).padStart(3,'0')),'新品保留迭代，排除品质整改产出的 SPU-SOURCE-003');
  const carVacuum=first.rows.find(p=>p.spuCode==='KJ-QJ-CZXCQ-2628');
  assert(carVacuum,'保留截图产品样例');
  assert.equal(carVacuum.sellableStock.warehouse,4560);

@@ -20,13 +20,13 @@ export async function planningTaskMatrix(page){
    return color(all)===color(all.nextElementSibling)&&color(all)!==color(self)&&color(self)===color(selected);
   })),'全部单元格与链群合计同底色，区别于自研、自选');
   assert.equal(await table.locator('[data-pt-col="'+(i===4?'annual':i)+'"]').count(),36);
-  assert.equal(await group.locator('[data-pt-task-total]').first().textContent(),i===4?'96':'24');
+  assert.deepEqual(await table.locator('tbody tr:first-child [data-pt-task-total]').allTextContents(),i===4?['12','12','4']:['3','3','1']);
  }
  const self=group.locator('tr').nth(1),env=self.locator('input').first();
  await fill(env,'14');
  await period(3);
  for(const [i,value] of ['0','2','3','4'].entries())await fill(self.locator('input').nth(i),value);
- assert.deepEqual(await group.locator('[data-pt-task-total]').allTextContents(),['24','9','—']);
+ assert.deepEqual(await group.locator('[data-pt-task-total]').allTextContents(),['3','9','—']);
  const download=page.waitForEvent('download');
  await host.locator('[data-pt-template]').click();
  const buffer=await readFile(await (await download).path());

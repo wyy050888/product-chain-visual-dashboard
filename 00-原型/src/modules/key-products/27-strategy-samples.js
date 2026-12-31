@@ -26,6 +26,6 @@ const kpmStrategySamples=[
 const kpmOutputProjectTypes=new Map();
 for(const {category,spuId,newSpuId} of kpmStrategySamples){
  if(!newSpuId||newSpuId===spuId)continue;
- if(category==='iteration')kpmOutputProjectTypes.set(newSpuId,'迭代');
- if(category==='quality')kpmOutputProjectTypes.set(newSpuId,'整改');
+ if(category==='iteration')kpmOutputProjectTypes.set(newSpuId,'产品迭代');
+ if(category==='quality')kpmOutputProjectTypes.set(newSpuId,'品质整改');
 }

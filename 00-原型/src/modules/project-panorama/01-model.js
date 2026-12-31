@@ -120,7 +120,7 @@ function ppCounts(rows){const red=rows.filter(p=>p.status==='红灯').length,yel
 // 报价适用范围按项目类型区分；不适用与适用但缺数据分别展示。
 function ppQuoteApplicable(project,key){
  const fields={'自研开发':['targetCosts','targetPrices','finalQuotes'],'自选开发':['targetCosts','targetPrices','finalQuotes'],
-  '品质整改':['finalQuotes'],'产品迭代':['targetPrices','finalQuotes'],'创新研发':['finalQuotes']}[ppProjectType(project.type)];
+  '品质整改':['finalQuotes'],'产品迭代':['targetCosts','targetPrices','finalQuotes'],'创新研发':['finalQuotes']}[ppProjectType(project.type)];
  return !fields||fields.includes(key);
 }
 // 按阶段再按款式排列。未记录的后值省略，零金额保留。
@@ -145,6 +145,7 @@ function ppQuoteLines(p,key){
   return fields.filter(([k])=>typeof r[k]==='number'&&Number.isFinite(r[k])).map(([k,label])=>version+label+'：'+amount(r[k])+'元');
  });
  // 导入表仅有单一金额时如实展示；不补造版本、供价类型或最终报价。
+ if(key==='targetCosts'&&ppProjectType(p.type)==='产品迭代')return [];
  const legacy=key==='targetCosts'?p.cost:key==='targetPrices'?p.price:null;
  return typeof legacy==='number'&&Number.isFinite(legacy)?[amount(legacy)+'元']:[];
 }

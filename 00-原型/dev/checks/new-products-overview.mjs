@@ -72,7 +72,7 @@ export async function verifyNewProductOperatingTotals(page,rows){
  assert.equal(await margin.getAttribute('data-value'),gsv>0?String(profit/gsv*100):'');
  assert.deepEqual(await page.locator('#newtop .nsp-kpis .newmetric > span:first-child').evaluateAll(nodes=>nodes.map(n=>n.firstChild.textContent)),[
   '新品GSV','新品GSV达成率','新品利润率','新品规模达成率','新品GSV占比',
-  '新品销售成功率',await page.locator('#newtop [data-nsp-achievement="sa"] .nsp-success-target').count()?'SA目标达成率':'SA新品数',
+  '新品销售成功率',await page.locator('#newtop [data-nsp-achievement="sa"] .nsp-success-target').count()?'新品SA目标达成率':'SA新品数',
   '新品成本达成率','新品退货目标达成率','新品上线及时率',
   '新品上市数','动销新品数','新品品效','新品平均单价','已提货未销售'
  ],'切换统计周期后三组指标顺序不变');

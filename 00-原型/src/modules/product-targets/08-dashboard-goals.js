@@ -3,9 +3,9 @@ function ptDashboardKey(year,chain){
  return ['dashboard',year,chain||'全部','汇总'].join('/');
 }
 // 各期分别考核在售产品数量。仅未配置的 2026 年使用样例，保留手动清空和 0。
-function ptAllGradeTargets(year){
+function ptAllGradeRows(year){
  const saved=ptRead(ptDashboardKey(year,''),{});
- if(+year!==2026||Object.values(saved).some(row=>kpmGradeOrder.some(k=>Object.hasOwn(row??{},'hit'+k))))return saved;
+ if(year!==2026||Object.values(saved).some(row=>kpmGradeOrder.some(k=>Object.hasOwn(row??{},'hit'+k))))return saved;
  const rows={...saved};
  for(const key of ['quarter1','quarter2','quarter3','quarter4','year1']){
   const goals=key==='year1'?{hitS:5,hitA:15,hitB:16,hitC:14}:{hitS:15,hitA:15,hitB:12,hitC:9};
@@ -14,7 +14,7 @@ function ptAllGradeTargets(year){
  return rows;
 }
 function ptGradeGoals(period,scope='',all=false){
- const data=scope===null||!['month','quarter','year'].includes(period.mode)?{}:all?ptAllGradeTargets(period.year):ptGoalRows('new-grades',period.year,scope);
+ const data=scope===null||!['month','quarter','year'].includes(period.mode)?{}:all?ptAllGradeRows(period.year):ptGoalRows('new-grades',period.year,scope);
  const row=data[ptPeriodKey(period)]||{};
  return Object.fromEntries(kpmGradeOrder.map(k=>{
   const n=row[all?'hit'+k:k]??null;
@@ -29,10 +29,13 @@ function ptListingGoal(period,categories,type=''){
 function ptDashboardGoals(period,chain,member,end){
  const {year,mode}=period,scope=chain===null?'':chains[chain],company=!scope&&!member;
  const categories=ltCategories.filter(c=>(!scope||c===scope)&&(!member||member.chains.includes(c)));
- const noScope=member&&categories.length===ltCategories.length;
+ const noScope=!categories.length;
  // 新品等级只按项目类型配置，上市数和销售目标还可以匹配链群。
  const byType=type=>{
-  const sales=noScope?{}:nspPeriodGoal(mode,end,categories,type);
+  // 人员即使覆盖全部链群，仍取各链群目标，利润率按目标 GSV 加权。
+  const sales=member&&categories.length>1
+   ?newSalesAggregate(categories.map(category=>nspPeriodGoal(mode,end,[category],type)))
+   :nspPeriodGoal(mode,end,categories,type);
   const structureGoals=ptGradeGoals(period,company?type:null);
   const saGoal=ltAggregate([structureGoals.S,structureGoals.A]).value;
   const listedGoal=noScope||!['month','quarter','year'].includes(mode)?null:ptListingGoal(period,categories,type);

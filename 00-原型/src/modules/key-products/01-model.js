@@ -1,6 +1,6 @@
 // 关键产品经营取所选期间；SABC从月销门槛换算，库存固定最新公司快照。
 const kpmGrades={S:'高销高利',A:'高销低利',B:'低销高利',C:'低销低利'};
-const kpmProjectTypes=['自研','自选','迭代','整改','-'];
+const kpmProjectTypes=['自研','自选','产品迭代','品质整改','-'];
 const kpmFilters={query:'',brand:'all',category:'all',season:'all',productType:'all',projectType:'all',price:'all',min:'',max:''};
 // sales沿用表头字段键，实际排序值为GSV原始金额。
 const kpmDefaultSort=Object.freeze({key:'sales',direction:'desc'});
@@ -28,7 +28,7 @@ function kpmRowScope(platform=kpmBusinessPlatforms()){
  const stockBySpu=upWithRange({start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF},()=>new Map(inventoryProductLedger().map(r=>[r.spuId,upStockFacts(r)])));
  const listed=kpmPeriodSpus(range,platform).map(({p,identity,product,productType,facts})=>{
   const stock=stockBySpu.get(p.spuId)||null,{sales:units,returnRate,receivedRate}=facts;
-  const projectType=kpmOutputProjectTypes.get(p.spuId)??(kpmProjectTypes.includes(p.developmentType)?p.developmentType:'-');
+  const projectType=kpmOutputType(p);
   const sales=facts.gsvCents/1000000,profit=facts.profitRate,base={...p,productType,actualLaunch:product.actualLaunch,days:aiFlowDayDiff(product.actualLaunch,range.end)+1,sales,profit};
   const assessment=kpmGradeComparison(identity,range.end,platform,kpmGradeMode(periodFor('matrix'))),level=assessment.current.level;
   const primary=upSpuChannelPrice(identity,range,platform);

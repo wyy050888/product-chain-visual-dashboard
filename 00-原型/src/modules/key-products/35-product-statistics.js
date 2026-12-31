@@ -1,19 +1,5 @@
 // 在所选经营范围内先汇总整期销量和退货件数，再判断是否动销。
 function kpmHasSales(facts){return !!facts&&(facts.netSales??(facts.sales-facts.returned))>0}
-// 上市按产品简称首次上市日计数，不受当期动销、后续出池影响。
-function kpmIsNewLaunch(row,start,end){
- return row.actualLaunch>=start&&row.actualLaunch<=end&&pfIdentity(row).isNew===true;
-}
-function kpmNewLaunchCount(rows,start,end){
- const launched=new Set();
- for(const row of rows){
-  if(!kpmIsNewLaunch(row,start,end))continue;
-  // 产品管理传入单个型号。即使筛选隐藏了首发型号，追加型号也不算再次上市。
-  const series=row.seriesId?row:nspSeriesFor(upProduct(upIdentity(row)),end);
-  if(series.actualLaunch>=start&&series.actualLaunch<=end)launched.add(series.seriesId);
- }
- return launched.size;
-}
 function kpmListedBy({actualLaunch,platformStarts},end,platforms){
  if(!actualLaunch||actualLaunch>end)return false;
  if(!platformStarts)return true;

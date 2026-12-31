@@ -1,6 +1,6 @@
 // 新品按产品简称考核。详情业绩与部门风险仍以当前SPU为对象。
 function upUsesNewProductAssessment(product,cutoff,module){
- return pfIdentity(product).isNew===true&&(module==='new'||nspPoolStatus(product,cutoff).inNewPool);
+ return nspEligibleProduct(product)&&(module==='new'||nspPoolStatus(product,cutoff).inNewPool);
 }
 
 function upAiNewAssessment(product,end){

@@ -64,6 +64,8 @@ export async function qualitySharedTips(page){
   refs[mode][qualityTitle]=await readQuality(pqm);
   for(const panel of [all,pqm]){
    assert.equal(await panel.locator('.overview .qc-focus-title .metric-help').count(),0);
+   const tags=mode==='month'?(panel===all?['12月','Q4']:['12月']):Array(2).fill(mode==='quarter'?'Q4':'26年');
+   assert.deepEqual(await panel.locator('.overview .qc-focus-title > small').allTextContents(),tags);
    for(const title of names){
     if(title===names[3]){
      if(mode!=='month'&&panel===all){
@@ -79,7 +81,6 @@ export async function qualitySharedTips(page){
   assert.equal(await all.locator('.rates h5 .metric-help').count(),3);
   if(mode==='month'){
    assert.deepEqual(await pqm.locator('.periodTag').allTextContents(),['Q4','Q4','12月','Q4']);
-   assert.equal(await all.locator('.overview .qc-focus-title small').last().innerText(),'Q4');
   }
   for(const width of [1372,1440,1920]){
    await page.setViewportSize({width,height:1080});

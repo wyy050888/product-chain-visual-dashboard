@@ -20,28 +20,37 @@ async function verifyProjectTypes(page,root,initial,snap){
   await link.click();
   assert((await page.locator('#toast').innerText()).includes('时间筛选：'+range),'采用所点列的实际起止日期');
  }
- assert.match(await page.locator('#toast').innerText(),/数智罗盘.*首页.*产品结构[\s\S]*商品明细[\s\S]*自研、自选、迭代、整改[\s\S]*产出的新 SPU/);
+ assert.match(await page.locator('#toast').innerText(),/数智罗盘.*首页.*产品结构[\s\S]*商品明细[\s\S]*自研、自选、产品迭代[\s\S]*产品迭代和品质整改只计各自产出的 SPU/);
  for(const help of ['查看产品筛选数量统计口径','查看项目类型说明']){
   await root.getByRole('button',{name:help,exact:true}).hover();
   await tip.waitFor({state:'visible'});
   if(help==='查看产品筛选数量统计口径'){
    assert.match(await tip.innerText(),/选项旁的数字.*筛选日期内的动销 SPU 数.*同一 SPU 只计一次/);
    assert.doesNotMatch(await tip.innerText(),/统计范围|筛选规则|忽略本组/);
-  }else assert.match(await tip.textContent(),/整改.*迭代.*产出的新 SPU.*原款不计入/);
+  }else assert.match(await tip.textContent(),/当前 SPU.*产品迭代和品质整改.*原 SPU 的项目类型不变.*品质整改不计入新品/);
   await page.mouse.move(0,0);await tip.waitFor({state:'hidden'});
  }
- const outputs={迭代:['SPU-SOURCE-019','SPU-SOURCE-027','SPU-SOURCE-041'],整改:['SPU-SOURCE-003']};
- const types=['自研','自选','迭代','整改','-'];
+ const outputs=['SPU-SOURCE-019','SPU-SOURCE-027','SPU-SOURCE-041'];
+ const types=['自研','自选','产品迭代','品质整改','-'];
  assert.deepEqual(await root.locator('[data-kpm-scope-filter="projectType"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kpmScopeValue)),['all',...types]);
  for(const type of types){
-  const expected=initial.visible.filter(p=>outputs[type]?outputs[type].includes(p.spuId):
-   !Object.values(outputs).flat().includes(p.spuId)&&(type==='-'?!['自研','自选','迭代','整改'].includes(p.developmentType):p.developmentType===type));
+  const expected=initial.visible.filter(p=>{
+   if(p.spuId==='SPU-SOURCE-003')return type==='品质整改';
+   if(outputs.includes(p.spuId))return type==='产品迭代';
+   if(['SPU-SOURCE-012','SPU-SOURCE-017','SPU-SOURCE-025'].includes(p.spuId))return type==='自选';
+   if(p.spuId==='SPU-SOURCE-048')return type==='-';
+   return type===(types.includes(p.developmentType)?p.developmentType:'-');
+  });
   assert.equal(Number(await tab(type).locator('span').innerText()),expected.length);
   await tab(type).click();
   assert.equal(await tab(type).getAttribute('aria-pressed'),'true');
   const {visible,size}=await snap();
   assert.deepEqual(visible.map(p=>p.spuId),expected.map(p=>p.spuId));
   assert.equal(await total(),expected.length);
+  if(type==='品质整改'){
+   assert.deepEqual(visible.map(p=>p.spuId),['SPU-SOURCE-003']);
+   assert.equal(visible[0].productType,'老品');
+  }
   assert.deepEqual(await root.locator('#matrixtable .kpm-grade + [data-project-type]').allTextContents(),expected.slice(0,size).map(()=>type));
  }
  await tab('all').click();
@@ -84,9 +93,11 @@ export async function keyProductCohorts(page){
   assert.equal((await snap()).filters.productType,'all');
  }
  await root.locator('[data-kpm-zoom-scope-filter="productType"][data-kpm-scope-value="all"]').click();
- await root.locator('[data-kpm-zoom-scope-filter="projectType"][data-kpm-scope-value="整改"]').click();
- assert.deepEqual((await zoom()).rows.map(p=>p.spuId),['SPU-SOURCE-003']);
+ await root.locator('[data-kpm-zoom-scope-filter="projectType"][data-kpm-scope-value="产品迭代"]').click();
+ assert.deepEqual((await zoom()).rows.map(p=>p.spuId).sort(),['SPU-SOURCE-019','SPU-SOURCE-027','SPU-SOURCE-041']);
  assert.equal((await snap()).filters.projectType,'all');
+ await root.locator('[data-kpm-zoom-scope-filter="projectType"][data-kpm-scope-value="品质整改"]').click();
+ assert.deepEqual((await zoom()).rows.map(p=>p.spuId),['SPU-SOURCE-003']);
  await root.locator('[data-kpm-zoom-reset]').click();
  assert.equal((await zoom()).rows.length,initial.rows.length);
  await page.keyboard.press('Escape');
