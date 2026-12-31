@@ -33,12 +33,8 @@ function kpmGradeSummaryTables(rows){
    <td>${formatSalesQuantity(facts.netSales).replace(/w$/,'万')}</td>
    <td><span class="kpm-distribution-rate${rateClass}">${upPercent(facts.margin)}</span></td></tr>`;
  };
- const sa=groups.filter(g=>['S','A'].includes(g.level)).reduce((sum,g)=>sum+g.count,0);
- const saGoal=ltAggregate([goals.S,goals.A]).value;
- const saLine=`<small class="pt-sa-line"><span class="kpm-sa-actual">S+A ${kpmProductCountValue(sa,saGoal)}</span>${saGoal===null?'':`
-  <span>目标 ${kpmProductCountValue(saGoal)}</span><span>差额 ${kpmGradeGap(sa,saGoal)}</span>`}</small>`;
  const gradeHelp='<span class="metric-help" data-kpm-grade-help role="button" tabindex="0" aria-label="查看产品等级与经营标签规则"></span>';
- const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp+saLine}</h3>
+ const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp}</h3>
   <table aria-label="${heading}" data-up-basic${!operating&&compare?' class="kpm-grade-compare"':''}>
    <thead><tr><th scope="col">${heading}</th><th scope="col" data-up-basic>GSV</th><th scope="col">GSV占比</th><th scope="col">SPU 数</th>
    ${!operating&&compare?'<th scope="col" data-metric-help-disabled>目标</th><th scope="col">差额</th>':''}

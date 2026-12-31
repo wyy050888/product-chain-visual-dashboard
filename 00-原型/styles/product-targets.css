@@ -89,7 +89,6 @@
 
 #pt-market-table .pt-grid :is(td,th){text-align:left}
 #pt-market-table input.lt-target-input{text-align:left;max-width:100%;width:175px}
-.pt-sa-line{margin-left:auto;color:#546785;font-weight:400;font-size:13px}
 .pt-market-summary{padding:18px 0;min-width:0;border-bottom:1px solid #e2eaf6}
 .pc-kpi-board .pt-market-summary{padding-inline:var(--pc-gap)}
 .pt-market-summary h4{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;margin:0 0 12px}

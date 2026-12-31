@@ -57,7 +57,7 @@ async function verifyGradeDistribution(page){
  for(const center of ['产品中心','品质中心']){
   await page.goto(new URL(center+'.html#matrix',page.url()).href);
   const root=page.locator('#matrix'),summary=root.locator('.kpm-grade-summary');
-  const table=summary.locator('table').first(),line=summary.locator('.pt-sa-line');
+  const table=summary.locator('table').first(),title=summary.locator('h3').first();
   for(const [mode,targets] of [['month',[3,2,4,3]],['quarter',[10,6,12,9]],['year',[42,32,16,14]]]){
    await page.locator('#time-matrix [data-time-mode="'+mode+'"]').click();
    await table.locator('.kpm-grade-goal').first().waitFor();
@@ -66,13 +66,12 @@ async function verifyGradeDistribution(page){
     [...row.cells].slice(3,6).map(cell=>parseInt(cell.textContent,10))));
    assert.deepEqual(counts.map(row=>row[1]),targets);
    for(const [actual,target,gap] of counts)assert.equal(gap,actual-target);
-   const actual=counts[0][0]+counts[1][0],target=targets[0]+targets[1];
-   assert.deepEqual(await line.locator(':scope > span').evaluateAll(nodes=>nodes.map(n=>Number(n.textContent.match(/[-+]?\d+/)[0]))),[actual,target,actual-target]);
+   assert.equal(await title.textContent(),'产品等级分布');
    assert.equal(await summary.locator('table').last().locator('.kpm-grade-goal').count(),0);
   }
   await root.locator('[data-kpm-scope="retail"]').click();
   assert.equal(await table.locator('.kpm-grade-goal').count(),0);
-  assert.doesNotMatch(await line.textContent(),/目标|差额/);
+  assert.equal(await title.textContent(),'产品等级分布');
   await root.locator('[data-kpm-scope="all"]').click();
   assert.equal(await table.locator('.kpm-grade-goal').count(),4);
  }

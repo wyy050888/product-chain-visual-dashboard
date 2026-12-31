@@ -115,7 +115,8 @@ function pcDashProjects(d,projects){
    ${key==='innovation'?'<td><span class="pc-data-pending">—</span></td>':pair(launched)}</tr>`;
  });
  const foot=`<dl class="pc-dash-foot"><dt>下市 SKU 数</dt><dd data-pc-metric="delisted">${pcDashPair(values.delisted,goals.delisted)}</dd></dl>`;
- return pcDashGroup('projects',pcDashTable(['类型','立项数','上品数'],rows,'projects')+foot,Object.values(goals).some(Number.isFinite)?'实际 / 目标':'');
+ const context=Object.values(goals).some(Number.isFinite)?'实际 / 目标　单位（个）':'单位（个）';
+ return pcDashGroup('projects',pcDashTable(['类型','立项数','上品数'],rows,'projects')+foot,context);
 }
 function pcDashboardSections(values){
  const d=values.dashboard;
