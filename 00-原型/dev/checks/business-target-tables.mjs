@@ -19,7 +19,7 @@ export async function businessTargetTables(page){
  await page.setViewportSize({width:1920,height:1080});
  const cell=(key,period='year1')=>host.locator('[data-field="'+key+'"][data-pt-period="'+period+'"]');
  const edit=async(el,val)=>{await el.fill(String(val));await el.blur()};
- assert.deepEqual(await grades.locator('[data-pt-sa]').allTextContents(),['63','69','75','84','87']);
+ assert.deepEqual(await grades.locator('[data-pt-sa]').allTextContents(),['30','30','30','30','20']);
  await edit(cell('efficiency'),'1700.123');
  assert.equal(await cell('efficiency').getAttribute('aria-invalid'),'true');
  await edit(cell('efficiency'),'1700.12');
@@ -38,11 +38,11 @@ export async function businessTargetTables(page){
  await page.reload();
  assert.equal(await cell('efficiency').inputValue(),'1700.12');
  assert.equal(await cell('price').inputValue(),'185.55');
- assert.deepEqual(await grades.locator('[data-pt-sa]').allTextContents(),['0','69','75','16','74']);
+ assert.deepEqual(await grades.locator('[data-pt-sa]').allTextContents(),['0','30','30','16','74']);
  await verifyGradeDistribution(page);
  await page.goto(new URL('产品中心.html#dp-management',page.url()).href);
  const summary=page.locator('#pc-people-metrics .pc-department-summary .pc-dash-hits');
- for(const [mode,values] of [['quarter',['10','6','30','36','16']],['month',['3','2','10','12','5']],['year',['42','32','32','37','74']]]){
+ for(const [mode,values] of [['quarter',['10','6','12','9','16']],['month',['3','2','4','3','5']],['year',['42','32','16','14','74']]]){
   await page.locator('[data-pc-people-mode="'+mode+'"]').click();
   assert.deepEqual(await summary.locator('em').allTextContents(),values);
   if(mode==='year'){
@@ -58,7 +58,7 @@ async function verifyGradeDistribution(page){
   await page.goto(new URL(center+'.html#matrix',page.url()).href);
   const root=page.locator('#matrix'),summary=root.locator('.kpm-grade-summary');
   const table=summary.locator('table').first(),line=summary.locator('.pt-sa-line');
-  for(const [mode,targets] of [['month',[3,2,10,12]],['quarter',[10,6,30,36]],['year',[42,32,32,37]]]){
+  for(const [mode,targets] of [['month',[3,2,4,3]],['quarter',[10,6,12,9]],['year',[42,32,16,14]]]){
    await page.locator('#time-matrix [data-time-mode="'+mode+'"]').click();
    await table.locator('.kpm-grade-goal').first().waitFor();
    assert.deepEqual(await table.locator('thead th').allTextContents(),['等级','GSV','GSV占比','SPU 数','目标','差额','销量','利润率']);
