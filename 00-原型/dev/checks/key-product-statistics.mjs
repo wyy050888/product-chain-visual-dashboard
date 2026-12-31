@@ -332,11 +332,14 @@ export async function keyProductStatistics(page){
    const rows=['S','A'].map(level=>root.querySelector('.kpm-summary-grade[data-kpm-summary-level="'+level+'"]'));
    const actual=rows.reduce((sum,r)=>sum+parseInt(r.cells[3].textContent),0);
    const target=rows.reduce((sum,r)=>sum+parseInt(r.querySelector('.kpm-grade-goal')?.textContent),0);
-   const read=key=>root.querySelector('[data-kpm-sa-'+key+']').textContent.trim();
-   return {actual,target,values:['actual','target','gap','rate'].map(read)};
+   const card=root.querySelector('.kpm-sa');
+   const day=!!root.querySelector('[data-time-mode="day"][aria-pressed="true"]');
+   const read=key=>card.querySelector('[data-kpm-sa-'+key+']')?.textContent.trim();
+   return {actual,target,day,title:card.querySelector('dt').textContent,values:['actual','target','gap','rate'].map(read)};
   });
   const gap=sa.actual-sa.target;
-  assert.deepEqual(sa.values,[
+  assert.equal(sa.title,sa.day?'SA 产品数':'SA 目标达成率');
+  assert.deepEqual(sa.values,sa.day?[sa.actual+'个',undefined,undefined,undefined]:[
    '实际 '+sa.actual+' 个',Number.isFinite(sa.target)?'目标 '+sa.target+' 个':'目标 —',
    Number.isFinite(gap)?'差额 '+(gap>0?'+':'')+gap+' 个':'差额 —',
    sa.target>0?(sa.actual*100/sa.target).toFixed(1)+'%':'—'
@@ -469,11 +472,15 @@ export async function keyProductStatistics(page){
   assert.equal(await stats.locator('.kpt-row:visible').count(),6);
   assert.equal(await totals.locator(':scope>div').count(),5);
   assert(await totals.locator('.kpm-sa:nth-child(3)').evaluate(card=>{
+   if(card.closest('#matrix').querySelector('[data-time-mode="day"][aria-pressed="true"]')){
+    const count=card.querySelector('dd[data-kpm-sa-actual]');
+    return count?.offsetWidth>0&&count.scrollWidth<=count.clientWidth+1&&card.querySelectorAll('dd').length===1;
+   }
    const rect=key=>card.querySelector('[data-kpm-sa-'+key+']').getBoundingClientRect();
    const actual=rect('actual'),gap=rect('gap'),rate=rect('rate');
    return Math.abs(actual.top+actual.height/2-gap.top-gap.height/2)<1&&actual.right<gap.left&&
     (rate.right<=actual.left||rate.bottom<=actual.top)&&gap.right<=card.getBoundingClientRect().right;
-  }),width+'px SA 实际和差额同行且不遮挡达成率');
+  }),width+'px 近30天只显示 SA 数量，考核期实际和差额同行且不遮挡达成率');
   assert(await stats.locator('.kpm-statistics-totals>div:not(.kpm-sa)').evaluateAll(cards=>cards.every(card=>{
    const actual=card.querySelector('dd');
    const value=actual.getBoundingClientRect(),trend=card.querySelector('.kpm-stat-trend').getBoundingClientRect();

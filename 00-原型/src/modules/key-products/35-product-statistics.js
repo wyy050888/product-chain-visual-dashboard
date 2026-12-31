@@ -223,8 +223,12 @@ function kpmSoldCard(key,actual,previous){
   ${kpmStatTrend(actual,previous)}</div>`;
 }
 
-function kpmSaCard({goals,structure}){
+function kpmSaCard({goals,structure},calendar){
  const count=structure.reduce((sum,group)=>sum+(['S','A'].includes(group.level)?group.count:0),0);
+ if(!calendar)return kpmStatisticCard({
+  card:'kpm-sa',name:'SA 产品数',formula:'SA 产品数 = S 级 SPU 数 + A 级 SPU 数',
+  actual:`<dd data-kpm-sa-actual>${fmt(count)}<span class="unit">个</span></dd>`
+ });
  const target=ltAggregate([goals.S,goals.A]).value;
  const {gap,rate,tone}=kpmStatComparison(count,target);
  const quantity=value=>value===null?'—':`<b>${fmt(value)}</b> 个`;
@@ -265,7 +269,7 @@ function kpmRenderProductStatistics(sidebar,rows,{rows:priceRows,listed,grades})
   return `<dl class="kpm-statistics-totals" aria-label="${esc(point.caption||periodShortText(period))}" aria-live="polite">
     ${kpmSoldCard('spu',counts.spu,base.spu)}
     ${kpmSoldCard('sku',counts.sku,base.sku)}
-    ${kpmSaCard(grades)}
+    ${kpmSaCard(grades,calendar)}
     ${kpmSpuEfficiencyCard(efficiency,prev.efficiency.wanPerSpu,annual)}
     ${kpmPriceAverageCard(point.stats.averageCents,prev.averageCents,annual)}
    </dl>`;
