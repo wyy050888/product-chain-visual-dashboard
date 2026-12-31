@@ -2633,7 +2633,7 @@ function periodFor(id=activeModule||'sales'){
  // 库存固定读取最新样例快照，不受全局回看期间影响。
  if(id==='inventory')return {mode:'month',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7)};
  if(localPeriods[id])return localPeriods[id];
- if(id==='new')return {mode:'quarter',year:+DATA_CUTOFF.slice(0,4),value:Math.ceil(+DATA_CUTOFF.slice(5,7)/3)};
+ if(id==='new'||id==='lifecycle')return {mode:'quarter',year:+DATA_CUTOFF.slice(0,4),value:Math.ceil(+DATA_CUTOFF.slice(5,7)/3)};
  if(id==='matrix')return {mode:'day',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7),start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF};
  return globalPeriod;
 }
@@ -3196,7 +3196,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-kind]')
 $('#refreshai').onclick=()=>{renderInlineAI();toast('已刷新当前筛选下的演示诊断，未调用真实 AI 服务')};
 
 // The hidden global picker no longer controls the visible experience.
-for(const id of moduleIds.filter(id=>id!=='ai'))localPeriods[id]=copyPeriod(['matrix','new'].includes(id)?periodFor(id):globalPeriod);
+for(const id of moduleIds.filter(id=>id!=='ai'))localPeriods[id]=copyPeriod(['matrix','new','lifecycle'].includes(id)?periodFor(id):globalPeriod);
 // Sticky section navigation and scroll-aware selected state.
 const navigationToolbar=document.createElement('div');navigationToolbar.className='navigation-toolbar';$('.jumpnav').before(navigationToolbar);navigationToolbar.append($('.jumpnav'));
 const navigationActions=document.createElement('div');navigationActions.className='navigation-actions';navigationActions.append($('#rules'));navigationToolbar.append(navigationActions);

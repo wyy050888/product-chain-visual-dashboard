@@ -6,6 +6,11 @@ export async function lifecycleBrandPlanning(page){
  await page.clock.setFixedTime(new Date('2026-11-17T04:00:00Z'));
  await page.goto(url);
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
+ const period=page.locator('#time-lifecycle');
+ assert.equal(await period.locator('[data-time-mode][aria-pressed="true"]').getAttribute('data-time-mode'),'quarter');
+ assert.equal(await period.locator('[data-time-value]').inputValue(),'4');
+ assert.match(await page.locator('#lifetable thead').innerText(),/季度目标/);
+ await period.locator('[data-time-mode="month"]').click();
  const table=page.locator('#lifetable'),toggle=table.getByRole('button',{name:/展开品牌|收起品牌/});
  const brands=table.locator('[data-pc-life-brand-row]'),card=stage=>page.locator('#lifecards [data-life="'+stage+'"]');
  const brand=table.locator('[data-pc-life-brand-row][data-chain="2"][data-brand="创维"]');
@@ -134,6 +139,8 @@ export async function lifecycleBrandPlanning(page){
  await page.waitForFunction(()=>document.documentElement.dataset.dashboardBoot==='ready');
  await card(0).click(); // 返回自研上品，默认选中的是自研立项。
  await toggle.click();
+ assert.equal(await brand.locator('td').nth(1).innerText(),'39个','重新进入显示季度目标');
+ await period.locator('[data-time-mode="month"]').click();
  assert.equal(await brand.locator('td').nth(1).innerText(),'13个');
  const added=table.locator('[data-pc-life-brand-row][data-chain="2"][data-brand="新增品牌"]');
  assert.equal(await added.locator('td').nth(1).innerText(),'4个','新增品牌在看板的对应链群显示目标');

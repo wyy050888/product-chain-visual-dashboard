@@ -15,7 +15,7 @@ function periodFor(id=activeModule||'sales'){
  // 库存固定读取最新样例快照，不受全局回看期间影响。
  if(id==='inventory')return {mode:'month',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7)};
  if(localPeriods[id])return localPeriods[id];
- if(id==='new')return {mode:'quarter',year:+DATA_CUTOFF.slice(0,4),value:Math.ceil(+DATA_CUTOFF.slice(5,7)/3)};
+ if(id==='new'||id==='lifecycle')return {mode:'quarter',year:+DATA_CUTOFF.slice(0,4),value:Math.ceil(+DATA_CUTOFF.slice(5,7)/3)};
  if(id==='matrix')return {mode:'day',year:+DATA_CUTOFF.slice(0,4),value:+DATA_CUTOFF.slice(5,7),start:shiftDate(DATA_CUTOFF,-29),end:DATA_CUTOFF};
  return globalPeriod;
 }
