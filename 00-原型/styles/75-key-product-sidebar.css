@@ -192,13 +192,13 @@
 #matrix.kpm-main .kpm-sidebar{min-width:0}
 #matrix.kpm-main .kpm-sidebar>.kpm-management{padding:0;border:0;background:none}
 #matrix.kpm-main .kpm-sidebar .matrixplot{
- --card-inset:clamp(12px,1.2vw,24px);position:relative;min-height:0;padding:0;container-type:inline-size
+ --card-inset:clamp(12px,1.2vw,24px);--grade-inset-top:12px;position:relative;min-height:0;padding:0;container-type:inline-size
 }
 #matrix.kpm-main .kpm-sidebar .kpm-section-heading{min-height:32px;box-sizing:border-box}
 #matrix.kpm-main .kpm-section-heading{display:flex;align-items:center;flex:none}
 #matrix.kpm-main .kpm-sidebar .kpm-section-heading h3{margin:0;font-size:var(--type-card);line-height:24px;font-weight:600;color:#193f68}
 #matrix.kpm-main .kpm-sidebar .kpm-chart-head{
- position:absolute;top:calc(var(--card-inset) + 1px);right:var(--card-inset);z-index:1;display:flex;height:30px;margin:0
+ position:absolute;top:calc(var(--grade-inset-top) + 1px);right:var(--card-inset);z-index:1;display:flex;height:30px;margin:0
 }
 #matrix.kpm-main .kpm-sidebar :is(#matrixchart,.kpm-chart-legend,.kpm-chart-head h3),
 #matrix.kpm-main .kpm-chart-zoom .kpm-grade-summary{display:none}
@@ -209,11 +209,26 @@
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
  --label-width:106px;--share-width:76px;--count-width:72px;--sales-width:78px;--rate-width:80px;--track-height:22px;--label-room:100px
 }
-#matrix.kpm-main .kpm-distribution{padding:var(--card-inset) var(--card-inset) 14px;min-width:0}
+#matrix.kpm-main .kpm-distribution{padding:var(--grade-inset-top) var(--card-inset) 14px;min-width:0}
 #matrix.kpm-main .kpm-distribution h3{margin:0 0 10px;line-height:30px;font-size:var(--type-section)!important;color:#193f68}
 #matrix.kpm-main .kpm-distribution h3:has(>[data-kpm-grade-help]){display:flex;align-items:center;flex-wrap:wrap}
-#matrix.kpm-main .pt-sa-line{display:flex;align-items:baseline;gap:16px;white-space:nowrap;font-size:var(--type-body)!important;font-variant-numeric:tabular-nums}
-#matrix.kpm-main .pt-sa-line>span:first-child .kpm-product-count{font-weight:600;color:var(--color-primary-data)}
+#matrix.kpm-main .pt-sa-line{
+ display:flex;align-items:center;gap:12px;white-space:nowrap;line-height:1.2;
+ font-size:var(--type-body)!important;font-variant-numeric:tabular-nums;color:#617590
+}
+#matrix.kpm-main .pt-sa-line>span{display:inline-flex;align-items:center;gap:4px;height:28px}
+#matrix.kpm-main .pt-sa-line .kpm-sa-actual{
+ gap:6px;padding:0 8px;border-radius:5px;background:#eef4ff;color:#295abd;font-weight:600;letter-spacing:normal
+}
+#matrix.kpm-main .kpm-sa-actual .kpm-product-count{font-size:17px;font-weight:650;color:#165dce}
+#matrix.kpm-main .kpm-distribution .pt-sa-line .kpm-product-count-unit{font-size:var(--type-body)!important}
+#matrix.kpm-main .pt-sa-line>span:has(.kpm-grade-gap){
+ padding:0 8px;border-radius:5px;background:color-mix(in srgb,currentColor 9%,white);font-weight:500
+}
+#matrix.kpm-main .pt-sa-line>span:has(.kpm-grade-gap.green){color:var(--green)}
+#matrix.kpm-main .pt-sa-line>span:has(.kpm-grade-gap.red){color:var(--red)}
+#matrix.kpm-main .pt-sa-line .kpm-grade-gap{font-weight:600}
+#matrix.kpm-main .pt-sa-line .kpm-grade-gap .kpm-product-count-unit{color:inherit}
 #matrix.kpm-main .kpm-grade-gap.green{color:var(--green)}
 #matrix.kpm-main .kpm-grade-gap.red{color:var(--red)}
 #matrix.kpm-main .kpm-distribution table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
@@ -257,10 +272,16 @@
  #matrix.kpm-main .kpm-gsv-track b{font-size:13px}
 }
 @container (width < 1100px){
- #matrix.kpm-main .kpm-grade-summary:has(.kpm-grade-compare){grid-template-columns:minmax(0,1fr)}
+ #matrix.kpm-main .kpm-grade-summary:has(.kpm-grade-compare){grid-template-columns:minmax(0,1fr);--sa-action-space:100px}
 }
 @container (width < 960px){
- #matrix.kpm-main .kpm-grade-summary{grid-template-columns:minmax(0,1fr)}
+ #matrix.kpm-main .kpm-grade-summary{grid-template-columns:minmax(0,1fr);--sa-action-space:100px}
+}
+@container (600px <= width < 1100px){
+ #matrix.kpm-main .pt-sa-line{margin-inline-end:var(--sa-action-space,0)}
+}
+@container (width < 600px){
+ #matrix.kpm-main .pt-sa-line{flex-basis:100%;margin-top:6px}
 }
 @container (width < 550px){
  #matrix.kpm-main .kpm-distribution :is(table,thead,tbody){display:block}
@@ -280,7 +301,8 @@
  #matrix.kpm-main .kpm-distribution .kpm-distribution-rate{width:100%}
 }
 @container (width < 550px){
- #matrix.kpm-main .pt-sa-line{gap:10px;font-size:12px!important}
+ #matrix.kpm-main .pt-sa-line{gap:8px;font-size:12px!important;flex-wrap:wrap}
+ #matrix.kpm-main .kpm-distribution .pt-sa-line .kpm-product-count-unit{font-size:12px!important}
  #matrix.kpm-main .kpm-distribution .kpm-grade-compare tr{grid-template-columns:minmax(86px,1fr) 64px 56px 58px;row-gap:6px}
  #matrix.kpm-main .kpm-distribution .kpm-grade-compare tr>:is(:nth-child(2),:nth-child(3)){grid-area:auto;grid-row:2;width:auto;margin:0;justify-self:stretch;position:static;clip-path:none}
  #matrix.kpm-main .kpm-distribution .kpm-grade-compare tr>:nth-child(n+7){grid-row:2}

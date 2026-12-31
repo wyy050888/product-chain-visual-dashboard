@@ -35,7 +35,7 @@ function kpmGradeSummaryTables(rows){
  };
  const sa=groups.filter(g=>['S','A'].includes(g.level)).reduce((sum,g)=>sum+g.count,0);
  const saGoal=ltAggregate([goals.S,goals.A]).value;
- const saLine=`<small class="pt-sa-line"><span>S + A　${kpmProductCountValue(sa,saGoal)}</span>${saGoal===null?'':`
+ const saLine=`<small class="pt-sa-line"><span class="kpm-sa-actual">S+A ${kpmProductCountValue(sa,saGoal)}</span>${saGoal===null?'':`
   <span>目标 ${kpmProductCountValue(saGoal)}</span><span>差额 ${kpmGradeGap(sa,saGoal)}</span>`}</small>`;
  const gradeHelp='<span class="metric-help" data-kpm-grade-help role="button" tabindex="0" aria-label="查看产品等级与经营标签规则"></span>';
  const table=(heading,operating)=>`<section class="kpm-distribution"><h3>产品${heading}分布${operating?'':gradeHelp+saLine}</h3>
